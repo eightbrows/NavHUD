@@ -13,7 +13,9 @@ class SettingsStore(context: Context) {
 
     fun load(): NavSettings {
         // もう使わない値は読まずに消す（20261104-D03: RATE の窓。20261119-D03: 全体の方位を止める / 戻す速度と、D02 の移し替えの印）
-        if (SettingsCodec.OBSOLETE_KEYS.any(prefs::contains)) prefs.edit { SettingsCodec.OBSOLETE_KEYS.forEach { remove(it) } }
+        // 20261208-D01: 平均した方位線の 2 つ（プリセットごと）も読まずに消す
+        val obsolete = prefs.all.keys.filter(SettingsCodec::isObsoleteKey)
+        if (obsolete.isNotEmpty()) prefs.edit { obsolete.forEach { remove(it) } }
         return SettingsCodec.decode(prefs.all.mapValues { it.value?.toString() })
     }
 

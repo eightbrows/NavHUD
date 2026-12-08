@@ -308,20 +308,76 @@ object Tuning {
     /** 軌跡のなめらかさ: 水平精度がこれを超える点は平均に使わない [m]（その点自身の位置は、前後の点から作る） */
     const val TRACK_SMOOTH_MAX_ACC_M = 15.0
 
-    /** 平均した方位線（20261122-D03）: 平均する秒数の範囲と初期値 [秒] */
-    const val AVG_HEADING_MIN_SEC = 3
-    const val AVG_HEADING_MAX_SEC = 10
-    const val AVG_HEADING_DEFAULT_SEC = 5
+    // ---- 予測の線（試験の表示。20261208-D01。調べ 20261122-SMOOTH の 4節の案。見た目だけで、HDG・地図の向き・到達の判定・GS・ETA には使わない） ----
+    // 平均した方位線（20261122-D03〜20261125-R03）は 20261208-D01 で外した（使ってみて不要と決まった）
 
-    /** 平均した方位線: 窓の中で動いた距離の合計がこれ未満なら、前の向きのまま [m]（止まっている間） */
-    const val AVG_HEADING_MIN_DIST_M = 2.0
+    /** 予測の線: 点の間隔 [秒]（0.5 秒ごとの点を結ぶ折れ線。向きは間の真ん中の時刻の向き） */
+    const val PREDICT_STEP_SEC = 0.5
 
-    /** 平均した方位線: 足したベクトルの長さが、動いた距離の合計のこの割合未満なら（行ったり来たり）、前の向きのまま */
-    const val AVG_HEADING_MIN_RESULTANT = 0.3
+    /**
+     * 予測の線: 反応の速さ（5 段。1 = 落ち着き重視 〜 5 = 反応重視）ごとのカルマンの q（白色の加速度の強さ [m²/s³]）。
+     * まん中（3）が調べの 0.5。段の間はおよそ 2 倍ずつ（5 の 2 は、調べで自動車に使った値）
+     */
+    val PREDICT_RESPONSE_Q = listOf(0.1, 0.2, 0.5, 1.0, 2.0)
+    const val PREDICT_RESPONSE_DEFAULT = 3
 
-    /** 平均した方位線: 今の方位線（ラバーライン）の長さに対する割合と、線の太さ [dp] */
-    const val AVG_HEADING_LINE_RATIO = 0.5f
-    const val AVG_HEADING_LINE_DP = 3f
+    /** 予測の線: 曲がり方をならす時間 [秒]（1 秒ごとの向きの変わり方の一次遅れの時定数）。1〜10 秒・1 秒刻み、初期値 4 秒 */
+    const val PREDICT_TURN_SMOOTH_MIN_SEC = 1
+    const val PREDICT_TURN_SMOOTH_MAX_SEC = 10
+    const val PREDICT_TURN_SMOOTH_DEFAULT_SEC = 4
+
+    /** 予測の線: 曲がりが弱まる時間 [秒]（予測の中で、曲がり方が 0 に近づく時定数）。選べる値と初期値 2 秒 */
+    val PREDICT_TURN_DECAY_CHOICES_SEC = listOf(0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0)
+    const val PREDICT_TURN_DECAY_DEFAULT_SEC = 2.0
+
+    /** 予測の線: 線の長さ [秒]（何秒先まで描くか）。5〜60 秒・5 秒刻み。初期値は自動車 30 秒・歩行 10 秒 */
+    const val PREDICT_LENGTH_MIN_SEC = 5
+    const val PREDICT_LENGTH_MAX_SEC = 60
+    const val PREDICT_LENGTH_STEP_SEC = 5
+    const val CAR_PREDICT_LENGTH_SEC = 30
+    const val WALK_PREDICT_LENGTH_SEC = 10
+
+    /** 予測の線: 何秒先かの目印の点の間隔 [秒]。線の長さが PREDICT_MARK_SWITCH_SEC 以下なら 5 秒ごと、それより長いと 10 秒ごと */
+    const val PREDICT_MARK_SHORT_SEC = 5
+    const val PREDICT_MARK_LONG_SEC = 10
+    const val PREDICT_MARK_SWITCH_SEC = 20
+
+    /** 予測の線: 曲がり方の上限 [°/秒]（プリセットの元が歩行なら歩行の値、ほかは自動車の値） */
+    const val WALK_PREDICT_MAX_TURN_DEG_S = 30.0
+    const val CAR_PREDICT_MAX_TURN_DEG_S = 15.0
+
+    /** 予測の線: 推定した速さがこれ未満なら描かない（止まっている）[m/s] */
+    const val PREDICT_MIN_SPEED_MPS = 0.5
+
+    /** 予測の線: 推定した速度の向きを変えるのは、推定した速さがこれ以上のときだけ [m/s]（GPS の速さも TRACK_HEADING_MIN_KMH 以上） */
+    const val PREDICT_HEADING_MIN_SPEED_MPS = 0.3
+
+    /** 予測の線のカルマン: GPS の速度（速さと方位）を測りに入れるのは、方位精度がこれ以内 [°] で、速さが PREDICT_VEL_MIN_SPEED_MPS 以上の点だけ */
+    const val PREDICT_VEL_MAX_BEARING_ACC_DEG = 15.0
+    const val PREDICT_VEL_MIN_SPEED_MPS = 0.5
+
+    /** 予測の線のカルマン: 位置の測りの標準偏差は max(水平精度, これ) [m]（水平精度がない点は PREDICT_POS_NO_ACC_M） */
+    const val PREDICT_POS_MIN_SIGMA_M = 2.0
+    const val PREDICT_POS_NO_ACC_M = 5.0
+
+    /** 予測の線のカルマン: 速度の測りの標準偏差は max(これ, 速さ × 方位精度[rad]) [m/s] */
+    const val PREDICT_VEL_MIN_SIGMA_MPS = 0.3
+
+    /** 予測の線のカルマン: 始めの速度の分散 [(m/s)²] */
+    const val PREDICT_INIT_VEL_VAR = 4.0
+
+    /** 予測の線のカルマン: 跳んだ点を割り引く。マハラノビスの距離² がこれの 2 乗を超える位置の測りは、分散を (d²/これ²) 倍にする */
+    const val PREDICT_GATE = 3.0
+
+    /** 予測の線: 点の間がこれを超えたら（または時刻が戻ったら）推定をやり直す [秒]。曲がり方も 0 から */
+    const val PREDICT_GAP_SEC = 10.0
+
+    /** 予測の線: 曲がり方の変わり方を足すのは、点の間がこれ以下のときだけ [秒] */
+    const val PREDICT_TURN_MAX_DT_SEC = 2.0
+
+    /** 予測の線の太さと、目印の点の半径 [dp] */
+    const val PREDICT_LINE_DP = 2f
+    const val PREDICT_MARK_DP = 3f
 
     /** LIVE の軌跡: 前の点からこれ以上動いたら点を足す [m] */
     const val LIVE_TRAIL_MIN_STEP_M = 5.0

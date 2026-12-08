@@ -37,6 +37,16 @@ object SettingsCodec {
         OLD_KEY_MAX_BEARING_ACC,
     )
 
+    /**
+     * もう使わないプリセットの値の名前（頭 car. / walk. / custom1〜3. のあと。読まない。読み込みのときに消す）。
+     * 20261208-D01: 平均した方位線を外したので、平均した方位線・平均する秒数を変えていた保存は捨てる（変えた所の数にも入らない）
+     */
+    val OBSOLETE_PRESET_FIELDS: Set<String> = setOf("avgHeadingLine", "avgHeadingSec")
+
+    /** 読まずに消す保存の名前か（OBSOLETE_KEYS と、全部のプリセットの OBSOLETE_PRESET_FIELDS） */
+    fun isObsoleteKey(k: String): Boolean =
+        k in OBSOLETE_KEYS || PRESET_PREFIXES.any { pre -> k.startsWith(pre) && k.removePrefix(pre) in OBSOLETE_PRESET_FIELDS }
+
     /** プリセットの頭（カスタムは 1〜3） */
     private const val CAR = "car."
     private const val WALK = "walk."
@@ -92,8 +102,11 @@ object SettingsCodec {
         "gsAverageSec" to p.gsAverageSec.toString(),
         "etaAverageSec" to p.etaAverageSec.toString(),
         "trackDistanceM" to p.trackDistanceM.toString(),
-        "avgHeadingLine" to p.avgHeadingLine.toString(),
-        "avgHeadingSec" to p.avgHeadingSec.toString(),
+        "predictLine" to p.predictLine.toString(),
+        "predictResponse" to p.predictResponse.toString(),
+        "predictTurnSmoothSec" to p.predictTurnSmoothSec.toString(),
+        "predictTurnDecaySec" to p.predictTurnDecaySec.toString(),
+        "predictLengthSec" to p.predictLengthSec.toString(),
         "trackStepM" to p.trackStepM.toString(),
         "trackSmoothM" to p.trackSmoothM.toString(),
         "rangeStepsKm" to p.rangeStepsKm.joinToString(","),
@@ -321,8 +334,18 @@ object SettingsCodec {
             gsAverageSec = v("gsAverageSec", { r.int("${pre}gsAverageSec", base.gsAverageSec).takeIf { it in NavSettings.GS_AVERAGE_CHOICES_SEC } ?: base.gsAverageSec }, base.gsAverageSec),
             etaAverageSec = v("etaAverageSec", { r.int("${pre}etaAverageSec", base.etaAverageSec).takeIf { it in NavSettings.ETA_AVERAGE_CHOICES_SEC } ?: base.etaAverageSec }, base.etaAverageSec),
             trackDistanceM = v("trackDistanceM", { r.int("${pre}trackDistanceM", base.trackDistanceM).inOr(NavSettings.TRACK_DISTANCE_M_RANGE, base.trackDistanceM) }, base.trackDistanceM),
-            avgHeadingLine = v("avgHeadingLine", { r.bool("${pre}avgHeadingLine", base.avgHeadingLine) }, base.avgHeadingLine),
-            avgHeadingSec = v("avgHeadingSec", { r.int("${pre}avgHeadingSec", base.avgHeadingSec).inOr(NavSettings.AVG_HEADING_SEC_RANGE, base.avgHeadingSec) }, base.avgHeadingSec),
+            // 予測の線（20261208-D01）: 範囲・選べる値の外は初期値。平均した方位線の 2 つ（avgHeadingLine・avgHeadingSec）は読まない
+            predictLine = v("predictLine", { r.bool("${pre}predictLine", base.predictLine) }, base.predictLine),
+            predictResponse = v("predictResponse", { r.int("${pre}predictResponse", base.predictResponse).inOr(NavSettings.PREDICT_RESPONSE_RANGE, base.predictResponse) }, base.predictResponse),
+            predictTurnSmoothSec = v("predictTurnSmoothSec", {
+                r.int("${pre}predictTurnSmoothSec", base.predictTurnSmoothSec).inOr(NavSettings.PREDICT_TURN_SMOOTH_SEC_RANGE, base.predictTurnSmoothSec)
+            }, base.predictTurnSmoothSec),
+            predictTurnDecaySec = v("predictTurnDecaySec", {
+                r.dbl("${pre}predictTurnDecaySec", base.predictTurnDecaySec).takeIf { it in NavSettings.PREDICT_TURN_DECAY_CHOICES_SEC } ?: base.predictTurnDecaySec
+            }, base.predictTurnDecaySec),
+            predictLengthSec = v("predictLengthSec", {
+                r.int("${pre}predictLengthSec", base.predictLengthSec).takeIf { it in NavSettings.PREDICT_LENGTH_CHOICES_SEC } ?: base.predictLengthSec
+            }, base.predictLengthSec),
             trackStepM = v("trackStepM", { r.int("${pre}trackStepM", base.trackStepM).let { if (it in NavSettings.TRACK_STEP_CHOICES_M) it else base.trackStepM } }, base.trackStepM),
             trackSmoothM = v("trackSmoothM", { r.int("${pre}trackSmoothM", base.trackSmoothM).let { if (it in NavSettings.TRACK_SMOOTH_CHOICES_M) it else base.trackSmoothM } }, base.trackSmoothM),
             rangeStepsKm = steps ?: base.rangeStepsKm,

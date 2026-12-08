@@ -41,8 +41,14 @@ class SettingsOutlineTest {
         fun sec(id: SettingsSectionId) = sections.single { it.id == id }
         with(sec(SettingsSectionId.POSITION_HEADING)) {
             // 方位の出し方の下に、GPS の向き・位置から求める向きの 2 つの囲み
-            // 20261122-D03: 方位の囲みのあとに平均した方位線・平均する秒数
-            assertEquals(listOf(SettingKey.HEADING_METHOD, SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.AVG_LINE, SettingKey.AVG_SEC), preset)
+            // 20261208-D01: 方位の囲みのあとに予測の線（試験）のまとまり（20261122-D03 の平均した方位線・平均する秒数は外した）
+            assertEquals(listOf(SettingKey.HEADING_METHOD, SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP), preset)
+            assertEquals(
+                listOf(SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_LENGTH),
+                SettingsOutline.boxItems(SettingKey.PREDICT_GROUP),
+            )
+            // オフのとき薄くするのは、オン / オフを除く 4 つ
+            assertEquals(SettingsOutline.PREDICT_ITEMS.drop(1), SettingsOutline.PREDICT_DETAIL_ITEMS)
             assertEquals(listOf(SettingKey.HOLD_ENTER, SettingKey.HOLD_EXIT, SettingKey.MAX_GPS_BEARING_ACC), SettingsOutline.boxItems(SettingKey.GPS_BOX))
             assertEquals(listOf(SettingKey.TRACK_DISTANCE), SettingsOutline.boxItems(SettingKey.TRK_BOX))
             assertEquals(listOf(SettingKey.AGL_NEGATIVE), common)
@@ -120,7 +126,8 @@ class SettingsOutlineTest {
                 SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX,
                 SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO,
                 SettingKey.MAP_TABLE, SettingKey.LANDMARK_TABLE, SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE,
-                SettingKey.AVG_LINE, SettingKey.AVG_SEC, SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH,
+                SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_LENGTH,
+                SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH,
             ),
             items,
         )

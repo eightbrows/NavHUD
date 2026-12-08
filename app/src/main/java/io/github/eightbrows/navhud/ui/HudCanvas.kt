@@ -467,9 +467,16 @@ private fun DrawScope.drawScene(scene: HudScene, tm: TextMeasurer, density: Floa
 
     // 線: 方位目盛り・方位線・ラバーライン・WP を結ぶ線（次の WP への線は、あとで上に描く）
     for (s in scene.baseSegments) segment(s)
-    // 平均した方位線（20261122-D03）: ラバーラインの上に、太い（3dp）シアンの実線・丸い端
-    scene.avgLine?.let { s ->
-        drawLine(HudColors.AvgHeading, s.a.o(), s.b.o(), strokeWidth = Tuning.AVG_HEADING_LINE_DP * density, cap = StrokeCap.Round)
+    // 予測の線（試験の表示。20261208-D01）: ラバーラインの上に、シアンの折れ線（2dp・丸い角と端）と、何秒先かの目印の点（塗った丸）
+    scene.predict?.let { pr ->
+        if (pr.points.size >= 2) {
+            val path = Path().apply {
+                moveTo(pr.points[0].x, pr.points[0].y)
+                for (i in 1 until pr.points.size) lineTo(pr.points[i].x, pr.points[i].y)
+            }
+            drawPath(path, HudColors.Predict, style = Stroke(Tuning.PREDICT_LINE_DP * density, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        for (m in pr.marks) drawCircle(HudColors.Predict, radius = Tuning.PREDICT_MARK_DP * density, center = m.o())
     }
     for (l in scene.labels) {
         // 距離環の数字は UI の色で、不透明度はボタンと同じ

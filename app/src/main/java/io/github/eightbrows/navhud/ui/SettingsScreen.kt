@@ -212,16 +212,32 @@ fun SettingsScreen(
                 note = stringResource(R.string.track_distance_note, Tuning.TRACK_HEADING_ACC_MAX_M.toInt()),
                 defaultText = "${def.trackDistanceM} m", changed = s.trackDistanceM != def.trackDistanceM,
             ) { d -> judge { it.copy(trackDistanceM = (it.trackDistanceM + d).coerceIn(NavSettings.TRACK_DISTANCE_M_RANGE)) } }
-            SettingKey.GPS_BOX, SettingKey.TRK_BOX -> Unit // 囲みはセクションの描き方で（renderKey）
-            // 平均した方位線（20261122-D03）: オン / オフと、平均する秒数（3〜10 秒）
-            SettingKey.AVG_LINE -> Toggle(
-                stringResource(R.string.avg_heading_line), s.avgHeadingLine, note = stringResource(R.string.avg_heading_line_note),
-                default = def.avgHeadingLine, changed = s.avgHeadingLine != def.avgHeadingLine,
-            ) { v -> judge { it.copy(avgHeadingLine = v) } }
-            SettingKey.AVG_SEC -> Stepper(
-                stringResource(R.string.avg_heading_sec), seconds(s.avgHeadingSec),
-                defaultText = seconds(def.avgHeadingSec), changed = s.avgHeadingSec != def.avgHeadingSec, enabled = s.avgHeadingLine,
-            ) { d -> judge { it.copy(avgHeadingSec = (it.avgHeadingSec + d).coerceIn(NavSettings.AVG_HEADING_SEC_RANGE)) } }
+            SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP -> Unit // 囲み・まとまりはセクションの描き方で（renderKey）
+            // 予測の線（試験の表示。20261208-D01）: オン / オフ（初期値はどのプリセットもオフ）。オフのときも下の 4 つは変えられる（薄く出す）
+            SettingKey.PREDICT_LINE -> Toggle(
+                stringResource(R.string.predict_line), s.predictLine, note = stringResource(R.string.predict_line_note),
+                default = def.predictLine, changed = s.predictLine != def.predictLine,
+            ) { v -> judge { it.copy(predictLine = v) } }
+            // 反応の速さ: 1〜5（カルマンの q。Tuning.PREDICT_RESPONSE_Q）
+            SettingKey.PREDICT_RESPONSE -> Stepper(
+                stringResource(R.string.predict_response), "${s.predictResponse}", note = stringResource(R.string.predict_response_note),
+                defaultText = "${def.predictResponse}", changed = s.predictResponse != def.predictResponse,
+            ) { d -> judge { it.copy(predictResponse = (it.predictResponse + d).coerceIn(NavSettings.PREDICT_RESPONSE_RANGE)) } }
+            // 曲がり方をならす時間: 1〜10 秒、1 秒刻み
+            SettingKey.PREDICT_TURN_SMOOTH -> Stepper(
+                stringResource(R.string.predict_turn_smooth), seconds(s.predictTurnSmoothSec), note = stringResource(R.string.predict_turn_smooth_note),
+                defaultText = seconds(def.predictTurnSmoothSec), changed = s.predictTurnSmoothSec != def.predictTurnSmoothSec,
+            ) { d -> judge { it.copy(predictTurnSmoothSec = (it.predictTurnSmoothSec + d).coerceIn(NavSettings.PREDICT_TURN_SMOOTH_SEC_RANGE)) } }
+            // 曲がりが弱まる時間: 0.5 / 1 / 1.5 / 2 / 3 / 4 / 5 / 6 / 8 / 10 秒
+            SettingKey.PREDICT_TURN_DECAY -> Stepper(
+                stringResource(R.string.predict_turn_decay), secondsD(s.predictTurnDecaySec), note = stringResource(R.string.predict_turn_decay_note),
+                defaultText = secondsD(def.predictTurnDecaySec), changed = s.predictTurnDecaySec != def.predictTurnDecaySec,
+            ) { d -> judge { it.copy(predictTurnDecaySec = stepChoice(NavSettings.PREDICT_TURN_DECAY_CHOICES_SEC, it.predictTurnDecaySec, d)) } }
+            // 線の長さ: 5〜60 秒、5 秒刻み（初期値 自動車 30 秒・歩行 10 秒）
+            SettingKey.PREDICT_LENGTH -> Stepper(
+                stringResource(R.string.predict_length), seconds(s.predictLengthSec), note = stringResource(R.string.predict_length_note),
+                defaultText = seconds(def.predictLengthSec), changed = s.predictLengthSec != def.predictLengthSec,
+            ) { d -> judge { it.copy(predictLengthSec = stepChoice(NavSettings.PREDICT_LENGTH_CHOICES_SEC, it.predictLengthSec, d)) } }
             // 軌跡の点の間隔（20261122-D03）: 2 / 3 / 5 / 10 / 20 m
             SettingKey.TRACK_STEP -> Choice(
                 stringResource(R.string.track_step),
@@ -597,6 +613,10 @@ fun SettingsScreen(
             SettingKey.TRK_BOX -> HeadingBox(stringResource(R.string.box_trk), "TRK", HudColors.HeadingTrack, used = s.headingMethod != HeadingMethod.GPS) {
                 for (inner in SettingsOutline.TRK_BOX_ITEMS) item(inner)
             }
+            // 予測の線（試験。20261208-D01）: 小見出しのまとまり。オフのときは 4 つの項目を薄くする（変えることはできる）
+            SettingKey.PREDICT_GROUP -> PredictBox(stringResource(R.string.predict_box), on = s.predictLine) { detail ->
+                if (!detail) item(SettingKey.PREDICT_LINE) else for (inner in SettingsOutline.PREDICT_DETAIL_ITEMS) item(inner)
+            }
             else -> item(k)
         }
     }
@@ -959,6 +979,25 @@ private fun HeadingBox(title: String, tag: String, color: Color, used: Boolean, 
     }
 }
 
+/**
+ * 予測の線のまとまり（試験。20261208-D01）: 左にシアンの縦線、小見出し「予測の線（試験）」、オン / オフ、その下に 4 つの項目。
+ * オフのときは 4 つの項目だけを薄くする（押せる。HeadingBox の「使わない」と同じ薄さ）。content(false) がオン / オフ、content(true) が 4 つ
+ */
+@Composable
+private fun PredictBox(title: String, on: Boolean, content: @Composable (detail: Boolean) -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind { drawRect(HudColors.Predict, size = Size(3.dp.toPx(), size.height)) }
+            .padding(start = 10.dp, top = 2.dp, bottom = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(title, style = RowLabel.copy(fontWeight = FontWeight.Bold))
+        content(false)
+        Column(Modifier.fillMaxWidth().alpha(if (on) 1f else 0.45f), verticalArrangement = Arrangement.spacedBy(8.dp)) { content(true) }
+    }
+}
+
 /** 「細かい調整」の小さな見出し（プリセットの値・共通の値の中。20261121-D03） */
 @Composable
 private fun MiniHeading(text: String) {
@@ -1042,6 +1081,10 @@ private fun deg(d: Float) = "%.0f°".format(Locale.US, d)
 
 @Composable
 private fun seconds(sec: Int) = stringResource(R.string.value_seconds, sec.toString())
+
+/** 秒（小数。0.5 秒は「0.5 秒」、2.0 秒は「2 秒」。20261208-D01） */
+@Composable
+private fun secondsD(sec: Double) = stringResource(R.string.value_seconds, if (sec % 1.0 == 0.0) sec.toInt().toString() else sec.toString())
 
 private fun pct(p: Int) = "$p%"
 

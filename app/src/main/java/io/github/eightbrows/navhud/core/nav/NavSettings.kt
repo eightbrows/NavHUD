@@ -82,9 +82,15 @@ data class ReachProfile(
     val etaAverageSec: Int = Tuning.CAR_ETA_AVERAGE_SEC,
     /** 位置から求める向きの距離 [m]（20261121-D03。3〜20 m） */
     val trackDistanceM: Int = Tuning.TRACK_HEADING_DISTANCE_M.toInt(),
-    /** 平均した方位線のオン / オフと、平均する秒数（20261122-D03。3〜10 秒） */
-    val avgHeadingLine: Boolean = false,
-    val avgHeadingSec: Int = Tuning.AVG_HEADING_DEFAULT_SEC,
+    /**
+     * 予測の線（試験の表示。20261208-D01）: オン / オフ、反応の速さ（1〜5。カルマンの q）、曲がり方をならす時間 [秒]、
+     * 曲がりが弱まる時間 [秒]、線の長さ [秒]。見た目だけ（PredictLine）。20261122-D03 の平均した方位線（avgHeadingLine・avgHeadingSec）は外した
+     */
+    val predictLine: Boolean = false,
+    val predictResponse: Int = Tuning.PREDICT_RESPONSE_DEFAULT,
+    val predictTurnSmoothSec: Int = Tuning.PREDICT_TURN_SMOOTH_DEFAULT_SEC,
+    val predictTurnDecaySec: Double = Tuning.PREDICT_TURN_DECAY_DEFAULT_SEC,
+    val predictLengthSec: Int = Tuning.CAR_PREDICT_LENGTH_SEC,
     /** 軌跡の点の間隔 [m]（20261122-D03。読み込んだ軌跡はこの間隔に間引き、LIVE の軌跡はその半分ずつ足す） */
     val trackStepM: Int = Tuning.TRACK_DECIMATE_M.toInt(),
     /** 軌跡のなめらかさ σ [m]（20261122-D04。0 = なし。画面に描く線だけ） */
@@ -140,11 +146,12 @@ data class ReachProfile(
             headingMethod = HeadingMethod.TRACK_ONLY,
             // 20261122-D01 から 4 m（調べ 20261122-HDGCORNER。前は 8 m）
             trackDistanceM = Tuning.WALK_TRACK_DISTANCE_M,
-            // 20261122-D03: 平均した方位線はオン（5 秒）、軌跡は 3 m 間隔
-            avgHeadingLine = true,
+            // 20261122-D03: 軌跡は 3 m 間隔（平均した方位線は 20261208-D01 で外した）
             trackStepM = Tuning.WALK_TRACK_STEP_M,
             // 20261122-D04: 軌跡のなめらかさ 3 m（調べ 20261122-WALK3）
             trackSmoothM = Tuning.WALK_TRACK_SMOOTH_M,
+            // 20261208-D01: 予測の線の長さ 10 秒（線はオフ）
+            predictLengthSec = Tuning.WALK_PREDICT_LENGTH_SEC,
             maxBearingAccDeg = Tuning.WALK_MAX_BEARING_ACC_DEG,
             gsAverageSec = Tuning.WALK_GS_AVERAGE_SEC,
             etaAverageSec = Tuning.WALK_ETA_AVERAGE_SEC,
@@ -181,9 +188,13 @@ data class NavSettings(
     val etaAverageSec: Int = Tuning.CAR_ETA_AVERAGE_SEC,
     /** 位置から求める向きの距離 [m]（20261121-D03。移動のプリセットの値） */
     val trackDistanceM: Int = Tuning.TRACK_HEADING_DISTANCE_M.toInt(),
-    /** 平均した方位線・平均する秒数・軌跡の点の間隔（20261122-D03。移動のプリセットの値） */
-    val avgHeadingLine: Boolean = false,
-    val avgHeadingSec: Int = Tuning.AVG_HEADING_DEFAULT_SEC,
+    /** 予測の線（試験の表示。20261208-D01。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
+    val predictLine: Boolean = false,
+    val predictResponse: Int = Tuning.PREDICT_RESPONSE_DEFAULT,
+    val predictTurnSmoothSec: Int = Tuning.PREDICT_TURN_SMOOTH_DEFAULT_SEC,
+    val predictTurnDecaySec: Double = Tuning.PREDICT_TURN_DECAY_DEFAULT_SEC,
+    val predictLengthSec: Int = Tuning.CAR_PREDICT_LENGTH_SEC,
+    /** 軌跡の点の間隔（20261122-D03。移動のプリセットの値） */
     val trackStepM: Int = Tuning.TRACK_DECIMATE_M.toInt(),
     /** 軌跡のなめらかさ σ [m]（20261122-D04。移動のプリセットの値。0 = なし） */
     val trackSmoothM: Int = 0,
@@ -358,8 +369,11 @@ data class NavSettings(
         /** 位置から求める向きの距離 [m] の範囲（20261121-D03。1 m 刻み） */
         val TRACK_DISTANCE_M_RANGE = Tuning.TRACK_HEADING_DISTANCE_MIN_M..Tuning.TRACK_HEADING_DISTANCE_MAX_M
 
-        /** 平均した方位線の秒数（20261122-D03） */
-        val AVG_HEADING_SEC_RANGE = Tuning.AVG_HEADING_MIN_SEC..Tuning.AVG_HEADING_MAX_SEC
+        /** 予測の線（20261208-D01）: 反応の速さの段、曲がり方をならす時間 [秒]、曲がりが弱まる時間 [秒]、線の長さ [秒] の選べる値 */
+        val PREDICT_RESPONSE_RANGE = 1..Tuning.PREDICT_RESPONSE_Q.size
+        val PREDICT_TURN_SMOOTH_SEC_RANGE = Tuning.PREDICT_TURN_SMOOTH_MIN_SEC..Tuning.PREDICT_TURN_SMOOTH_MAX_SEC
+        val PREDICT_TURN_DECAY_CHOICES_SEC = Tuning.PREDICT_TURN_DECAY_CHOICES_SEC
+        val PREDICT_LENGTH_CHOICES_SEC = (Tuning.PREDICT_LENGTH_MIN_SEC..Tuning.PREDICT_LENGTH_MAX_SEC step Tuning.PREDICT_LENGTH_STEP_SEC).toList()
 
         /** 軌跡の点の間隔 [m]（20261122-D03。自動車 10 m・歩行 3 m） */
         val TRACK_STEP_CHOICES_M = listOf(2, 3, 5, 10, 20)
@@ -469,7 +483,9 @@ val NavSettings.reachProfile: ReachProfile
         holdEnterKmh = NavSettings.holdSpeedKmh(holdEnterSpeedMps), holdExitKmh = NavSettings.holdSpeedKmh(holdExitSpeedMps),
         headingMethod = headingMethod, maxBearingAccDeg = maxGpsBearingAccDeg, gsAverageSec = gsAverageSec, etaAverageSec = etaAverageSec,
         trackDistanceM = trackDistanceM,
-        avgHeadingLine = avgHeadingLine, avgHeadingSec = avgHeadingSec, trackStepM = trackStepM, trackSmoothM = trackSmoothM,
+        predictLine = predictLine, predictResponse = predictResponse, predictTurnSmoothSec = predictTurnSmoothSec,
+        predictTurnDecaySec = predictTurnDecaySec, predictLengthSec = predictLengthSec,
+        trackStepM = trackStepM, trackSmoothM = trackSmoothM,
         rangeStepsKm = rangeStepsKm, initialRangeKm = initialRangeKm, autoRange = autoRange, autoMinRangeKm = autoMinRangeKm, autoMaxRangeKm = autoMaxRangeKm,
         autoRangeZoomInDelaySec = autoRangeZoomInDelaySec, autoHoldAfterWpSec = autoHoldAfterWpSec, autoZoomInDistRatio = autoZoomInDistRatio,
         mapItems = mapItems, landmarks = landmarks, profileSize = profileSize,
@@ -493,8 +509,11 @@ fun NavSettings.withReachValues(p: ReachProfile): NavSettings = copy(
     gsAverageSec = p.gsAverageSec,
     etaAverageSec = p.etaAverageSec,
     trackDistanceM = p.trackDistanceM,
-    avgHeadingLine = p.avgHeadingLine,
-    avgHeadingSec = p.avgHeadingSec,
+    predictLine = p.predictLine,
+    predictResponse = p.predictResponse,
+    predictTurnSmoothSec = p.predictTurnSmoothSec,
+    predictTurnDecaySec = p.predictTurnDecaySec,
+    predictLengthSec = p.predictLengthSec,
     trackStepM = p.trackStepM,
     trackSmoothM = p.trackSmoothM,
     rangeStepsKm = p.rangeStepsKm,

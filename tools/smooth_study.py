@@ -22,6 +22,12 @@
        - 参考: 前後の点を使う RTS スムーザ（REPLAY だけで使える形）
     2. 軌跡の線のジグザグ（表示だけ）: 間隔 3・5・10 m、なめらか（読み込んだ軌跡は前後の点のガウス、走った跡はカルマンの推定位置）
     3. 予測の線: 今の速さと曲がり方（向きの変わる速さ）が続いたら T 秒後にどこにいるか（CTRV の形）
+    4. アプリの予測の線（20261208-D01。app_pred）: アプリの PredictLine と同じ式で点を作る。--app-dump で点を CSV に書き出し、
+       アプリ（app/src/test の PredictSampleTest が app/build/predict_dump/ に書く）と比べる
+
+    アプリの予測の線の点を書き出す（物差しの計算はしない）:
+        python tools/smooth_study.py <歩きの track.csv かフォルダ> [...] [--car <車>] --app-dump <フォルダ> [--responses 3,1,5]
+        書き出すのは「時刻 epoch_ms, 点の番号, 自機からの東 [m], 北 [m]」だけ（位置・座標は書かない）。
 """
 import argparse
 import json
@@ -572,7 +578,7 @@ PRED_YAWS = [('zero', 0), ('reg', 3), ('reg', 5), ('ema', 2), ('ema', 4), ('ca',
 
 
 def avg_heading(P, H, sec=5, min_m=2.0, min_res=0.3):
-    """平均した方位（20261122-D03 の AvgHeading と同じ）: 直近 sec 秒の HDG を、前の点からの動いた距離（速さの台形）で重みを付けて
+    """平均した方位（20261122-D03 の AvgHeading と同じ。アプリからは 20261208-D01 で外した。調べの比べのために残す）: 直近 sec 秒の HDG を、前の点からの動いた距離（速さの台形）で重みを付けて
     ベクトルで平均。動いた距離が min_m 未満・ベクトルの長さが動いた距離の min_res 未満なら前の向き。欠け（10 秒）で捨てる"""
     out = []
     win = []
@@ -613,20 +619,105 @@ def pred_heads(rec):
 PRED_CFG = dict(walk=dict(Ts=(5, 10), Tl=10, wmax=30.0), car=dict(Ts=(10, 20, 30), Tl=30, wmax=15.0))
 
 
+# ---------------------------------------------------------------- 4. アプリの予測の線（20261208-D01）
+
+# 反応の速さ 1〜5 のカルマンの q（アプリの Tuning.PREDICT_RESPONSE_Q）と、プリセットの初期値（線の長さ・曲がり方の上限）
+APP_Q = (0.1, 0.2, 0.5, 1.0, 2.0)
+APP_CFG = dict(walk=dict(Tl=10, wmax=30.0), car=dict(Tl=30, wmax=15.0))
+
+
+def app_enu(P):
+    """アプリと同じ東・北 [m]（Geo.toEN）: やり直しの点（最初・10 秒を超える欠け・時刻が戻った点）を原点に、
+    東は 2 点の緯度の真ん中の cos で。長い車の記録でも、アプリの推定と同じ数になる"""
+    out = []
+    lat0 = lon0 = None
+    for i, p in enumerate(P):
+        if i == 0 or p['t'] - P[i - 1]['t'] > 10 or p['t'] < P[i - 1]['t']:
+            lat0, lon0 = p['lat'], p['lon']
+        q = dict(p)
+        q['e'] = math.radians(p['lon'] - lon0) * S.R_EARTH * math.cos(math.radians((lat0 + p['lat']) / 2))
+        q['n'] = math.radians(p['lat'] - lat0) * S.R_EARTH
+        out.append(q)
+    return out
+
+
+def app_pred(P, q, W=4.0, tau=2.0, Tl=10, wmax=30.0):
+    """アプリの予測の線（PredictLine と同じ式）。点ごとの線の点（自機からの東・北 [m]。描かない点は None）。
+    - カルマン（等速。位置と GPS の速度（方位精度 15° 以内・0.5 m/s 以上）・跳んだ点を割り引く）で位置と速度を推定する。
+    - 向き: 推定した速度の向き（GPS の速さ 1 km/h 以上・推定した速さ 0.3 m/s 以上の点だけで変える。欠けで捨てる）。
+    - 曲がり方: 点ごとの向きの変わり方（点の間 2 秒以内・GPS の速さ 1 km/h 以上）を時定数 W 秒の一次遅れで。10 秒を超える欠け・時刻が戻ったら 0。
+    - 線: 推定した速さ（0.5 m/s 未満は描かない）・向き・曲がり方（±wmax）から、時定数 tau 秒で弱まる形で Tl 秒先まで 0.5 秒ごと。始まりは記録の位置。
+    （20261122-SMOOTH のカルマンの組との違い: 速さは GPS の速さの 2 秒の平均ではなく推定した速さ、向きがまだないときに GPS の向きで補わない）"""
+    P = app_enu(P)
+    est = kf_filter(P, q, use_vel=True, gate=3.0, ba_max=15.0)[0]
+    H = vel_heading(P, est)
+    out = []
+    ema = 0.0
+    for i, p in enumerate(P):
+        h = H[i]
+        if i:
+            dt = p['t'] - P[i - 1]['t']
+            if h is not None and H[i - 1] is not None and 0 < dt <= 2 and p['kmh'] >= 1.0:
+                ema += (1 - math.exp(-dt / W)) * (ang(h, H[i - 1]) / dt - ema)
+            elif dt > 10 or dt < 0:
+                ema = 0.0
+        v = math.hypot(est[i][2], est[i][3])
+        if h is None or v < 0.5:
+            out.append(None)
+            continue
+        out.append(path(0.0, 0.0, h, v, max(-wmax, min(wmax, ema)), Tl, ('decay', tau)))
+    return out
+
+
+def app_dump(paths_by_name, out_dir, responses):
+    """アプリの予測の線の点を CSV に書く（名前_プリセット_r段.csv。時刻・点の番号・東・北だけ）"""
+    os.makedirs(out_dir, exist_ok=True)
+    for name, kind, P in paths_by_name:
+        cfg = APP_CFG[kind]
+        for r in responses:
+            pts = app_pred(P, APP_Q[r - 1], Tl=cfg['Tl'], wmax=cfg['wmax'])
+            fn = os.path.join(out_dir, f'{name}_{kind}_r{r}.csv')
+            with open(fn, 'w', encoding='utf-8', newline='') as h:
+                h.write('time_ms,k,e,n\n')
+                for p, pts_i in zip(P, pts):
+                    if pts_i is None:
+                        continue
+                    for k, (e, n) in enumerate(pts_i):
+                        h.write(f"{int(round(p['t'] * 1000))},{k},{e:.6f},{n:.6f}\n")
+            print('dump', fn, file=sys.stderr)
+
+
 def main():
     ap = argparse.ArgumentParser(description='歩行の位置のなめらかさと予測の線の調べ（20261122-SMOOTH・20261122-WALK3）')
     ap.add_argument('walk', nargs='+', help='歩きの track.csv か、track.csv のあるフォルダ（いくつでも）')
     ap.add_argument('--car', help='車の track.csv か、track.csv のあるフォルダ（予測の線だけ）')
-    ap.add_argument('--out', required=True)
+    ap.add_argument('--out', help='結果の JSON（物差し）')
+    ap.add_argument('--app-dump', help='アプリの予測の線の点を書き出すフォルダ（20261208-D01。物差しは計算しない）')
+    ap.add_argument('--responses', default='3', help='--app-dump の反応の速さの段（カンマ区切り。例 3,1,5）')
+    ap.add_argument('--pred-only', action='store_true', help='予測の線の物差しだけ（1・2 を飛ばす）')
     a = ap.parse_args()
+    if a.app_dump:
+        def nm(x):
+            return os.path.basename(os.path.dirname(x) if x.endswith('.csv') else x.rstrip('/\\'))
+        items = []
+        for kind, src in [('walk', w) for w in a.walk] + ([('car', a.car)] if a.car else []):
+            P = S.load_track(src)
+            S.enu(P)
+            items.append((nm(src), kind, P))
+        app_dump(items, a.app_dump, [int(x) for x in a.responses.split(',')])
+        return
+    if not a.out:
+        ap.error('--out か --app-dump が要る')
     walks = []
     for w in a.walk:
         r = S.setup(w)
         r['kind'] = 'walk'
         walks.append(r)
     out = dict(records=[r['name'] for r in walks])
+    if a.pred_only:
+        out['heading'] = out['lines'] = []
     # 1. 向き（記録ごとに同じ順で組を作り、まとめて数える）
-    groups = [heading_groups(r['P']) for r in walks]
+    groups = [heading_groups(r['P']) for r in walks] if not a.pred_only else [[]]
     rows = []
     for k, (fam, name, val, _) in enumerate(groups[0]):
         Hs = [S.track_only(r['P'], g[k][3]) for r, g in zip(walks, groups)]
@@ -635,7 +726,7 @@ def main():
         rows.append(dict(fam=fam, name=name, val=val, m=m, delay_mean=sum(dl) / len(dl) if dl else None))
     out['heading'] = rows
     # 2. 軌跡の線
-    lg = [line_groups(r['P']) for r in walks]
+    lg = [line_groups(r['P']) for r in walks] if not a.pred_only else [[]]
     out['lines'] = [dict(kind=kind, name=nm, **line_metrics([(r['P'], r['C'], g[k][2]) for r, g in zip(walks, lg)])) for k, (kind, nm, _) in enumerate(lg[0])]
     # 3. 予測の線
     recsets = [walks]
@@ -654,6 +745,15 @@ def main():
                     items = [(r, pred_paths(r, h[hk][1], W, cfg['Tl'], shape, cfg['wmax'], h[hk][2])) for r, h, W in zip(recs, heads, Ws)]
                     pred.append(dict(rec=recs[0]['kind'], head=hname, yaw=wk, W=Wsec, shape=list(shape), m=pred_metrics(items, cfg['Ts'])))
                     print(recs[0]['kind'], hname, wk, Wsec, shape, file=sys.stderr)
+        # 4. アプリの予測の線（20261208-D01）: 反応の速さ 1〜5。点は自機からなので、記録の位置を足して物差しに渡す
+        acfg = APP_CFG[recs[0]['kind']]
+        for r_lv, q in enumerate(APP_Q, 1):
+            items = []
+            for r in recs:
+                ap_pts = app_pred(r['P'], q, Tl=acfg['Tl'], wmax=acfg['wmax'])
+                items.append((r, [None if x is None else [(p['e'] + e, p['n'] + n) for e, n in x] for p, x in zip(r['P'], ap_pts)]))
+            pred.append(dict(rec=recs[0]['kind'], head=f'アプリ（反応の速さ {r_lv}・q {q}）', yaw='ema', W=4, shape=['decay', 2.0], m=pred_metrics(items, cfg['Ts'])))
+            print(recs[0]['kind'], 'app', r_lv, file=sys.stderr)
     out['pred'] = pred
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
     json.dump(out, open(a.out, 'w', encoding='utf-8'), ensure_ascii=False)

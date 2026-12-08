@@ -1,5 +1,6 @@
 package io.github.eightbrows.navhud.core.nav
 
+import io.github.eightbrows.navhud.core.geo.EN
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
 
@@ -15,10 +16,11 @@ data class NavState(
     val noFix: Boolean = true,
     val heading: Heading = Heading.NONE,
     /**
-     * 平均した方位 [°]（20261122-D03。直近 settings.avgHeadingSec 秒の HDG を、動いた距離で重みを付けてベクトルで平均）。
-     * 画面の「平均した方位線」を描くだけに使う（地図の向き・HDG の数値・到達の判定は heading）。まだなければ null
+     * 予測の線（試験の表示。20261208-D01。PredictLine）: 自機からの点と目印の点。画面に線を描くだけに使う
+     * （地図の向き・HDG の数値・到達の判定・GS・ETA には使わない）。設定がオフ・NO FIX・PAN 中・止まっているときは null。
+     * 20261122-D03 の平均した方位（avgHeadingDeg）は外した
      */
-    val avgHeadingDeg: Float? = null,
+    val predict: PredictPath? = null,
     /** 画面の対地速度 GS [m/s]（20261121-D01 から、直前の移動のプリセットの「GS の平均」秒の平均。1 秒なら今の点の速さ） */
     val groundSpeedMps: Float? = null,
     /** 標高（海抜高度）[m]: AltitudeConverter で求めた海抜高度（Fix.mslAltM）、なければ 楕円体高 − 標高オフセット（20261025-D08） */
@@ -76,3 +78,9 @@ data class NavState(
  * ARC ではドラッグを始めた時点の機首方位で向きを固定する（North Up は 0）。
  */
 data class PanView(val lat: Double, val lon: Double, val upDeg: Double)
+
+/**
+ * 予測の線（20261208-D01）: points は自機からの東・北 [m]（0.5 秒ごと。最初は自機の (0, 0)）、marks は何秒先かの目印の点の番号
+ * （線の長さ 20 秒以下は 5 秒ごと、それより長いと 10 秒ごと）
+ */
+data class PredictPath(val points: List<EN>, val marks: List<Int>)

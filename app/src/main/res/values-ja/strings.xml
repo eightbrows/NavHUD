@@ -183,9 +183,17 @@
     <string name="box_gps">GPS の向き</string>
     <string name="box_trk">位置から求める向き</string>
     <string name="box_not_used">使わない</string>
-    <string name="avg_heading_line">平均した方位線</string>
-    <string name="avg_heading_line_note">直近の向きの平均を、短い水色の線で描く（まっすぐ歩くときの目安。地図の向き・HDG は今の向きのまま）</string>
-    <string name="avg_heading_sec">平均する秒数</string>
+    <string name="predict_box">予測の線（試験）</string>
+    <string name="predict_line">予測の線</string>
+    <string name="predict_line_note">試験中の表示。今の速さと曲がり方が続いたら、この先どう進むかをシアンの曲線で描く（点は何秒先かの目印）。見た目だけで、HDG・地図の向き・到達の判定・GS・ETA には使わない</string>
+    <string name="predict_response">反応の速さ</string>
+    <string name="predict_response_note">1 = 落ち着き重視（線が揺れにくい）〜 5 = 反応重視（向きの変わりにすぐ付いていく）</string>
+    <string name="predict_turn_smooth">曲がり方をならす時間</string>
+    <string name="predict_turn_smooth_note">向きの変わり方を平均する時間。長いほど線が落ち着く</string>
+    <string name="predict_turn_decay">曲がりが弱まる時間</string>
+    <string name="predict_turn_decay_note">線の先へ行くほど曲がりを弱める速さ。短いほど早くまっすぐに戻る</string>
+    <string name="predict_length">線の長さ</string>
+    <string name="predict_length_note">何秒先まで描くか</string>
     <string name="track_step">軌跡の点の間隔</string>
     <string name="track_step_note">読み込んだ軌跡をこの間隔に間引いて描く（走った跡はその半分）。小さいほど角の形が出る</string>
     <string name="track_smooth">軌跡のなめらかさ</string>

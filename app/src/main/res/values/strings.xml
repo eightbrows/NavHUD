@@ -185,9 +185,17 @@
     <string name="box_gps">GPS direction</string>
     <string name="box_trk">Direction from positions</string>
     <string name="box_not_used">Not used</string>
-    <string name="avg_heading_line">Average heading line</string>
-    <string name="avg_heading_line_note">Draws the recent average direction as a short cyan line (a guide for walking straight; the map and HDG still use the current heading)</string>
-    <string name="avg_heading_sec">Seconds to average</string>
+    <string name="predict_box">Predicted path (trial)</string>
+    <string name="predict_line">Predicted path</string>
+    <string name="predict_line_note">Trial display. Draws where you will go if the current speed and turn continue, as a cyan curve (dots mark seconds ahead). Display only: not used for HDG, map direction, arrival, GS or ETA</string>
+    <string name="predict_response">Responsiveness</string>
+    <string name="predict_response_note">1 = steady (less wobble) to 5 = responsive (follows turns quickly)</string>
+    <string name="predict_turn_smooth">Turn smoothing time</string>
+    <string name="predict_turn_smooth_note">Time over which the turn rate is averaged. Longer is steadier</string>
+    <string name="predict_turn_decay">Turn fade time</string>
+    <string name="predict_turn_decay_note">How quickly the turn fades further along the line. Shorter returns to straight sooner</string>
+    <string name="predict_length">Line length</string>
+    <string name="predict_length_note">How many seconds ahead to draw</string>
     <string name="track_step">Track point spacing</string>
     <string name="track_step_note">Thins the loaded track to this spacing (your own trail uses half). Smaller keeps corners sharper</string>
     <string name="track_smooth">Track smoothing</string>

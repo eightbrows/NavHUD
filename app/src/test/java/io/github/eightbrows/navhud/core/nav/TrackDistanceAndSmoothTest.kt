@@ -217,7 +217,7 @@ class TrackDistanceAndSmoothTest {
             val e = NavEngine(s, ZoneId.of("Asia/Tokyo"), SourceKind.LIVE)
             return raw.map { p ->
                 val st = e.onFix(Fix(timeMs = p.timeMs, lat = p.lat, lon = p.lon, speedMps = 1f, horizAccM = 4f), p.timeMs)
-                "${st.heading.deg} ${st.groundSpeedMps} ${st.avgHeadingDeg}"
+                "${st.heading.deg} ${st.groundSpeedMps}"
             }
         }
         assertEquals(run(0), run(3))

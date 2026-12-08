@@ -184,10 +184,10 @@ data class HudScene(
     /** PAN のときだけ、地図の中心（PAN の中心を描く点）に出す細い十字。PAN でなければ null（20261023-D01） */
     val crosshair: P? = null,
     /**
-     * 平均した方位線（20261122-D03）: 自機から、平均した方位へ、今の方位線（ラバーライン）の半分の長さの線。
-     * 設定がオフ・平均した方位がない・PAN 中・NO FIX は null。ラバーラインの上に描く
+     * 予測の線（試験の表示。20261208-D01）: 自機からの折れ線（0.5 秒ごとの点）と、何秒先かの目印の点。
+     * 設定がオフ・止まっている・PAN 中・NO FIX は null。方位線（ラバーライン）の上に描く。20261122-D03 の平均した方位線は外した
      */
-    val avgLine: Segment? = null,
+    val predict: PredictDraw? = null,
 ) {
     // 描く順番（§6.1。下から）: 背景地図（線 → 点）→ 距離環 → 軌跡 → baseSegments → labels（方位目盛りの文字・距離環の数字）→ otherWpMarks
     // → pointers（方位の三角）→ nextWpSegments → nextWpMarks → arrows（画面外の次の WP の文字）→ 自機。
@@ -205,6 +205,9 @@ data class HudScene(
     /** 次の WP を除いた WP の印と名前 */
     val otherWpMarks: List<WpMark> get() = wpMarks.filter { !it.next }
 }
+
+/** 予測の線の画面の点（points は自機から先へ。marks は目印の点の位置）。20261208-D01 */
+data class PredictDraw(val points: List<P>, val marks: List<P>)
 
 /** 描画の寸法 [px]。画面密度に合わせて ui 側で作る。 */
 data class HudMetrics(

@@ -29,8 +29,9 @@ enum class SettingKey {
     // 測位と方位: プリセットの値（方位の出し方と、GPS の向き・位置から求める向きの 2 つの囲み。20261121-D03）
     HEADING_METHOD, GPS_BOX, TRK_BOX,
     HOLD_ENTER, HOLD_EXIT, MAX_GPS_BEARING_ACC, TRACK_DISTANCE,
-    // 平均した方位線（20261122-D03。プリセットの値。方位の囲みのあと）
-    AVG_LINE, AVG_SEC,
+    // 予測の線（試験の表示。20261208-D01。プリセットの値。方位の囲みのあとの、小見出し「予測の線（試験）」のまとまり）。
+    // 20261122-D03 の平均した方位線（AVG_LINE・AVG_SEC）は外した
+    PREDICT_GROUP, PREDICT_LINE, PREDICT_RESPONSE, PREDICT_TURN_SMOOTH, PREDICT_TURN_DECAY, PREDICT_LENGTH,
     // 測位と方位: 共通の値
     AGL_NEGATIVE, MAX_GPS_ACC, NO_FIX_TIMEOUT, ALT_OFFSET,
 
@@ -92,19 +93,24 @@ object SettingsOutline {
     /** 測位と方位の囲み（20261121-D03）: GPS の向き（止める / 戻す速度・方位精度の上限）と、位置から求める向き（向きを求める距離） */
     val GPS_BOX_ITEMS = listOf(SettingKey.HOLD_ENTER, SettingKey.HOLD_EXIT, SettingKey.MAX_GPS_BEARING_ACC)
     val TRK_BOX_ITEMS = listOf(SettingKey.TRACK_DISTANCE)
-    val BOXES = setOf(SettingKey.GPS_BOX, SettingKey.TRK_BOX)
+
+    /** 予測の線のまとまり（20261208-D01）: オン / オフと、オフのとき薄くする 4 つ（反応の速さ・曲がり方をならす時間・曲がりが弱まる時間・線の長さ） */
+    val PREDICT_DETAIL_ITEMS = listOf(SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_LENGTH)
+    val PREDICT_ITEMS = listOf(SettingKey.PREDICT_LINE) + PREDICT_DETAIL_ITEMS
+    val BOXES = setOf(SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP)
 
     /** 囲みの中の項目（囲みでなければ空） */
     fun boxItems(k: SettingKey): List<SettingKey> = when (k) {
         SettingKey.GPS_BOX -> GPS_BOX_ITEMS
         SettingKey.TRK_BOX -> TRK_BOX_ITEMS
+        SettingKey.PREDICT_GROUP -> PREDICT_ITEMS
         else -> emptyList()
     }
 
     val SECTIONS: List<SettingsSectionDef> = listOf(
         SettingsSectionDef(
             SettingsSectionId.POSITION_HEADING,
-            preset = listOf(SettingKey.HEADING_METHOD, SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.AVG_LINE, SettingKey.AVG_SEC),
+            preset = listOf(SettingKey.HEADING_METHOD, SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP),
             common = listOf(SettingKey.AGL_NEGATIVE),
             commonFine = listOf(SettingKey.MAX_GPS_ACC, SettingKey.NO_FIX_TIMEOUT, SettingKey.ALT_OFFSET),
         ),

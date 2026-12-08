@@ -34,8 +34,11 @@ class NavEngine(
     /** 位置から求める向き（TRK。20261121-D01。方位の出し方が「GPS ＋ 位置」のときだけ使う） */
     private val trackHeading = TrackHeading()
 
-    /** 平均した方位（20261122-D03。線を描くだけに使う） */
-    private val avgHeading = AvgHeading()
+    /**
+     * 予測の線（試験の表示。20261208-D01。線を描くだけに使う）。設定がオフでも Fix ごとに推定を進める（オンにしたらすぐ描ける）。
+     * 20261122-D03 の平均した方位（AvgHeading）は外した
+     */
+    private val predictLine = PredictLine()
 
     /** 画面の GS の平均に使う、直前の Fix（20261121-D01。GS の平均の選べる値のいちばん長い秒数まで持つ） */
     private val gsHistory = ArrayDeque<Fix>()
@@ -153,8 +156,8 @@ class NavEngine(
         lastFix = fix
         headingSelector.update(fix)
         trackHeading.update(fix, settings.maxGpsAccM, settings.noFixTimeoutSec * 1000L, settings.trackDistanceM.toDouble())
-        // 平均した方位: この Fix のときの HDG（select は状態を変えない）を、動いた距離の重みで平均する
-        avgHeading.update(fix, headingSelector.select(settings.headingMethod, false, trackHeading.deg).deg, settings.avgHeadingSec, settings.noFixTimeoutSec * 1000L)
+        // 予測の線: 過去の点だけで位置・速度・向き・曲がり方を推定する（反応の速さ・曲がり方をならす時間はプリセットの値）
+        predictLine.update(fix, PredictLine.qOf(settings.predictResponse), settings.predictTurnSmoothSec.toDouble())
         addGroundSpeed(fix)
         rateTracker.add(fix)
         addVerticalSpeed(fix)
@@ -603,7 +606,7 @@ class NavEngine(
         vsTracker.clear()
         headingSelector.reset()
         trackHeading.reset()
-        avgHeading.reset()
+        predictLine.reset()
         gsHistory.clear()
         passDetector.reset()
         sidePassDetector.reset()
@@ -653,8 +656,7 @@ class NavEngine(
             fix = fix,
             noFix = noFix,
             heading = heading,
-            // NO FIX 中は平均した方位も出さない（線を描かない）
-            avgHeadingDeg = if (noFix) null else avgHeading.deg,
+            predict = predictPath(noFix),
             groundSpeedMps = groundSpeed(fix),
             altM = fix?.let(::seaLevelM),
             aglM = if (noFix || fix == null) null else aboveGroundM(fix),
@@ -678,6 +680,17 @@ class NavEngine(
             idleCenter = idleCenter,
         )
         return state
+    }
+
+    /**
+     * 予測の線（試験の表示。20261208-D01）。設定がオフ・NO FIX・PAN 中・止まっている（推定した速さ 0.5 m/s 未満）・向きがまだないときは null。
+     * 曲がり方の上限は、プリセットの元（自動車 / 歩行）の値
+     */
+    private fun predictPath(noFix: Boolean): PredictPath? {
+        if (!settings.predictLine || noFix || pan != null || lastFix == null) return null
+        val len = settings.predictLengthSec
+        val pts = predictLine.path(len.toDouble(), settings.predictTurnDecaySec, PredictLine.maxTurnOf(settings.baseOf(settings.travelMode))) ?: return null
+        return PredictPath(pts, PredictLine.markIndices(len).filter { it < pts.size })
     }
 
     /** 今の時刻（REPLAY のトラックの時計）までの歩数。REPLAY で歩数があるときだけ */
