@@ -141,6 +141,10 @@ fun SettingsScreen(
     initialClosed: Set<SettingsSectionId> = emptySet(),
     /** セクションを開いた・閉じたときに、閉じているセクションを渡す（保存する） */
     onClosedChange: (Set<SettingsSectionId>) -> Unit = {},
+    /** 設定ファイル（20261209-D04）: 今の設定ファイルと一覧 */
+    files: SettingsFilesUi = SettingsFilesUi(),
+    /** 設定ファイルの操作（名前・コメント・書き出す・複製する・一覧を開く） */
+    fileActions: SettingsFileActions = SettingsFileActions(),
 ) {
     val s = settings
     // 初期値（20261121-D03）: プリセットの値は今のプリセットの元の初期値（自動車・歩行・カスタムの元）、共通の値はアプリの初期値
@@ -578,6 +582,16 @@ fun SettingsScreen(
                 onSelect = onLanguage,
             )
 
+            // ---- 設定ファイル（20261209-D04。NavSettings の外）----
+            SettingKey.SETTINGS_FILE -> SettingsFileBlock(
+                files,
+                onRename = fileActions.onRename,
+                onComment = fileActions.onComment,
+                onExport = fileActions.onExport,
+                onDuplicate = fileActions.onDuplicate,
+                onOpenList = fileActions.onOpenList,
+            )
+
             // ---- 権限・情報・データの出典（中身は 20261104-D01 までと同じ。NavSettings の外: 見るだけ）----
             SettingKey.PERMISSIONS -> {
                 SubHeading(stringResource(R.string.sec_permissions), first = true)
@@ -675,6 +689,8 @@ fun SettingsScreen(
     val presetColor = presetColor(s.travelMode)
     Box(modifier.fillMaxSize().background(HudColors.Background)) {
         Column(Modifier.fillMaxSize()) {
+            // ほかの設定ファイルを使っているときの帯（20261209-D04。いちばん上。スクロールしても見える）
+            files.activeName?.let { SettingsFileUsingBand(it) }
             // 移動のプリセットの帯（スクロールしても見える。20261121-D03）
             PresetBand(
                 s,
@@ -781,6 +797,7 @@ private fun sectionTitle(id: SettingsSectionId): String = stringResource(
         SettingsSectionId.MAP -> R.string.sec_map_layers
         SettingsSectionId.LANDMARKS -> R.string.sec_landmarks
         SettingsSectionId.OTHER -> R.string.sec_other
+        SettingsSectionId.FILES -> R.string.sec_files
         SettingsSectionId.INFO -> R.string.sec_info
     },
 )
@@ -1073,7 +1090,7 @@ private const val WEBSITE_URL = "https://eightbrows.github.io/"
 
 /** 地図・ランドマークの表の列の見出し: OFF ／ 〜5k ／ 〜10k ／ 〜25k ／ 〜50k ／ 〜100k（SettingsOutline.TABLE_COLUMNS の順） */
 @Composable
-private fun mapRangeLabel(r: MapRange): String = stringResource(
+internal fun mapRangeLabel(r: MapRange): String = stringResource(
     when (r) {
         MapRange.OFF -> R.string.map_range_off
         MapRange.UPTO_5KM -> R.string.map_range_5
@@ -1084,7 +1101,7 @@ private fun mapRangeLabel(r: MapRange): String = stringResource(
     },
 )
 
-private fun landmarkLabel(item: LandmarkItem): Int = when (item) {
+internal fun landmarkLabel(item: LandmarkItem): Int = when (item) {
     LandmarkItem.AIRPORT_CIVIL_LARGE -> R.string.landmark_airport_civil_large
     LandmarkItem.AIRPORT_CIVIL_SMALL -> R.string.landmark_airport_civil_small
     LandmarkItem.AIRPORT_MIL_LARGE -> R.string.landmark_airport_mil_large
@@ -1098,7 +1115,7 @@ private fun landmarkLabel(item: LandmarkItem): Int = when (item) {
     LandmarkItem.PEAK_LOW -> R.string.landmark_peak_low
 }
 
-private fun mapItemLabel(item: MapItem): Int = when (item) {
+internal fun mapItemLabel(item: MapItem): Int = when (item) {
     MapItem.COASTLINE -> R.string.map_layer_coastline
     MapItem.PREF_BOUNDARY -> R.string.map_layer_pref_boundary
     MapItem.MUNI_BOUNDARY -> R.string.map_layer_muni_boundary

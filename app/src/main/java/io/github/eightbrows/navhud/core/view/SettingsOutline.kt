@@ -21,6 +21,8 @@ enum class SettingsSectionId(val key: String) {
     WP("wp"),
     RINGS_TRACK("ringsTrack"),
     OTHER("other"),
+    /** 設定ファイル（20261209-D04。今の設定ファイルのまとまり。値ではないので小見出しなし） */
+    FILES("files"),
     INFO("info"),
 }
 
@@ -67,6 +69,9 @@ enum class SettingKey {
 
     // その他
     KEEP_SCREEN_ON, APP_LANGUAGE,
+
+    // 設定ファイル（20261209-D04）: 今の設定ファイルの名前・コメント・書き出す・複製する・一覧と読み込み
+    SETTINGS_FILE,
 
     // 権限・情報・データの出典（中身は 20261104-D01 までと同じ）
     PERMISSIONS, ABOUT, SOURCES,
@@ -165,6 +170,7 @@ object SettingsOutline {
             common = listOf(SettingKey.RING_BRIGHTNESS, SettingKey.RING_LABEL_SIZE, SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS),
         ),
         SettingsSectionDef(SettingsSectionId.OTHER, common = listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE)),
+        SettingsSectionDef(SettingsSectionId.FILES, plain = listOf(SettingKey.SETTINGS_FILE)),
         SettingsSectionDef(SettingsSectionId.INFO, plain = listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES)),
     )
 

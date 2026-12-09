@@ -10,6 +10,7 @@ import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.OwnshipPosition
 import io.github.eightbrows.navhud.core.nav.PanView
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -122,5 +123,54 @@ class NextWpTextTest {
             if (b == null) failures += "$name ${d}m ${deg}°: なし" else if (!visible(b)) failures += "$name ${d}m ${deg}°: 外 $b"
         }
         assertTrue("${failures.size} 件\n" + failures.take(40).joinToString("\n"), failures.isEmpty())
+    }
+
+    // ---- 次の WP の ETA の分（20261209-D04）: 文字の塊のいちばん上の行 ----
+
+    private fun withEta(s: NavState, etaMs: Long?) = s.copy(etaMs = etaMs)
+
+    private fun nextLines(s: NavState, format: String = "%d min"): List<String> {
+        val scene = HudSceneBuilder.build(s, rect, m, reserved, numberBands, buttonBoxes, wpMinutesFormat = format)
+        return scene.wpMarks.firstOrNull { it.next }?.takeIf { it.nameAt != null }?.lines ?: scene.arrows.single().lines
+    }
+
+    @Test
+    fun etaMinutesIsTheTopLine() {
+        val near = state(listOf(wp("東", 0.0, 800.0)), 0)
+        // 16 分 20 秒 → 16 分（四捨五入。画面の ETA と同じ値）
+        assertEquals(listOf("16 min", "800 m", "東", "090°"), nextLines(withEta(near, 16 * 60_000L + 20_000L)))
+        // 16 分 31 秒 → 17 分（ちょうど 30 秒は偶数の方へ。D03 の次の WP の環の文字と同じ計算）
+        assertEquals("17 min", nextLines(withEta(near, 16 * 60_000L + 31_000L)).first())
+        // 60 分を超えても分のまま
+        assertEquals("75 min", nextLines(withEta(near, 75 * 60_000L)).first())
+        // 日本語の形
+        assertEquals("16分", nextLines(withEta(near, 16 * 60_000L), "%1\$d分").first())
+        // ETA が過ぎている（遅れ）: 0 分より小さくしない
+        assertEquals("0 min", nextLines(withEta(near, -5 * 60_000L)).first())
+        // 画面の外（矢印の文字）でも同じ
+        val far = state(listOf(wp("ダム", -6_000.0, -6_000.0)), 0)
+        assertEquals("16 min", nextLines(withEta(far, 16 * 60_000L)).first())
+    }
+
+    @Test
+    fun noEtaKeepsAnEmptyTopLine() {
+        // ETA が出ていないときは空の行（ほかの行が ETA の出る / 出ないで動かない）
+        val near = state(listOf(wp("東", 0.0, 800.0)), 0)
+        assertEquals(listOf("", "800 m", "東", "090°"), nextLines(near))
+        val with = HudSceneBuilder.build(withEta(near, 16 * 60_000L), rect, m, reserved, numberBands, buttonBoxes).wpMarks.single()
+        val without = HudSceneBuilder.build(near, rect, m, reserved, numberBands, buttonBoxes).wpMarks.single()
+        assertEquals(with.nameAt, without.nameAt)
+        // 位置がないとき（名前だけ・分の行も作らない）は NoFixWaypointsTest
+    }
+
+    @Test
+    fun etaMinutesLineStaysVisible() {
+        // 分の行が増えても、文字の塊は上部バー・数値・WP ボタン列・操作列にかからない（ARC / North Up、自機の位置 2 つ、16 方位 × 4 距離）
+        for (mode in DisplayMode.entries) for (pos in OwnshipPosition.entries) for (k in 0 until 16) for (d in listOf(300.0, 900.0, 1_800.0, 8_000.0)) {
+            val a = Math.toRadians(k * 22.5)
+            val s = withEta(state(listOf(wp("峠の入口", d * kotlin.math.cos(a), d * kotlin.math.sin(a))), 0, mode, position = pos), 125 * 60_000L)
+            assertEquals("125 min", nextLines(s).first())
+            assertShown("$mode $pos ${k * 22.5}° ${d}m", s)
+        }
     }
 }

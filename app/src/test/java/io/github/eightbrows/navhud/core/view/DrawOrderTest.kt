@@ -58,7 +58,7 @@ class DrawOrderTest {
         assertEquals(s.segments.filter { !it.longDash }, s.baseSegments)
         // 次の WP の印と文字: 1つだけ。3行（距離・名前・方位）
         assertEquals(listOf("次"), s.nextWpMarks.map { it.name })
-        assertEquals(3, s.nextWpMarks.single().lines.size)
+        assertEquals(4, s.nextWpMarks.single().lines.size) // ETA の分の行（ETA がないので空）・距離・名前・方位
         assertEquals(Ink.ACTIVE, s.nextWpMarks.single().ink)
         // ほかの WP（到達済み・無効・その先）は今までの層のまま
         assertEquals(listOf("済", "無効", "先"), s.otherWpMarks.map { it.name })

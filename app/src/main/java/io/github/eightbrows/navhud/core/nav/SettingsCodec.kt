@@ -396,6 +396,106 @@ object SettingsCodec {
         )
     }
 
+    // ---- 設定ファイル（20261209-D04）: 違いの画面と、読み込むときの確かめ ----
+
+    /** プリセットの頭と、そのプリセット（違いの画面の分け方。自動車・歩行・カスタム1〜3 の順） */
+    private val PRESET_GROUPS: List<Pair<String, TravelMode>> =
+        listOf(CAR to TravelMode.CAR, WALK to TravelMode.WALK) + (0..2).map { customPrefix(it) to TravelMode.entries[2 + it] }
+
+    /**
+     * 全部の値（初期値と同じ値も）。名前は保存と同じ（プリセットの値は頭 car. など）。カスタムは元（base）とコピーしたか（copied）も。
+     * 地図の項目の表・ランドマークの表は行ごとに「car.mapItems.MOTORWAY」の名前にする。移動のプリセットの選択（travelMode）は入れない
+     */
+    fun fullValues(s: NavSettings): Map<String, String> {
+        val st = s.storeActive()
+        val out = LinkedHashMap<String, String>()
+        out += encodeCommon(st)
+        for ((pre, mode) in PRESET_GROUPS) {
+            val p = st.profileOf(mode)
+            mode.customIndex?.let { i ->
+                out[pre + "base"] = (st.customBase.getOrNull(i) ?: TravelMode.CAR).name
+                out[pre + "copied"] = (st.customCopied.getOrNull(i) == true).toString()
+            }
+            encodeProfile(p).forEach { (k, v) -> out[pre + k] = v }
+            MapItem.entries.forEach { out["$pre$KEY_MAP_ITEMS.${it.name}"] = (p.mapItems[it] ?: MapRange.OFF).name }
+            LandmarkItem.entries.forEach { out["$pre$KEY_LANDMARK_ITEMS.${it.name}"] = (p.landmarks[it] ?: MapRange.OFF).name }
+        }
+        return out
+    }
+
+    /**
+     * 違いの画面の 1 行（20261209-D04）。group: プリセット（null は共通の値）、field: 頭を取った名前（表は「mapItems.MOTORWAY」）、
+     * mine: 自分の設定の値、other: 比べる設定の値（どちらも保存の文字）
+     */
+    data class DiffRow(val group: TravelMode?, val field: String, val mine: String, val other: String)
+
+    /** 頭（car. など）を取った名前と、そのプリセット（共通の値は null） */
+    fun splitKey(key: String): Pair<TravelMode?, String> {
+        val g = PRESET_GROUPS.firstOrNull { key.startsWith(it.first) } ?: return null to key
+        return g.second to key.removePrefix(g.first)
+    }
+
+    /** mine と other の違い（プリセット・共通の値ごと、保存の名前の並びの順）。移動のプリセットの選択は比べない */
+    fun diff(mine: NavSettings, other: NavSettings): List<DiffRow> {
+        val a = fullValues(mine)
+        val b = fullValues(other)
+        return a.keys.filter { a[it] != b[it] }.map { k ->
+            val (g, f) = splitKey(k)
+            DiffRow(g, f, a.getValue(k), b[k].orEmpty())
+        }
+    }
+
+    /**
+     * 読み込むときに読めなかった項目（20261209-D04）。used が null なら知らない項目（今の版にない名前・外した項目。読み飛ばす）、
+     * そうでなければ範囲の外・選べない値で、used がそのかわりに使う値（初期値。選べる値に寄せる項目はいちばん近い値）
+     */
+    data class ImportIssue(val key: String, val value: String, val used: String?)
+
+    /**
+     * 設定ファイルの値（保存の形 2 の名前と文字）を読むとき、読めない項目を探す。settingsFormat・travelMode は見ない。
+     * 表は行ごと（「car.mapItems.MOTORWAY」の名前で）に見る
+     */
+    fun importIssues(m: Map<String, String>): List<ImportIssue> {
+        val full = fullValues(decode(m + (KEY_FORMAT to FORMAT)))
+        val out = mutableListOf<ImportIssue>()
+        for ((k, v) in m) {
+            if (k == KEY_FORMAT || k == "travelMode") continue
+            val pre = PRESET_PREFIXES.firstOrNull { k.startsWith(it) }
+            val f = pre?.let { k.removePrefix(it) }
+            if (pre != null && (f == KEY_MAP_ITEMS || f == KEY_LANDMARK_ITEMS)) {
+                for (e in v.split(',').map { it.trim() }.filter { it.isNotEmpty() }) {
+                    val parts = e.split(':').map { it.trim() }
+                    val rowKey = "$pre$f.${parts[0]}"
+                    val used = full[rowKey]
+                    val value = parts.getOrNull(1) ?: e
+                    when {
+                        used == null -> out += ImportIssue(rowKey, value, null)
+                        parts.size != 2 || MapRange.fromSavedName(value)?.name != used -> out += ImportIssue(rowKey, value, used)
+                    }
+                }
+                continue
+            }
+            val used = full[k]
+            if (used == null) out += ImportIssue(k, v, null) else if (!sameValue(v, used)) out += ImportIssue(k, v, used)
+        }
+        return out
+    }
+
+    /** 読んだ値が、そのまま使われたか（数は数として比べる。縮尺の段の並びは並べ替えて比べる） */
+    private fun sameValue(v: String, used: String): Boolean {
+        val t = v.trim()
+        if (t == used) return true
+        val a = t.toDoubleOrNull()
+        val b = used.toDoubleOrNull()
+        if (a != null && b != null) return a == b
+        if (',' in t || ',' in used) {
+            val x = t.split(',').map { it.trim().toDoubleOrNull() }
+            val y = used.split(',').map { it.trim().toDoubleOrNull() }
+            return null !in x && x.filterNotNull().distinct().sorted() == y.filterNotNull()
+        }
+        return false
+    }
+
     /** 保存の文字のマップを読む道具 */
     private class Reader(private val m: Map<String, String?>) {
         fun str(k: String) = m[k]?.trim()

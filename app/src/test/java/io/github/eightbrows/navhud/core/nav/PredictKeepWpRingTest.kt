@@ -94,14 +94,35 @@ class PredictKeepWpRingTest {
 
     @Test
     fun keepRingLimitInArcAndNorthUp() {
-        // ARC は基準の距離環（縮尺）、North Up は自機から地図の枠の左右の縁まで
+        // 20261209-D04 から長い方向の縁まで: ARC は自機から地図の枠の上の縁まで、North Up は自機から上下の縁まで（枠の高さの半分）
         val vp = HudViewport(rect, HudMetrics())
         val arc = NavSettings(displayMode = DisplayMode.ARC)
         val nup = NavSettings(displayMode = DisplayMode.NORTH_UP)
-        assertEquals(1000.0, vp.keepRingLimitM(1000.0, arc), 1e-9)
-        assertEquals(360.0 / vp.pxPerM(1000.0, nup), vp.keepRingLimitM(1000.0, nup), 1e-9)
-        assertTrue(vp.keepRingLimitM(1000.0, nup) > 1000.0)
+        val ownArc = ownShipAt(rect, arc)
+        assertEquals(ownArc.y - rect.top.toDouble(), vp.keepRingLimitM(1000.0, arc) * vp.pxPerM(1000.0, arc), 1e-3)
+        // 前の限度（ARC は基準の距離環 = 縮尺）より遠い
+        assertTrue(vp.keepRingLimitM(1000.0, arc) > 1000.0)
+        assertEquals(640.0, vp.keepRingLimitM(1000.0, nup) * vp.pxPerM(1000.0, nup), 1e-3)
+        assertEquals(rect.height / 2.0, ownShipAt(rect, nup).y.toDouble(), 1e-3)
+        // 前の限度（自機から左右の縁 360 px）より遠い
+        assertTrue(vp.keepRingLimitM(1000.0, nup) * vp.pxPerM(1000.0, nup) > 360.0)
     }
+
+    @Test
+    fun keepRingLimitInLandscape() {
+        // 横長の画面（幅 > 高さ）: どちらの表示も、自機から左右の縁まで（自機は横の中央なので幅の半分）
+        val wide = HudRect(0f, 0f, 1280f, 720f)
+        val vp = HudViewport(wide, HudMetrics())
+        for (mode in DisplayMode.entries) {
+            val st = NavSettings(displayMode = mode)
+            assertEquals(wide.width / 2.0, ownShipAt(wide, st).x.toDouble(), 1e-3)
+            assertEquals("$mode", 640.0, vp.keepRingLimitM(1000.0, st) * vp.pxPerM(1000.0, st), 1e-3)
+        }
+    }
+
+    /** 画面の自機の位置（HudSceneBuilder の投影の原点） */
+    private fun ownShipAt(r: HudRect, st: NavSettings) =
+        HudSceneBuilder.build(NavState(fix = fix(0.0, 0.0, 0.0, 10.0, 0.0), noFix = false, settings = st, rangeM = 1000.0), r).ownShip!!.at
 
     @Test
     fun engineGivesTheKeepRing() {
@@ -118,7 +139,7 @@ class PredictKeepWpRingTest {
         assertNull(goEast(engine { it.copy(autoRange = false, initialRangeKm = 20.0, predictKeepRing = false) }, 30, 15.0).predictRings!!.keep)
         // 全体が OFF なら何も出さない
         assertNull(goEast(engine { it.copy(predictRings = false) }, 30, 15.0).predictRings)
-        // North Up（画面が分かる）: 収まる半径は左右の縁まで
+        // North Up（画面が分かる）: 収まる半径は上下の縁まで（20261209-D04。前は左右の縁まで）
         val en = engine(display = DisplayMode.NORTH_UP) { it.copy(autoRange = false, initialRangeKm = 20.0) }
         val vp = HudViewport(rect, HudMetrics())
         en.setViewport(vp)
@@ -167,12 +188,17 @@ class PredictKeepWpRingTest {
         assertEquals(((st.etaMs!! - st.nowMs!!) / 60_000.0).roundToInt(), wp.minutes)
         // 残り 2550 m ÷（15 × 0.6）= 283 秒 → 5 分
         assertEquals(5, wp.minutes)
-        // 画面: WP の色の環、文字は環のいちばん上の点の左上
+        // 画面: WP の色の環（20261209-D04 から文字なし。分は次の WP の文字のいちばん上の行）
         val sc = HudSceneBuilder.build(st, rect)
         val w = sc.predictRings.single { it.kind == PredictRingKind.WP }
         val own = sc.ownShip!!.at
         assertEquals(own, w.center)
-        assertTrue("${w.labelAt}", w.labelAt!!.x < own.x && w.labelAt!!.y < own.y - w.radiusPx)
+        assertNull(w.labelAt)
+        val nextLines = (sc.wpMarks.firstOrNull { it.next }?.lines ?: sc.arrows.single().lines)
+        assertEquals("5 min", nextLines.first())
+        // 環の設定が OFF でも、次の WP の文字の分は出る
+        val off = HudSceneBuilder.build(run { it }, rect)
+        assertEquals("5 min", (off.wpMarks.firstOrNull { it.next }?.lines ?: off.arrows.single().lines).first())
         // 次の WP がない・ETA が出ていないときは出さない
         assertNull(PredictRings.wpRing(null, 1L, 0L))
         assertNull(PredictRings.wpRing(100.0, null, 0L))

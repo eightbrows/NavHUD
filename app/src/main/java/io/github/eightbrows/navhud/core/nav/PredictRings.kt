@@ -46,8 +46,8 @@ object PredictRings {
      * （画面の ETA と同じ値から。四捨五入）。ETA が出ていないとき・次の WP がないときは null
      */
     fun wpRing(distanceM: Double?, etaMs: Long?, nowMs: Long?): WpRingM? {
-        if (distanceM == null || etaMs == null || nowMs == null) return null
-        return WpRingM(distanceM, kotlin.math.max(0L, kotlin.math.round((etaMs - nowMs) / 60_000.0).toLong()).toInt())
+        if (distanceM == null) return null
+        return WpRingM(distanceM, EtaMinutes.of(etaMs, nowMs) ?: return null)
     }
 
     /** 何分後かの選べる値の中で、d 段動かした値（端で止まる。選べない値からは一番近い値から動かす） */

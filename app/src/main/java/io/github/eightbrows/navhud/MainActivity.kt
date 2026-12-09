@@ -47,6 +47,12 @@ import io.github.eightbrows.navhud.source.TrackDocumentStore
 import io.github.eightbrows.navhud.source.WaypointDocumentStore
 import io.github.eightbrows.navhud.core.view.LoadSummary
 import io.github.eightbrows.navhud.ui.DebugScreen
+import io.github.eightbrows.navhud.ui.SettingsDiffDialog
+import io.github.eightbrows.navhud.ui.SettingsExportConfirm
+import io.github.eightbrows.navhud.ui.SettingsFileActions
+import io.github.eightbrows.navhud.ui.SettingsFilesDialog
+import io.github.eightbrows.navhud.core.nav.SettingsLibrary
+import androidx.core.content.FileProvider
 import io.github.eightbrows.navhud.ui.FileSheet
 import io.github.eightbrows.navhud.ui.FileSheetKind
 import io.github.eightbrows.navhud.ui.ReplayUiState
@@ -103,6 +109,15 @@ class MainActivity : ComponentActivity() {
                     ActivityResultContracts.CreateDocument(WaypointDocumentStore.EXPORT_MIME_TYPE),
                 ) { vm.exportWaypoints(it) }
                 val onPickTrack = { pickTrack.launch(TrackDocumentStore.MIME_TYPES) }
+                // 設定ファイル（20261209-D04）: 読み込みはファイル選択（どの種類も選べる。JSON でなければ理由を出して止める）
+                val filesUi by vm.files.collectAsState()
+                val settingsDiff by vm.diff.collectAsState()
+                var showFilesList by rememberSaveable { mutableStateOf(false) }
+                var confirmExport by remember { mutableStateOf(false) }
+                val importSettings = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { vm.importSettingsFile(it) }
+                val mineName = stringResource(R.string.files_mine)
+                val copyFormat = stringResource(R.string.files_copy_name)
+                val chooserTitle = stringResource(R.string.files_export_chooser)
                 // FILE（20261104-D03）: いつもファイルの画面（軌跡）を開く。前の「ファイルを選ぶ / クリア」の画面は置き換えた
                 val fileSheet by vm.fileSheet.collectAsState()
                 var confirmTrackClear by remember { mutableStateOf(false) }
@@ -226,6 +241,14 @@ class MainActivity : ComponentActivity() {
                             // 閉じたセクションも、前に閉じたときのまま出す（20261104-D02）
                             initialClosed = remember { vm.settingsClosedSections },
                             onClosedChange = { vm.settingsClosedSections = it },
+                            files = filesUi,
+                            fileActions = SettingsFileActions(
+                                onRename = vm::renameActiveSettingsFile,
+                                onComment = vm::setActiveSettingsComment,
+                                onExport = { confirmExport = true },
+                                onDuplicate = { vm.duplicateSettingsFile(filesUi.activeId ?: SettingsLibrary.MINE, mineName, copyFormat); showFilesList = true },
+                                onOpenList = { vm.clearFilesMessage(); showFilesList = true },
+                            ),
                         )
                         Screen.DEBUG -> DebugScreen(
                             state = state,
@@ -239,6 +262,36 @@ class MainActivity : ComponentActivity() {
                             modifier = modifier,
                         )
                     }
+                }
+
+                // ---- 設定ファイル（20261209-D04）: 一覧・違いの画面・書き出す前の確認 ----
+                if (showFilesList && screen == Screen.SETTINGS) {
+                    SettingsFilesDialog(
+                        files = filesUi,
+                        onSwitch = vm::switchSettingsFile,
+                        onDiff = { vm.showSettingsDiff(it, mineName) },
+                        onDuplicate = { vm.duplicateSettingsFile(it, mineName, copyFormat) },
+                        onDelete = vm::deleteSettingsFile,
+                        onImport = { vm.clearFilesMessage(); importSettings.launch(arrayOf("*/*")) },
+                        onDismiss = { showFilesList = false },
+                    )
+                }
+                settingsDiff?.let { d ->
+                    SettingsDiffDialog(
+                        diff = d,
+                        onAdd = { vm.confirmImport(mineName, switchToIt = false) },
+                        onAddAndSwitch = { vm.confirmImport(mineName, switchToIt = true) },
+                        onClose = vm::closeSettingsDiff,
+                    )
+                }
+                if (confirmExport) {
+                    SettingsExportConfirm(
+                        onSend = {
+                            confirmExport = false
+                            shareSettingsFile(vm.exportSettingsFile(mineName, packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()), chooserTitle)
+                        },
+                        onDismiss = { confirmExport = false },
+                    )
                 }
 
                 if (wpUi.startupPending) {
@@ -339,6 +392,17 @@ class MainActivity : ComponentActivity() {
         ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
     /** アプリの設定画面（権限を「許可しない」にしたあと、もう一度許可するため）。 */
+    /** 設定ファイルを共有メニューで送る（20261209-D04。FileProvider の URI。読む権限だけを渡す） */
+    private fun shareSettingsFile(file: java.io.File, title: String) {
+        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("application/json")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .putExtra(Intent.EXTRA_SUBJECT, file.name)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        startActivity(Intent.createChooser(send, title))
+    }
+
     private fun openAppSettings() {
         startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))

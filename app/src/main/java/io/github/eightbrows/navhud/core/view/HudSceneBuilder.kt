@@ -3,6 +3,7 @@ package io.github.eightbrows.navhud.core.view
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.nav.EtaMinutes
 import io.github.eightbrows.navhud.core.nav.DisplayMode
 import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.NavState
@@ -39,6 +40,11 @@ object HudSceneBuilder {
          * ランドマーク（空港・山頂の記号。NavSettings.landmarks）は baseMap によらず描く（20261021-D04）
          */
         baseMap: BaseMap? = null,
+        /**
+         * 次の WP の文字のいちばん上の行（ETA の残り時間の分。20261209-D04）の形。%d に分（Locale.US で入れる）。
+         * 画面は「%1${'$'}d分」（日本語）・「%1${'$'}d min」（英語）を渡す
+         */
+        wpMinutesFormat: String = "%d min",
     ): HudScene {
         val avoid = avoidFrame(rect, reserved)
         val arrowFrame = arrowFrame(rect, reserved, m)
@@ -92,7 +98,7 @@ object HudSceneBuilder {
         val pointerBoxes = pointers.map { Box(P(it.tip.x, it.tip.y + it.sizePx / 2), it.sizePx * 0.7f, it.sizePx * 0.7f) }
         val (wpMarks, arrows) = buildWaypoints(
             state, proj, ref, ownAt, arrowFrame, targetFrame(rect, reserved), rect, m, segments, labels, pointerBoxes,
-            keepOut, textFrame(rect, reserved),
+            keepOut, textFrame(rect, reserved), wpMinutesFormat,
         )
 
         // 背景地図: 今の R1（縮尺の 1/2）に合う、間引いた段を使う
@@ -150,9 +156,9 @@ object HudSceneBuilder {
      * 文字の大きさは距離環の数字と同じ（ringSp）。幅は英語の「30 min」で見積もる（日本語の「30分」より広い）。
      * 20261209-D03:
      * - 画面に 1 本残す環（NavState の keep）は、設定した環が 1 本も画面に入らないとき（全部が画面の外）だけ描く。
-     * - 次の WP の環（wp）の文字は、環のいちばん上の点の左上に置く（設定した環の文字は右上なので、近い半径でも分かれる）。
-     * - 文字が重なるときは、短い時間の文字を省く（環は描く）。置く順は 次の WP の環 → 1 本残す環 → 設定した環の長い順で、
-     *   先に置いた文字と重なる文字を省く（次の WP の環の文字はいつも残る）
+     * - 次の WP の環（wp）は 20261209-D04 から環だけ（文字はない。分は次の WP の文字のいちばん上の行）。
+     * - 文字が重なるときは、短い時間の文字を省く（環は描く）。置く順は 1 本残す環 → 設定した環の長い順で、
+     *   先に置いた文字と重なる文字を省く
      */
     private fun predictRings(state: NavState, proj: HudProjection, ownAt: P?, rect: HudRect, m: HudMetrics, ringSp: Float): List<PredictRingDraw> {
         val pr = state.predictRings ?: return emptyList()
@@ -184,7 +190,8 @@ object HudSceneBuilder {
         val out = mutableListOf<PredictRingDraw>()
         pr.wp?.let { w ->
             val r = px(w.radiusM)
-            if (onScreen(r)) out += PredictRingDraw(c, r, w.minutes, label(r, "WP ${w.minutes} min", left = true), PredictRingKind.WP)
+            // 20261209-D04 から環だけ（文字は外し、分は次の WP の文字のいちばん上の行に出す）
+            if (onScreen(r)) out += PredictRingDraw(c, r, w.minutes, null, PredictRingKind.WP)
         }
         val set = pr.rings.map { it to px(it.radiusM) }.filter { onScreen(it.second) }
         pr.keep?.takeIf { set.isEmpty() }?.let { k ->
@@ -488,6 +495,7 @@ object HudSceneBuilder {
         pointerBoxes: List<Box> = emptyList(),
         numberBoxes: List<Box> = emptyList(),
         visibleFrame: TargetFrame = TargetFrame(drawFrame, null),
+        wpMinutesFormat: String = "%d min",
     ): Pair<List<WpMark>, List<EdgeArrow>> {
         // ref: 地図の基準の地点（通常は自機、PAN は PAN の中心、位置がまだないときは前回の位置か皇居）。矢印の距離は自機から。
         // 位置がまだないとき（NO FIX・起動直後）も WP の印・線・名前は描く（20261102-D01）。自機から次の WP への線と、
@@ -517,6 +525,10 @@ object HudSceneBuilder {
         // 次の WP の距離と方位（自機から。方位は HDG と同じ真北基準の3桁）。位置がなければ出さない
         val nextBearing = if (fix == null) null else next?.let { HudFormat.bearing(Geo.bearingDeg(fix.lat, fix.lon, wps[it].lat, wps[it].lon)) }
         val nextDistance = if (fix == null) null else next?.let { HudFormat.distance(Geo.distanceM(fix.lat, fix.lon, wps[it].lat, wps[it].lon)) }
+        // 次の WP の ETA の残り時間の分（20261209-D04）: 文字の塊のいちばん上の行。ETA が出ていないときは空の行にして、
+        // ほかの行（距離・名前・方位）の位置が ETA の出る / 出ないで動かないようにする。位置がなければ行を作らない（名前だけ）
+        val nextMinutes = if (fix == null || next == null) null
+        else EtaMinutes.of(state.etaMs, state.nowMs)?.let { String.format(java.util.Locale.US, wpMinutesFormat, it) } ?: ""
 
         // inner: 矢印を置く枠（TargetFrame の縁から edgeInset 内側）
         // 文字を置かない所: 自機の記号、方位目盛り・距離環の文字、画面内の WP の印と名前、数値の表示、操作列
@@ -538,7 +550,7 @@ object HudSceneBuilder {
         // 矢印を出す次の WP（重ねた表示の下・描画の枠の外）は、矢印の文字で出す
         // 文字どうしが重なるなら、次の WP の文字を残し、ほかはルートの順に先に置いた文字を残す（もう一方は印と線だけ）。
         // 重なりは行数分の高さの箱で判定する
-        fun linesOf(i: Int) = if (i == next) listOfNotNull(nextDistance, wps[i].name, nextBearing) else listOf(wps[i].name)
+        fun linesOf(i: Int) = if (i == next) listOfNotNull(nextMinutes, nextDistance, wps[i].name, nextBearing) else listOf(wps[i].name)
         val names = HashMap<Int, P?>()
         val nameBoxes = mutableListOf<Box>()
         for (i in inFrame.sortedBy { if (it == next) -1 else inFrame.indexOf(it) }) {

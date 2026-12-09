@@ -42,6 +42,15 @@ import io.github.eightbrows.navhud.source.LoadedTrack
 import io.github.eightbrows.navhud.source.NavLocationService
 import io.github.eightbrows.navhud.source.ReplayPositionSource
 import io.github.eightbrows.navhud.source.SettingsStore
+import io.github.eightbrows.navhud.source.SettingsFileStore
+import io.github.eightbrows.navhud.core.io.SettingsFileDoc
+import io.github.eightbrows.navhud.core.io.SettingsFileError
+import io.github.eightbrows.navhud.core.io.SettingsFileJson
+import io.github.eightbrows.navhud.core.io.SettingsFileNames
+import io.github.eightbrows.navhud.core.io.SettingsFileRead
+import io.github.eightbrows.navhud.core.io.SettingsFileSource
+import io.github.eightbrows.navhud.core.nav.SettingsCodec
+import io.github.eightbrows.navhud.core.nav.SettingsLibrary
 import io.github.eightbrows.navhud.source.TrackDocumentStore
 import io.github.eightbrows.navhud.source.OpenedTrack
 import io.github.eightbrows.navhud.source.ZipSessions
@@ -132,8 +141,12 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     private val clock = ReplayClock { SystemClock.elapsedRealtime() }
     private val settingsStore = SettingsStore(app)
 
-    // 保存した設定と INPUT（LIVE / REPLAY）で始める
-    private val engine = NavEngine(settingsStore.load(), { ZoneId.systemDefault() }, settingsStore.input)
+    // 設定ファイル（20261209-D04）: 自分の設定（settingsStore）と、アプリの領域のほかの設定ファイル
+    private val fileStore = SettingsFileStore(app, settingsStore)
+    private val library = SettingsLibrary(fileStore)
+
+    // 使っている設定ファイル（ふだんは自分の設定）と INPUT（LIVE / REPLAY）で始める
+    private val engine = NavEngine(library.loadActive(), { ZoneId.systemDefault() }, settingsStore.input)
 
     private val _state = MutableStateFlow(engine.state)
     val state: StateFlow<NavState> = _state.asStateFlow()
@@ -373,10 +386,169 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         // 今の値（縮尺・地図の表など）を変えたら、選んでいるプリセットの値にも入れる（20261121-D03）
         val next = transform(engine.settings).storeActive()
         publish(engine.updateSettings(next))
-        settingsStore.save(next)
+        // 使っている設定ファイルに書く（20261209-D04。ほかの設定ファイルを使っている間は、自分の設定は書き換えない）
+        library.save(next)
         // 地図レイヤを足したら、そのレイヤの線を別のスレッドで読む（読み終わるまでは、そのレイヤだけ描かない。次の刻みで出る）
         val map = _baseMap.value
         if (map != null && next.mapLayersInUse() != before) viewModelScope.launch(Dispatchers.IO) { map.preload(next.mapLayersInUse()) }
+    }
+
+    /** 設定を差し替える（設定ファイルの切り替え。保存はしない: 切り替えでは、どの設定ファイルも書き換えない） */
+    private fun applySettings(next: NavSettings) {
+        val before = engine.settings.mapLayersInUse()
+        publish(engine.updateSettings(next))
+        val map = _baseMap.value
+        if (map != null && next.mapLayersInUse() != before) viewModelScope.launch(Dispatchers.IO) { map.preload(next.mapLayersInUse()) }
+    }
+
+    // ---- 設定ファイル（20261209-D04。SPEC §5.7）----
+
+    private val _files = MutableStateFlow(SettingsFilesUi())
+    val files: StateFlow<SettingsFilesUi> = _files.asStateFlow()
+
+    /** 違いの画面（読み込む前・一覧の「違いを見る」）。null は出していない */
+    private val _diff = MutableStateFlow<SettingsDiffUi?>(null)
+    val diff: StateFlow<SettingsDiffUi?> = _diff.asStateFlow()
+
+    /** 読み込む前の設定ファイル（違いの画面の「足す」で一覧に足す） */
+    private var pendingImport: SettingsFileDoc? = null
+
+    init { refreshFiles() }
+
+    private fun refreshFiles(message: UiText? = _files.value.message) {
+        val active = library.activeId
+        val f = active?.let(library::file)
+        _files.value = SettingsFilesUi(
+            rows = library.rows(""),
+            activeId = active,
+            activeName = f?.doc?.name,
+            activeComment = f?.doc?.comment ?: fileStore.mineComment,
+            full = library.isFull,
+            message = message,
+        )
+    }
+
+    fun clearFilesMessage() = refreshFiles(null)
+
+    /** 切り替える（すぐその設定で動かす。移動のプリセットの選択は変えない） */
+    fun switchSettingsFile(id: String) {
+        applySettings(library.switchTo(id, engine.settings.travelMode))
+        refreshFiles(null)
+    }
+
+    /** 複製（「○○のコピー」。いっぱいなら止めて知らせる） */
+    fun duplicateSettingsFile(id: String, mineName: String, copyFormat: String) {
+        val r = library.duplicate(id, { copyFormat.format(it) }, mineName)
+        refreshFiles(addMessage(r))
+    }
+
+    private fun addMessage(r: SettingsLibrary.AddResult): UiText = when (r) {
+        is SettingsLibrary.AddResult.Added -> uiText(R.string.files_msg_added, r.name)
+        SettingsLibrary.AddResult.Full -> uiText(R.string.files_msg_full, SettingsFileNames.MAX_FILES)
+    }
+
+    fun deleteSettingsFile(id: String) {
+        library.delete(id, engine.settings.travelMode)?.let(::applySettings)
+        refreshFiles(null)
+    }
+
+    /** 今の設定ファイルの名前（自分の設定は変えられない） */
+    fun renameActiveSettingsFile(name: String) {
+        library.activeId?.let { library.rename(it, name) }
+        refreshFiles()
+    }
+
+    /** 今の設定ファイルのコメント（500 字まで・改行可） */
+    fun setActiveSettingsComment(comment: String) {
+        library.setComment(library.activeId ?: SettingsLibrary.MINE, comment)
+        refreshFiles()
+    }
+
+    /** 書き出すファイルを作る（今使っている設定ファイル。共有メニューで送る）。名前は NavHUD_settings_<名前>_<yyyyMMdd-HHmm>.json */
+    fun exportSettingsFile(mineName: String, appVersion: String): java.io.File {
+        val now = java.time.ZonedDateTime.now(zone).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
+        val source = SettingsFileSource(
+            appVersion = appVersion,
+            exportedAt = now.format(java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME),
+            travelMode = engine.settings.travelMode.name,
+            manufacturer = android.os.Build.MANUFACTURER,
+            model = android.os.Build.MODEL,
+            androidVersion = android.os.Build.VERSION.RELEASE,
+        )
+        val doc = library.exportDoc(engine.settings, mineName, source)
+        return fileStore.exportFile(getApplication(), SettingsFileNames.exportFileName(doc.name, now.toLocalDateTime()), doc)
+    }
+
+    /** 読み込む（Android のファイル選択で選んだファイル）。読めたら違いの画面を出す。読めなければ理由を出して止める */
+    fun importSettingsFile(uri: Uri?) {
+        uri ?: return
+        if (library.isFull) { refreshFiles(uiText(R.string.files_msg_full, SettingsFileNames.MAX_FILES)); return }
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            val read = withContext(Dispatchers.IO) {
+                runCatching {
+                    app.contentResolver.openInputStream(uri)!!.use { input ->
+                        // 上限より 1 バイト多く読めたら大きすぎる
+                        val buf = java.io.ByteArrayOutputStream()
+                        val chunk = ByteArray(8192)
+                        while (buf.size() <= SettingsFileJson.MAX_BYTES) {
+                            val n = input.read(chunk)
+                            if (n < 0) break
+                            buf.write(chunk, 0, n)
+                        }
+                        SettingsFileJson.read(buf.toByteArray())
+                    }
+                }.getOrNull()
+            }
+            when (read) {
+                null -> refreshFiles(uiText(R.string.files_err_read))
+                is SettingsFileRead.Error -> refreshFiles(
+                    uiText(
+                        when (read.reason) {
+                            SettingsFileError.TOO_LARGE -> R.string.files_err_too_large
+                            SettingsFileError.NOT_JSON -> R.string.files_err_not_json
+                            SettingsFileError.UNKNOWN_FORMAT -> R.string.files_err_format
+                        },
+                        SettingsFileJson.MAX_BYTES / 1024,
+                    ),
+                )
+                is SettingsFileRead.Ok -> {
+                    val doc = read.doc.let { d -> if (d.name.isEmpty()) d.copy(name = runCatching { wpStore.displayName(uri) }.getOrDefault("").removeSuffix(".json")) else d }
+                    pendingImport = doc
+                    _diff.value = diffOf(doc.name, doc.comment, doc.source, doc.values, importing = true)
+                    refreshFiles(null)
+                }
+            }
+        }
+    }
+
+    /** 違いを見る（一覧の操作。ボタンは「閉じる」だけ） */
+    fun showSettingsDiff(id: String, mineName: String) {
+        val f = library.file(id)
+        _diff.value = if (f == null) diffOf(mineName, fileStore.mineComment, SettingsFileSource(), SettingsLibrary.valuesOf(fileStore.loadMine()), importing = false)
+        else diffOf(f.doc.name, f.doc.comment, f.doc.source, f.doc.values, importing = false)
+    }
+
+    private fun diffOf(name: String, comment: String, source: SettingsFileSource, values: Map<String, String>, importing: Boolean): SettingsDiffUi {
+        val mine = fileStore.loadMine()
+        val other = SettingsLibrary.settingsOf(values, mine.travelMode)
+        return SettingsDiffUi(name, comment, source, SettingsCodec.diff(mine, other), if (importing) SettingsCodec.importIssues(values) else emptyList(), importing)
+    }
+
+    /** 違いの画面の「足す」「足して切り替える」 */
+    fun confirmImport(mineName: String, switchToIt: Boolean) {
+        val doc = pendingImport ?: return
+        pendingImport = null
+        _diff.value = null
+        val r = library.add(doc, mineName)
+        if (switchToIt && r is SettingsLibrary.AddResult.Added) applySettings(library.switchTo(r.id, engine.settings.travelMode))
+        refreshFiles(addMessage(r))
+    }
+
+    /** 違いの画面の「やめる」「閉じる」 */
+    fun closeSettingsDiff() {
+        pendingImport = null
+        _diff.value = null
     }
 
     /** 設定画面のスクロール位置（20261023-D01。閉じたときの位置を覚える。設定を初期値に戻しても変わらない） */

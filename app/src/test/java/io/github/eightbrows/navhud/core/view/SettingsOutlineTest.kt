@@ -22,17 +22,20 @@ class SettingsOutlineTest {
     private val sections = SettingsOutline.SECTIONS
 
     @Test
-    fun tenSectionsInOrder() {
+    fun elevenSectionsInOrder() {
         // 20261121-D03: 測位と方位・到達の判定・縮尺・地図・ランドマーク・画面・WP・距離環と軌跡・その他・権限…（移動のプリセットの欄はやめて、帯にした）
+        // 20261209-D04: その他と権限…の間に「設定ファイル」（今の設定ファイルのまとまりだけ）
         assertEquals(
             listOf(
                 SettingsSectionId.POSITION_HEADING, SettingsSectionId.REACH, SettingsSectionId.RANGE, SettingsSectionId.MAP, SettingsSectionId.LANDMARKS,
-                SettingsSectionId.DISPLAY, SettingsSectionId.WP, SettingsSectionId.RINGS_TRACK, SettingsSectionId.OTHER, SettingsSectionId.INFO,
+                SettingsSectionId.DISPLAY, SettingsSectionId.WP, SettingsSectionId.RINGS_TRACK, SettingsSectionId.OTHER, SettingsSectionId.FILES,
+                SettingsSectionId.INFO,
             ),
             sections.map { it.id },
         )
         // 目次と本文は同じ並び（セクションの enum の並びとも同じ）
         assertEquals(SettingsSectionId.entries.toList(), sections.map { it.id })
+        assertEquals(listOf(SettingKey.SETTINGS_FILE), sections.single { it.id == SettingsSectionId.FILES }.plain)
     }
 
     /** 20261121-D03: 欄の中は、プリセットの値（上）と共通の値（下）。片方しかない欄はその小見出しだけ */
@@ -187,7 +190,7 @@ class SettingsOutlineTest {
         assertEquals(setOf(SettingsSectionId.WP, SettingsSectionId.OTHER), SettingsOutline.decodeClosed(" wp ,old,,other"))
         // 保存の名前は変えない（前のバージョンで閉じたセクションがそのまま戻るように）
         assertEquals(
-            listOf("position", "reach", "range", "map", "landmarks", "display", "wp", "ringsTrack", "other", "info"),
+            listOf("position", "reach", "range", "map", "landmarks", "display", "wp", "ringsTrack", "other", "files", "info"),
             SettingsSectionId.entries.map { it.key },
         )
         // 20261121-D03: 前の版の「移動のプリセット」の欄の覚え（travelPreset）は読み飛ばす。新しい到達の判定の欄は、前の覚えでは開いている
@@ -214,7 +217,7 @@ class SettingsOutlineTest {
         // 全て開く・全て閉じる
         assertEquals(emptySet<SettingsSectionId>(), SettingsOutline.openAll())
         assertEquals(SettingsSectionId.entries.toSet(), SettingsOutline.closeAll())
-        assertEquals("position,reach,range,map,landmarks,display,wp,ringsTrack,other,info", SettingsOutline.encodeClosed(SettingsOutline.closeAll()))
+        assertEquals("position,reach,range,map,landmarks,display,wp,ringsTrack,other,files,info", SettingsOutline.encodeClosed(SettingsOutline.closeAll()))
     }
 
     @Test

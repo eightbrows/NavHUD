@@ -107,15 +107,16 @@ fun HudCanvas(
             onViewport(HudViewport(HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, reserved))
         }
     }
-    val scene = remember(state, size, metrics, reserved, numberBands, buttonBoxes, baseMap) {
+    // 次の WP の文字のいちばん上の行（ETA の残り時間の分。20261209-D04）:「16分」「16 min」
+    val wpMinutesFmt = stringResource(R.string.wp_eta_minutes)
+    val scene = remember(state, size, metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt) {
         if (size == IntSize.Zero) null
-        else HudSceneBuilder.build(state, HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, reserved, numberBands, buttonBoxes, baseMap)
+        else HudSceneBuilder.build(state, HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt)
     }
     val textMeasurer = rememberTextMeasurer()
-    // 予測の距離環の文字（20261209-D01）:「30分」「30 min」。20261209-D03 から 1 本残す環「約30分」・次の WP の環「WP 42分」
+    // 予測の距離環の文字（20261209-D01）:「30分」「30 min」。20261209-D03 から 1 本残す環「約30分」（次の WP の環は 20261209-D04 から文字なし）
     val ringMinFmt = stringResource(R.string.predict_ring_label)
     val keepMinFmt = stringResource(R.string.predict_keep_ring_label)
-    val wpMinFmt = stringResource(R.string.predict_wp_ring_label)
     val panHandler by rememberUpdatedState(onPan)
     val pinchHandler by rememberUpdatedState(onPinch)
     val doubleTapHandler by rememberUpdatedState(onDoubleTap)
@@ -130,9 +131,8 @@ fun HudCanvas(
                     String.format(
                         Locale.US,
                         when (kind) {
-                            PredictRingKind.SET -> ringMinFmt
+                            PredictRingKind.SET, PredictRingKind.WP -> ringMinFmt
                             PredictRingKind.KEEP -> keepMinFmt
-                            PredictRingKind.WP -> wpMinFmt
                         },
                         m,
                     )
@@ -600,7 +600,8 @@ private fun DrawScope.triangle(tip: P, angleDeg: Float, size: Float, color: Colo
 /** 複数行の文字の塊を、中心を at に合わせて描く（各行は横の中央ぞろえ、行の間隔は linePx）。 */
 private fun DrawScope.drawLines(tm: TextMeasurer, lines: List<String>, at: P, linePx: Float, color: Color, style: TextStyle) {
     val top = at.y - (lines.size - 1) * linePx / 2
-    lines.forEachIndexed { k, line -> drawLabel(tm, line, P(at.x, top + k * linePx), color, style) }
+    // 空の行（次の WP の分が出ていないとき。20261209-D04）は描かない（行の位置だけ取る）
+    lines.forEachIndexed { k, line -> if (line.isNotEmpty()) drawLabel(tm, line, P(at.x, top + k * linePx), color, style) }
 }
 
 /** 文字の中心を at に合わせて描く。 */

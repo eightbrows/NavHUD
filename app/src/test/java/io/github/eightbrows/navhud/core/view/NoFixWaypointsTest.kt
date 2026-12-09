@@ -73,7 +73,7 @@ class NoFixWaypointsTest {
         assertEquals(listOf("A"), scene.wpMarks.first { it.next }.lines)
         // 位置があるときは 3 行（距離・名前・方位）と、自機からの線
         val withFix = HudSceneBuilder.build(withFix(), rect, m)
-        assertEquals(3, withFix.wpMarks.first { it.next }.lines.size)
+        assertEquals(4, withFix.wpMarks.first { it.next }.lines.size)
         assertEquals(1, withFix.nextWpSegments.size)
     }
 

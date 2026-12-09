@@ -31,6 +31,22 @@ class SettingsStore(context: Context) {
         }
     }
 
+    /**
+     * 移動のプリセットの選択だけを書く（20261209-D04。ほかの設定ファイルを使っているとき。選択は設定ファイルで切り替えないので、
+     * 自分の設定と同じ所に置く。自分の設定のほかの値は書かない）
+     */
+    fun saveTravelMode(m: io.github.eightbrows.navhud.core.nav.TravelMode) = prefs.edit { putString("travelMode", m.name) }
+
+    /** 自分の設定のコメント（20261209-D04。値ではないので NavSettings の外） */
+    var mineComment: String
+        get() = runCatching { prefs.getString(KEY_MINE_COMMENT, null) }.getOrNull().orEmpty()
+        set(v) = prefs.edit { putString(KEY_MINE_COMMENT, v) }
+
+    /** 使っている設定ファイルの id（20261209-D04。null は自分の設定） */
+    var activeSettingsFile: String?
+        get() = runCatching { prefs.getString(KEY_ACTIVE_FILE, null) }.getOrNull()
+        set(v) = prefs.edit { if (v == null) remove(KEY_ACTIVE_FILE) else putString(KEY_ACTIVE_FILE, v) }
+
     /** INPUT（LIVE / REPLAY）。既定は LIVE。 */
     var input: SourceKind
         get() = SourceKind.entries.firstOrNull { it.name == prefs.getString(KEY_INPUT, null) } ?: SourceKind.LIVE
@@ -74,5 +90,7 @@ class SettingsStore(context: Context) {
         private const val KEY_SETTINGS_CLOSED = "settingsClosedSections"
         private const val KEY_LAST_LAT = "lastLat"
         private const val KEY_LAST_LON = "lastLon"
+        private const val KEY_MINE_COMMENT = "mineComment"
+        private const val KEY_ACTIVE_FILE = "activeSettingsFile"
     }
 }

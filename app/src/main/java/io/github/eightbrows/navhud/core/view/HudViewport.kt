@@ -54,9 +54,20 @@ data class HudViewport(
     /** PAN の中心を描く位置（HudSceneBuilder.projection の PAN のときの原点と同じ） */
     override fun panCenterPx(): Pair<Float, Float> = rect.centerX to avoid.centerY
 
-    /** 画面に 1 本残す環の収まる半径（20261209-D03）: ARC は縮尺（基準の距離環）、North Up は自機（横は画面の中央）から地図の枠の左右の縁まで */
-    override fun keepRingLimitM(rangeM: Double, settings: NavSettings): Double = when (settings.displayMode) {
-        DisplayMode.ARC -> rangeM
-        DisplayMode.NORTH_UP -> rect.width / 2.0 / pxPerM(rangeM, settings)
+    /**
+     * 画面に 1 本残す環の収まる半径。20261209-D04 から **長い方向の縁まで**（前は短い方向の縁まで。横の縁に来ると短い時間へ替わり・消えた）:
+     * - 縦長の画面: ARC は自機から地図の枠（描画の枠）の上の縁まで。North Up は自機から上下の縁までの遠い方（自機が枠の縦の中央なら高さの半分）
+     * - 横長の画面（幅 > 高さ）: どちらも自機から左右の縁までの遠い方（自機は横の中央なので幅の半分）
+     * 環の左右（縦長）・上下（横長）は画面の外に出てよい（描くのは画面にかかる部分）
+     */
+    override fun keepRingLimitM(rangeM: Double, settings: NavSettings): Double {
+        val proj = projection(rangeM, null, settings)
+        val o = proj.origin
+        val px = when {
+            rect.width > rect.height -> maxOf(o.x - rect.left, rect.right - o.x)
+            settings.displayMode == DisplayMode.ARC -> o.y - rect.top
+            else -> maxOf(o.y - rect.top, rect.bottom - o.y)
+        }
+        return px / proj.pxPerM
     }
 }

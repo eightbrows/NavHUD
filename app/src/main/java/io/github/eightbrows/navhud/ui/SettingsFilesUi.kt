@@ -1,0 +1,424 @@
+package io.github.eightbrows.navhud.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import io.github.eightbrows.navhud.R
+import io.github.eightbrows.navhud.core.io.SettingsFileNames
+import io.github.eightbrows.navhud.core.io.SettingsFileSource
+import io.github.eightbrows.navhud.core.nav.LandmarkItem
+import io.github.eightbrows.navhud.core.nav.MapItem
+import io.github.eightbrows.navhud.core.nav.MapRange
+import io.github.eightbrows.navhud.core.nav.SettingsCodec
+import io.github.eightbrows.navhud.core.nav.SettingsLibrary
+import io.github.eightbrows.navhud.core.nav.TravelMode
+
+/**
+ * 設定ファイルの画面の状態（20261209-D04。SPEC §5.7・§6.9）。rows の先頭は自分の設定（名前は画面の言語で出すので空）。
+ * activeId が null なら自分の設定を使っている。message は一覧に出す知らせ（足した・いっぱい・読めない）
+ */
+data class SettingsFilesUi(
+    val rows: List<SettingsLibrary.Row> = emptyList(),
+    val activeId: String? = null,
+    val activeName: String? = null,
+    val activeComment: String = "",
+    val full: Boolean = false,
+    val message: UiText? = null,
+)
+
+/** 設定画面から呼ぶ設定ファイルの操作（20261209-D04） */
+data class SettingsFileActions(
+    val onRename: (String) -> Unit = {},
+    val onComment: (String) -> Unit = {},
+    val onExport: () -> Unit = {},
+    val onDuplicate: () -> Unit = {},
+    val onOpenList: () -> Unit = {},
+)
+
+/** 違いの画面（読み込む前・一覧の「違いを見る」）。importing なら「足す」「足して切り替える」「やめる」、そうでなければ「閉じる」だけ */
+data class SettingsDiffUi(
+    val name: String,
+    val comment: String,
+    val source: SettingsFileSource,
+    val rows: List<SettingsCodec.DiffRow>,
+    val issues: List<SettingsCodec.ImportIssue>,
+    val importing: Boolean,
+)
+
+private val Title get() = TextStyle(fontSize = 18.sp, color = HudColors.Scale)
+private val Heading get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = HudColors.ScaleDim)
+private val Label get() = TextStyle(fontSize = 14.sp, color = HudColors.Scale)
+private val Note get() = TextStyle(fontSize = 12.sp, lineHeight = 15.sp, color = HudColors.ScaleDim)
+private val Value get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = HudColors.Scale)
+
+/** 名前（自分の設定は画面の言語の「自分の設定」） */
+@Composable
+internal fun fileName(row: SettingsLibrary.Row): String = if (row.isMine) stringResource(R.string.files_mine) else row.name
+
+/** 「○○の設定を使用中」の帯（ほかの設定ファイルを使っているとき、設定画面のいちばん上） */
+@Composable
+internal fun SettingsFileUsingBand(name: String) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .background(HudColors.Predict)
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        Text(stringResource(R.string.files_using_band, name), style = Label.copy(color = HudColors.Background, fontWeight = FontWeight.Bold))
+    }
+}
+
+/**
+ * 「今の設定ファイル」のまとまり（設定画面の「設定ファイル」の欄）: 名前（自分の設定は変えられない）・コメント（500 字まで・改行可）・
+ * 「書き出す」「複製する」「一覧・読み込み」
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SettingsFileBlock(
+    files: SettingsFilesUi,
+    onRename: (String) -> Unit,
+    onComment: (String) -> Unit,
+    onExport: () -> Unit,
+    onDuplicate: () -> Unit,
+    onOpenList: () -> Unit,
+) {
+    val mine = files.activeId == null
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(R.string.files_current), style = Heading)
+        Text(stringResource(R.string.files_block_note), style = Note)
+        Text(stringResource(R.string.files_name), style = Label)
+        if (mine) {
+            Text(stringResource(R.string.files_mine), style = Value.copy(fontSize = 15.sp))
+            Text(stringResource(R.string.files_name_mine_note), style = Note)
+        } else {
+            var name by remember(files.activeId) { mutableStateOf(files.activeName.orEmpty()) }
+            FieldBox {
+                BasicTextField(
+                    name,
+                    { v -> name = v.replace("\n", "").take(SettingsFileNames.NAME_MAX); onRename(name) },
+                    singleLine = true,
+                    textStyle = Value.copy(fontSize = 15.sp),
+                    cursorBrush = SolidColor(HudColors.Scale),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+        Text(stringResource(R.string.files_comment), style = Label)
+        var comment by remember(files.activeId) { mutableStateOf(files.activeComment) }
+        FieldBox {
+            BasicTextField(
+                comment,
+                { v -> comment = v.take(SettingsFileNames.COMMENT_MAX); onComment(comment) },
+                textStyle = Value,
+                cursorBrush = SolidColor(HudColors.Scale),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
+            )
+        }
+        Text(stringResource(R.string.files_comment_note, comment.length, SettingsFileNames.COMMENT_MAX), style = Note)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            HudButton(stringResource(R.string.files_export), onExport)
+            HudButton(stringResource(R.string.files_duplicate), onDuplicate)
+            HudButton(stringResource(R.string.files_list), onOpenList)
+        }
+    }
+}
+
+@Composable
+private fun FieldBox(content: @Composable () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .border(1.dp, HudColors.ScaleDim, RoundedCornerShape(4.dp))
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+    ) { content() }
+}
+
+/**
+ * 設定ファイルの一覧（画面いっぱいの枠）: 上に「読み込む…」と数、下に自分の設定とほかの設定ファイル。
+ * 各行は名前・コメント（最初の 1 行の初めの 30 字。長い分は「…」）と、「切り替える」「違いを見る」「複製」「削除」（自分の設定は削除なし）
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun SettingsFilesDialog(
+    files: SettingsFilesUi,
+    onSwitch: (String) -> Unit,
+    onDiff: (String) -> Unit,
+    onDuplicate: (String) -> Unit,
+    onDelete: (String) -> Unit,
+    onImport: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var confirmDelete by remember { mutableStateOf<SettingsLibrary.Row?>(null) }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(HudColors.Background)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                HudButton(stringResource(R.string.back), onDismiss)
+                Text(stringResource(R.string.files_list_title), style = Title)
+            }
+            Text(stringResource(R.string.files_count, files.rows.size - 1, SettingsFileNames.MAX_FILES), style = Note)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HudButton(stringResource(R.string.files_import), onImport)
+                Text(stringResource(R.string.files_import_note), style = Note, modifier = Modifier.weight(1f))
+            }
+            files.message?.let { Text(it.asString(), style = Label.copy(color = HudColors.Predict)) }
+            for (row in files.rows) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .border(1.dp, if (row.active) HudColors.Predict else HudColors.WpReached, RoundedCornerShape(6.dp))
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(fileName(row), style = Label.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f, fill = false))
+                        if (row.active) {
+                            Text(
+                                stringResource(R.string.files_in_use),
+                                style = Note.copy(color = HudColors.Background, fontWeight = FontWeight.Bold),
+                                modifier = Modifier.background(HudColors.Predict, RoundedCornerShape(3.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
+                            )
+                        }
+                    }
+                    // コメントの初め（30 字と「…」）。幅 360dp では 1 行に入らないので 2 行まで
+                    Text(SettingsFileNames.preview(row.comment).ifEmpty { stringResource(R.string.files_no_comment) }, style = Note, maxLines = 2)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        HudButton(stringResource(R.string.files_switch), { onSwitch(row.id) }, enabled = !row.active, small = true)
+                        HudButton(stringResource(R.string.files_diff), { onDiff(row.id) }, small = true)
+                        HudButton(stringResource(R.string.files_dup_row), { onDuplicate(row.id) }, small = true)
+                        if (!row.isMine) HudButton(stringResource(R.string.files_delete), { confirmDelete = row }, small = true)
+                    }
+                }
+            }
+        }
+    }
+    confirmDelete?.let { row ->
+        AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text(stringResource(R.string.files_delete_title)) },
+            text = { Text(stringResource(R.string.files_delete_confirm, row.name)) },
+            confirmButton = { TextButton(onClick = { onDelete(row.id); confirmDelete = null }) { Text(stringResource(R.string.files_delete)) } },
+            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+/** 書き出す前の確認（ファイルに入る情報と、入らない情報） */
+@Composable
+internal fun SettingsExportConfirm(onSend: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.files_export_title)) },
+        text = { Text(stringResource(R.string.files_export_confirm)) },
+        confirmButton = { TextButton(onClick = onSend) { Text(stringResource(R.string.files_export_send)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/**
+ * 違いの画面: 先頭にファイルの名前・コメント（全文）・アプリの版・機種・Android の版・書き出した日時。その下に「自分の設定」との違いを
+ * プリセット（自動車・歩行・カスタム1〜3）と共通の値に分けて「項目名：自分の値 → 読み込む値」。読み込むときは、読めなかった項目を別に並べる
+ */
+@Composable
+internal fun SettingsDiffDialog(diff: SettingsDiffUi, onAdd: () -> Unit, onAddAndSwitch: () -> Unit, onClose: () -> Unit) {
+    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .background(HudColors.Background)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(stringResource(if (diff.importing) R.string.diff_title_import else R.string.diff_title_view), style = Title)
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                InfoLine(stringResource(R.string.files_name), diff.name)
+                InfoLine(stringResource(R.string.files_comment), diff.comment.ifEmpty { stringResource(R.string.files_no_comment) })
+                val dash = stringResource(R.string.diff_unknown)
+                InfoLine(stringResource(R.string.diff_app_version), diff.source.appVersion ?: dash)
+                InfoLine(stringResource(R.string.diff_device), listOfNotNull(diff.source.manufacturer, diff.source.model).joinToString(" ").ifEmpty { dash })
+                InfoLine(stringResource(R.string.diff_android), diff.source.androidVersion ?: dash)
+                InfoLine(stringResource(R.string.diff_exported_at), diff.source.exportedAt ?: dash)
+                Text(stringResource(if (diff.importing) R.string.diff_vs_mine else R.string.diff_vs_mine_view), style = Heading.copy(color = HudColors.Scale))
+                if (diff.rows.isEmpty()) Text(stringResource(R.string.diff_none), style = Note)
+                val groups = listOf<TravelMode?>(TravelMode.CAR, TravelMode.WALK, TravelMode.CUSTOM1, TravelMode.CUSTOM2, TravelMode.CUSTOM3, null)
+                for (g in groups) {
+                    val rows = diff.rows.filter { it.group == g }
+                    if (rows.isEmpty()) continue
+                    Text(if (g == null) stringResource(R.string.diff_common) else presetName(g), style = Heading.copy(color = if (g == null) HudColors.Scale else presetColor(g)))
+                    for (r in rows) {
+                        Text("${fieldLabel(r.field)}：${valueText(r.field, r.mine)} → ${valueText(r.field, r.other)}", style = Value)
+                    }
+                }
+                if (diff.importing && diff.issues.isNotEmpty()) {
+                    Text(stringResource(R.string.diff_issues), style = Heading.copy(color = HudColors.Scale))
+                    Text(stringResource(R.string.diff_issues_note), style = Note)
+                    for (i in diff.issues) {
+                        val (g, f) = SettingsCodec.splitKey(i.key)
+                        val where = if (g == null) "" else presetName(g) + " "
+                        val used = i.used
+                        val what = if (used == null) stringResource(R.string.diff_unknown_item) else stringResource(R.string.diff_out_of_range, valueText(f, used))
+                        val label = if (used == null) f else fieldLabel(f)
+                        Text("$where$label：${i.value}（$what）", style = Value)
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (diff.importing) {
+                    HudButton(stringResource(R.string.diff_add), onAdd)
+                    HudButton(stringResource(R.string.diff_add_switch), onAddAndSwitch)
+                    HudButton(stringResource(R.string.diff_cancel), onClose)
+                } else {
+                    HudButton(stringResource(R.string.diff_close), onClose)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoLine(label: String, value: String) {
+    Column {
+        Text(label, style = Note)
+        Text(value, style = Value)
+    }
+}
+
+/** 違いの画面の項目名（保存の名前から設定画面の項目名に。知らない名前はそのまま） */
+@Composable
+private fun fieldLabel(field: String): String {
+    if (field.startsWith("mapItems.")) {
+        val item = MapItem.entries.firstOrNull { it.name == field.removePrefix("mapItems.") }
+        return stringResource(R.string.diff_table_map, item?.let { stringResource(mapItemLabel(it)) } ?: field)
+    }
+    if (field.startsWith("landmarkItems.")) {
+        val item = LandmarkItem.entries.firstOrNull { it.name == field.removePrefix("landmarkItems.") }
+        return stringResource(R.string.diff_table_landmark, item?.let { stringResource(landmarkLabel(it)) } ?: field)
+    }
+    Regex("predictRing(\\d+)(On|Min)").matchEntire(field)?.let { m ->
+        return stringResource(if (m.groupValues[2] == "On") R.string.diff_ring_on else R.string.diff_ring_min, m.groupValues[1].toInt())
+    }
+    val id = FIELD_LABELS[field] ?: return field
+    return stringResource(id)
+}
+
+/** 違いの画面の値（ON / OFF・地図の表の列の名前・数の末尾の .0 を取る。ほかは保存の文字のまま） */
+@Composable
+private fun valueText(field: String, v: String): String = when {
+    v == "true" -> "ON"
+    v == "false" -> "OFF"
+    field.startsWith("mapItems.") || field.startsWith("landmarkItems.") -> MapRange.fromSavedName(v)?.let { mapRangeLabel(it) } ?: v
+    field == "base" -> TravelMode.entries.firstOrNull { it.name == v }?.let { presetName(it) } ?: v
+    v.endsWith(".0") && v.removeSuffix(".0").toLongOrNull() != null -> v.removeSuffix(".0")
+    else -> v
+}
+
+/** 保存の名前 → 設定画面の項目名（共通の値・プリセットの値） */
+private val FIELD_LABELS: Map<String, Int> = mapOf(
+    // 共通の値
+    "maxGpsAccM" to R.string.max_gps_acc,
+    "noFixTimeoutSec" to R.string.no_fix_timeout,
+    "altOffsetM" to R.string.alt_offset,
+    "aglNegative" to R.string.agl_negative,
+    "displayMode" to R.string.diff_display_mode,
+    "wpButtonsMax" to R.string.wp_buttons,
+    "hudWpCount" to R.string.hud_wp_count,
+    "uiTheme" to R.string.ui_color,
+    "mapTheme" to R.string.map_color,
+    "ownshipPosition" to R.string.ownship_position,
+    "panReturnSec" to R.string.pan_return,
+    "autoOpenLastList" to R.string.auto_open_last,
+    "keepScreenOn" to R.string.keep_screen_on,
+    "baseMap" to R.string.base_map,
+    "landmarkBrightnessLevel" to R.string.landmark_brightness,
+    "mapLineWidthLevel" to R.string.map_line_width,
+    "mapLineBrightnessLevel" to R.string.map_line_brightness,
+    "buttonOpacityPct" to R.string.button_opacity,
+    "numbersOpacityPct" to R.string.numbers_opacity,
+    "trackColor" to R.string.track_color,
+    "trackBrightnessPct" to R.string.track_brightness,
+    "ringLabelScalePct" to R.string.ring_label_size,
+    "ringLineBrightnessPct" to R.string.ring_brightness,
+    // プリセットの値
+    "base" to R.string.diff_custom_base,
+    "copied" to R.string.diff_custom_copied,
+    "reachRadiusM" to R.string.arrival_radius,
+    "sidePass" to R.string.side_pass,
+    "sidePassMaxM" to R.string.side_pass_max,
+    "sidePassDepartM" to R.string.side_pass_depart,
+    "passDetection" to R.string.pass_detection,
+    "passMaxApproachM" to R.string.pass_max,
+    "passDepartM" to R.string.pass_depart,
+    "passHoldSec" to R.string.pass_hold,
+    "sidePassMinKmh" to R.string.side_pass_min_speed,
+    "holdEnterKmh" to R.string.hold_enter,
+    "holdExitKmh" to R.string.hold_exit,
+    "headingMethod" to R.string.heading_method,
+    "maxBearingAccDeg" to R.string.max_gps_bearing_acc,
+    "gsAverageSec" to R.string.gs_average,
+    "etaAverageSec" to R.string.eta_average,
+    "etaFactor" to R.string.eta_factor,
+    "trackDistanceM" to R.string.track_distance,
+    "predictLine" to R.string.predict_line,
+    "predictResponse" to R.string.predict_response,
+    "predictTurnSmoothSec" to R.string.predict_turn_smooth,
+    "predictTurnDecaySec" to R.string.predict_turn_decay,
+    "predictLengthSec" to R.string.predict_ahead,
+    "predictRings" to R.string.predict_rings,
+    "predictKeepRing" to R.string.predict_keep_ring,
+    "predictWpRing" to R.string.predict_wp_ring,
+    "trackStepM" to R.string.track_step,
+    "trackSmoothM" to R.string.track_smooth,
+    "rangeStepsKm" to R.string.range_steps,
+    "initialRangeKm" to R.string.initial_range,
+    "autoRange" to R.string.auto_on_start,
+    "autoRangeZoomInDelaySec" to R.string.zoom_in_delay,
+    "autoMinRangeKm" to R.string.auto_min,
+    "autoMaxRangeKm" to R.string.auto_max,
+    "autoHoldAfterWpSec" to R.string.hold_after_wp,
+    "autoZoomInR1Ratio" to R.string.zoom_in_ratio,
+    "profileSize" to R.string.profile,
+)

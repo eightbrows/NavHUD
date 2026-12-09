@@ -126,7 +126,7 @@ class HudSceneBuilderTest {
         assertP(P(m.edgeInset, 876f), arrow.at)
         assertEquals(Ink.ACTIVE, arrow.ink)
         // 3行: 距離・名前・方位（自機から WP への方位。北 = 000°）
-        assertEquals(listOf("5.00 km", "WP1", "000°"), arrow.lines)
+        assertEquals(listOf("", "5.00 km", "WP1", "000°"), arrow.lines)
         // 文字は矢印より内側
         assertTrue(arrow.textAt.x > arrow.at.x)
     }
@@ -178,7 +178,7 @@ class HudSceneBuilderTest {
         )
         val scene = build(state(headingDeg = 0f, wps = wps, next = 2))
         val arrow = scene.arrows.single()
-        assertEquals("C", arrow.lines[1])
+        assertEquals("C", arrow.lines[2])
         // 真後ろ → 下端
         assertP(P(360f, 900f - m.edgeInset), arrow.at)
     }
@@ -256,7 +256,7 @@ class HudSceneBuilderTest {
         val wps = listOf(wp("AAA", 5_000.0, 5_000.0), wp("BBB", 6_000.0, 6_100.0), wp("CCC", 7_000.0, 7_000.0))
         val arrows = build(state(headingDeg = 0f, wps = wps, next = 0)).arrows
         assertEquals(1, arrows.size)
-        assertEquals("AAA", arrows.single().lines[1])
+        assertEquals("AAA", arrows.single().lines[2])
         val frame = rect.inset(m.edgeInset)
         for (a in arrows) {
             // 文字の塊（3行）は枠の内側
@@ -610,7 +610,7 @@ class HudSceneBuilderTest {
         // 次の WP が画面外なら、その分の矢印だけ（B の分）
         val far = build(state(wps = wps.map { it.copy() }.let { listOf(it[0].copy(reached = true), it[1], it[2]) }, next = 1))
         assertEquals(1, far.arrows.size)
-        assertEquals("B", far.arrows.single().lines[1])
+        assertEquals("B", far.arrows.single().lines[2])
         assertEquals(Ink.ACTIVE, far.arrows.single().ink)
     }
 
@@ -641,12 +641,12 @@ class HudSceneBuilderTest {
         val s = build(state(headingDeg = 0f, wps = listOf(wp("東", 0.0, 800.0), wp("北", 1_500.0)), next = 0))
         val east = s.wpMarks.single { it.name == "東" }
         val north = s.wpMarks.single { it.name == "北" }
-        assertEquals(listOf("800 m", "東", "090°"), east.lines)
+        assertEquals(listOf("", "800 m", "東", "090°"), east.lines)
         assertEquals(listOf("北"), north.lines)
         // 1行の高さは WP の文字（Tuning.WP_LABEL_SP）の大きさ
         assertEquals(HudSceneBuilder.lineHeight(Tuning.WP_LABEL_SP, m), east.linePx, 1e-3f)
-        // 3行の塊は印の上: いちばん下の行（方位）の中心が印から wpNameOffset
-        assertEquals(east.at.y - m.wpNameOffset - east.linePx, east.nameAt!!.y, 1e-3f)
+        // 4 行の塊（20261209-D04 から先頭は ETA の分。ETA がなければ空の行）は印の上: いちばん下の行（方位）の中心が印から wpNameOffset
+        assertEquals(east.at.y - m.wpNameOffset - east.linePx * 1.5f, east.nameAt!!.y, 1e-3f)
         assertEquals(north.at.y - m.wpNameOffset, north.nameAt!!.y, 1e-3f)
         // 文字の大きさは前より +2 sp（名前 13 → 15、矢印 11 → 13）
         assertEquals(Tuning.LABEL_SP + 2, Tuning.WP_LABEL_SP, 0f)
@@ -658,10 +658,10 @@ class HudSceneBuilderTest {
         // 画面外の次の WP（南西 9km）: 矢印の文字は 距離・名前・方位 の3行
         val s = build(state(headingDeg = 0f, wps = listOf(wp("ダム", -6_000.0, -6_000.0)), next = 0))
         val a = s.arrows.single()
-        assertEquals(listOf("8.49 km", "ダム", "225°"), a.lines)
+        assertEquals(listOf("", "8.49 km", "ダム", "225°"), a.lines)
         assertEquals(HudSceneBuilder.lineHeight(Tuning.WP_ARROW_LABEL_SP, m), a.linePx, 1e-3f)
         // 箱は3行分の高さ
-        assertEquals(a.linePx * 3 / 2, HudSceneBuilder.arrowTextBox(a.lines, a.textAt, m).hh, 1e-3f)
+        assertEquals(a.linePx * 4 / 2, HudSceneBuilder.arrowTextBox(a.lines, a.textAt, m).hh, 1e-3f)
     }
 
     @Test
@@ -678,8 +678,8 @@ class HudSceneBuilderTest {
         val close = names(2.0)
         assertTrue(close["A"] != null)
         assertNull(close["B"])
-        // 3.5 行分離れていれば、どちらも出す
-        val apart = names(3.5)
+        // 4.5 行分離れていれば、どちらも出す（20261209-D04 から次の WP は 4 行: いちばん上は ETA の分。ETA がなくても空の行で場所を取る）
+        val apart = names(4.5)
         assertTrue(apart["A"] != null && apart["B"] != null)
         // 箱の高さは行数分
         assertEquals(line * 1.5f, HudSceneBuilder.wpTextBox(listOf("1.00 km", "A", "000°"), P(0f, 0f), m).hh, 1e-3f)

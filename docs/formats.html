@@ -75,7 +75,7 @@
 <main class="sheet">
   <header>
     <h1>NavHUD ファイル形式</h1>
-    <p class="ver">目標針路案内アプリ ・ 20261125-D02 時点 ・ このアプリが読み書きするファイルの説明</p>
+    <p class="ver">目標針路案内アプリ ・ 20261209-D04 時点 ・ このアプリが読み書きするファイルの説明</p>
   </header>
 
   <h2>1 WP リスト</h2>
@@ -304,6 +304,63 @@
     <li>見るのはファイルの先頭（CSV は最初の空でない行、GPX は先頭の 64 KB）です。CSV の文字コードは、WP リストの読み込みと同じ見分け方です。</li>
     <li>WP リストとして軌跡のファイルを選ぶと「軌跡のファイルのようです。WP リストとしては読み込めません（ファイルの名前）」、軌跡として WP リストのファイルを選ぶと「WP リストのファイルのようです。軌跡としては読み込めません（ファイルの名前）」と出ます。</li>
   </ul>
+  <p>設定ファイル（下の 4）は、この見分けを使いません（読み込みは設定画面の一覧からだけで、JSON の形と種類の名前で見分けます）。</p>
+
+  <h2>4 設定ファイル（JSON）</h2>
+  <p>設定画面の「設定ファイル」の欄で、設定を書き出したり読み込んだりするファイルです（20261209-D04 から）。端末の中のほかの設定ファイル（10 個まで）も、同じ形でアプリの領域に置いています。</p>
+
+  <h3>書き出し・読み込み</h3>
+  <ul>
+    <li><b>書き出し</b>: 「書き出す」→ 確かめの枠 →「送る」で、Android の共有メニューにファイルとして渡します（送り先はメール・ファイルの保存など、選んだもの）。名前は <code>NavHUD_settings_&lt;名前&gt;_&lt;yyyyMMdd-HHmm&gt;.json</code> です（名前のうちファイルに使えない文字 <code>\ / : * ? " &lt; &gt; |</code>・空白は <code>_</code>）。文字コードは UTF-8（BOM なし）、改行は LF です。</li>
+    <li><b>読み込み</b>: 一覧の「読み込む…」で、Android のファイル選択からファイルを選びます（貼り付け・「NavHUD で開く」はありません）。足す前に、「自分の設定」との違いの画面が出ます。</li>
+    <li><b>読まずに止めるもの</b>（理由を出す）: 256 KB を超える・UTF-8 の文字として読めない・JSON でない（いちばん外がオブジェクトでない）・<code>kind</code> が <code>NavHUD-settings</code> でない・<code>fileFormat</code> が 1 でない・<code>settings</code> がない。先頭の BOM は読み飛ばします。</li>
+  </ul>
+
+  <h3>項目</h3>
+  <div class="tw">
+    <table class="cols">
+      <thead><tr><th>キー</th><th>中身</th><th>読み込みでの使い道</th></tr></thead>
+      <tbody>
+        <tr><th>kind</th><td><code>"NavHUD-settings"</code></td><td>種類の見分け（必須）</td></tr>
+        <tr><th>fileFormat</th><td><code>1</code>（数）</td><td>形式の番号（必須。1 だけ読む）</td></tr>
+        <tr><th>name</th><td>名前（40 字まで・1 行）</td><td>一覧の名前（同じ名前があれば「名前 (2)」。空ならファイルの名前）</td></tr>
+        <tr><th>comment</th><td>コメント（500 字まで・改行は <code>
+</code>）</td><td>一覧・違いの画面</td></tr>
+        <tr><th>appVersion</th><td>書き出したアプリの版（例 <code>20261209-D04</code>）</td><td>違いの画面に出すだけ</td></tr>
+        <tr><th>exportedAt</th><td>書き出した日時（端末のタイムゾーンの ISO 8601。例 <code>2026-12-09T13:05:00+09:00</code>）</td><td>違いの画面に出すだけ</td></tr>
+        <tr><th>travelMode</th><td>書き出したとき使っていた移動のプリセット（<code>CAR</code>・<code>WALK</code>・<code>CUSTOM1</code>〜<code>3</code>）</td><td>使わない（読み込んでも選択は変えない）</td></tr>
+        <tr><th>device</th><td><code>manufacturer</code>・<code>model</code>・<code>androidVersion</code>（端末のメーカー・機種・Android の版）</td><td>違いの画面に出すだけ</td></tr>
+        <tr><th>settings</th><td><code>"settingsFormat": "2"</code> と、初期値から変えた設定の名前と値（どちらも文字）</td><td>設定の値（下の決まり）</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul>
+    <li><code>settings</code> の名前と値は、端末の保存の形 2 と同じです。共通の値は名前のまま（<code>keepScreenOn</code> など）、プリセットの値は <code>car.</code>・<code>walk.</code>・<code>custom1.</code>〜<code>custom3.</code> を頭に付けた名前（<code>car.reachRadiusM</code> など）。地図の表・ランドマークの表は違う行だけを <code>"car.mapItems": "RAILWAY:UPTO_50KM,MOTORWAY:OFF"</code> の形で書きます。カスタムの元 <code>custom1.base</code>〜<code>custom3.base</code> はいつも書きます。</li>
+    <li><b>入れないもの</b>: 前回の位置・最近のファイル・WP や記録のファイルの名前やパス・INPUT（LIVE / REPLAY）・設定画面の閉じた欄とスクロール位置・表示言語・使っている設定ファイル。</li>
+    <li><b>読み方</b>: 値は文字で読みます（数・<code>true</code> / <code>false</code> で書いてあっても文字にします）。知らない名前（今の版にない項目・外した項目）は読み飛ばし、範囲の外・選べない値はそのプリセットの初期値（共通の値はアプリの初期値）にします。どちらも違いの画面の「読めなかった項目」に出ます。足すときは、今の版で読める形にそろえて書き直します。</li>
+  </ul>
+
+  <h3>サンプル</h3>
+<pre><code>{
+  "kind": "NavHUD-settings",
+  "fileFormat": 1,
+  "name": "山道",
+  "comment": "峠を走るとき
+予測の距離環 ON",
+  "appVersion": "20261209-D04",
+  "exportedAt": "2026-12-09T13:05:00+09:00",
+  "travelMode": "CAR",
+  "device": { "manufacturer": "Google", "model": "Pixel 8", "androidVersion": "15" },
+  "settings": {
+    "settingsFormat": "2",
+    "displayMode": "NORTH_UP",
+    "custom1.base": "CAR",
+    "custom2.base": "CAR",
+    "custom3.base": "CAR",
+    "car.predictRings": "true",
+    "car.mapItems": "RAILWAY:UPTO_50KM"
+  }
+}</code></pre>
 </main>
 </body>
 </html>
