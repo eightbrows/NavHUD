@@ -5,8 +5,9 @@ import io.github.eightbrows.navhud.core.nav.SourceKind
 
 /**
  * メイン画面のボタンの置き場所（20261108-D02）。Android に依存しない。
- * 上部バー = 「今の移動のプリセット（押せない）｜（まん中: NO FIX のときだけ NO FIX）｜ ARC ｜ ⚙」
- * （20261121-D01 でコンパスを外し、左の「HDG ○○」のボタンをなくした。20261121-D05 で左に今のプリセットの名前）、
+ * 上部バー = 「今の移動のプリセット ｜ 設定ファイルの識別名 ｜（まん中: NO FIX のときだけ NO FIX）｜ ARC ｜ ⚙」
+ * （20261121-D01 でコンパスを外し、左の「HDG ○○」のボタンをなくした。20261121-D05 で左に今のプリセットの名前。
+ * 20261209-D05 からプリセットは押すと一覧を出し、その右に設定ファイルのボタン（識別名。押すと設定ファイルの一覧））、
  * 左の列（軌跡の操作。数値の欄の下）= LIVE は ⇄ だけ、REPLAY は ⇄ / FILE / スライダー / ▶ / ＋ / ×N / −、
  * WP ボタン列 = いつも出す（左端に「WP」）。
  */
@@ -21,13 +22,20 @@ object MainLayout {
     val LONGEST_DISPLAY: String = DisplayMode.entries.map(::displayLabel).maxBy { it.length }
 
     /**
-     * 上部バーの文字（左から）: 今の移動のプリセット・まん中の NO FIX・表示モード・⚙
+     * 識別名の幅の見積もりに使う文字（20261209-D05）: 全角 4 文字（識別名は 4 文字までで、全角がいちばん幅が大きい）。
+     * 上部バーの倍率はこれと今の識別名の幅の大きい方で決める（設定ファイルを切り替えても大きさを変えない）
+     */
+    const val SHORT_NAME_REFERENCE = "全角四字"
+
+    /**
+     * 上部バーの文字（左から）: 今の移動のプリセット・設定ファイルの識別名（20261209-D05）・まん中の NO FIX・表示モード・⚙
      * （20261121-D01 で左の方位ソースのボタンをなくし、20261121-D05 でそこにプリセットの名前を置いた）。
      * 文字の倍率（TopBarFit）は NO FIX があるものとして決める（NO FIX が出ても消えても、ボタンの大きさを変えない）。
      * プリセットの名前も、いちばん幅の大きい名前（longestBy）で決める（プリセットを切り替えても大きさを変えない）。
+     * 識別名も SHORT_NAME_REFERENCE と今の識別名の幅の大きい方で決める
      */
-    fun topBarLabels(display: DisplayMode, preset: String): List<String> =
-        listOf(preset, NO_FIX_LABEL, displayLabel(display), SETTINGS_LABEL)
+    fun topBarLabels(display: DisplayMode, preset: String, shortName: String): List<String> =
+        listOf(preset, shortName, NO_FIX_LABEL, displayLabel(display), SETTINGS_LABEL)
 
     /** names のうち、widthOf でいちばん幅の大きいもの（上部バーの文字の倍率の見積もりに使う） */
     fun longestBy(names: List<String>, widthOf: (String) -> Float): String = names.maxBy(widthOf)

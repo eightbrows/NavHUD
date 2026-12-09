@@ -75,7 +75,7 @@
 <main class="sheet">
   <header>
     <h1>NavHUD ファイル形式</h1>
-    <p class="ver">目標針路案内アプリ ・ 20261209-D04 時点 ・ このアプリが読み書きするファイルの説明</p>
+    <p class="ver">目標針路案内アプリ ・ 20261209-D05 時点 ・ このアプリが読み書きするファイルの説明</p>
   </header>
 
   <h2>1 WP リスト</h2>
@@ -307,13 +307,15 @@
   <p>設定ファイル（下の 4）は、この見分けを使いません（読み込みは設定画面の一覧からだけで、JSON の形と種類の名前で見分けます）。</p>
 
   <h2>4 設定ファイル（JSON）</h2>
-  <p>設定画面の「設定ファイル」の欄で、設定を書き出したり読み込んだりするファイルです（20261209-D04 から）。端末の中のほかの設定ファイル（10 個まで）も、同じ形でアプリの領域に置いています。</p>
+  <p>設定画面の「設定ファイル」の欄で、設定を書き出したり読み込んだりするファイルです（20261209-D04 から。20261209-D05 から形式 2）。端末の中のほかの設定ファイル（10 個まで）も、同じ形でアプリの領域に置いています。</p>
 
   <h3>書き出し・読み込み</h3>
   <ul>
-    <li><b>書き出し</b>: 「書き出す」→ 確かめの枠 →「送る」で、Android の共有メニューにファイルとして渡します（送り先はメール・ファイルの保存など、選んだもの）。名前は <code>NavHUD_settings_&lt;名前&gt;_&lt;yyyyMMdd-HHmm&gt;.json</code> です（名前のうちファイルに使えない文字 <code>\ / : * ? " &lt; &gt; |</code>・空白は <code>_</code>）。文字コードは UTF-8（BOM なし）、改行は LF です。</li>
+    <li><b>書き出し</b>: 「書き出す」→ 確かめの枠 →「保存先を選ぶ…」で、Android のファイル保存の画面が開きます。保存先とファイル名を選んで保存します（20261209-D05 から。共有メニューで送る形はやめました）。ファイル名の初期値は <code>NavHUD_settings_&lt;設定ファイル名&gt;_&lt;yyyyMMdd-HHmm&gt;.json</code> です（設定ファイル名のうちファイルに使えない文字 <code>\ / : * ? " &lt; &gt; |</code>・空白は <code>_</code>）。種類は <code>application/json</code>。文字コードは UTF-8（BOM なし）、改行は LF です。</li>
     <li><b>読み込み</b>: 一覧の「読み込む…」で、Android のファイル選択からファイルを選びます（貼り付け・「NavHUD で開く」はありません）。足す前に、「自分の設定」との違いの画面が出ます。</li>
-    <li><b>読まずに止めるもの</b>（理由を出す）: 256 KB を超える・UTF-8 の文字として読めない・JSON でない（いちばん外がオブジェクトでない）・<code>kind</code> が <code>NavHUD-settings</code> でない・<code>fileFormat</code> が 1 でない・<code>settings</code> がない。先頭の BOM は読み飛ばします。</li>
+    <li><b>読まずに止めるもの</b>（理由を出す）: 256 KB を超える・UTF-8 の文字として読めない・JSON でない（いちばん外がオブジェクトでない）・<code>kind</code> が <code>NavHUD-settings</code> でない・<code>fileFormat</code> が数でない・<code>settings</code> がない。先頭の BOM は読み飛ばします。</li>
+    <li><b>形式が違うもの</b>（「形式が違います」と理由を出して止める。20261209-D05）: <code>fileFormat</code> が 2 でない（20261209-D04 で書き出した形式 1 のファイルも。「このファイルは形式 1。この版が読めるのは形式 2」）・<code>shortName</code> がない（文字でないときも）・空（前後の空白を取って）・5 文字以上。</li>
+    <li><b>アプリの領域の形式 1</b>: 20261209-D04 で足した設定ファイルは、一覧を読むときに設定ファイル名の初めの 4 文字（空白を除く。何も残らなければ <code>FILE</code>）を識別名にして、形式 2 に書き直します（書き出したファイルの読み込みには使いません）。</li>
   </ul>
 
   <h3>項目</h3>
@@ -322,11 +324,11 @@
       <thead><tr><th>キー</th><th>中身</th><th>読み込みでの使い道</th></tr></thead>
       <tbody>
         <tr><th>kind</th><td><code>"NavHUD-settings"</code></td><td>種類の見分け（必須）</td></tr>
-        <tr><th>fileFormat</th><td><code>1</code>（数）</td><td>形式の番号（必須。1 だけ読む）</td></tr>
-        <tr><th>name</th><td>名前（40 字まで・1 行）</td><td>一覧の名前（同じ名前があれば「名前 (2)」。空ならファイルの名前）</td></tr>
-        <tr><th>comment</th><td>コメント（500 字まで・改行は <code>
-</code>）</td><td>一覧・違いの画面</td></tr>
-        <tr><th>appVersion</th><td>書き出したアプリの版（例 <code>20261209-D04</code>）</td><td>違いの画面に出すだけ</td></tr>
+        <tr><th>fileFormat</th><td><code>2</code>（数）</td><td>形式の番号（必須。2 だけ読む）</td></tr>
+        <tr><th>name</th><td>設定ファイル名（40 字まで・1 行）</td><td>一覧の設定ファイル名（同じ名前があれば「名前 (2)」。空ならファイルの名前）</td></tr>
+        <tr><th>shortName</th><td>識別名（1〜4 文字。全角・半角とも 1 文字。Unicode のコードポイントで数える）。20261209-D05 から</td><td>必須。上部バーのボタン・一覧・違いの画面（前後の空白と制御文字は取る）</td></tr>
+        <tr><th>comment</th><td>コメント（500 字まで・改行は <code>\n</code>）</td><td>一覧・違いの画面</td></tr>
+        <tr><th>appVersion</th><td>書き出したアプリの版（例 <code>20261209-D05</code>）</td><td>違いの画面に出すだけ</td></tr>
         <tr><th>exportedAt</th><td>書き出した日時（端末のタイムゾーンの ISO 8601。例 <code>2026-12-09T13:05:00+09:00</code>）</td><td>違いの画面に出すだけ</td></tr>
         <tr><th>travelMode</th><td>書き出したとき使っていた移動のプリセット（<code>CAR</code>・<code>WALK</code>・<code>CUSTOM1</code>〜<code>3</code>）</td><td>使わない（読み込んでも選択は変えない）</td></tr>
         <tr><th>device</th><td><code>manufacturer</code>・<code>model</code>・<code>androidVersion</code>（端末のメーカー・機種・Android の版）</td><td>違いの画面に出すだけ</td></tr>
@@ -343,11 +345,11 @@
   <h3>サンプル</h3>
 <pre><code>{
   "kind": "NavHUD-settings",
-  "fileFormat": 1,
+  "fileFormat": 2,
   "name": "山道",
-  "comment": "峠を走るとき
-予測の距離環 ON",
-  "appVersion": "20261209-D04",
+  "shortName": "山道",
+  "comment": "峠を走るとき\n予測の距離環 ON",
+  "appVersion": "20261209-D05",
   "exportedAt": "2026-12-09T13:05:00+09:00",
   "travelMode": "CAR",
   "device": { "manufacturer": "Google", "model": "Pixel 8", "androidVersion": "15" },

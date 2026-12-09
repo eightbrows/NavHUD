@@ -11,6 +11,11 @@ import kotlin.math.abs
  * この並びで目次と本文を作る。key は閉じたセクションを覚えるときの名前（保存に使うので、前からの名前は変えない）。
  */
 enum class SettingsSectionId(val key: String) {
+    /**
+     * 設定ファイル（20261209-D04。今の設定ファイルのまとまり。値ではないので小見出しなし）。
+     * 20261209-D05 からいちばん上（前は「その他」と「権限」の間）。初めは閉じている（CLOSED_BY_DEFAULT）
+     */
+    FILES("files"),
     POSITION_HEADING("position"),
     /** 到達の判定（20261121-D03。前は WP の欄の細かい調整、20261121-D02 は移動のプリセットの欄） */
     REACH("reach"),
@@ -21,8 +26,6 @@ enum class SettingsSectionId(val key: String) {
     WP("wp"),
     RINGS_TRACK("ringsTrack"),
     OTHER("other"),
-    /** 設定ファイル（20261209-D04。今の設定ファイルのまとまり。値ではないので小見出しなし） */
-    FILES("files"),
     INFO("info"),
 }
 
@@ -131,6 +134,8 @@ object SettingsOutline {
     }
 
     val SECTIONS: List<SettingsSectionDef> = listOf(
+        // 設定ファイル（20261209-D05 からいちばん上）
+        SettingsSectionDef(SettingsSectionId.FILES, plain = listOf(SettingKey.SETTINGS_FILE)),
         SettingsSectionDef(
             SettingsSectionId.POSITION_HEADING,
             preset = listOf(SettingKey.HEADING_METHOD, SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP),
@@ -170,7 +175,6 @@ object SettingsOutline {
             common = listOf(SettingKey.RING_BRIGHTNESS, SettingKey.RING_LABEL_SIZE, SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS),
         ),
         SettingsSectionDef(SettingsSectionId.OTHER, common = listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE)),
-        SettingsSectionDef(SettingsSectionId.FILES, plain = listOf(SettingKey.SETTINGS_FILE)),
         SettingsSectionDef(SettingsSectionId.INFO, plain = listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES)),
     )
 
@@ -183,15 +187,28 @@ object SettingsOutline {
 
     // ---- 閉じたセクションの覚え（スクロール位置と同じ、画面の状態。NavSettings の外なので「設定を初期値に戻す」では変わらない）----
 
-    /** 閉じたセクションを保存の文字にする（セクションの並びの順に key をカンマでつなぐ。全部開いていれば空の文字） */
-    fun encodeClosed(closed: Set<SettingsSectionId>): String =
-        SettingsSectionId.entries.filter { it in closed }.joinToString(",") { it.key }
+    /** 初めは閉じているセクション（20261209-D05: 設定ファイル。開いたことを覚えるまでは閉じる） */
+    val CLOSED_BY_DEFAULT: Set<SettingsSectionId> = setOf(SettingsSectionId.FILES)
 
-    /** 保存の文字から読む。覚えがなければ（初めて）全部開く。知らない名前は読み飛ばす */
+    /**
+     * 閉じたセクションを保存の文字にする（セクションの並びの順に key をカンマでつなぐ）。初めは閉じているセクション（CLOSED_BY_DEFAULT）を
+     * 開いているときは「+key」と書く（20261209-D05。前の版の文字には「+」がないので、設定ファイルの欄は閉じて始まる）
+     */
+    fun encodeClosed(closed: Set<SettingsSectionId>): String =
+        SettingsSectionId.entries.mapNotNull { id ->
+            when {
+                id in closed -> id.key
+                id in CLOSED_BY_DEFAULT -> "+" + id.key
+                else -> null
+            }
+        }.joinToString(",")
+
+    /** 保存の文字から読む。覚えがなければ（初めて）CLOSED_BY_DEFAULT だけ閉じ、ほかは開く。知らない名前は読み飛ばす */
     fun decodeClosed(s: String?): Set<SettingsSectionId> {
-        if (s.isNullOrBlank()) return emptySet()
-        val keys = s.split(',').map { it.trim() }.toSet()
-        return SettingsSectionId.entries.filter { it.key in keys }.toSet()
+        val keys = s.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+        return SettingsSectionId.entries.filter { id ->
+            id.key in keys || (id in CLOSED_BY_DEFAULT && "+" + id.key !in keys)
+        }.toSet()
     }
 
     /** 見出しを押したとき: 開いていれば閉じ、閉じていれば開く */

@@ -24,11 +24,12 @@ class SettingsOutlineTest {
     @Test
     fun elevenSectionsInOrder() {
         // 20261121-D03: 測位と方位・到達の判定・縮尺・地図・ランドマーク・画面・WP・距離環と軌跡・その他・権限…（移動のプリセットの欄はやめて、帯にした）
-        // 20261209-D04: その他と権限…の間に「設定ファイル」（今の設定ファイルのまとまりだけ）
+        // 20261209-D04: 「設定ファイル」（今の設定ファイルのまとまりだけ）。20261209-D05 からいちばん上（前はその他と権限…の間）
         assertEquals(
             listOf(
+                SettingsSectionId.FILES,
                 SettingsSectionId.POSITION_HEADING, SettingsSectionId.REACH, SettingsSectionId.RANGE, SettingsSectionId.MAP, SettingsSectionId.LANDMARKS,
-                SettingsSectionId.DISPLAY, SettingsSectionId.WP, SettingsSectionId.RINGS_TRACK, SettingsSectionId.OTHER, SettingsSectionId.FILES,
+                SettingsSectionId.DISPLAY, SettingsSectionId.WP, SettingsSectionId.RINGS_TRACK, SettingsSectionId.OTHER,
                 SettingsSectionId.INFO,
             ),
             sections.map { it.id },
@@ -177,27 +178,34 @@ class SettingsOutlineTest {
 
     @Test
     fun closedSectionsAreRemembered() {
-        // 初めて（覚えがない）は全部開く
-        assertEquals(emptySet<SettingsSectionId>(), SettingsOutline.decodeClosed(null))
-        assertEquals(emptySet<SettingsSectionId>(), SettingsOutline.decodeClosed(""))
-        // 保存の文字はセクションの並びの順。読み戻すと同じ
+        // 初めて（覚えがない）は「設定ファイル」だけ閉じ、ほかは全部開く（20261209-D05）
+        val files = setOf(SettingsSectionId.FILES)
+        assertEquals(files, SettingsOutline.decodeClosed(null))
+        assertEquals(files, SettingsOutline.decodeClosed(""))
+        assertEquals(files, SettingsOutline.CLOSED_BY_DEFAULT)
+        // 保存の文字はセクションの並びの順。読み戻すと同じ。初めは閉じている欄を開いていれば「+files」
         val closed = setOf(SettingsSectionId.MAP, SettingsSectionId.POSITION_HEADING, SettingsSectionId.INFO)
-        assertEquals("position,map,info", SettingsOutline.encodeClosed(closed))
+        assertEquals("+files,position,map,info", SettingsOutline.encodeClosed(closed))
         assertEquals(closed, SettingsOutline.decodeClosed(SettingsOutline.encodeClosed(closed)))
         for (id in SettingsSectionId.entries) assertEquals(setOf(id), SettingsOutline.decodeClosed(SettingsOutline.encodeClosed(setOf(id))))
-        assertEquals("", SettingsOutline.encodeClosed(emptySet()))
+        assertEquals("+files", SettingsOutline.encodeClosed(emptySet()))
+        assertEquals(emptySet<SettingsSectionId>(), SettingsOutline.decodeClosed(SettingsOutline.encodeClosed(emptySet())))
+        assertEquals("files", SettingsOutline.encodeClosed(files))
+        // 前の版の覚え（「files」も「+files」もない文字）では、設定ファイルの欄は閉じて始まる。閉じていれば閉じたまま
+        assertEquals(setOf(SettingsSectionId.MAP, SettingsSectionId.FILES), SettingsOutline.decodeClosed("map"))
+        assertEquals(setOf(SettingsSectionId.MAP, SettingsSectionId.FILES), SettingsOutline.decodeClosed("map,files"))
         // 知らない名前・空白は読み飛ばす
-        assertEquals(setOf(SettingsSectionId.WP, SettingsSectionId.OTHER), SettingsOutline.decodeClosed(" wp ,old,,other"))
+        assertEquals(setOf(SettingsSectionId.WP, SettingsSectionId.OTHER), SettingsOutline.decodeClosed(" wp ,old,,other,+files"))
         // 保存の名前は変えない（前のバージョンで閉じたセクションがそのまま戻るように）
         assertEquals(
-            listOf("position", "reach", "range", "map", "landmarks", "display", "wp", "ringsTrack", "other", "files", "info"),
+            listOf("files", "position", "reach", "range", "map", "landmarks", "display", "wp", "ringsTrack", "other", "info"),
             SettingsSectionId.entries.map { it.key },
         )
         // 20261121-D03: 前の版の「移動のプリセット」の欄の覚え（travelPreset）は読み飛ばす。新しい到達の判定の欄は、前の覚えでは開いている
-        assertEquals(setOf(SettingsSectionId.POSITION_HEADING, SettingsSectionId.WP), SettingsOutline.decodeClosed("travelPreset,position,wp"))
+        assertEquals(setOf(SettingsSectionId.POSITION_HEADING, SettingsSectionId.WP), SettingsOutline.decodeClosed("travelPreset,position,wp,+files"))
         assertFalse(SettingsSectionId.REACH in SettingsOutline.decodeClosed("travelPreset,position,range,wp,display,ringsTrack,map,landmarks,other,info"))
         // 閉じれば覚える。全部閉じるにも入る
-        assertEquals("reach,map", SettingsOutline.encodeClosed(setOf(SettingsSectionId.MAP, SettingsSectionId.REACH)))
+        assertEquals("+files,reach,map", SettingsOutline.encodeClosed(setOf(SettingsSectionId.MAP, SettingsSectionId.REACH)))
         assertTrue(SettingsSectionId.REACH in SettingsOutline.closeAll())
         // 設定の保存（NavSettings）とは別: 設定を初期値に戻しても変わらない（SettingsCodec の保存の名前に入っていない）
         assertFalse(io.github.eightbrows.navhud.core.nav.SettingsCodec.encode(NavSettings()).keys.any { it.contains("Closed") || it.contains("closed") })
@@ -217,7 +225,7 @@ class SettingsOutlineTest {
         // 全て開く・全て閉じる
         assertEquals(emptySet<SettingsSectionId>(), SettingsOutline.openAll())
         assertEquals(SettingsSectionId.entries.toSet(), SettingsOutline.closeAll())
-        assertEquals("position,reach,range,map,landmarks,display,wp,ringsTrack,other,files,info", SettingsOutline.encodeClosed(SettingsOutline.closeAll()))
+        assertEquals("files,position,reach,range,map,landmarks,display,wp,ringsTrack,other,info", SettingsOutline.encodeClosed(SettingsOutline.closeAll()))
     }
 
     @Test

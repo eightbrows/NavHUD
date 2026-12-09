@@ -24,6 +24,9 @@ interface SettingsLibraryBackend {
     /** 自分の設定のコメント（値ではない。名前は変えられない） */
     var mineComment: String
 
+    /** 自分の設定の識別名（20261209-D05。値ではない。null は初期値（画面の言語の「自分」）） */
+    var mineShortName: String?
+
     /** 使っている設定ファイルの id（null は自分の設定） */
     var activeId: String?
 
@@ -38,15 +41,20 @@ interface SettingsLibraryBackend {
 
 /**
  * 設定ファイルの一覧と切り替え（20261209-D04。SPEC §5.7）。
- * - 「自分の設定」はどの操作（読み込み・切り替え・複製・削除・名前とコメントの変更）でも値を書き換えない。消せない・名前を変えられない
+ * - 「自分の設定」はどの操作（読み込み・切り替え・複製・削除・設定ファイル名・識別名・コメントの変更）でも値を書き換えない。
+ *   消せない・設定ファイル名を変えられない（識別名とコメントは変えられる。値ではない。20261209-D05）
+ * - どの設定ファイルにも識別名（4 文字まで・空は不可。20261209-D05）がある。自分の設定の初期値は画面の言語の「自分」
  * - ほかの設定ファイルを使っている間、設定画面で変えた所はその設定ファイルに書く
  * - 切り替えても移動のプリセットの選択（自動車・歩行・カスタム）は変えない
  * - ほかの設定ファイルは 10 個まで（いっぱいのときの読み込み・複製は止める）
  */
 class SettingsLibrary(private val b: SettingsLibraryBackend) {
 
-    /** 一覧の 1 行（自分の設定が先頭） */
-    data class Row(val id: String, val name: String, val comment: String, val active: Boolean, val isMine: Boolean)
+    /**
+     * 一覧の 1 行（自分の設定が先頭）。自分の設定の name は空（画面の言語の「自分の設定」で出す）、
+     * shortName は覚えていなければ空（画面の言語の「自分」で出す）
+     */
+    data class Row(val id: String, val name: String, val shortName: String, val comment: String, val active: Boolean, val isMine: Boolean)
 
     sealed interface AddResult {
         data class Added(val id: String, val name: String) : AddResult
@@ -61,9 +69,12 @@ class SettingsLibrary(private val b: SettingsLibraryBackend) {
 
     fun rows(mineName: String): List<Row> {
         val active = activeId
-        return listOf(Row(MINE, mineName, b.mineComment, active == null, true)) +
-            b.files().map { Row(it.id, it.doc.name, it.doc.comment, it.id == active, false) }
+        return listOf(Row(MINE, mineName, b.mineShortName.orEmpty(), b.mineComment, active == null, true)) +
+            b.files().map { Row(it.id, it.doc.name, it.doc.shortName, it.doc.comment, it.id == active, false) }
     }
+
+    /** 自分の設定の識別名（覚えていなければ mineDefault） */
+    fun mineShortName(mineDefault: String): String = b.mineShortName?.takeIf { it.isNotEmpty() } ?: mineDefault
 
     fun file(id: String): StoredSettingsFile? = b.files().firstOrNull { it.id == id }
 
@@ -95,20 +106,33 @@ class SettingsLibrary(private val b: SettingsLibraryBackend) {
         return settingsOf(activeId ?: MINE, mode)
     }
 
-    /** 複製: 「○○のコピー」（同じ名前があれば番号）で一覧に足す。自分の設定も複製できる */
-    fun duplicate(id: String, copyName: (String) -> String, mineName: String): AddResult {
-        val (name, values) = if (id == MINE) mineName to valuesOf(b.loadMine()) else (file(id) ?: return AddResult.Full).let { it.doc.name to it.doc.values }
-        val comment = if (id == MINE) b.mineComment else file(id)!!.doc.comment
-        return add(SettingsFileDoc(copyName(name), comment, values), mineName)
+    /**
+     * 複製: 「○○のコピー」（同じ名前があれば番号）で一覧に足す。識別名とコメントは元のものを写す（20261209-D05）。
+     * 自分の設定も複製できる（識別名は今の自分の設定の識別名。mineShort は覚えていないときの「自分」）
+     */
+    fun duplicate(id: String, copyName: (String) -> String, mineName: String, mineShort: String): AddResult {
+        val src = if (id == MINE) SettingsFileDoc(mineName, mineShortName(mineShort), b.mineComment, valuesOf(b.loadMine()))
+        else file(id)?.doc?.copy(source = SettingsFileSource()) ?: return AddResult.Full
+        return add(src.copy(name = copyName(src.name)), mineName)
     }
 
-    /** 読み込んだ設定ファイルを足す（同じ名前があれば番号を付ける）。値は今の版で読める形にそろえる（読めない項目は落とす） */
+    /**
+     * 読み込んだ設定ファイルを足す（同じ名前があれば番号を付ける）。値は今の版で読める形にそろえる（読めない項目は落とす）。
+     * 識別名は読み込みで確かめてあるもの（ここでも空・長すぎるときは設定ファイル名から作る）
+     */
     fun add(doc: SettingsFileDoc, mineName: String): AddResult {
         if (isFull) return AddResult.Full
         val names = rows(mineName).map { it.name }
         val name = SettingsFileNames.unique(SettingsFileNames.cleanName(doc.name).ifEmpty { mineName }, names)
+        val short = SettingsFileNames.cleanShortName(doc.shortName).takeIf { SettingsFileNames.checkShortName(it) == SettingsFileNames.ShortNameCheck.OK }
+            ?: SettingsFileNames.shortNameFromName(name)
         val id = b.newId()
-        b.writeFile(StoredSettingsFile(id, doc.copy(name = name, comment = SettingsFileNames.cleanComment(doc.comment), values = valuesOf(settingsOf(doc.values, TravelMode.CAR)))))
+        b.writeFile(
+            StoredSettingsFile(
+                id,
+                doc.copy(name = name, shortName = short, comment = SettingsFileNames.cleanComment(doc.comment), values = valuesOf(settingsOf(doc.values, TravelMode.CAR))),
+            ),
+        )
         return AddResult.Added(id, name)
     }
 
@@ -122,11 +146,23 @@ class SettingsLibrary(private val b: SettingsLibraryBackend) {
         return b.loadMine().selectTravelMode(mode)
     }
 
-    /** 名前を変える（自分の設定は変えられない。空なら変えない） */
+    /** 設定ファイル名を変える（自分の設定は変えられない。空なら変えない） */
     fun rename(id: String, name: String) {
         val f = file(id) ?: return
         val n = SettingsFileNames.cleanName(name)
         if (n.isNotEmpty()) b.writeFile(f.copy(doc = f.doc.copy(name = n)))
+    }
+
+    /**
+     * 識別名を変える（20261209-D05。自分の設定も変えられる。値は書き換えない）。空・SHORT_MAX 文字を超えるときは変えずに false
+     */
+    fun setShortName(id: String, shortName: String): Boolean {
+        if (SettingsFileNames.checkShortName(shortName) != SettingsFileNames.ShortNameCheck.OK) return false
+        val v = SettingsFileNames.cleanShortName(shortName)
+        if (id == MINE) { b.mineShortName = v; return true }
+        val f = file(id) ?: return false
+        b.writeFile(f.copy(doc = f.doc.copy(shortName = v)))
+        return true
     }
 
     /** コメントを変える（自分の設定も変えられる。値は書き換えない） */
@@ -137,10 +173,10 @@ class SettingsLibrary(private val b: SettingsLibraryBackend) {
         b.writeFile(f.copy(doc = f.doc.copy(comment = c)))
     }
 
-    /** 書き出す中身（今使っている設定ファイル。値は今の設定 s の変えた所だけ） */
-    fun exportDoc(s: NavSettings, mineName: String, source: SettingsFileSource): SettingsFileDoc {
+    /** 書き出す中身（今使っている設定ファイル。値は今の設定 s の変えた所だけ。識別名はいつも入る） */
+    fun exportDoc(s: NavSettings, mineName: String, mineShort: String, source: SettingsFileSource): SettingsFileDoc {
         val f = activeId?.let(::file)
-        return SettingsFileDoc(f?.doc?.name ?: mineName, f?.doc?.comment ?: b.mineComment, valuesOf(s), source)
+        return SettingsFileDoc(f?.doc?.name ?: mineName, f?.doc?.shortName ?: mineShortName(mineShort), f?.doc?.comment ?: b.mineComment, valuesOf(s), source)
     }
 
     companion object {

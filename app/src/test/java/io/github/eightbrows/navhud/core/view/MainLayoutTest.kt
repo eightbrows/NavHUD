@@ -27,12 +27,12 @@ class MainLayoutTest {
 
     @Test
     fun topBarIsPresetNoFixDisplayAndSettings() {
-        // 左に今のプリセット（20261121-D05）・（まん中）NO FIX・表示モード・⚙。20261121-D01 でコンパスを外し、左の HDG ○○ をなくした。
-        // WP・⇄・FILE も上部バーにない
-        assertEquals(listOf("自動車", "NO FIX", "ARC", "⚙"), MainLayout.topBarLabels(DisplayMode.ARC, "自動車"))
-        assertEquals(listOf("Walk", "NO FIX", "N-UP", "⚙"), MainLayout.topBarLabels(DisplayMode.NORTH_UP, "Walk"))
+        // 左に今のプリセット（20261121-D05）・設定ファイルの識別名（20261209-D05）・（まん中）NO FIX・表示モード・⚙。
+        // 20261121-D01 でコンパスを外し、左の HDG ○○ をなくした。WP・⇄・FILE も上部バーにない
+        assertEquals(listOf("自動車", "自分", "NO FIX", "ARC", "⚙"), MainLayout.topBarLabels(DisplayMode.ARC, "自動車", "自分"))
+        assertEquals(listOf("Walk", "Mine", "NO FIX", "N-UP", "⚙"), MainLayout.topBarLabels(DisplayMode.NORTH_UP, "Walk", "Mine"))
         for (d in DisplayMode.entries) {
-            val labels = MainLayout.topBarLabels(d, "Car")
+            val labels = MainLayout.topBarLabels(d, "Car", "Mine")
             assertTrue(labels.none { it == "WP" || it.startsWith("⇄") || it == "FILE" || it.startsWith("HDG") })
         }
         assertEquals("N-UP", MainLayout.LONGEST_DISPLAY)
@@ -42,29 +42,30 @@ class MainLayoutTest {
     }
 
     /**
-     * 幅 360dp の画面（日本語・英語）: いちばん長いプリセットの名前でも文字を縮めずに入り、
-     * まん中の NO FIX は左のプリセット・右のボタンにかからない（20261121-D05）
+     * 幅 360dp の画面（日本語・英語）: いちばん長いプリセットの名前と全角 4 文字の識別名（20261209-D05）でも文字を縮めずに入り、
+     * NO FIX は左のプリセット・識別名と右のボタンにかからない（20261121-D05）。左が長いときは、まん中から右へ寄る
      */
     @Test
     fun topBarFitsIn360dpWithoutShrinking() {
         for (names in listOf(JA, EN)) {
-            for (preset in names) {
+            for (preset in names) for (short in listOf("全角四字", "自分", "Mine", "ABCD")) {
                 val longest = MainLayout.longestBy(names, ::w)
+                val widestShort = MainLayout.longestBy(listOf(MainLayout.SHORT_NAME_REFERENCE, short), ::w)
                 // 倍率はいちばん長い名前で見積もる（MainScreen と同じ）
-                val labels = listOf(longest, MainLayout.NO_FIX_LABEL, MainLayout.LONGEST_DISPLAY, MainLayout.SETTINGS_LABEL)
+                val labels = MainLayout.topBarLabels(DisplayMode.NORTH_UP, longest, widestShort)
                 val textDp = labels.sumOf { w(it).toDouble() }.toFloat()
                 val fixedDp = labels.size * PAD + 2f * 2 + 4f * (labels.size - 1) + 8f * 2
                 assertEquals(preset, 1f, TopBarFit.textScale(360f, textDp, fixedDp), 0f)
                 // 置き方: 左右の余白 8dp を除いた 344dp の中で
                 val barW = 360f - 8f * 2
-                val left = w(preset) + PAD
+                val left = w(preset) + PAD + 4f + w(short) + PAD
                 val right = w(MainLayout.LONGEST_DISPLAY) + PAD + 4f + w(MainLayout.SETTINGS_LABEL) + PAD
                 val center = w(MainLayout.NO_FIX_LABEL) + PAD + 2f * 2
                 val x = MainLayout.centerStart(barW, left, barW - right, center, 4f)
-                // 上部バーのまん中のまま、左右にかからない
-                assertEquals(preset, barW / 2, x + center / 2, 0.01f)
-                assertTrue(preset, x >= left + 4f)
-                assertTrue(preset, x + center <= barW - right - 4f)
+                // 左右にかからない。左右に余裕があれば上部バーのまん中
+                assertTrue("$preset $short", x >= left + 4f - 0.01f)
+                assertTrue("$preset $short", x + center <= barW - right - 4f + 0.01f)
+                if (left + 4f <= (barW - center) / 2) assertEquals(barW / 2, x + center / 2, 0.01f)
             }
         }
     }
@@ -72,14 +73,14 @@ class MainLayoutTest {
     /** 幅の足りない画面（280dp）: TopBarFit で文字を全部同じ倍率で縮め、縮めた幅で NO FIX はまだ左右にかからない */
     @Test
     fun topBarShrinksOnNarrowScreens() {
-        val labels = listOf(MainLayout.longestBy(JA, ::w), MainLayout.NO_FIX_LABEL, MainLayout.LONGEST_DISPLAY, MainLayout.SETTINGS_LABEL)
+        val labels = MainLayout.topBarLabels(DisplayMode.NORTH_UP, MainLayout.longestBy(JA, ::w), MainLayout.SHORT_NAME_REFERENCE)
         val textDp = labels.sumOf { w(it).toDouble() }.toFloat()
         val fixedDp = labels.size * PAD + 2f * 2 + 4f * (labels.size - 1) + 8f * 2
-        val avail = 230f
+        val avail = 280f
         val s = TopBarFit.textScale(avail, textDp, fixedDp)
         assertTrue(s < 1f && s >= TopBarFit.MIN_SCALE)
         val barW = avail - 8f * 2
-        val left = w(labels[0]) * s + PAD
+        val left = w(labels[0]) * s + PAD + 4f + w(labels[1]) * s + PAD
         val right = w(MainLayout.LONGEST_DISPLAY) * s + PAD + 4f + w(MainLayout.SETTINGS_LABEL) * s + PAD
         val center = w(MainLayout.NO_FIX_LABEL) * s + PAD + 2f * 2
         val x = MainLayout.centerStart(barW, left, barW - right, center, 4f)

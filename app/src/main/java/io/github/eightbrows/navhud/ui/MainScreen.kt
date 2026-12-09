@@ -29,6 +29,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -139,6 +142,14 @@ fun MainScreen(
     onTwoFingerTap: () -> Unit = {},
     /** 読み込んだ結果などのひとこと（20261103-D01）。数秒で消える。重なったら行を分けて全部出す。空なら出さない */
     notices: List<UiText> = emptyList(),
+    /** 上部バーの移動のプリセットの一覧で選んだとき（20261209-D05。設定画面の帯のボタンと同じ） */
+    onSelectTravelMode: (TravelMode) -> Unit = {},
+    /** 設定ファイル（20261209-D05。上部バーのボタンの識別名と一覧） */
+    files: SettingsFilesUi = SettingsFilesUi(),
+    /** 上部バーの設定ファイルの一覧で選んだとき（一覧の「切り替える」と同じ） */
+    onSwitchFile: (String) -> Unit = {},
+    /** 上部バーの設定ファイルの一覧の「設定画面の「設定ファイル」を開く」 */
+    onOpenFilesSettings: () -> Unit = {},
 ) {
     val zone = ZoneId.systemDefault()
     // NO FIX 中は最後の値をグレーで出し続ける
@@ -191,7 +202,7 @@ fun MainScreen(
         // 上: 上部バーと数値（4行）
         Column(Modifier.align(Alignment.TopStart).fillMaxWidth().onSizeChanged { topPx = it.height }) {
             Box(Modifier.onSizeChanged { topBarPx = it.height }) {
-                TopBar(state, onToggleDisplay, onOpenSettings, onOpenDebug)
+                TopBar(state, onToggleDisplay, onOpenSettings, onOpenDebug, onSelectTravelMode, files, onSwitchFile, onOpenFilesSettings)
             }
             NumbersPanel(state, zone, valueColor)
         }
@@ -653,9 +664,12 @@ private fun WpStripButton(
 }
 
 /**
- * 上部バー（20261108-D02。20261121-D01 で左の「HDG ○○」をなくした）: 「（まん中）｜ ARC ｜ ⚙」。まん中には位置がないとき（NO FIX）だけ、赤い枠の「NO FIX」。
+ * 上部バー（20261108-D02。20261121-D01 で左の「HDG ○○」をなくした）: 「プリセット ｜ 識別名 ｜（まん中）｜ ARC ｜ ⚙」。
+ * まん中には位置がないとき（NO FIX）だけ、赤い枠の「NO FIX」。
  * ボタンは全部同じ見た目（高さ Tuning.TOP_BAR_BUTTON_HEIGHT_DP・角・枠・文字の大きさ）。NO FIX の枠も同じ高さ。
  * NO FIX は上部バーのまん中に置き、左右のボタンにかかるときはその間のまん中に寄せる（core の MainLayout.centerStart）。
+ * 20261209-D05: プリセットを押すと移動のプリセットの一覧、その右の設定ファイルのボタン（識別名）を押すと設定ファイルの一覧を出す。
+ * どちらも選ぶとすぐ切り替わる（REPLAY・PAN・NO FIX でも押せる）
  */
 @Composable
 private fun TopBar(
@@ -663,6 +677,10 @@ private fun TopBar(
     onToggleDisplay: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDebug: () -> Unit,
+    onSelectTravelMode: (TravelMode) -> Unit,
+    files: SettingsFilesUi,
+    onSwitchFile: (String) -> Unit,
+    onOpenFilesSettings: () -> Unit,
 ) {
     val mode = MainLayout.displayLabel(state.settings.displayMode)
     val tm = rememberTextMeasurer()
@@ -671,12 +689,17 @@ private fun TopBar(
     val travel = state.settings.travelMode
     val presetNames = TravelMode.entries.map { presetName(it) }
     val preset = presetNames[travel.ordinal]
+    // 今の設定ファイルの識別名（20261209-D05。自分の設定で覚えていなければ「自分」）
+    val mineActive = files.activeId == null
+    val shortName = if (mineActive) mineShortOr(files.activeShortName) else files.activeShortName
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // 入りきらないときだけ、文字を全部同じ倍率で小さくする（20261025-D09。余白・枠・すき間は縮めない）。
-        // NO FIX があるものとし、表示モードとプリセットはいちばん長い文字で見積もる（NO FIX・表示モード・プリセットが変わっても大きさを変えない）
+        // NO FIX があるものとし、表示モードとプリセットはいちばん長い文字で見積もる（NO FIX・表示モード・プリセットが変わっても大きさを変えない）。
+        // 識別名は全角 4 文字と今の識別名の幅の大きい方で見積もる（20261209-D05）
         val scale = with(density) {
             val widest = MainLayout.longestBy(presetNames) { tm.measure(it, hudButtonStyle(false)).size.width.toFloat() }
-            val labels = MainLayout.topBarLabels(state.settings.displayMode, widest)
+            val widestShort = MainLayout.longestBy(listOf(MainLayout.SHORT_NAME_REFERENCE, shortName)) { tm.measure(it, hudButtonStyle(false)).size.width.toFloat() }
+            val labels = MainLayout.topBarLabels(state.settings.displayMode, widest, widestShort)
                 .map { if (it == mode) MainLayout.LONGEST_DISPLAY else it }
             val textDp = labels.sumOf { tm.measure(it, hudButtonStyle(false)).size.width.toDp().value.toDouble() }.toFloat()
             // ボタンごとに内側の左右の余白と枠（左右 1dp。NO FIX は 2dp）、丸めの分 1dp。ボタンの間のすき間と、上部バーの左右の余白
@@ -692,8 +715,45 @@ private fun TopBar(
         // 空いている所は地図に渡さない（上部バーの下で地図の操作を受け付ける）
         Layout(
             content = {
-                // 左: 今の移動のプリセット（20261121-D05。押しても何も起きない。20261121-D01 まで方位ソースの選択 HDG ○○）
-                PresetBadge(preset, presetColor(travel), scale, h, pad, a)
+                // 左: 今の移動のプリセット（20261121-D05。20261209-D05 から押すと一覧）と設定ファイルの識別名（20261209-D05）
+                Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
+                    var presetMenu by remember { mutableStateOf(false) }
+                    Box {
+                        TopBadge(preset, presetColor(travel), scale, h, pad, a) { presetMenu = true }
+                        DropdownMenu(expanded = presetMenu, onDismissRequest = { presetMenu = false }) {
+                            MenuTitle(stringResource(R.string.topbar_preset_title))
+                            for (m in TravelMode.entries) {
+                                MenuRow(presetNames[m.ordinal], presetColor(m), current = m == travel) {
+                                    presetMenu = false
+                                    if (m != travel) onSelectTravelMode(m)
+                                }
+                            }
+                        }
+                    }
+                    var fileMenu by remember { mutableStateOf(false) }
+                    Box {
+                        // 自分の設定は UI の色、ほかの設定ファイルは「使用中」の帯と同じシアン
+                        TopBadge(shortName, if (mineActive) HudColors.Scale else HudColors.Predict, scale, h, pad, a) { fileMenu = true }
+                        DropdownMenu(expanded = fileMenu, onDismissRequest = { fileMenu = false }) {
+                            MenuTitle(stringResource(R.string.topbar_files_title))
+                            for (row in files.rows) {
+                                MenuRow(
+                                    "${fileShortName(row)}  ${fileName(row)}",
+                                    if (row.isMine) HudColors.Scale else HudColors.Predict,
+                                    current = row.active,
+                                ) {
+                                    fileMenu = false
+                                    if (!row.active) onSwitchFile(row.id)
+                                }
+                            }
+                            HorizontalDivider(color = HudColors.WpReached)
+                            MenuRow(stringResource(R.string.topbar_open_files), HudColors.Scale, current = null) {
+                                fileMenu = false
+                                onOpenFilesSettings()
+                            }
+                        }
+                    }
+                }
                 // まん中: NO FIX のときだけ
                 Box { if (state.noFix) NoFixBadge(scale, h, pad) }
                 Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
@@ -725,21 +785,45 @@ private fun TopBar(
 }
 
 /**
- * 上部バーの左の、今の移動のプリセット（20261121-D05）: ARC・⚙ と同じ高さの枠。枠と文字はプリセットの色（設定画面の帯と同じ）。
- * 運転中に触って変わらないよう、押しても何も起きない。不透明度はボタンと同じ（設定）
+ * 上部バーの左の、今の移動のプリセット（20261121-D05）と設定ファイルの識別名（20261209-D05）: ARC・⚙ と同じ高さの枠。
+ * プリセットは枠と文字をプリセットの色（設定画面の帯と同じ）、識別名は自分の設定なら UI の色・ほかの設定ファイルならシアン。
+ * 20261209-D05 から押すと一覧を出す（前は押しても何も起きなかった）。不透明度はボタンと同じ（設定）
  */
 @Composable
-private fun PresetBadge(text: String, color: Color, textScale: Float, height: Dp, padScale: Float, alpha: Float) {
+private fun TopBadge(text: String, color: Color, textScale: Float, height: Dp, padScale: Float, alpha: Float, onClick: () -> Unit) {
     val shape = RoundedCornerShape(4.dp)
     Box(
         Modifier
             .height(height)
             .overlayButton(color, false, alpha, shape)
+            .clickable(onClick = onClick)
             .padding(horizontal = hudButtonPadH(false) * padScale),
         contentAlignment = Alignment.Center,
     ) {
         OverlayButtonText(text, color, false, alpha, hudButtonStyle(false, textScale))
     }
+}
+
+/** 上部バーの一覧の見出し（20261209-D05。押せない） */
+@Composable
+private fun MenuTitle(text: String) {
+    Text(text, style = ButtonText.copy(fontSize = 12.sp, color = HudColors.ScaleDim), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+}
+
+/**
+ * 上部バーの一覧の 1 行（20261209-D05）: 今のものに「✓」（current が null の行は印の欄なし）。文字はその色（プリセットの色・設定ファイルの色）
+ */
+@Composable
+private fun MenuRow(text: String, color: Color, current: Boolean?, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (current != null) Text(if (current) "✓ " else "   ", style = ButtonText.copy(fontSize = 15.sp, color = color, fontWeight = FontWeight.Bold))
+                Text(text, style = TextStyle(fontSize = 15.sp, color = color, fontWeight = if (current == true) FontWeight.Bold else FontWeight.Normal))
+            }
+        },
+        onClick = onClick,
+    )
 }
 
 /** 上部バーのまん中の NO FIX（20261108-D02。前は数値の欄の下の枠）: 赤い枠に赤い太字。警告なので不透明度は 100% */

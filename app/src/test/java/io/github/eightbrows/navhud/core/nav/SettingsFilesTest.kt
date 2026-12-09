@@ -15,7 +15,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
 
-/** 設定ファイル（20261209-D04。SPEC §5.7）: 書き出しと読み込みの形、読めない項目、自分の設定を変えない決まり、数の上限、名前とコメント */
+/**
+ * 設定ファイル（20261209-D04。SPEC §5.7）: 書き出しと読み込みの形、読めない項目、自分の設定を変えない決まり、数の上限、設定ファイル名とコメント。
+ * 20261209-D05: 識別名（4 文字・空は不可）・形式 2（前の形式は読み込まない）・複製で識別名を写す
+ */
 class SettingsFilesTest {
 
     /** 覚えるだけの置き場所。saveMine を呼んだ回数も数える */
@@ -27,6 +30,7 @@ class SettingsFilesTest {
         override fun saveMine(s: NavSettings) { saveMineCalls++; mine = SettingsCodec.decode(SettingsCodec.encode(s)) }
         override fun saveTravelMode(m: TravelMode) { mine = mine.selectTravelMode(m) }
         override var mineComment: String = ""
+        override var mineShortName: String? = null
         override var activeId: String? = null
         override fun files() = stored.values.toList()
         override fun writeFile(f: StoredSettingsFile) { stored[f.id] = f }
@@ -51,7 +55,7 @@ class SettingsFilesTest {
     @Test
     fun exportThenImportGivesTheSameValues() {
         val s = changed()
-        val doc = SettingsFileDoc("山の設定", "1 行目\n2 行目 \"引用\" \\ タブ\t", SettingsLibrary.valuesOf(s), source)
+        val doc = SettingsFileDoc("山の設定", "識別", "1 行目\n2 行目 \"引用\" \\ タブ\t", SettingsLibrary.valuesOf(s), source)
         val back = ok(json(doc))
         assertEquals(doc, back)
         // 値から作った設定は元と同じ（移動のプリセットの選択は読む側のまま）
@@ -66,24 +70,24 @@ class SettingsFilesTest {
 
     @Test
     fun exportHasNoPositionOrRecords() {
-        val doc = SettingsFileDoc("a", "", SettingsLibrary.valuesOf(changed()), source)
+        val doc = SettingsFileDoc("a", "識別", "", SettingsLibrary.valuesOf(changed()), source)
         @Suppress("UNCHECKED_CAST")
         val root = MiniJson.parse(json(doc)) as Map<String, Any?>
         // いちばん外: 種類・形式の番号・名前・コメント・アプリの版・書き出した日時・使っていたプリセット・端末・設定だけ
         assertEquals(
-            setOf("kind", "fileFormat", "name", "comment", "appVersion", "exportedAt", "travelMode", "device", "settings"),
+            setOf("kind", "fileFormat", "name", "shortName", "comment", "appVersion", "exportedAt", "travelMode", "device", "settings"),
             root.keys,
         )
         assertEquals(setOf("manufacturer", "model", "androidVersion"), (root["device"] as Map<*, *>).keys)
         // 設定: 設定の保存の名前だけ（INPUT・スクロール位置・閉じた欄・前回の位置・最近のファイル・WP や記録のファイルは入らない）
         val keys = (root["settings"] as Map<*, *>).keys.map { it as String }
         assertTrue(keys.all { SettingsCodec.isSettingsKey(it) })
-        for (bad in listOf("input", "settingsScrollY", "settingsClosedSections", "lastLat", "lastLon", "mineComment", "activeSettingsFile", "travelMode")) {
+        for (bad in listOf("input", "settingsScrollY", "settingsClosedSections", "lastLat", "lastLon", "mineComment", "mineShortName", "activeSettingsFile", "travelMode")) {
             assertFalse(bad, bad in keys)
         }
         assertFalse(keys.any { it.contains("uri", true) || it.contains("recent", true) || it.contains("path", true) })
         // 初期値から変えた所だけ（変えていない設定は settingsFormat とカスタムの元だけ）
-        val plain = (MiniJson.parse(json(SettingsFileDoc("b", "", SettingsLibrary.valuesOf(NavSettings())))) as Map<*, *>)["settings"] as Map<*, *>
+        val plain = (MiniJson.parse(json(SettingsFileDoc("b", "識別", "", SettingsLibrary.valuesOf(NavSettings())))) as Map<*, *>)["settings"] as Map<*, *>
         assertEquals(setOf("settingsFormat", "custom1.base", "custom2.base", "custom3.base"), plain.keys)
     }
 
@@ -118,7 +122,7 @@ class SettingsFilesTest {
         // 数は数として比べる（"200" と "200.0" は同じ）・縮尺の段は並びによらない
         assertTrue(SettingsCodec.importIssues(mapOf("car.reachRadiusM" to "200", "car.rangeStepsKm" to "5,0.5")).isEmpty())
         // 数・true / false の JSON の値も文字として読む
-        val doc = ok("""{"kind":"NavHUD-settings","fileFormat":1,"name":"n","comment":"","settings":{"car.reachRadiusM":200,"car.predictRings":true}}""")
+        val doc = ok("""{"kind":"NavHUD-settings","fileFormat":2,"name":"n","shortName":"N","comment":"","settings":{"car.reachRadiusM":200,"car.predictRings":true}}""")
         assertEquals(mapOf("car.reachRadiusM" to "200", "car.predictRings" to "true"), doc.values)
         assertTrue(SettingsCodec.importIssues(doc.values).isEmpty())
     }
@@ -130,14 +134,14 @@ class SettingsFilesTest {
         assertEquals(SettingsFileError.NOT_JSON, err("not json"))
         assertEquals(SettingsFileError.NOT_JSON, err("[1, 2]"))
         assertEquals(SettingsFileError.NOT_JSON, (SettingsFileJson.read(byteArrayOf(0xC3.toByte(), 0x28)) as SettingsFileRead.Error).reason)
-        assertEquals(SettingsFileError.UNKNOWN_FORMAT, err("""{"kind":"Other","fileFormat":1,"settings":{}}"""))
-        assertEquals(SettingsFileError.UNKNOWN_FORMAT, err("""{"kind":"NavHUD-settings","fileFormat":2,"settings":{}}"""))
-        assertEquals(SettingsFileError.UNKNOWN_FORMAT, err("""{"kind":"NavHUD-settings","fileFormat":1}"""))
+        assertEquals(SettingsFileError.UNKNOWN_FORMAT, err("""{"kind":"Other","fileFormat":2,"settings":{}}"""))
+        assertEquals(SettingsFileError.OTHER_FORMAT, err("""{"kind":"NavHUD-settings","fileFormat":3,"shortName":"a","settings":{}}"""))
+        assertEquals(SettingsFileError.UNKNOWN_FORMAT, err("""{"kind":"NavHUD-settings","fileFormat":2,"shortName":"a"}"""))
         // 大きすぎる: 上限を 1 バイト超える
         val big = ByteArray(SettingsFileJson.MAX_BYTES + 1) { ' '.code.toByte() }
         assertEquals(SettingsFileError.TOO_LARGE, (SettingsFileJson.read(big) as SettingsFileRead.Error).reason)
         // 上限ちょうどなら読む（空白で埋めた JSON）
-        val head = """{"kind":"NavHUD-settings","fileFormat":1,"name":"n","comment":"","settings":{}}"""
+        val head = """{"kind":"NavHUD-settings","fileFormat":2,"name":"n","shortName":"N","comment":"","settings":{}}"""
         val exact = (head + " ".repeat(SettingsFileJson.MAX_BYTES - head.length)).toByteArray()
         assertTrue(SettingsFileJson.read(exact) is SettingsFileRead.Ok)
     }
@@ -153,7 +157,7 @@ class SettingsFilesTest {
             assertEquals(what, 0, b.saveMineCalls)
         }
         // 読み込み（足すだけ）
-        val added = lib.add(SettingsFileDoc("他", "c", SettingsLibrary.valuesOf(NavSettings())), "自分の設定") as SettingsLibrary.AddResult.Added
+        val added = lib.add(SettingsFileDoc("他", "識別", "c", SettingsLibrary.valuesOf(NavSettings())), "自分の設定") as SettingsLibrary.AddResult.Added
         assertMine("足す")
         // 切り替え（すぐその設定。移動のプリセットはそのまま）
         val walk = lib.switchTo(added.id, TravelMode.WALK)
@@ -169,16 +173,21 @@ class SettingsFilesTest {
         assertEquals(TravelMode.WALK, b.mine.travelMode)
         b.mine = b.mine.selectTravelMode(TravelMode.CAR)
         // 複製（自分の設定も・ほかも）・名前・コメント・削除
-        lib.duplicate(SettingsLibrary.MINE, { "${it}のコピー" }, "自分の設定")
-        lib.duplicate(added.id, { "${it}のコピー" }, "自分の設定")
+        lib.duplicate(SettingsLibrary.MINE, { "${it}のコピー" }, "自分の設定", "自分")
+        lib.duplicate(added.id, { "${it}のコピー" }, "自分の設定", "自分")
         lib.rename(added.id, "別名")
         lib.setComment(added.id, "新しいコメント")
         lib.rename(SettingsLibrary.MINE, "変えられない")
         assertMine("複製・名前・コメント")
-        // 自分の設定のコメントは変えられる（値は変わらない）
+        // 自分の設定のコメントと識別名は変えられる（値は変わらない。20261209-D05）
         lib.setComment(SettingsLibrary.MINE, "自分のコメント")
         assertEquals("自分のコメント", b.mineComment)
-        assertMine("自分の設定のコメント")
+        assertTrue(lib.setShortName(SettingsLibrary.MINE, "ME"))
+        assertEquals("ME", b.mineShortName)
+        assertFalse(lib.setShortName(SettingsLibrary.MINE, " "))
+        assertEquals("ME", b.mineShortName)
+        assertTrue(lib.setShortName(added.id, "峠"))
+        assertMine("自分の設定のコメント・識別名")
         // 使用中の設定ファイルを消すと自分の設定に戻る
         val back = lib.delete(added.id, TravelMode.CAR)
         assertNotNull(back)
@@ -198,15 +207,15 @@ class SettingsFilesTest {
         val b = FakeBackend()
         val lib = SettingsLibrary(b)
         repeat(SettingsFileNames.MAX_FILES) { i ->
-            assertTrue(lib.add(SettingsFileDoc("f$i", "", emptyMap()), "自分の設定") is SettingsLibrary.AddResult.Added)
+            assertTrue(lib.add(SettingsFileDoc("f$i", "識別", "", emptyMap()), "自分の設定") is SettingsLibrary.AddResult.Added)
         }
         assertTrue(lib.isFull)
-        assertEquals(SettingsLibrary.AddResult.Full, lib.add(SettingsFileDoc("x", "", emptyMap()), "自分の設定"))
-        assertEquals(SettingsLibrary.AddResult.Full, lib.duplicate(SettingsLibrary.MINE, { "$it copy" }, "自分の設定"))
+        assertEquals(SettingsLibrary.AddResult.Full, lib.add(SettingsFileDoc("x", "識別", "", emptyMap()), "自分の設定"))
+        assertEquals(SettingsLibrary.AddResult.Full, lib.duplicate(SettingsLibrary.MINE, { "$it copy" }, "自分の設定", "自分"))
         assertEquals(SettingsFileNames.MAX_FILES, b.stored.size)
         // 1 つ消すと、また足せる
         lib.delete(b.stored.keys.first(), TravelMode.CAR)
-        assertTrue(lib.add(SettingsFileDoc("x", "", emptyMap()), "自分の設定") is SettingsLibrary.AddResult.Added)
+        assertTrue(lib.add(SettingsFileDoc("x", "識別", "", emptyMap()), "自分の設定") is SettingsLibrary.AddResult.Added)
     }
 
     @Test
@@ -216,14 +225,14 @@ class SettingsFilesTest {
         assertEquals("山 (3)", SettingsFileNames.unique("山", listOf("山", "山 (2)")))
         assertEquals("山 (2)", SettingsFileNames.unique("山", listOf("山", "山 (3)")))
         val lib = SettingsLibrary(FakeBackend())
-        val names = (1..3).map { (lib.add(SettingsFileDoc("山", "", emptyMap()), "自分の設定") as SettingsLibrary.AddResult.Added).name }
+        val names = (1..3).map { (lib.add(SettingsFileDoc("山", "識別", "", emptyMap()), "自分の設定") as SettingsLibrary.AddResult.Added).name }
         assertEquals(listOf("山", "山 (2)", "山 (3)"), names)
         // 自分の設定と同じ名前も番号を付ける。複製は「○○のコピー」
-        assertEquals("自分の設定 (2)", (lib.add(SettingsFileDoc("自分の設定", "", emptyMap()), "自分の設定") as SettingsLibrary.AddResult.Added).name)
-        assertEquals("自分の設定のコピー", (lib.duplicate(SettingsLibrary.MINE, { "${it}のコピー" }, "自分の設定") as SettingsLibrary.AddResult.Added).name)
-        assertEquals("自分の設定のコピー (2)", (lib.duplicate(SettingsLibrary.MINE, { "${it}のコピー" }, "自分の設定") as SettingsLibrary.AddResult.Added).name)
+        assertEquals("自分の設定 (2)", (lib.add(SettingsFileDoc("自分の設定", "識別", "", emptyMap()), "自分の設定") as SettingsLibrary.AddResult.Added).name)
+        assertEquals("自分の設定のコピー", (lib.duplicate(SettingsLibrary.MINE, { "${it}のコピー" }, "自分の設定", "自分") as SettingsLibrary.AddResult.Added).name)
+        assertEquals("自分の設定のコピー (2)", (lib.duplicate(SettingsLibrary.MINE, { "${it}のコピー" }, "自分の設定", "自分") as SettingsLibrary.AddResult.Added).name)
         // 名前がない読み込み: 自分の設定の名前で（番号付き）
-        assertEquals("自分の設定 (3)", (lib.add(SettingsFileDoc("  ", "", emptyMap()), "自分の設定") as SettingsLibrary.AddResult.Added).name)
+        assertEquals("自分の設定 (3)", (lib.add(SettingsFileDoc("  ", "識別", "", emptyMap()), "自分の設定") as SettingsLibrary.AddResult.Added).name)
     }
 
     @Test
@@ -278,15 +287,121 @@ class SettingsFilesTest {
         val b = FakeBackend(changed())
         b.mineComment = "自分のメモ"
         val lib = SettingsLibrary(b)
-        val mineDoc = lib.exportDoc(b.loadMine(), "自分の設定", source)
+        val mineDoc = lib.exportDoc(b.loadMine(), "自分の設定", "自分", source)
         assertEquals("自分の設定", mineDoc.name)
+        // 識別名は覚えていなければ「自分」（画面の言語の初期値）
+        assertEquals("自分", mineDoc.shortName)
         assertEquals("自分のメモ", mineDoc.comment)
         assertEquals(SettingsLibrary.valuesOf(changed()), mineDoc.values)
-        val id = (lib.add(SettingsFileDoc("他", "他のメモ", emptyMap()), "自分の設定") as SettingsLibrary.AddResult.Added).id
+        val id = (lib.add(SettingsFileDoc("他", "識別", "他のメモ", emptyMap()), "自分の設定") as SettingsLibrary.AddResult.Added).id
         val s = lib.switchTo(id, TravelMode.CAR)
-        val doc = lib.exportDoc(s, "自分の設定", source)
+        val doc = lib.exportDoc(s, "自分の設定", "自分", source)
         assertEquals("他", doc.name)
+        assertEquals("識別", doc.shortName)
         assertEquals("他のメモ", doc.comment)
         assertEquals(source, doc.source)
+    }
+
+    /** 識別名（20261209-D05）: 4 文字まで（全角・半角とも 1 文字。サロゲートの組も 1 文字）・空は不可・改行と前後の空白は取る */
+    @Test
+    fun shortNameRules() {
+        val ok = SettingsFileNames.ShortNameCheck.OK
+        assertEquals(ok, SettingsFileNames.checkShortName("自分"))
+        assertEquals(ok, SettingsFileNames.checkShortName("ABCD"))
+        assertEquals(ok, SettingsFileNames.checkShortName("全角四字"))
+        assertEquals(ok, SettingsFileNames.checkShortName("峠2ab".take(4)))
+        assertEquals(ok, SettingsFileNames.checkShortName("🚗🚗🚗🚗"))
+        assertEquals(ok, SettingsFileNames.checkShortName(" 山 "))
+        assertEquals(SettingsFileNames.ShortNameCheck.TOO_LONG, SettingsFileNames.checkShortName("ABCDE"))
+        assertEquals(SettingsFileNames.ShortNameCheck.TOO_LONG, SettingsFileNames.checkShortName("全角五文字"))
+        assertEquals(SettingsFileNames.ShortNameCheck.TOO_LONG, SettingsFileNames.checkShortName("🚗🚗🚗🚗🚗"))
+        assertEquals(SettingsFileNames.ShortNameCheck.EMPTY, SettingsFileNames.checkShortName(""))
+        assertEquals(SettingsFileNames.ShortNameCheck.EMPTY, SettingsFileNames.checkShortName("  \n "))
+        assertEquals(SettingsFileNames.ShortNameCheck.EMPTY, SettingsFileNames.checkShortName("\u3000"))
+        assertEquals("山", SettingsFileNames.cleanShortName(" 山\n"))
+        // 入力の欄は 4 文字で切る（5 文字目は入らない）・改行は入らない
+        assertEquals("全角四字", SettingsFileNames.typedShortName("全角四字五"))
+        assertEquals("AB", SettingsFileNames.typedShortName("A\nB"))
+        assertEquals("🚗🚗🚗🚗", SettingsFileNames.typedShortName("🚗🚗🚗🚗🚗"))
+        // 前の形式の設定ファイル名から作る識別名: 空白を除いた初めの 4 文字
+        assertEquals("山道（峠", SettingsFileNames.shortNameFromName("山道（峠）"))
+        assertEquals("街なか", SettingsFileNames.shortNameFromName("街 なか"))
+        assertEquals("FILE", SettingsFileNames.shortNameFromName(" "))
+        // ライブラリ: 空・長すぎる識別名は保存しない
+        val b = FakeBackend()
+        val lib = SettingsLibrary(b)
+        val id = (lib.add(SettingsFileDoc("山道", "山", "", emptyMap()), "自分の設定") as SettingsLibrary.AddResult.Added).id
+        assertFalse(lib.setShortName(id, ""))
+        assertFalse(lib.setShortName(id, "12345"))
+        assertEquals("山", lib.file(id)!!.doc.shortName)
+        assertTrue(lib.setShortName(id, "全角四字"))
+        assertEquals("全角四字", lib.file(id)!!.doc.shortName)
+        // 一覧の行に識別名（自分の設定は覚えていなければ空 = 画面の言語の「自分」）
+        assertEquals(listOf("", "全角四字"), lib.rows("自分の設定").map { it.shortName })
+        assertEquals("自分", lib.mineShortName("自分"))
+    }
+
+    /** 書き出しにはいつも識別名が入る（20261209-D05）。位置や記録は入らない（exportHasNoPositionOrRecords） */
+    @Test
+    fun exportAlwaysHasTheShortName() {
+        val b = FakeBackend(changed())
+        val lib = SettingsLibrary(b)
+        val text = json(lib.exportDoc(b.loadMine(), "自分の設定", "自分", source))
+        @Suppress("UNCHECKED_CAST")
+        val root = MiniJson.parse(text) as Map<String, Any?>
+        assertEquals("自分", root["shortName"])
+        assertEquals(SettingsFileJson.FILE_FORMAT, root["fileFormat"])
+        assertEquals(2L, SettingsFileJson.FILE_FORMAT)
+        // 書き出したものを読み込める（識別名も同じ）
+        assertEquals("自分", ok(text).shortName)
+        b.mineShortName = "ME"
+        assertEquals("ME", ok(json(lib.exportDoc(b.loadMine(), "自分の設定", "自分", source))).shortName)
+    }
+
+    /** 読み込み（20261209-D05）: 識別名がない・空・5 文字以上、前の形式（1）は「形式が違う」として理由を出して止める */
+    @Test
+    fun importRejectsMissingShortNameAndOldFormat() {
+        fun err(text: String) = read(text) as SettingsFileRead.Error
+        val body = ""","name":"n","comment":"","settings":{"car.reachRadiusM":"200.0"}}"""
+        assertEquals(SettingsFileError.SHORT_NAME_MISSING, err("""{"kind":"NavHUD-settings","fileFormat":2""" + body).reason)
+        assertEquals(SettingsFileError.SHORT_NAME_MISSING, err("""{"kind":"NavHUD-settings","fileFormat":2,"shortName":12""" + body).reason)
+        assertEquals(SettingsFileError.SHORT_NAME_EMPTY, err("""{"kind":"NavHUD-settings","fileFormat":2,"shortName":"  """" + body).reason)
+        assertEquals(SettingsFileError.SHORT_NAME_TOO_LONG, err("""{"kind":"NavHUD-settings","fileFormat":2,"shortName":"ABCDE"""" + body).reason)
+        assertTrue(read("""{"kind":"NavHUD-settings","fileFormat":2,"shortName":"全角四字"""" + body) is SettingsFileRead.Ok)
+        // 前の形式（20261209-D04 で書き出したファイル。識別名なし）は読み込まない。番号を知らせる
+        val old = """{"kind":"NavHUD-settings","fileFormat":1""" + body
+        val e = err(old)
+        assertEquals(SettingsFileError.OTHER_FORMAT, e.reason)
+        assertEquals(1L, e.format)
+        // アプリの領域に残っている前の形式のファイルだけは読み替える（識別名は設定ファイル名の初めの 4 文字）
+        val stored = (SettingsFileJson.readStored(("""{"kind":"NavHUD-settings","fileFormat":1,"name":"山道（峠）","comment":"c","settings":{}}""").toByteArray()) as SettingsFileRead.Ok).doc
+        assertEquals("山道（峠", stored.shortName)
+        assertEquals("山道（峠）", stored.name)
+        // 形式 2 で識別名のないファイルは、アプリの領域のものでも読まない
+        assertTrue(SettingsFileJson.readStored(("""{"kind":"NavHUD-settings","fileFormat":2""" + body).toByteArray()) is SettingsFileRead.Error)
+    }
+
+    /** 複製は識別名とコメントを写す（20261209-D05）。書き出したときの情報（版・端末）は写さない */
+    @Test
+    fun duplicateCopiesTheShortName() {
+        val b = FakeBackend(changed())
+        b.mineComment = "自分のメモ"
+        val lib = SettingsLibrary(b)
+        val id = (lib.add(SettingsFileDoc("山道", "峠", "メモ", SettingsLibrary.valuesOf(changed()), source), "自分の設定") as SettingsLibrary.AddResult.Added).id
+        val copy = lib.duplicate(id, { "${it}のコピー" }, "自分の設定", "自分") as SettingsLibrary.AddResult.Added
+        val c = lib.file(copy.id)!!.doc
+        assertEquals("山道のコピー", c.name)
+        assertEquals("峠", c.shortName)
+        assertEquals("メモ", c.comment)
+        assertEquals(lib.file(id)!!.doc.values, c.values)
+        assertEquals(SettingsFileSource(), c.source)
+        // 自分の設定の複製: 識別名は今の自分の設定の識別名（覚えていなければ「自分」）
+        val m1 = lib.duplicate(SettingsLibrary.MINE, { "${it}のコピー" }, "自分の設定", "自分") as SettingsLibrary.AddResult.Added
+        assertEquals("自分", lib.file(m1.id)!!.doc.shortName)
+        assertEquals("自分のメモ", lib.file(m1.id)!!.doc.comment)
+        b.mineShortName = "ME"
+        val m2 = lib.duplicate(SettingsLibrary.MINE, { "${it}のコピー" }, "自分の設定", "自分") as SettingsLibrary.AddResult.Added
+        assertEquals("ME", lib.file(m2.id)!!.doc.shortName)
+        assertEquals(0, b.saveMineCalls)
     }
 }

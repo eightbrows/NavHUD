@@ -33,17 +33,6 @@
             </intent-filter>
         </activity>
 
-        <!-- 設定ファイルの書き出し（20261209-D04）: 共有メニューに渡す URI。cache/exports だけを出す -->
-        <provider
-            android:name="androidx.core.content.FileProvider"
-            android:authorities="${applicationId}.files"
-            android:exported="false"
-            android:grantUriPermissions="true">
-            <meta-data
-                android:name="android.support.FILE_PROVIDER_PATHS"
-                android:resource="@xml/file_paths" />
-        </provider>
-
         <!-- 位置の取得をするフォアグラウンドサービス。画面が前面にある間だけ動く -->
         <service
             android:name=".source.NavLocationService"

@@ -41,7 +41,7 @@ class TopBarFitTest {
         for (names in listOf(MainLayoutTest.JA, MainLayoutTest.EN)) {
             for (avail in listOf(360f, 230f)) {
                 val scales = names.map { _ ->
-                    val labels = MainLayout.topBarLabels(DisplayMode.NORTH_UP, MainLayout.longestBy(names, MainLayoutTest::w))
+                    val labels = MainLayout.topBarLabels(DisplayMode.NORTH_UP, MainLayout.longestBy(names, MainLayoutTest::w), MainLayout.SHORT_NAME_REFERENCE)
                     val textDp = labels.sumOf { MainLayoutTest.w(it).toDouble() }.toFloat()
                     val fixedDp = labels.size * MainLayoutTest.PAD + 2f * 2 + 4f * (labels.size - 1) + 8f * 2
                     TopBarFit.textScale(avail, textDp, fixedDp)
@@ -50,5 +50,30 @@ class TopBarFitTest {
                 if (avail == 360f) assertEquals(1f, scales.single(), 0f) else assertTrue(scales.single() < 1f)
             }
         }
+    }
+
+    /**
+     * 20261209-D05: 上部バーに設定ファイルの識別名のボタンを足した。幅 360dp の縦（幅 360dp）と横（幅 640dp・ナビゲーションバーの分を
+     * 引いた 592dp）で、日本語・英語のいちばん長いプリセットの名前と全角 4 文字の識別名でも縮めずに入る。
+     * 識別名を切り替えても倍率は変わらない（全角 4 文字で見積もる）
+     */
+    @Test
+    fun shortNameButtonFitsIn360dpPortraitAndLandscape() {
+        for (names in listOf(MainLayoutTest.JA, MainLayoutTest.EN)) {
+            for (avail in listOf(360f, 592f, 640f)) {
+                val scales = listOf("全角四字", "自分", "Mine", "AB", "ABCD", "峠").map { short ->
+                    val widestShort = MainLayout.longestBy(listOf(MainLayout.SHORT_NAME_REFERENCE, short), MainLayoutTest::w)
+                    val labels = MainLayout.topBarLabels(DisplayMode.NORTH_UP, MainLayout.longestBy(names, MainLayoutTest::w), widestShort)
+                    val textDp = labels.sumOf { MainLayoutTest.w(it).toDouble() }.toFloat()
+                    val fixedDp = labels.size * MainLayoutTest.PAD + 2f * 2 + 4f * (labels.size - 1) + 8f * 2
+                    // 入る（全部の幅が使える幅以下）
+                    assertTrue("$avail $short", textDp + fixedDp <= avail)
+                    TopBarFit.textScale(avail, textDp, fixedDp)
+                }.toSet()
+                assertEquals(setOf(1f), scales)
+            }
+        }
+        // 全角 4 文字がいちばん幅が大きい（半角 4 文字より大きい）ので、見積もりは全角 4 文字
+        assertEquals(MainLayout.SHORT_NAME_REFERENCE, MainLayout.longestBy(listOf(MainLayout.SHORT_NAME_REFERENCE, "WWWW"), MainLayoutTest::w))
     }
 }

@@ -42,6 +42,11 @@ class SettingsStore(context: Context) {
         get() = runCatching { prefs.getString(KEY_MINE_COMMENT, null) }.getOrNull().orEmpty()
         set(v) = prefs.edit { putString(KEY_MINE_COMMENT, v) }
 
+    /** 自分の設定の識別名（20261209-D05。値ではないので NavSettings の外。null は初期値（画面の言語の「自分」）） */
+    var mineShortName: String?
+        get() = runCatching { prefs.getString(KEY_MINE_SHORT, null) }.getOrNull()
+        set(v) = prefs.edit { if (v == null) remove(KEY_MINE_SHORT) else putString(KEY_MINE_SHORT, v) }
+
     /** 使っている設定ファイルの id（20261209-D04。null は自分の設定） */
     var activeSettingsFile: String?
         get() = runCatching { prefs.getString(KEY_ACTIVE_FILE, null) }.getOrNull()
@@ -92,5 +97,6 @@ class SettingsStore(context: Context) {
         private const val KEY_LAST_LON = "lastLon"
         private const val KEY_MINE_COMMENT = "mineComment"
         private const val KEY_ACTIVE_FILE = "activeSettingsFile"
+        private const val KEY_MINE_SHORT = "mineShortName"
     }
 }

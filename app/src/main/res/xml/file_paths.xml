@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 設定ファイルの書き出し（20261209-D04）: cacheDir/exports だけを共有メニューに出す -->
-<paths>
-    <cache-path name="exports" path="exports/" />
-</paths>

@@ -43,6 +43,7 @@ import io.github.eightbrows.navhud.source.NavLocationService
 import io.github.eightbrows.navhud.source.ReplayPositionSource
 import io.github.eightbrows.navhud.source.SettingsStore
 import io.github.eightbrows.navhud.source.SettingsFileStore
+import io.github.eightbrows.navhud.core.nav.selectTravelMode
 import io.github.eightbrows.navhud.core.io.SettingsFileDoc
 import io.github.eightbrows.navhud.core.io.SettingsFileError
 import io.github.eightbrows.navhud.core.io.SettingsFileJson
@@ -393,6 +394,9 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         if (map != null && next.mapLayersInUse() != before) viewModelScope.launch(Dispatchers.IO) { map.preload(next.mapLayersInUse()) }
     }
 
+    /** 移動のプリセットを選ぶ（20261209-D05。上部バーの一覧から。設定画面の帯のボタンと同じ） */
+    fun selectTravelMode(m: io.github.eightbrows.navhud.core.nav.TravelMode) = updateSettings { it.selectTravelMode(m) }
+
     /** 設定を差し替える（設定ファイルの切り替え。保存はしない: 切り替えでは、どの設定ファイルも書き換えない） */
     private fun applySettings(next: NavSettings) {
         val before = engine.settings.mapLayersInUse()
@@ -413,6 +417,10 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     /** 読み込む前の設定ファイル（違いの画面の「足す」で一覧に足す） */
     private var pendingImport: SettingsFileDoc? = null
 
+    /** 編集の画面（20261209-D05。複製したあと・一覧の「編集」）。null は出していない */
+    private val _edit = MutableStateFlow<SettingsFileEditUi?>(null)
+    val edit: StateFlow<SettingsFileEditUi?> = _edit.asStateFlow()
+
     init { refreshFiles() }
 
     private fun refreshFiles(message: UiText? = _files.value.message) {
@@ -422,6 +430,8 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             rows = library.rows(""),
             activeId = active,
             activeName = f?.doc?.name,
+            // 自分の設定の識別名は、覚えていなければ空（画面の言語の「自分」で出す）
+            activeShortName = f?.doc?.shortName ?: fileStore.mineShortName.orEmpty(),
             activeComment = f?.doc?.comment ?: fileStore.mineComment,
             full = library.isFull,
             message = message,
@@ -436,11 +446,31 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         refreshFiles(null)
     }
 
-    /** 複製（「○○のコピー」。いっぱいなら止めて知らせる） */
-    fun duplicateSettingsFile(id: String, mineName: String, copyFormat: String) {
-        val r = library.duplicate(id, { copyFormat.format(it) }, mineName)
+    /** 複製（「○○のコピー」。識別名・コメントは元のものを写す。いっぱいなら止めて知らせる）。足したら編集の画面を開く（20261209-D05） */
+    fun duplicateSettingsFile(id: String, mineName: String, mineShort: String, copyFormat: String) {
+        val r = library.duplicate(id, { copyFormat.format(it) }, mineName, mineShort)
         refreshFiles(addMessage(r))
+        if (r is SettingsLibrary.AddResult.Added) openSettingsFileEdit(r.id)
     }
+
+    /** 編集の画面を開く（設定ファイル名・識別名・コメント。自分の設定は設定ファイル名なし） */
+    fun openSettingsFileEdit(id: String) {
+        val f = library.file(id)
+        _edit.value = if (f == null) SettingsFileEditUi(SettingsLibrary.MINE, "", fileStore.mineShortName.orEmpty(), fileStore.mineComment, isMine = true)
+        else SettingsFileEditUi(f.id, f.doc.name, f.doc.shortName, f.doc.comment, isMine = false)
+    }
+
+    /** 編集の画面の「保存」（識別名が空・5 文字以上なら保存しない。画面のほうで押せなくしてある） */
+    fun saveSettingsFileEdit(e: SettingsFileEditUi) {
+        if (SettingsFileNames.checkShortName(e.shortName) != SettingsFileNames.ShortNameCheck.OK) return
+        if (!e.isMine) library.rename(e.id, e.name)
+        library.setShortName(e.id, e.shortName)
+        library.setComment(e.id, e.comment)
+        _edit.value = null
+        refreshFiles()
+    }
+
+    fun closeSettingsFileEdit() { _edit.value = null }
 
     private fun addMessage(r: SettingsLibrary.AddResult): UiText = when (r) {
         is SettingsLibrary.AddResult.Added -> uiText(R.string.files_msg_added, r.name)
@@ -458,14 +488,34 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         refreshFiles()
     }
 
+    /** 今の設定ファイルの識別名（20261209-D05。4 文字まで・空は不可。自分の設定も変えられる）。保存できなければ false */
+    fun setActiveSettingsShortName(shortName: String): Boolean {
+        val ok = library.setShortName(library.activeId ?: SettingsLibrary.MINE, shortName)
+        refreshFiles()
+        return ok
+    }
+
     /** 今の設定ファイルのコメント（500 字まで・改行可） */
     fun setActiveSettingsComment(comment: String) {
         library.setComment(library.activeId ?: SettingsLibrary.MINE, comment)
         refreshFiles()
     }
 
-    /** 書き出すファイルを作る（今使っている設定ファイル。共有メニューで送る）。名前は NavHUD_settings_<名前>_<yyyyMMdd-HHmm>.json */
-    fun exportSettingsFile(mineName: String, appVersion: String): java.io.File {
+    /**
+     * 書き出すファイル名の初期値（20261209-D05。ファイル保存の画面に渡す）: NavHUD_settings_<設定ファイル名>_<yyyyMMdd-HHmm>.json
+     */
+    fun exportSettingsFileName(mineName: String): String {
+        val name = library.activeId?.let(library::file)?.doc?.name ?: mineName
+        return SettingsFileNames.exportFileName(name, java.time.LocalDateTime.now(zone))
+    }
+
+    /**
+     * 書き出す（20261209-D05。Android のファイル保存の画面で選んだ所へ書く。前は共有メニュー）。今使っている設定ファイルの
+     * 変えた所・設定ファイル名・識別名・コメント・アプリの版・端末の機種・Android の版。保存できた / できなかったを一覧とまとまりに知らせる。
+     * uri が null（保存の画面でやめた）なら何もしない
+     */
+    fun exportSettingsFile(uri: Uri?, mineName: String, mineShort: String, appVersion: String) {
+        uri ?: return
         val now = java.time.ZonedDateTime.now(zone).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
         val source = SettingsFileSource(
             appVersion = appVersion,
@@ -475,8 +525,17 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             model = android.os.Build.MODEL,
             androidVersion = android.os.Build.VERSION.RELEASE,
         )
-        val doc = library.exportDoc(engine.settings, mineName, source)
-        return fileStore.exportFile(getApplication(), SettingsFileNames.exportFileName(doc.name, now.toLocalDateTime()), doc)
+        val doc = library.exportDoc(engine.settings, mineName, mineShort, source)
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    app.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(SettingsFileJson.write(doc).toByteArray(Charsets.UTF_8)) }
+                }.isSuccess
+            }
+            val shown = runCatching { wpStore.displayName(uri) }.getOrNull().orEmpty()
+            refreshFiles(if (ok) uiText(R.string.files_msg_saved, shown) else uiText(R.string.files_msg_save_failed))
+        }
     }
 
     /** 読み込む（Android のファイル選択で選んだファイル）。読めたら違いの画面を出す。読めなければ理由を出して止める */
@@ -503,19 +562,21 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             when (read) {
                 null -> refreshFiles(uiText(R.string.files_err_read))
                 is SettingsFileRead.Error -> refreshFiles(
-                    uiText(
-                        when (read.reason) {
-                            SettingsFileError.TOO_LARGE -> R.string.files_err_too_large
-                            SettingsFileError.NOT_JSON -> R.string.files_err_not_json
-                            SettingsFileError.UNKNOWN_FORMAT -> R.string.files_err_format
-                        },
-                        SettingsFileJson.MAX_BYTES / 1024,
-                    ),
+                    when (read.reason) {
+                        SettingsFileError.TOO_LARGE -> uiText(R.string.files_err_too_large, SettingsFileJson.MAX_BYTES / 1024)
+                        SettingsFileError.NOT_JSON -> uiText(R.string.files_err_not_json)
+                        SettingsFileError.UNKNOWN_FORMAT -> uiText(R.string.files_err_format)
+                        // 20261209-D05: 形式の番号が違う・識別名がない / 空 / 5 文字以上は「形式が違う」として理由を出す
+                        SettingsFileError.OTHER_FORMAT -> uiText(R.string.files_err_other_format, (read.format ?: "?").toString(), SettingsFileJson.FILE_FORMAT.toString())
+                        SettingsFileError.SHORT_NAME_MISSING -> uiText(R.string.files_err_short_missing)
+                        SettingsFileError.SHORT_NAME_EMPTY -> uiText(R.string.files_err_short_empty)
+                        SettingsFileError.SHORT_NAME_TOO_LONG -> uiText(R.string.files_err_short_long, SettingsFileNames.SHORT_MAX)
+                    },
                 )
                 is SettingsFileRead.Ok -> {
                     val doc = read.doc.let { d -> if (d.name.isEmpty()) d.copy(name = runCatching { wpStore.displayName(uri) }.getOrDefault("").removeSuffix(".json")) else d }
                     pendingImport = doc
-                    _diff.value = diffOf(doc.name, doc.comment, doc.source, doc.values, importing = true)
+                    _diff.value = diffOf(doc.name, doc.shortName, doc.comment, doc.source, doc.values, importing = true)
                     refreshFiles(null)
                 }
             }
@@ -523,16 +584,19 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** 違いを見る（一覧の操作。ボタンは「閉じる」だけ） */
-    fun showSettingsDiff(id: String, mineName: String) {
+    fun showSettingsDiff(id: String, mineName: String, mineShort: String) {
         val f = library.file(id)
-        _diff.value = if (f == null) diffOf(mineName, fileStore.mineComment, SettingsFileSource(), SettingsLibrary.valuesOf(fileStore.loadMine()), importing = false)
-        else diffOf(f.doc.name, f.doc.comment, f.doc.source, f.doc.values, importing = false)
+        _diff.value = if (f == null) {
+            diffOf(mineName, library.mineShortName(mineShort), fileStore.mineComment, SettingsFileSource(), SettingsLibrary.valuesOf(fileStore.loadMine()), importing = false)
+        } else {
+            diffOf(f.doc.name, f.doc.shortName, f.doc.comment, f.doc.source, f.doc.values, importing = false)
+        }
     }
 
-    private fun diffOf(name: String, comment: String, source: SettingsFileSource, values: Map<String, String>, importing: Boolean): SettingsDiffUi {
+    private fun diffOf(name: String, shortName: String, comment: String, source: SettingsFileSource, values: Map<String, String>, importing: Boolean): SettingsDiffUi {
         val mine = fileStore.loadMine()
         val other = SettingsLibrary.settingsOf(values, mine.travelMode)
-        return SettingsDiffUi(name, comment, source, SettingsCodec.diff(mine, other), if (importing) SettingsCodec.importIssues(values) else emptyList(), importing)
+        return SettingsDiffUi(name, shortName, comment, source, SettingsCodec.diff(mine, other), if (importing) SettingsCodec.importIssues(values) else emptyList(), importing)
     }
 
     /** 違いの画面の「足す」「足して切り替える」 */

@@ -7,8 +7,10 @@ import java.time.format.DateTimeFormatter
  * 設定ファイル（20261209-D04。SPEC §5.7）。Android に依存しない。
  *
  * 「自分の設定」（今までの保存の設定）のほかに、設定ファイルを 10 個まで端末の中（アプリの領域）に持つ。
- * 中身は SettingsCodec.encode の形（初期値から変えた所だけ。プリセットの値と共通の値）と、名前・コメント。
- * 書き出し（JSON。共有メニューでファイルとして送る）と読み込み（Android のファイル選択で選んだファイル）も同じ形の JSON。
+ * 中身は SettingsCodec.encode の形（初期値から変えた所だけ。プリセットの値と共通の値）と、設定ファイル名・識別名・コメント。
+ * 書き出し（JSON。20261209-D05 から Android のファイル保存の画面で保存する。前は共有メニュー）と
+ * 読み込み（Android のファイル選択で選んだファイル）も同じ形の JSON。
+ * 20261209-D05: 識別名（4 文字まで・空は不可）を足し、形式の番号を 2 にした（形式 1 のファイルは読み込まない。公開前なので下位互換は持たない）
  */
 
 /**
@@ -24,9 +26,13 @@ data class SettingsFileSource(
     val androidVersion: String? = null,
 )
 
-/** 設定ファイルの中身。values は保存の形 2 の名前と文字（初期値から変えた所だけ。settingsFormat・travelMode は入れない） */
+/**
+ * 設定ファイルの中身。name は設定ファイル名、shortName は識別名（20261209-D05。4 文字まで・空は不可。上部バーのボタンに出す）。
+ * values は保存の形 2 の名前と文字（初期値から変えた所だけ。settingsFormat・travelMode は入れない）
+ */
 data class SettingsFileDoc(
     val name: String,
+    val shortName: String,
     val comment: String,
     val values: Map<String, String>,
     val source: SettingsFileSource = SettingsFileSource(),
@@ -40,20 +46,34 @@ enum class SettingsFileError {
     /** JSON でない（文字として読めない・JSON の形でない・いちばん外がオブジェクトでない） */
     NOT_JSON,
 
-    /** NavHUD の設定ファイルでない・形式の番号が分からない */
+    /** NavHUD の設定ファイルでない（kind が違う・settings がない） */
     UNKNOWN_FORMAT,
+
+    /** NavHUD の設定ファイルだが、形式の番号が違う（20261209-D05。前の版の形式 1 など。Error.format に番号） */
+    OTHER_FORMAT,
+
+    /** 識別名がない（20261209-D05。形式が違うとして止める） */
+    SHORT_NAME_MISSING,
+
+    /** 識別名が空（空白だけも） */
+    SHORT_NAME_EMPTY,
+
+    /** 識別名が 5 文字以上 */
+    SHORT_NAME_TOO_LONG,
 }
 
 sealed interface SettingsFileRead {
     data class Ok(val doc: SettingsFileDoc) : SettingsFileRead
-    data class Error(val reason: SettingsFileError) : SettingsFileRead
+
+    /** format は OTHER_FORMAT のときのファイルの形式の番号（分からなければ null） */
+    data class Error(val reason: SettingsFileError, val format: Long? = null) : SettingsFileRead
 }
 
 /**
  * 設定ファイルの JSON（書き出し・読み込み・端末の中の保存で同じ形）:
  * ```
- * { "kind": "NavHUD-settings", "fileFormat": 1, "name": "…", "comment": "…",
- *   "appVersion": "20261209-D04", "exportedAt": "2026-12-09T13:05:00+09:00", "travelMode": "CAR",
+ * { "kind": "NavHUD-settings", "fileFormat": 2, "name": "…", "shortName": "山道", "comment": "…",
+ *   "appVersion": "20261209-D05", "exportedAt": "2026-12-09T13:05:00+09:00", "travelMode": "CAR",
  *   "device": { "manufacturer": "…", "model": "…", "androidVersion": "14" },
  *   "settings": { "settingsFormat": "2", "car.predictRings": "true", … } }
  * ```
@@ -62,7 +82,11 @@ sealed interface SettingsFileRead {
  */
 object SettingsFileJson {
     const val KIND = "NavHUD-settings"
-    const val FILE_FORMAT = 1L
+    /** 形式の番号（20261209-D05 から 2。識別名を足した。1 は 20261209-D04 の形で、読み込まない） */
+    const val FILE_FORMAT = 2L
+
+    /** 20261209-D04 の形式（アプリの領域に残っているファイルだけ、readStored で読み替える） */
+    const val OLD_FILE_FORMAT = 1L
 
     /** 読み込むファイルの大きさの上限 [バイト]（変えた所を全部入れても 20 KB ほど） */
     const val MAX_BYTES = 256 * 1024
@@ -77,6 +101,7 @@ object SettingsFileJson {
         sb.append("  \"kind\": ").append(q(KIND)).append(",\n")
         sb.append("  \"fileFormat\": ").append(FILE_FORMAT).append(",\n")
         sb.append("  \"name\": ").append(q(doc.name)).append(",\n")
+        sb.append("  \"shortName\": ").append(q(doc.shortName)).append(",\n")
         sb.append("  \"comment\": ").append(q(doc.comment)).append(",\n")
         src.appVersion?.let { sb.append("  \"appVersion\": ").append(q(it)).append(",\n") }
         src.exportedAt?.let { sb.append("  \"exportedAt\": ").append(q(it)).append(",\n") }
@@ -98,14 +123,39 @@ object SettingsFileJson {
         return sb.toString()
     }
 
-    /** バイト列を読む（大きさ・JSON・形式の番号を確かめる）。値の中身（知らない項目・範囲の外）は SettingsCodec.importIssues で見る */
-    fun read(bytes: ByteArray): SettingsFileRead {
+    /**
+     * バイト列を読む（大きさ・JSON・形式の番号・識別名を確かめる）。値の中身（知らない項目・範囲の外）は SettingsCodec.importIssues で見る。
+     * 読み込み（ファイル選択で選んだファイル）はこれだけを使う
+     */
+    fun read(bytes: ByteArray): SettingsFileRead = read(bytes, acceptOld = false)
+
+    /**
+     * アプリの領域に置いた設定ファイルを読む（20261209-D05）。20261209-D04 の形式 1（識別名なし）も読み、識別名は
+     * 設定ファイル名の初めの 4 文字にする（SettingsFileNames.shortNameFromName）。呼んだ側が形式 2 で書き直す
+     */
+    fun readStored(bytes: ByteArray): SettingsFileRead = read(bytes, acceptOld = true)
+
+    private fun read(bytes: ByteArray, acceptOld: Boolean): SettingsFileRead {
         if (bytes.size > MAX_BYTES) return SettingsFileRead.Error(SettingsFileError.TOO_LARGE)
         val text = runCatching { Charsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString() }.getOrNull()
             ?.removePrefix(BOM) ?: return SettingsFileRead.Error(SettingsFileError.NOT_JSON)
         val root = runCatching { MiniJson.parse(text) }.getOrNull() as? Map<*, *> ?: return SettingsFileRead.Error(SettingsFileError.NOT_JSON)
-        if (root["kind"] != KIND || (root["fileFormat"] as? Long) != FILE_FORMAT) return SettingsFileRead.Error(SettingsFileError.UNKNOWN_FORMAT)
+        if (root["kind"] != KIND) return SettingsFileRead.Error(SettingsFileError.UNKNOWN_FORMAT)
+        val format = root["fileFormat"] as? Long
+        val old = acceptOld && format == OLD_FILE_FORMAT
+        if (format != FILE_FORMAT && !old) return SettingsFileRead.Error(SettingsFileError.OTHER_FORMAT, format)
         val settings = root["settings"] as? Map<*, *> ?: return SettingsFileRead.Error(SettingsFileError.UNKNOWN_FORMAT)
+        val name = SettingsFileNames.cleanName((root["name"] as? String).orEmpty())
+        val shortName = if (old) {
+            SettingsFileNames.shortNameFromName(name)
+        } else {
+            val raw = root["shortName"] as? String ?: return SettingsFileRead.Error(SettingsFileError.SHORT_NAME_MISSING)
+            when (SettingsFileNames.checkShortName(raw)) {
+                SettingsFileNames.ShortNameCheck.EMPTY -> return SettingsFileRead.Error(SettingsFileError.SHORT_NAME_EMPTY)
+                SettingsFileNames.ShortNameCheck.TOO_LONG -> return SettingsFileRead.Error(SettingsFileError.SHORT_NAME_TOO_LONG)
+                SettingsFileNames.ShortNameCheck.OK -> SettingsFileNames.cleanShortName(raw)
+            }
+        }
         // 値は文字にする（数・true / false もそのまま文字に。null・配列・オブジェクトは読めない値として文字のまま渡す）
         val values = LinkedHashMap<String, String>()
         for ((k, v) in settings) {
@@ -121,7 +171,8 @@ object SettingsFileJson {
         fun str(m: Map<*, *>?, k: String) = (m?.get(k) as? String)
         return SettingsFileRead.Ok(
             SettingsFileDoc(
-                name = SettingsFileNames.cleanName(str(root, "name").orEmpty()),
+                name = name,
+                shortName = shortName,
                 comment = SettingsFileNames.cleanComment(str(root, "comment").orEmpty()),
                 values = values,
                 source = SettingsFileSource(
@@ -153,12 +204,36 @@ object SettingsFileJson {
     }
 }
 
-/** 設定ファイルの名前・コメントの決まり */
+/** 設定ファイル名・識別名・コメントの決まり */
 object SettingsFileNames {
+    /** 識別名の長さの上限 [文字]（20261209-D05。全角・半角とも 1 文字。上部バーのボタンに出す） */
+    const val SHORT_MAX = 4
+
+    enum class ShortNameCheck { OK, EMPTY, TOO_LONG }
+
+    /** 識別名: 改行・タブを取り、前後の空白を取る（長さは変えない。長さは checkShortName で見る） */
+    fun cleanShortName(s: String): String = s.replace(Regex("[\\r\\n\\t\\p{Cntrl}]+"), "").trim()
+
+    /** 識別名の確かめ: 空（空白だけも）は不可、SHORT_MAX 文字（コードポイント。全角・半角とも 1 文字）まで */
+    fun checkShortName(s: String): ShortNameCheck {
+        val c = cleanShortName(s)
+        return when {
+            c.isEmpty() -> ShortNameCheck.EMPTY
+            c.codePointCount(0, c.length) > SHORT_MAX -> ShortNameCheck.TOO_LONG
+            else -> ShortNameCheck.OK
+        }
+    }
+
+    /** 入力の欄: 改行を取り、SHORT_MAX 文字で切る（空はそのまま。空のままでは保存しない） */
+    fun typedShortName(s: String): String = cut(s.replace(Regex("[\\r\\n\\t]+"), ""), SHORT_MAX)
+
+    /** 前の形式（識別名なし）の設定ファイル名から識別名を作る: 空白を除いた初めの 4 文字。空なら「FILE」 */
+    fun shortNameFromName(name: String): String = cut(cleanShortName(name).replace(Regex("\\s+"), ""), SHORT_MAX).ifEmpty { "FILE" }
+
     /** 「自分の設定」のほかに持てる設定ファイルの数 */
     const val MAX_FILES = 10
 
-    /** 名前の長さの上限 [字]（改行は入れない） */
+    /** 設定ファイル名の長さの上限 [字]（改行は入れない） */
     const val NAME_MAX = 40
 
     /** コメントの長さの上限 [字]（改行は入れてよい） */

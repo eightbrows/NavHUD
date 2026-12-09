@@ -143,8 +143,11 @@ fun SettingsScreen(
     onClosedChange: (Set<SettingsSectionId>) -> Unit = {},
     /** 設定ファイル（20261209-D04）: 今の設定ファイルと一覧 */
     files: SettingsFilesUi = SettingsFilesUi(),
-    /** 設定ファイルの操作（名前・コメント・書き出す・複製する・一覧を開く） */
+    /** 設定ファイルの操作（設定ファイル名・識別名・コメント・書き出す・複製する・一覧を開く） */
     fileActions: SettingsFileActions = SettingsFileActions(),
+    /** 上部バーの設定ファイルの一覧から来たとき（20261209-D05）: 「設定ファイル」の欄を開いてそこまでスクロールする。済んだら onFilesOpened */
+    openFiles: Boolean = false,
+    onFilesOpened: () -> Unit = {},
 ) {
     val s = settings
     // 初期値（20261121-D03）: プリセットの値は今のプリセットの元の初期値（自動車・歩行・カスタムの元）、共通の値はアプリの初期値
@@ -586,6 +589,7 @@ fun SettingsScreen(
             SettingKey.SETTINGS_FILE -> SettingsFileBlock(
                 files,
                 onRename = fileActions.onRename,
+                onShortName = fileActions.onShortName,
                 onComment = fileActions.onComment,
                 onExport = fileActions.onExport,
                 onDuplicate = fileActions.onDuplicate,
@@ -687,6 +691,22 @@ fun SettingsScreen(
     val tops = remember { mutableMapOf<SettingsSectionId, Int>() }
     val sections = SettingsOutline.SECTIONS
     val presetColor = presetColor(s.travelMode)
+    // 上部バーの設定ファイルの一覧から来たとき（20261209-D05）: 「設定ファイル」の欄を開いて、そこまでスクロールする
+    LaunchedEffect(openFiles) {
+        if (!openFiles) return@LaunchedEffect
+        setClosed(SettingsOutline.openForJump(closed, SettingsSectionId.FILES))
+        withFrameNanos { }
+        withFrameNanos { }
+        tops[SettingsSectionId.FILES]?.let { scroll.scrollTo(it) }
+        onFilesOpened()
+    }
+    // 「設定ファイル」の欄の見出し（20261209-D05）: 閉じていても、2 行目に今の設定ファイルの識別名と設定ファイル名を出す
+    // （「設定ファイル」/「自分 ／ 自分の設定」。ほかの設定ファイルを使っているときはシアン）
+    val filesHead = stringResource(
+        R.string.sec_files_head,
+        if (files.activeId == null) mineShortOr(files.activeShortName) else files.activeShortName,
+        files.activeName ?: stringResource(R.string.files_mine),
+    )
     Box(modifier.fillMaxSize().background(HudColors.Background)) {
         Column(Modifier.fillMaxSize()) {
             // ほかの設定ファイルを使っているときの帯（20261209-D04。いちばん上。スクロールしても見える）
@@ -732,6 +752,8 @@ fun SettingsScreen(
                 for (sec in sections) {
                     Section(
                         sectionTitle(sec.id),
+                        subtitle = if (sec.id == SettingsSectionId.FILES) filesHead else null,
+                        subtitleColor = if (files.activeId == null) HudColors.Scale else HudColors.Predict,
                         open = sec.id !in closed,
                         onToggle = { setClosed(SettingsOutline.toggle(closed, sec.id)) },
                         onToc = { scope.launch { scroll.animateScrollTo(0) } },
@@ -1209,7 +1231,17 @@ private fun Toc(titles: List<String>, onJump: (Int) -> Unit, onOpenAll: () -> Un
  * 見出しの右に「▲ 目次」（押すと、いちばん上の目次に戻る）。閉じているときは見出しの行だけ
  */
 @Composable
-private fun Section(title: String, open: Boolean, onToggle: () -> Unit, onToc: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+private fun Section(
+    title: String,
+    open: Boolean,
+    onToggle: () -> Unit,
+    onToc: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** 見出しの 2 行目（20261209-D05。「設定ファイル」の欄の、今の設定ファイル。閉じていても出す） */
+    subtitle: String? = null,
+    subtitleColor: Color = HudColors.Scale,
+    content: @Composable () -> Unit,
+) {
     Column(
         modifier
             .fillMaxWidth()
@@ -1227,7 +1259,10 @@ private fun Section(title: String, open: Boolean, onToggle: () -> Unit, onToc: (
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(if (open) "▼" else "▶", style = SectionTitle.copy(fontSize = 12.sp, color = HudColors.ScaleDim))
-                Text(title, style = SectionTitle)
+                Column {
+                    Text(title, style = SectionTitle)
+                    subtitle?.let { Text(it, style = SectionTitle.copy(fontSize = 14.sp, color = subtitleColor)) }
+                }
             }
             Chip(stringResource(R.string.back_to_toc), on = false, compact = true, onClick = onToc)
         }
