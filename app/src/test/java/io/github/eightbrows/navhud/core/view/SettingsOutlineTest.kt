@@ -44,7 +44,7 @@ class SettingsOutlineTest {
             // 20261208-D01: 方位の囲みのあとに予測の線（試験）のまとまり（20261122-D03 の平均した方位線・平均する秒数は外した）
             assertEquals(listOf(SettingKey.HEADING_METHOD, SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP), preset)
             assertEquals(
-                listOf(SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_LENGTH),
+                listOf(SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_AHEAD),
                 SettingsOutline.boxItems(SettingKey.PREDICT_GROUP),
             )
             // オフのとき薄くするのは、オン / オフを除く 4 つ
@@ -93,8 +93,17 @@ class SettingsOutlineTest {
             listOf(SettingKey.RING_BRIGHTNESS, SettingKey.RING_LABEL_SIZE, SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS),
             sec(SettingsSectionId.RINGS_TRACK).common,
         )
-        // 20261122-D03: 軌跡の点の間隔、20261122-D04: 軌跡のなめらかさ（その下）はプリセットの値
-        assertEquals(listOf(SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH), sec(SettingsSectionId.RINGS_TRACK).preset)
+        // 20261122-D03: 軌跡の点の間隔、20261122-D04: 軌跡のなめらかさ（その下）はプリセットの値。
+        // 20261209-D01: その上に予測の距離環の囲み（全体の ON / OFF と 1〜5 本目。全体が OFF のとき薄くするのは 5 本の枠）
+        assertEquals(listOf(SettingKey.PREDICT_RINGS_GROUP, SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH), sec(SettingsSectionId.RINGS_TRACK).preset)
+        assertEquals(
+            listOf(
+                SettingKey.PREDICT_RINGS, SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4,
+                SettingKey.PREDICT_RING_5,
+            ),
+            SettingsOutline.boxItems(SettingKey.PREDICT_RINGS_GROUP),
+        )
+        assertEquals(SettingsOutline.PREDICT_RINGS_ITEMS.drop(1), SettingsOutline.PREDICT_RING_SLOT_ITEMS)
         assertEquals(listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE), sec(SettingsSectionId.OTHER).common)
         assertEquals(listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES), sec(SettingsSectionId.INFO).plain)
         // プリセットの値がある欄・共通の値がある欄
@@ -126,13 +135,15 @@ class SettingsOutlineTest {
                 SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX,
                 SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO,
                 SettingKey.MAP_TABLE, SettingKey.LANDMARK_TABLE, SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE,
-                SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_LENGTH,
+                SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_AHEAD,
                 SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH,
+                SettingKey.PREDICT_RINGS, SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4,
+                SettingKey.PREDICT_RING_5,
             ),
             items,
         )
-        // 数え方: 表の行（11 + 11）を 1 つずつ、ほかは 1 項目 1 つ（止める / 戻す速度は 2 つ）
-        assertEquals(items.size - 2 + 11 + 11, io.github.eightbrows.navhud.core.nav.PresetFields.ALL.size)
+        // 数え方: 表の行（11 + 11）を 1 つずつ、ほかは 1 項目 1 つ（止める / 戻す速度は 2 つ、予測の距離環の枠は ON / OFF と分の 2 つ × 5 本）
+        assertEquals(items.size - 2 + 11 + 11 + 5, io.github.eightbrows.navhud.core.nav.PresetFields.ALL.size)
         assertEquals(11, SettingsOutline.MAP_TABLE_ROWS.size)
         assertEquals(11, SettingsOutline.LANDMARK_TABLE_ROWS.size)
     }

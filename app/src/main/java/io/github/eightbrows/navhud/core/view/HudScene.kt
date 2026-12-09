@@ -188,6 +188,11 @@ data class HudScene(
      * 設定がオフ・止まっている・PAN 中・NO FIX は null。方位線（ラバーライン）の上に描く。20261122-D03 の平均した方位線は外した
      */
     val predict: PredictDraw? = null,
+    /**
+     * 予測の距離環（20261209-D01）: 自機を中心にしたシアンの破線の円と、「何分後」の文字。全体が OFF・NO FIX・速さがないときは空。
+     * 画面の外に出た環（画面と交わらない・画面を全部囲む）は入れない。PAN 中も自機を中心に描く。距離環の上、予測の線と同じ所に描く
+     */
+    val predictRings: List<PredictRingDraw> = emptyList(),
 ) {
     // 描く順番（§6.1。下から）: 背景地図（線 → 点）→ 距離環 → 軌跡 → baseSegments → labels（方位目盛りの文字・距離環の数字）→ otherWpMarks
     // → pointers（方位の三角）→ nextWpSegments → nextWpMarks → arrows（画面外の次の WP の文字）→ 自機。
@@ -208,6 +213,9 @@ data class HudScene(
 
 /** 予測の線の画面の点（points は自機から先へ。marks は目印の点の位置）。20261208-D01 */
 data class PredictDraw(val points: List<P>, val marks: List<P>)
+
+/** 予測の距離環の 1 本（20261209-D01）: 中心（自機）・半径 [px]・何分後か・文字の中心（文字は描く側で「30分」「30 min」にする） */
+data class PredictRingDraw(val center: P, val radiusPx: Float, val minutes: Int, val labelAt: P)
 
 /** 描画の寸法 [px]。画面密度に合わせて ui 側で作る。 */
 data class HudMetrics(

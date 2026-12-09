@@ -18,9 +18,14 @@ data class NavState(
     /**
      * 予測の線（試験の表示。20261208-D01。PredictLine）: 自機からの点と目印の点。画面に線を描くだけに使う
      * （地図の向き・HDG の数値・到達の判定・GS・ETA には使わない）。設定がオフ・NO FIX・PAN 中・止まっているときは null。
-     * 20261122-D03 の平均した方位（avgHeadingDeg）は外した
+     * 20261122-D03 の平均した方位（avgHeadingDeg）は外した。20261209-D01 から、線の長さは画面の上で決まった長さ（方位の目盛りのある環まで）
      */
     val predict: PredictPath? = null,
+    /**
+     * 予測の距離環（20261209-D01。PredictRings）: 自機を中心にした「速さ × 時間」の環。速さは ETA と同じ平均の速さ。
+     * 全体が OFF・NO FIX・速さがない（ETA が出ない速さ）・ON の枠がないときは null。PAN 中も出す。見た目だけ
+     */
+    val predictRings: PredictRingsState? = null,
     /** 画面の対地速度 GS [m/s]（20261121-D01 から、直前の移動のプリセットの「GS の平均」秒の平均。1 秒なら今の点の速さ） */
     val groundSpeedMps: Float? = null,
     /** 標高（海抜高度）[m]: AltitudeConverter で求めた海抜高度（Fix.mslAltM）、なければ 楕円体高 − 標高オフセット（20261025-D08） */
@@ -80,7 +85,14 @@ data class NavState(
 data class PanView(val lat: Double, val lon: Double, val upDeg: Double)
 
 /**
- * 予測の線（20261208-D01）: points は自機からの東・北 [m]（0.5 秒ごと。最初は自機の (0, 0)）、marks は何秒先かの目印の点の番号
- * （線の長さ 20 秒以下は 5 秒ごと、それより長いと 10 秒ごと）
+ * 予測の線（20261208-D01。20261209-D01 で方位だけの予測にした）: points は自機からの東・北 [m]（0.5 秒ごとの向きを、環までの長さに
+ * 等しい長さでつないだ点。最初は自機の (0, 0)）、marks は何秒先かの目印の点の番号（予測する秒数が 20 秒以下は 5 秒ごと、それより長いと 10 秒ごと）。
+ * headingDeg は始まりの向き（カルマンで推定した速度の向き）、endHeadingDeg は先端（予測する秒数のあと）の向き、reachM は環の半径 [m]
  */
-data class PredictPath(val points: List<EN>, val marks: List<Int>)
+data class PredictPath(
+    val points: List<EN>,
+    val marks: List<Int>,
+    val headingDeg: Double = 0.0,
+    val endHeadingDeg: Double = 0.0,
+    val reachM: Double = 0.0,
+)

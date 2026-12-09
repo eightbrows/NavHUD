@@ -14,6 +14,7 @@
     <string name="delete">Delete</string>
     <string name="loading">Loading…</string>
     <string name="value_seconds">%1$s s</string>
+    <string name="value_minutes">%1$s min</string>
     <string name="value_count">%1$s</string>
 
 
@@ -187,15 +188,21 @@
     <string name="box_not_used">Not used</string>
     <string name="predict_box">Predicted path (trial)</string>
     <string name="predict_line">Predicted path</string>
-    <string name="predict_line_note">Trial display. Draws where you will go if the current speed and turn continue, as a cyan curve (dots mark seconds ahead). Display only: not used for HDG, map direction, arrival, GS or ETA</string>
+    <string name="predict_line_note">Trial display. Draws which way you will head if the current turn continues, as a cyan curve from you to the ring with the compass scale (dots mark seconds ahead). Display only: not used for HDG, map direction, arrival, GS or ETA</string>
     <string name="predict_response">Responsiveness</string>
     <string name="predict_response_note">1 = steady (less wobble) to 5 = responsive (follows turns quickly)</string>
     <string name="predict_turn_smooth">Turn smoothing time</string>
     <string name="predict_turn_smooth_note">Time over which the turn rate is averaged. Longer is steadier</string>
     <string name="predict_turn_decay">Turn fade time</string>
     <string name="predict_turn_decay_note">How quickly the turn fades further along the line. Shorter returns to straight sooner</string>
-    <string name="predict_length">Line length</string>
-    <string name="predict_length_note">How many seconds ahead to draw</string>
+    <string name="predict_ahead">Seconds ahead</string>
+    <string name="predict_ahead_note">The tip of the line shows the direction this many seconds ahead (the line length stays the same on the screen)</string>
+    <string name="predict_rings_box">Predicted range rings</string>
+    <string name="predict_rings">Predicted range rings</string>
+    <string name="predict_rings_note">Dashed cyan circles around you, radius = speed × time. The speed is the same average as for ETA (not drawn until that speed is known, or when it is too slow for an ETA; drawn even without a WP). Display only: not used for HDG, GS, ETA, AUTO range or arrival</string>
+    <string name="predict_ring_slot">Ring %1$d</string>
+    <string name="predict_ring_label">%1$d min</string>
+    <string name="predict_ring_default">%1$s, %2$s</string>
     <string name="track_step">Track point spacing</string>
     <string name="track_step_note">Thins the loaded track to this spacing (your own trail uses half). Smaller keeps corners sharper</string>
     <string name="track_smooth">Track smoothing</string>

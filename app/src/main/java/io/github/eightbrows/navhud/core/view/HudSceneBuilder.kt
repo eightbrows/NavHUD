@@ -118,6 +118,7 @@ object HudSceneBuilder {
             // PAN のときだけ、地図の中心（PAN の中心 = 投影の原点）に十字（20261023-D01）
             crosshair = if (pan != null) proj.origin else null,
             predict = predictLine(state, proj),
+            predictRings = predictRings(state, proj, ownAt, rect, m, ringSp(s)),
         )
         return if (noFix) scene.stale() else scene
     }
@@ -131,6 +132,36 @@ object HudSceneBuilder {
         if (state.pan != null || state.fix == null) return null
         val pts = p.points.map { proj.toScreen(it) }
         return PredictDraw(pts, p.marks.mapNotNull { pts.getOrNull(it) })
+    }
+
+    /**
+     * 予測の距離環（20261209-D01）: NavState.predictRings の環を、自機（ownAt。PAN 中も自機）を中心に描く。
+     * 画面の外に出た環（画面の枠と交わらない・画面を全部囲む）は描かない。
+     * 文字（「30分」）は、環のいちばん上の点（画面の上）の右上に置く（距離環の数字は左上・右上・左下・右下の 45° の所なので重ならない。
+     * ラバーライン・予測の線は自機から上へ伸びるので、その右に寄せる）。いちばん上の点が画面の外なら、距離環の数字と同じく、環に沿って画面の中へ回す。
+     * 文字の大きさは距離環の数字と同じ（ringSp）。幅は英語の「30 min」で見積もる（日本語の「30分」より広い）
+     */
+    private fun predictRings(state: NavState, proj: HudProjection, ownAt: P?, rect: HudRect, m: HudMetrics, ringSp: Float): List<PredictRingDraw> {
+        val pr = state.predictRings ?: return emptyList()
+        val c = ownAt ?: return emptyList()
+        if (state.fix == null) return emptyList()
+        val gap = Tuning.PREDICT_RING_LABEL_GAP_DP * m.density
+        val corner = farthestCornerPx(c, rect)
+        val nearest = HudGeometry.dist(c, P(c.x.coerceIn(rect.left, rect.right), c.y.coerceIn(rect.top, rect.bottom)))
+        return pr.rings.mapNotNull { ring ->
+            val r = (ring.radiusM * proj.pxPerM).toFloat()
+            // 画面の外: 枠と交わらない（枠がまるごと環の外か、環の中）
+            if (!(r > 0f) || r < nearest || r > corner) return@mapNotNull null
+            val box = textBlockBox(listOf("${ring.minutes} min"), P(0f, 0f), ringSp, m)
+            // 文字の左下の角を環の上の点に合わせる（文字の中心はその右上）。画面からはみ出さないよう、文字の大きさだけ内側の枠で探す
+            val frame = HudRect(rect.left, rect.top + box.hh * 2 + gap, rect.right - box.hw * 2 - gap, rect.bottom)
+            val at = RingLabelPlacement.anchor(c, r, 0.0, frame) ?: RingLabelPlacement.anchor(c, r, 0.0, rect) ?: return@mapNotNull null
+            val label = P(
+                (at.x + gap + box.hw).coerceIn(rect.left + box.hw, rect.right - box.hw),
+                (at.y - gap - box.hh).coerceIn(rect.top + box.hh, rect.bottom - box.hh),
+            )
+            PredictRingDraw(c, r, ring.minutes, label)
+        }
     }
 
     /**

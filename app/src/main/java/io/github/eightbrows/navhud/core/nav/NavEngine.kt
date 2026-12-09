@@ -631,7 +631,8 @@ class NavEngine(
         val dist = if (fix != null && wp != null) Geo.distanceM(fix.lat, fix.lon, wp.lat, wp.lon) else null
         val bearing = if (fix != null && wp != null) Geo.bearingDeg(fix.lat, fix.lon, wp.lat, wp.lon) else null
         // ETA: 直前 etaAverageSec 秒（移動のプリセットの値。自動車 10 秒）の平均速度。履歴が足りなければ、ある分（最低 10 秒）の平均速度
-        val eta = if (now != null && dist != null) WaypointNav.etaMs(now, dist, rateTracker.etaSpeed(settings.etaAverageSec)) else null
+        val etaSpeed = rateTracker.etaSpeed(settings.etaAverageSec)
+        val eta = if (now != null && dist != null) WaypointNav.etaMs(now, dist, etaSpeed) else null
         // 到達した WP を通り過ぎたら（真横通過・手動は到達したら）、そこから設定の秒数のあいだ AUTO の段を動かさない（時刻はトラックの時刻）
         if (wpChanged && now != null) {
             rangeSelector.holdForWpChange(now)
@@ -656,7 +657,9 @@ class NavEngine(
             fix = fix,
             noFix = noFix,
             heading = heading,
-            predict = predictPath(noFix),
+            predict = predictPath(noFix, rangeM),
+            // 予測の距離環（20261209-D01）: ETA と同じ平均の速さ。NO FIX・位置がないときは出さない（PAN 中は出す）
+            predictRings = if (noFix || fix == null) null else PredictRings.rings(settings.predictRings, settings.predictRingSlots, etaSpeed),
             groundSpeedMps = groundSpeed(fix),
             altM = fix?.let(::seaLevelM),
             aglM = if (noFix || fix == null) null else aboveGroundM(fix),
@@ -684,13 +687,14 @@ class NavEngine(
 
     /**
      * 予測の線（試験の表示。20261208-D01）。設定がオフ・NO FIX・PAN 中・止まっている（推定した速さ 0.5 m/s 未満）・向きがまだないときは null。
-     * 曲がり方の上限は、プリセットの元（自動車 / 歩行）の値
+     * 曲がり方の上限は、プリセットの元（自動車 / 歩行）の値。線は方位の目盛りのある環まで（20261209-D01。PredictLine.reachM）
      */
-    private fun predictPath(noFix: Boolean): PredictPath? {
+    private fun predictPath(noFix: Boolean, rangeM: Double): PredictPath? {
         if (!settings.predictLine || noFix || pan != null || lastFix == null) return null
-        val len = settings.predictLengthSec
-        val pts = predictLine.path(len.toDouble(), settings.predictTurnDecaySec, PredictLine.maxTurnOf(settings.baseOf(settings.travelMode))) ?: return null
-        return PredictPath(pts, PredictLine.markIndices(len).filter { it < pts.size })
+        return predictLine.path(
+            settings.predictAheadSec, settings.predictTurnDecaySec, PredictLine.maxTurnOf(settings.baseOf(settings.travelMode)),
+            PredictLine.reachM(settings.displayMode, rangeM),
+        )
     }
 
     /** 今の時刻（REPLAY のトラックの時計）までの歩数。REPLAY で歩数があるときだけ */

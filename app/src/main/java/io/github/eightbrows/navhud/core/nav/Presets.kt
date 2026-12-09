@@ -66,7 +66,10 @@ object PresetFields {
         "predictResponse" to { it.predictResponse },
         "predictTurnSmoothSec" to { it.predictTurnSmoothSec },
         "predictTurnDecaySec" to { it.predictTurnDecaySec },
-        "predictLengthSec" to { it.predictLengthSec },
+        // 予測する秒数（20261209-D01 で「線の長さ」から替えた。名前は保存のキーと同じ前のまま）
+        "predictLengthSec" to { it.predictAheadSec },
+        // 予測の距離環（20261209-D01）: 全体の ON / OFF と、5 本の枠の ON / OFF・分（枠ごとに 2 つ）
+        "predictRings" to { it.predictRings },
         "trackStepM" to { it.trackStepM },
         "trackSmoothM" to { it.trackSmoothM },
         "reachRadiusM" to { it.reachRadiusM },
@@ -89,7 +92,12 @@ object PresetFields {
         "profileSize" to { it.profileSize },
         "gsAverageSec" to { it.gsAverageSec },
         "etaAverageSec" to { it.etaAverageSec },
-    ) + MapItem.entries.map { item -> "mapItems.${item.name}" to { p: ReachProfile -> p.mapItems[item] ?: MapRange.OFF } } +
+    ) + (1..PredictRings.SLOTS).flatMap { i ->
+        listOf<Pair<String, (ReachProfile) -> Any?>>(
+            "predictRing${i}On" to { p -> p.predictRingSlots.getOrNull(i - 1)?.on },
+            "predictRing${i}Min" to { p -> p.predictRingSlots.getOrNull(i - 1)?.min },
+        )
+    } + MapItem.entries.map { item -> "mapItems.${item.name}" to { p: ReachProfile -> p.mapItems[item] ?: MapRange.OFF } } +
         LandmarkItem.entries.map { item -> "landmarks.${item.name}" to { p: ReachProfile -> p.landmarks[item] ?: MapRange.OFF } }
 }
 

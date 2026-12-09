@@ -106,7 +106,14 @@ object SettingsCodec {
         "predictResponse" to p.predictResponse.toString(),
         "predictTurnSmoothSec" to p.predictTurnSmoothSec.toString(),
         "predictTurnDecaySec" to p.predictTurnDecaySec.toString(),
-        "predictLengthSec" to p.predictLengthSec.toString(),
+        // 予測する秒数（20261209-D01 で「線の長さ」から替えた。保存のキーは前のまま、同じ数として引き継ぐ）
+        "predictLengthSec" to p.predictAheadSec.toString(),
+        // 予測の距離環（20261209-D01）: 全体と、枠ごとの ON / OFF・分
+        "predictRings" to p.predictRings.toString(),
+    ) + (1..PredictRings.SLOTS).flatMap { i ->
+        val r = p.predictRingSlots.getOrNull(i - 1)
+        listOf("predictRing${i}On" to r?.on.toString(), "predictRing${i}Min" to r?.min.toString())
+    } + mapOf(
         "trackStepM" to p.trackStepM.toString(),
         "trackSmoothM" to p.trackSmoothM.toString(),
         "rangeStepsKm" to p.rangeStepsKm.joinToString(","),
@@ -343,9 +350,18 @@ object SettingsCodec {
             predictTurnDecaySec = v("predictTurnDecaySec", {
                 r.dbl("${pre}predictTurnDecaySec", base.predictTurnDecaySec).takeIf { it in NavSettings.PREDICT_TURN_DECAY_CHOICES_SEC } ?: base.predictTurnDecaySec
             }, base.predictTurnDecaySec),
-            predictLengthSec = v("predictLengthSec", {
-                r.int("${pre}predictLengthSec", base.predictLengthSec).takeIf { it in NavSettings.PREDICT_LENGTH_CHOICES_SEC } ?: base.predictLengthSec
-            }, base.predictLengthSec),
+            predictAheadSec = v("predictLengthSec", {
+                r.int("${pre}predictLengthSec", base.predictAheadSec).takeIf { it in NavSettings.PREDICT_AHEAD_CHOICES_SEC } ?: base.predictAheadSec
+            }, base.predictAheadSec),
+            // 予測の距離環（20261209-D01）: 読めない・選べない分はそのプリセットの初期値（base）の枠の値
+            predictRings = v("predictRings", { r.bool("${pre}predictRings", base.predictRings) }, base.predictRings),
+            predictRingSlots = base.predictRingSlots.mapIndexed { k, b ->
+                val i = k + 1
+                PredictRing(
+                    on = v("predictRing${i}On", { r.bool("${pre}predictRing${i}On", b.on) }, b.on),
+                    min = v("predictRing${i}Min", { r.int("${pre}predictRing${i}Min", b.min).takeIf { it in PredictRings.MIN_CHOICES } ?: b.min }, b.min),
+                )
+            },
             trackStepM = v("trackStepM", { r.int("${pre}trackStepM", base.trackStepM).let { if (it in NavSettings.TRACK_STEP_CHOICES_M) it else base.trackStepM } }, base.trackStepM),
             trackSmoothM = v("trackSmoothM", { r.int("${pre}trackSmoothM", base.trackSmoothM).let { if (it in NavSettings.TRACK_SMOOTH_CHOICES_M) it else base.trackSmoothM } }, base.trackSmoothM),
             rangeStepsKm = steps ?: base.rangeStepsKm,

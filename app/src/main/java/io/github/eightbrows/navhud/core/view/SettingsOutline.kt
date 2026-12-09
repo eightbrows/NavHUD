@@ -31,7 +31,8 @@ enum class SettingKey {
     HOLD_ENTER, HOLD_EXIT, MAX_GPS_BEARING_ACC, TRACK_DISTANCE,
     // 予測の線（試験の表示。20261208-D01。プリセットの値。方位の囲みのあとの、小見出し「予測の線（試験）」のまとまり）。
     // 20261122-D03 の平均した方位線（AVG_LINE・AVG_SEC）は外した
-    PREDICT_GROUP, PREDICT_LINE, PREDICT_RESPONSE, PREDICT_TURN_SMOOTH, PREDICT_TURN_DECAY, PREDICT_LENGTH,
+    PREDICT_GROUP, PREDICT_LINE, PREDICT_RESPONSE, PREDICT_TURN_SMOOTH, PREDICT_TURN_DECAY, PREDICT_AHEAD,
+    // （PREDICT_AHEAD は 20261209-D01 で「線の長さ」から「予測する秒数」に替えた。前は PREDICT_LENGTH）
     // 測位と方位: 共通の値
     AGL_NEGATIVE, MAX_GPS_ACC, NO_FIX_TIMEOUT, ALT_OFFSET,
 
@@ -57,6 +58,8 @@ enum class SettingKey {
 
     // 距離環と軌跡
     RING_BRIGHTNESS, RING_LABEL_SIZE, TRACK_COLOR, TRACK_BRIGHTNESS,
+    // 予測の距離環（20261209-D01。プリセットの値。距離環と軌跡の欄の、シアンの線の囲み「予測の距離環」）: 全体の ON / OFF と 5 本の枠
+    PREDICT_RINGS_GROUP, PREDICT_RINGS, PREDICT_RING_1, PREDICT_RING_2, PREDICT_RING_3, PREDICT_RING_4, PREDICT_RING_5,
     // 軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）。プリセットの値
     TRACK_STEP, TRACK_SMOOTH,
 
@@ -94,16 +97,24 @@ object SettingsOutline {
     val GPS_BOX_ITEMS = listOf(SettingKey.HOLD_ENTER, SettingKey.HOLD_EXIT, SettingKey.MAX_GPS_BEARING_ACC)
     val TRK_BOX_ITEMS = listOf(SettingKey.TRACK_DISTANCE)
 
-    /** 予測の線のまとまり（20261208-D01）: オン / オフと、オフのとき薄くする 4 つ（反応の速さ・曲がり方をならす時間・曲がりが弱まる時間・線の長さ） */
-    val PREDICT_DETAIL_ITEMS = listOf(SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_LENGTH)
+    /** 予測の線のまとまり（20261208-D01）: オン / オフと、オフのとき薄くする 4 つ（反応の速さ・曲がり方をならす時間・曲がりが弱まる時間・予測する秒数） */
+    val PREDICT_DETAIL_ITEMS = listOf(SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_AHEAD)
     val PREDICT_ITEMS = listOf(SettingKey.PREDICT_LINE) + PREDICT_DETAIL_ITEMS
-    val BOXES = setOf(SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP)
+
+    /** 予測の距離環の囲み（20261209-D01）: 全体の ON / OFF と、OFF のとき薄くする 5 本の枠（1〜5 本目。この順が PredictRing の枠の番号） */
+    val PREDICT_RING_SLOT_ITEMS = listOf(
+        SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5,
+    )
+    val PREDICT_RINGS_ITEMS = listOf(SettingKey.PREDICT_RINGS) + PREDICT_RING_SLOT_ITEMS
+
+    val BOXES = setOf(SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP, SettingKey.PREDICT_RINGS_GROUP)
 
     /** 囲みの中の項目（囲みでなければ空） */
     fun boxItems(k: SettingKey): List<SettingKey> = when (k) {
         SettingKey.GPS_BOX -> GPS_BOX_ITEMS
         SettingKey.TRK_BOX -> TRK_BOX_ITEMS
         SettingKey.PREDICT_GROUP -> PREDICT_ITEMS
+        SettingKey.PREDICT_RINGS_GROUP -> PREDICT_RINGS_ITEMS
         else -> emptyList()
     }
 
@@ -142,8 +153,8 @@ object SettingsOutline {
         SettingsSectionDef(SettingsSectionId.WP, common = listOf(SettingKey.AUTO_OPEN_LAST, SettingKey.WP_BUTTONS, SettingKey.HUD_WP_COUNT)),
         SettingsSectionDef(
             SettingsSectionId.RINGS_TRACK,
-            // 軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）はプリセットの値
-            preset = listOf(SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH),
+            // 軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）・予測の距離環（20261209-D01。先頭の囲み）はプリセットの値
+            preset = listOf(SettingKey.PREDICT_RINGS_GROUP, SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH),
             common = listOf(SettingKey.RING_BRIGHTNESS, SettingKey.RING_LABEL_SIZE, SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS),
         ),
         SettingsSectionDef(SettingsSectionId.OTHER, common = listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE)),

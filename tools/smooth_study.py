@@ -23,7 +23,9 @@
     2. 軌跡の線のジグザグ（表示だけ）: 間隔 3・5・10 m、なめらか（読み込んだ軌跡は前後の点のガウス、走った跡はカルマンの推定位置）
     3. 予測の線: 今の速さと曲がり方（向きの変わる速さ）が続いたら T 秒後にどこにいるか（CTRV の形）
     4. アプリの予測の線（20261208-D01。app_pred）: アプリの PredictLine と同じ式で点を作る。--app-dump で点を CSV に書き出し、
-       アプリ（app/src/test の PredictSampleTest が app/build/predict_dump/ に書く）と比べる
+       アプリ（app/src/test の PredictSampleTest が app/build/predict_dump/ に書く）と比べる。
+       20261209-D01 からアプリの線は方位だけの予測（0.5 秒ごとの向きを等しい長さでつなぎ、環（--app-dump では歩行 100 m・自動車 1000 m）まで）。
+       位置の物差し（--out の pred）は、前の形（速さ × 時間。app_pred_speed）で数える
 
     アプリの予測の線の点を書き出す（物差しの計算はしない）:
         python tools/smooth_study.py <歩きの track.csv かフォルダ> [...] [--car <車>] --app-dump <フォルダ> [--responses 3,1,5]
@@ -621,9 +623,12 @@ PRED_CFG = dict(walk=dict(Ts=(5, 10), Tl=10, wmax=30.0), car=dict(Ts=(10, 20, 30
 
 # ---------------------------------------------------------------- 4. アプリの予測の線（20261208-D01）
 
-# 反応の速さ 1〜5 のカルマンの q（アプリの Tuning.PREDICT_RESPONSE_Q）と、プリセットの初期値（線の長さ・曲がり方の上限）
+# 反応の速さ 1〜5 のカルマンの q（アプリの Tuning.PREDICT_RESPONSE_Q）と、プリセットの初期値（予測する秒数・曲がり方の上限）。
+# reach は --app-dump で使う環の半径 [m]（20261209-D01。アプリの PredictSampleTest は自動縮尺を切り、ARC で歩行 0.1 km・自動車 1 km の縮尺）
 APP_Q = (0.1, 0.2, 0.5, 1.0, 2.0)
-APP_CFG = dict(walk=dict(Tl=10, wmax=30.0), car=dict(Tl=30, wmax=15.0))
+APP_CFG = dict(walk=dict(Tl=10, wmax=30.0, reach=100.0), car=dict(Tl=30, wmax=15.0, reach=1000.0))
+# 線の道のりは環の半径のこの倍まで（アプリの Tuning.PREDICT_MAX_PATH_TO_REACH）
+APP_MAX_PATH_TO_REACH = 2.0
 
 
 def app_enu(P):
@@ -641,13 +646,12 @@ def app_enu(P):
     return out
 
 
-def app_pred(P, q, W=4.0, tau=2.0, Tl=10, wmax=30.0):
-    """アプリの予測の線（PredictLine と同じ式）。点ごとの線の点（自機からの東・北 [m]。描かない点は None）。
+def app_state(P, q, W=4.0):
+    """アプリの予測の線の元（PredictLine と同じ式）。点ごとの (向き, ならした曲がり方, 推定した速さ)（描かない点は None）と、東・北の点。
     - カルマン（等速。位置と GPS の速度（方位精度 15° 以内・0.5 m/s 以上）・跳んだ点を割り引く）で位置と速度を推定する。
     - 向き: 推定した速度の向き（GPS の速さ 1 km/h 以上・推定した速さ 0.3 m/s 以上の点だけで変える。欠けで捨てる）。
     - 曲がり方: 点ごとの向きの変わり方（点の間 2 秒以内・GPS の速さ 1 km/h 以上）を時定数 W 秒の一次遅れで。10 秒を超える欠け・時刻が戻ったら 0。
-    - 線: 推定した速さ（0.5 m/s 未満は描かない）・向き・曲がり方（±wmax）から、時定数 tau 秒で弱まる形で Tl 秒先まで 0.5 秒ごと。始まりは記録の位置。
-    （20261122-SMOOTH のカルマンの組との違い: 速さは GPS の速さの 2 秒の平均ではなく推定した速さ、向きがまだないときに GPS の向きで補わない）"""
+    - 推定した速さが 0.5 m/s 未満・向きがまだない点は描かない（None）"""
     P = app_enu(P)
     est = kf_filter(P, q, use_vel=True, gate=3.0, ba_max=15.0)[0]
     H = vel_heading(P, est)
@@ -662,11 +666,40 @@ def app_pred(P, q, W=4.0, tau=2.0, Tl=10, wmax=30.0):
             elif dt > 10 or dt < 0:
                 ema = 0.0
         v = math.hypot(est[i][2], est[i][3])
-        if h is None or v < 0.5:
-            out.append(None)
-            continue
-        out.append(path(0.0, 0.0, h, v, max(-wmax, min(wmax, ema)), Tl, ('decay', tau)))
-    return out
+        out.append(None if h is None or v < 0.5 else (h, ema, v))
+    return P, out
+
+
+def app_shape(h, w, Tl, tau, reach):
+    """アプリの予測の線の形（20261209-D01。PredictLine.pathOf と同じ）: 0.5 秒ごとの向き（区間の真ん中の時刻。θ + w·τ·(1 − e^(−t/τ))）を
+    等しい長さの区間でつなぎ、先端が reach [m] になるように大きさを合わせる（線の道のりは reach の 2 倍まで）。速さは使わない"""
+    pts = [(0.0, 0.0)]
+    e = n = 0.0
+    t = 0.0
+    while t < Tl - 1e-9:
+        r = math.radians(h + w * tau * (1 - math.exp(-(t + 0.25) / tau)))
+        e += math.sin(r)
+        n += math.cos(r)
+        t += 0.5
+        pts.append((e, n))
+    segs = len(pts) - 1
+    if segs == 0:
+        return pts
+    k = reach / max(math.hypot(e, n), segs / APP_MAX_PATH_TO_REACH)
+    return [(x * k, y * k) for x, y in pts]
+
+
+def app_pred(P, q, W=4.0, tau=2.0, Tl=10, wmax=30.0, reach=100.0):
+    """アプリの予測の線（20261209-D01 から方位だけの予測。PredictLine と同じ式）。点ごとの線の点（自機からの東・北 [m]。描かない点は None）。
+    始まりは記録の位置。曲がり方は ±wmax で抑える"""
+    _, st = app_state(P, q, W)
+    return [None if x is None else app_shape(x[0], max(-wmax, min(wmax, x[1])), Tl, tau, reach) for x in st]
+
+
+def app_pred_speed(P, q, W=4.0, tau=2.0, Tl=10, wmax=30.0):
+    """20261208-D01 のアプリの予測の線（速さ × 時間の長さ）。位置の物差し（4 節の pred_metrics）は、この形で続けて数える"""
+    _, st = app_state(P, q, W)
+    return [None if x is None else path(0.0, 0.0, x[0], x[2], max(-wmax, min(wmax, x[1])), Tl, ('decay', tau)) for x in st]
 
 
 def app_dump(paths_by_name, out_dir, responses):
@@ -675,7 +708,7 @@ def app_dump(paths_by_name, out_dir, responses):
     for name, kind, P in paths_by_name:
         cfg = APP_CFG[kind]
         for r in responses:
-            pts = app_pred(P, APP_Q[r - 1], Tl=cfg['Tl'], wmax=cfg['wmax'])
+            pts = app_pred(P, APP_Q[r - 1], Tl=cfg['Tl'], wmax=cfg['wmax'], reach=cfg['reach'])
             fn = os.path.join(out_dir, f'{name}_{kind}_r{r}.csv')
             with open(fn, 'w', encoding='utf-8', newline='') as h:
                 h.write('time_ms,k,e,n\n')
@@ -745,12 +778,13 @@ def main():
                     items = [(r, pred_paths(r, h[hk][1], W, cfg['Tl'], shape, cfg['wmax'], h[hk][2])) for r, h, W in zip(recs, heads, Ws)]
                     pred.append(dict(rec=recs[0]['kind'], head=hname, yaw=wk, W=Wsec, shape=list(shape), m=pred_metrics(items, cfg['Ts'])))
                     print(recs[0]['kind'], hname, wk, Wsec, shape, file=sys.stderr)
-        # 4. アプリの予測の線（20261208-D01）: 反応の速さ 1〜5。点は自機からなので、記録の位置を足して物差しに渡す
+        # 4. アプリの予測の線（20261208-D01）: 反応の速さ 1〜5。点は自機からなので、記録の位置を足して物差しに渡す。
+        #    位置の物差しなので、20261208-D01 の形（速さ × 時間。app_pred_speed）で数える（20261209-D01 からアプリの線は方位だけ）
         acfg = APP_CFG[recs[0]['kind']]
         for r_lv, q in enumerate(APP_Q, 1):
             items = []
             for r in recs:
-                ap_pts = app_pred(r['P'], q, Tl=acfg['Tl'], wmax=acfg['wmax'])
+                ap_pts = app_pred_speed(r['P'], q, Tl=acfg['Tl'], wmax=acfg['wmax'])
                 items.append((r, [None if x is None else [(p['e'] + e, p['n'] + n) for e, n in x] for p, x in zip(r['P'], ap_pts)]))
             pred.append(dict(rec=recs[0]['kind'], head=f'アプリ（反応の速さ {r_lv}・q {q}）', yaw='ema', W=4, shape=['decay', 2.0], m=pred_metrics(items, cfg['Ts'])))
             print(recs[0]['kind'], 'app', r_lv, file=sys.stderr)

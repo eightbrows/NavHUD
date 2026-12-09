@@ -34,6 +34,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
+import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.view.HudInsets
@@ -63,6 +65,7 @@ import io.github.eightbrows.navhud.core.view.TouchPoint
 import io.github.eightbrows.navhud.core.view.TwoFingerTap
 import io.github.eightbrows.navhud.core.view.Segment
 import io.github.eightbrows.navhud.core.view.WpMark
+import java.util.Locale
 import kotlin.math.roundToInt
 
 /** HUD の図。座標は core（HudSceneBuilder）で計算済みのものを描くだけ。 */
@@ -107,6 +110,8 @@ fun HudCanvas(
         else HudSceneBuilder.build(state, HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, reserved, numberBands, buttonBoxes, baseMap)
     }
     val textMeasurer = rememberTextMeasurer()
+    // 予測の距離環の文字（20261209-D01）:「30分」「30 min」
+    val ringMinFmt = stringResource(R.string.predict_ring_label)
     val panHandler by rememberUpdatedState(onPan)
     val pinchHandler by rememberUpdatedState(onPinch)
     val doubleTapHandler by rememberUpdatedState(onDoubleTap)
@@ -116,7 +121,11 @@ fun HudCanvas(
     val blockedNow by rememberUpdatedState(gestureBlocked)
     Box(modifier.clipToBounds().onSizeChanged { size = it }) {
         Canvas(Modifier.fillMaxSize()) {
-            scene?.let { drawScene(it, textMeasurer, density, state.settings.buttonOpacityPct / 100f, ringLabelStyle(state.settings.ringLabelScalePct)) }
+            scene?.let {
+                drawScene(it, textMeasurer, density, state.settings.buttonOpacityPct / 100f, ringLabelStyle(state.settings.ringLabelScalePct)) { m ->
+                    String.format(Locale.US, ringMinFmt, m)
+                }
+            }
         }
         // 地図の操作を受け付ける所（20261024-D01）: 描画の枠の全体ではなく、この枠だけに指の操作を付ける。
         // 上部バー・数値の欄・WP ボタン列などの上には地図の操作の部品がないので、そこのボタンは Android の標準の広さ（48dp）で押せる
@@ -381,7 +390,11 @@ private fun DrawScope.drawMapMarks(marks: List<MapMark>, density: Float) {
     }
 }
 
-private fun DrawScope.drawScene(scene: HudScene, tm: TextMeasurer, density: Float, buttonAlpha: Float, ringStyle: TextStyle) {
+private fun DrawScope.drawScene(
+    scene: HudScene, tm: TextMeasurer, density: Float, buttonAlpha: Float, ringStyle: TextStyle,
+    /** 予測の距離環の文字（何分後 → 「30分」「30 min」） */
+    ringMinLabel: (Int) -> String = { "$it min" },
+) {
     val thin = Tuning.LINE_THIN_DP * density
     val bold = Tuning.LINE_BOLD_DP * density
     val dash = PathEffect.dashPathEffect(floatArrayOf(Tuning.DASH_ON_DP * density, Tuning.DASH_OFF_DP * density))
@@ -467,6 +480,14 @@ private fun DrawScope.drawScene(scene: HudScene, tm: TextMeasurer, density: Floa
 
     // 線: 方位目盛り・方位線・ラバーライン・WP を結ぶ線（次の WP への線は、あとで上に描く）
     for (s in scene.baseSegments) segment(s)
+    // 予測の距離環（20261209-D01）: シアンの短い破線の円（1.5dp）と、「何分後」の文字（距離環の数字と同じ大きさ・シアン）。ラバーラインの上、予測の線の下
+    if (scene.predictRings.isNotEmpty()) {
+        val ringDash = PathEffect.dashPathEffect(floatArrayOf(Tuning.PREDICT_RING_DASH_ON_DP * density, Tuning.PREDICT_RING_DASH_OFF_DP * density))
+        for (r in scene.predictRings) {
+            drawCircle(HudColors.Predict, radius = r.radiusPx, center = r.center.o(), style = Stroke(Tuning.PREDICT_RING_LINE_DP * density, pathEffect = ringDash))
+        }
+        for (r in scene.predictRings) drawLabel(tm, ringMinLabel(r.minutes), r.labelAt, HudColors.Predict, ringStyle)
+    }
     // 予測の線（試験の表示。20261208-D01）: ラバーラインの上に、シアンの折れ線（2dp・丸い角と端）と、何秒先かの目印の点（塗った丸）
     scene.predict?.let { pr ->
         if (pr.points.size >= 2) {

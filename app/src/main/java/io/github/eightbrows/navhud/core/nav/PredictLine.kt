@@ -13,7 +13,8 @@ import kotlin.math.sin
 
 /**
  * 予測の線（試験の表示。20261208-D01。調べ 20261122-SMOOTH の 4節の案）。Android に依存しない。
- * 今の速さと曲がり方が続いたら、この先どう進むかを、自機からの折れ線（0.5 秒ごとの点）で描くための計算。
+ * 今の曲がり方が続いたら、この先どの向きへ進むかを、自機から方位の目盛りのある環までの曲線（0.5 秒ごとの点）で描くための計算
+ * （20261209-D01 から方位だけの予測。前は速さ × 時間の長さ）。
  * 見た目だけで、HDG・ARC で地図を回す向き・到達の判定・GS・ETA には使わない。
  *
  * 過去の点だけを使う（Fix が来るたびに update。LIVE と REPLAY で同じ動き）:
@@ -24,8 +25,10 @@ import kotlin.math.sin
  *    - 跳んだ点を割り引く: 位置の測りのマハラノビスの距離² が 3² を超えたら、その測りの分散を (d²/3²) 倍にする。
  * 2. 向き: 推定した速度の向き。GPS の速さが 1 km/h 以上で、推定した速さが 0.3 m/s 以上の点だけで変える（ほかの点は前の向きのまま）。
  * 3. 曲がり方 [°/秒]: 点ごとの向きの変わり方（点の間 2 秒以内・GPS の速さ 1 km/h 以上の点）を、時定数「曲がり方をならす時間」の一次遅れでならす。
- * 4. 線: 推定した速さ v・向き θ・曲がり方 ω（上限 ±最大の曲がり方）から、θ(t) = θ + ω·τ·(1 − e^(−t/τ))（τ = 曲がりが弱まる時間）で
- *    0.5 秒ごとに進める（向きは間の真ん中の時刻の値）。始まりは自機（今の Fix の位置）。
+ * 4. 線（20261209-D01 から方位だけの予測）: 向き θ・曲がり方 ω（上限 ±最大の曲がり方）から、θ(t) = θ + ω·τ·(1 − e^(−t/τ))
+ *    （τ = 曲がりが弱まる時間）で、予測する秒数 T まで 0.5 秒ごとの向きを出す（各区間の向きは間の真ん中の時刻の値）。
+ *    その向きを、等しい長さの区間でつなぐ（速さは長さに使わない）。形の大きさは、先端が環（reachM。ARC は基準の距離環、
+ *    North Up は方位サークル）に届くように合わせる。始まりは自機（今の Fix の位置）。推定した速さは「止まっているか」だけに使う。
  *
  * 点の間が 10 秒を超えたら・時刻が戻ったら、推定をやり直す（向き・曲がり方も捨てる）。
  * 計算は tools/smooth_study.py の app_pred（同じ式）と同じ。
@@ -158,16 +161,21 @@ class PredictLine {
     }
 
     /**
-     * 予測の線の点（自機からの東・北 [m]。最初の点は (0, 0)）。推定した速さが Tuning.PREDICT_MIN_SPEED_MPS 未満・向きがまだないときは null。
-     * @param lengthSec 線の長さ [秒]
+     * 予測の線（自機からの東・北 [m] の点と目印の点）。推定した速さが Tuning.PREDICT_MIN_SPEED_MPS 未満・向きがまだないときは null。
+     * @param aheadSec 予測する秒数 [秒]（線の先端が何秒後の向きか）
      * @param decaySec 曲がりが弱まる時間 [秒]
      * @param maxTurnDegPerSec 曲がり方の上限 [°/秒]
+     * @param reachM 線を届かせる環の半径 [m]（reachM(表示モード, 縮尺)）
      */
-    fun path(lengthSec: Double, decaySec: Double, maxTurnDegPerSec: Double): List<EN>? {
+    fun path(aheadSec: Int, decaySec: Double, maxTurnDegPerSec: Double, reachM: Double): PredictPath? {
         val th = headingDeg ?: return null
-        val v = speedMps
-        if (v < Tuning.PREDICT_MIN_SPEED_MPS) return null
-        return pathOf(th, v, turnDegPerSec.coerceIn(-maxTurnDegPerSec, maxTurnDegPerSec), lengthSec, decaySec)
+        if (speedMps < Tuning.PREDICT_MIN_SPEED_MPS) return null
+        val w = turnDegPerSec.coerceIn(-maxTurnDegPerSec, maxTurnDegPerSec)
+        val pts = pathOf(th, w, aheadSec.toDouble(), decaySec, reachM)
+        return PredictPath(
+            pts, markIndices(aheadSec).filter { it < pts.size },
+            headingDeg = th, endHeadingDeg = Geo.normalize360(headingAt(th, w, aheadSec.toDouble(), decaySec)), reachM = reachM,
+        )
     }
 
     companion object {
@@ -177,37 +185,47 @@ class PredictLine {
             return (if (x < 0) x + 360.0 else x) - 180.0
         }
 
+        /** 時刻 t [秒] の向き [°]（正規化しない）: th + w·τ·(1 − e^(−t/τ)) */
+        fun headingAt(th: Double, w: Double, t: Double, decaySec: Double): Double = th + w * decaySec * (1 - exp(-t / decaySec))
+
         /**
-         * 向き th [°]・速さ v [m/s]・曲がり方 w [°/秒] から lengthSec 秒先までの点（Tuning.PREDICT_STEP_SEC ごと、自機の (0, 0) を含む）。
-         * 曲がり方は時定数 decaySec で弱まる: 時刻 t の向き = th + w·τ·(1 − e^(−t/τ))。各区間の向きは、区間の真ん中の時刻の値
+         * 向き th [°]・曲がり方 w [°/秒] から aheadSec 秒先までの向きを、Tuning.PREDICT_STEP_SEC ごとの等しい長さの区間でつないだ点
+         * （自機の (0, 0) を含む）。各区間の向きは、区間の真ん中の時刻の向き（曲がり方は時定数 decaySec で弱まる）。
+         * 形の大きさは、先端が自機から reachM [m] になるように合わせる。ただし線の道のりは reachM の Tuning.PREDICT_MAX_PATH_TO_REACH 倍まで
+         * （ぐるっと回って先端が自機の近くに戻る形では、環に届かない）
          */
-        fun pathOf(th: Double, v: Double, w: Double, lengthSec: Double, decaySec: Double): List<EN> {
+        fun pathOf(th: Double, w: Double, aheadSec: Double, decaySec: Double, reachM: Double): List<EN> {
             val step = Tuning.PREDICT_STEP_SEC
-            val out = ArrayList<EN>()
-            out.add(EN(0.0, 0.0))
+            val unit = ArrayList<EN>()
+            unit.add(EN(0.0, 0.0))
             var e = 0.0
             var n = 0.0
             var t = 0.0
-            while (t < lengthSec - 1e-9) {
-                val tm = t + step / 2
-                val r = Math.toRadians(th + w * decaySec * (1 - exp(-tm / decaySec)))
-                e += v * step * sin(r)
-                n += v * step * cos(r)
+            while (t < aheadSec - 1e-9) {
+                val r = Math.toRadians(headingAt(th, w, t + step / 2, decaySec))
+                e += sin(r)
+                n += cos(r)
                 t += step
-                out.add(EN(e, n))
+                unit.add(EN(e, n))
             }
-            return out
+            val segs = unit.size - 1
+            if (segs == 0) return unit
+            val k = reachM / max(hypot(e, n), segs / Tuning.PREDICT_MAX_PATH_TO_REACH)
+            return unit.map { EN(it.e * k, it.n * k) }
         }
 
-        /** 目印の点の間隔 [秒]（線の長さが 20 秒以下なら 5 秒、それより長いと 10 秒） */
-        fun markIntervalSec(lengthSec: Int): Int =
-            if (lengthSec <= Tuning.PREDICT_MARK_SWITCH_SEC) Tuning.PREDICT_MARK_SHORT_SEC else Tuning.PREDICT_MARK_LONG_SEC
+        /** 線を届かせる環の半径 [m]: ARC は基準の距離環（縮尺。画面の左右の縁に接する）、North Up は方位サークル（縮尺 + 距離環の間隔 = 縮尺の 1.5 倍） */
+        fun reachM(mode: DisplayMode, rangeM: Double): Double = if (mode == DisplayMode.ARC) rangeM else rangeM + rangeM / 2
 
-        /** 目印の点の番号（pathOf の点の番号。5 秒ごと / 10 秒ごと、線の長さまで） */
-        fun markIndices(lengthSec: Int): List<Int> {
-            val every = markIntervalSec(lengthSec)
+        /** 目印の点の間隔 [秒]（予測する秒数が 20 秒以下なら 5 秒、それより長いと 10 秒） */
+        fun markIntervalSec(aheadSec: Int): Int =
+            if (aheadSec <= Tuning.PREDICT_MARK_SWITCH_SEC) Tuning.PREDICT_MARK_SHORT_SEC else Tuning.PREDICT_MARK_LONG_SEC
+
+        /** 目印の点の番号（pathOf の点の番号。5 秒ごと / 10 秒ごと、予測する秒数まで。点は時間で等分なので、時間の位置に置く） */
+        fun markIndices(aheadSec: Int): List<Int> {
+            val every = markIntervalSec(aheadSec)
             val perSec = (1 / Tuning.PREDICT_STEP_SEC).toInt()
-            return (every..lengthSec step every).map { it * perSec }
+            return (every..aheadSec step every).map { it * perSec }
         }
 
         /** 反応の速さの段（1〜5）のカルマンの q */

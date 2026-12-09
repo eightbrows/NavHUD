@@ -330,12 +330,15 @@ object Tuning {
     val PREDICT_TURN_DECAY_CHOICES_SEC = listOf(0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0)
     const val PREDICT_TURN_DECAY_DEFAULT_SEC = 2.0
 
-    /** 予測の線: 線の長さ [秒]（何秒先まで描くか）。5〜60 秒・5 秒刻み。初期値は自動車 30 秒・歩行 10 秒 */
-    const val PREDICT_LENGTH_MIN_SEC = 5
-    const val PREDICT_LENGTH_MAX_SEC = 60
-    const val PREDICT_LENGTH_STEP_SEC = 5
-    const val CAR_PREDICT_LENGTH_SEC = 30
-    const val WALK_PREDICT_LENGTH_SEC = 10
+    /**
+     * 予測の線: 予測する秒数 [秒]（線の先端が何秒後の向きか。20261209-D01 で「線の長さ」から替えた。保存のキーは前の predictLengthSec のまま）。
+     * 5〜60 秒・5 秒刻み。初期値は自動車 30 秒・歩行 10 秒。線の長さは画面の上で決まった長さ（PredictLine.reachM）
+     */
+    const val PREDICT_AHEAD_MIN_SEC = 5
+    const val PREDICT_AHEAD_MAX_SEC = 60
+    const val PREDICT_AHEAD_STEP_SEC = 5
+    const val CAR_PREDICT_AHEAD_SEC = 30
+    const val WALK_PREDICT_AHEAD_SEC = 10
 
     /** 予測の線: 何秒先かの目印の点の間隔 [秒]。線の長さが PREDICT_MARK_SWITCH_SEC 以下なら 5 秒ごと、それより長いと 10 秒ごと */
     const val PREDICT_MARK_SHORT_SEC = 5
@@ -378,6 +381,36 @@ object Tuning {
     /** 予測の線の太さと、目印の点の半径 [dp] */
     const val PREDICT_LINE_DP = 2f
     const val PREDICT_MARK_DP = 3f
+
+    /**
+     * 予測の線（20261209-D01）: 線は、先端が環（PredictLine.reachM）に届くように形を大きさだけ合わせる。曲がりが大きく先端が自機の近くに戻る形
+     * （ぐるっと回る）では、合わせる倍率を「線の道のりで環の半径のこの倍」までにする（線が画面の外へ伸びすぎないように。そのときは環に届かない）
+     */
+    const val PREDICT_MAX_PATH_TO_REACH = 2.0
+
+    // ---- 予測の距離環（20261209-D01。見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定には使わない） ----
+
+    /** 予測の距離環: 本数（枠の数） */
+    const val PREDICT_RING_SLOTS = 5
+
+    /**
+     * 予測の距離環: 何分後かの選べる値 [分]（1〜600 分。短い所を細かく: 1〜10 は 1 分、30 までは 5 分、60 までは 10 分、180 までは 30 分、
+     * そこから 600 までは 60 分刻み）。範囲の外・選べない値を読んだら、そのプリセットの初期値
+     */
+    val PREDICT_RING_MIN_CHOICES: List<Int> = (1..10).toList() + listOf(15, 20, 25, 30, 40, 50, 60, 90, 120, 150, 180) + (240..600 step 60)
+
+    /** 予測の距離環の初期値: 自動車 30・60・120 分（ON）、240・480 分（OFF）。歩行 5・10・15 分（ON）、20・30 分（OFF） */
+    val CAR_PREDICT_RING_MIN = listOf(30, 60, 120, 240, 480)
+    val WALK_PREDICT_RING_MIN = listOf(5, 10, 15, 20, 30)
+    val PREDICT_RING_DEFAULT_ON = listOf(true, true, true, false, false)
+
+    /** 予測の距離環の線の太さ [dp] と破線（線・すき間 [dp]）。WP の破線（6 / 5dp）・次の WP への長い破線（18 / 12dp）とは違う、短い線と長いすき間 */
+    const val PREDICT_RING_LINE_DP = 1.5f
+    const val PREDICT_RING_DASH_ON_DP = 3f
+    const val PREDICT_RING_DASH_OFF_DP = 7f
+
+    /** 予測の距離環の文字と環のすき間 [dp]（文字は環のいちばん上の点の右上に置く。HudSceneBuilder.predictRings） */
+    const val PREDICT_RING_LABEL_GAP_DP = 3f
 
     /** LIVE の軌跡: 前の点からこれ以上動いたら点を足す [m] */
     const val LIVE_TRAIL_MIN_STEP_M = 5.0

@@ -78,6 +78,8 @@ import io.github.eightbrows.navhud.core.nav.LanguageMode
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
 import io.github.eightbrows.navhud.core.nav.NavSettings
+import io.github.eightbrows.navhud.core.nav.PredictRing
+import io.github.eightbrows.navhud.core.nav.PredictRings
 import io.github.eightbrows.navhud.core.nav.OwnshipPosition
 import io.github.eightbrows.navhud.core.nav.ProfileSize
 import io.github.eightbrows.navhud.core.nav.RangeAuto
@@ -212,7 +214,7 @@ fun SettingsScreen(
                 note = stringResource(R.string.track_distance_note, Tuning.TRACK_HEADING_ACC_MAX_M.toInt()),
                 defaultText = "${def.trackDistanceM} m", changed = s.trackDistanceM != def.trackDistanceM,
             ) { d -> judge { it.copy(trackDistanceM = (it.trackDistanceM + d).coerceIn(NavSettings.TRACK_DISTANCE_M_RANGE)) } }
-            SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP -> Unit // 囲み・まとまりはセクションの描き方で（renderKey）
+            SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP, SettingKey.PREDICT_RINGS_GROUP -> Unit // 囲み・まとまりはセクションの描き方で（renderKey）
             // 予測の線（試験の表示。20261208-D01）: オン / オフ（初期値はどのプリセットもオフ）。オフのときも下の 4 つは変えられる（薄く出す）
             SettingKey.PREDICT_LINE -> Toggle(
                 stringResource(R.string.predict_line), s.predictLine, note = stringResource(R.string.predict_line_note),
@@ -233,11 +235,29 @@ fun SettingsScreen(
                 stringResource(R.string.predict_turn_decay), secondsD(s.predictTurnDecaySec), note = stringResource(R.string.predict_turn_decay_note),
                 defaultText = secondsD(def.predictTurnDecaySec), changed = s.predictTurnDecaySec != def.predictTurnDecaySec,
             ) { d -> judge { it.copy(predictTurnDecaySec = stepChoice(NavSettings.PREDICT_TURN_DECAY_CHOICES_SEC, it.predictTurnDecaySec, d)) } }
-            // 線の長さ: 5〜60 秒、5 秒刻み（初期値 自動車 30 秒・歩行 10 秒）
-            SettingKey.PREDICT_LENGTH -> Stepper(
-                stringResource(R.string.predict_length), seconds(s.predictLengthSec), note = stringResource(R.string.predict_length_note),
-                defaultText = seconds(def.predictLengthSec), changed = s.predictLengthSec != def.predictLengthSec,
-            ) { d -> judge { it.copy(predictLengthSec = stepChoice(NavSettings.PREDICT_LENGTH_CHOICES_SEC, it.predictLengthSec, d)) } }
+            // 予測する秒数（20261209-D01 で「線の長さ」から替えた）: 5〜60 秒、5 秒刻み（初期値 自動車 30 秒・歩行 10 秒）
+            SettingKey.PREDICT_AHEAD -> Stepper(
+                stringResource(R.string.predict_ahead), seconds(s.predictAheadSec), note = stringResource(R.string.predict_ahead_note),
+                defaultText = seconds(def.predictAheadSec), changed = s.predictAheadSec != def.predictAheadSec,
+            ) { d -> judge { it.copy(predictAheadSec = stepChoice(NavSettings.PREDICT_AHEAD_CHOICES_SEC, it.predictAheadSec, d)) } }
+            // 予測の距離環（20261209-D01）: 全体の ON / OFF（初期値はどのプリセットも OFF）。OFF のときも 5 本の枠は変えられる（薄く出す）
+            SettingKey.PREDICT_RINGS -> Toggle(
+                stringResource(R.string.predict_rings), s.predictRings, note = stringResource(R.string.predict_rings_note),
+                default = def.predictRings, changed = s.predictRings != def.predictRings,
+            ) { v -> judge { it.copy(predictRings = v) } }
+            // 予測の距離環の 1〜5 本目: ON / OFF と何分後か（PredictRings.MIN_CHOICES）
+            SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5 -> {
+                val i = SettingsOutline.PREDICT_RING_SLOT_ITEMS.indexOf(key)
+                val now = s.predictRingSlots[i]
+                val d0 = def.predictRingSlots[i]
+                fun set(f: (PredictRing) -> PredictRing) = judge { p -> p.copy(predictRingSlots = p.predictRingSlots.mapIndexed { k, r -> if (k == i) f(r) else r }) }
+                RingSlotRow(
+                    stringResource(R.string.predict_ring_slot, i + 1), now, d0,
+                    minutesText = { minutes(it) },
+                    onToggle = { v -> set { it.copy(on = v) } },
+                    onStep = { d -> set { it.copy(min = PredictRings.stepMin(it.min, d)) } },
+                )
+            }
             // 軌跡の点の間隔（20261122-D03）: 2 / 3 / 5 / 10 / 20 m
             SettingKey.TRACK_STEP -> Choice(
                 stringResource(R.string.track_step),
@@ -616,6 +636,10 @@ fun SettingsScreen(
             // 予測の線（試験。20261208-D01）: 小見出しのまとまり。オフのときは 4 つの項目を薄くする（変えることはできる）
             SettingKey.PREDICT_GROUP -> PredictBox(stringResource(R.string.predict_box), on = s.predictLine) { detail ->
                 if (!detail) item(SettingKey.PREDICT_LINE) else for (inner in SettingsOutline.PREDICT_DETAIL_ITEMS) item(inner)
+            }
+            // 予測の距離環（20261209-D01）: 予測の線と同じシアンの線の囲み。全体が OFF のときは 5 本の枠を薄くする（変えることはできる）
+            SettingKey.PREDICT_RINGS_GROUP -> PredictBox(stringResource(R.string.predict_rings_box), on = s.predictRings) { detail ->
+                if (!detail) item(SettingKey.PREDICT_RINGS) else for (inner in SettingsOutline.PREDICT_RING_SLOT_ITEMS) item(inner)
             }
             else -> item(k)
         }
@@ -998,6 +1022,28 @@ private fun PredictBox(title: String, on: Boolean, content: @Composable (detail:
     }
 }
 
+/**
+ * 予測の距離環の 1 本の枠（20261209-D01）: 名前（「1 本目」と初期値「（初期値：ON・30 分）」）、右に ON / OFF のスイッチと、何分後かの − / ＋。
+ * 初期値から変えた所（ON / OFF・分）は、それぞれ黄色で強調する
+ */
+@Composable
+private fun RingSlotRow(
+    label: String, now: PredictRing, default: PredictRing, minutesText: @Composable (Int) -> String,
+    onToggle: (Boolean) -> Unit, onStep: (Int) -> Unit,
+) {
+    val value = minutesText(now.min)
+    val defaultText = stringResource(R.string.predict_ring_default, if (default.on) "ON" else "OFF", minutesText(default.min))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.weight(1f)) { Label(label, null, true, defaultText) }
+        SettingsSwitch(now.on, true, now.on != default.on, onToggle)
+        HudButton("−", { onStep(-1) }, small = true)
+        Box(Modifier.widthIn(min = 60.dp), contentAlignment = Alignment.Center) {
+            if (now.min != default.min) ChangedText(value, style = ValueText) else Text(value, style = ValueText, textAlign = TextAlign.Center)
+        }
+        HudButton("＋", { onStep(1) }, small = true)
+    }
+}
+
 /** 「細かい調整」の小さな見出し（プリセットの値・共通の値の中。20261121-D03） */
 @Composable
 private fun MiniHeading(text: String) {
@@ -1085,6 +1131,10 @@ private fun seconds(sec: Int) = stringResource(R.string.value_seconds, sec.toStr
 /** 秒（小数。0.5 秒は「0.5 秒」、2.0 秒は「2 秒」。20261208-D01） */
 @Composable
 private fun secondsD(sec: Double) = stringResource(R.string.value_seconds, if (sec % 1.0 == 0.0) sec.toInt().toString() else sec.toString())
+
+/** 分（予測の距離環。「30 分」「30 min」。20261209-D01） */
+@Composable
+private fun minutes(min: Int) = stringResource(R.string.value_minutes, min.toString())
 
 private fun pct(p: Int) = "$p%"
 

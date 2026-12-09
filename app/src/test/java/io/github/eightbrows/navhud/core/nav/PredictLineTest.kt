@@ -3,6 +3,8 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.geo.EN
 import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.view.HudInsets
+import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
 import org.junit.Assert.assertEquals
@@ -17,7 +19,10 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** 20261208-D01: 予測の線（試験の表示）の計算・出さないとき・設定・平均した方位線を外したあとの保存の読み替え */
+/**
+ * 20261208-D01: 予測の線（試験の表示）の計算・出さないとき・設定・平均した方位線を外したあとの保存の読み替え。
+ * 20261209-D01: 方位だけの予測（線は方位の目盛りのある環まで、向きの変わり方を時間で等分した等しい長さの区間）、「予測する秒数」の保存の引き継ぎ
+ */
 class PredictLineTest {
 
     private val t0 = 1_800_000_000_000L
@@ -40,51 +45,92 @@ class PredictLineTest {
 
     private fun dirDeg(a: EN, b: EN) = Math.toDegrees(atan2(b.e - a.e, b.n - a.n))
 
+    /** 隣り合う点の間の長さ */
+    private fun segLens(pts: List<EN>) = pts.zipWithNext { a, b -> kotlin.math.hypot(b.e - a.e, b.n - a.n) }
+
+    private fun distOf(p: EN) = kotlin.math.hypot(p.e, p.n)
+
     @Test
     fun straightLine() {
-        // 北へ 1.5 m/s で 30 秒: 線は北へまっすぐ、長さは 速さ × 線の長さ
+        // 北へ 1.5 m/s で 30 秒: 線は北へまっすぐ。長さは速さによらず環の半径（ここでは 100 m）、点は 0.5 秒ごとに 20 区間・等しい長さ
         val p = PredictLine()
         for (i in 0..30) p.update(fix(i.toDouble(), 0.0, 1.5 * i, 1.5, 0.0), 0.5, 4.0)
         assertEquals(1.5, p.speedMps, 0.05)
         assertEquals(0.0, PredictLine.angleDiff(p.headingDeg!!, 0.0), 1.0)
         assertEquals(0.0, p.turnDegPerSec, 0.5)
-        val path = p.path(10.0, 2.0, 30.0)!!
+        val pr = p.path(10, 2.0, 30.0, 100.0)!!
+        val path = pr.points
         assertEquals(21, path.size)
         assertEquals(EN(0.0, 0.0), path.first())
-        assertEquals(0.0, path.last().e, 0.3)
-        assertEquals(15.0, path.last().n, 0.5)
+        assertEquals(100.0, distOf(path.last()), 1e-6)
+        assertEquals(0.0, path.last().e, 2.0)
+        assertTrue(segLens(path).all { abs(it - 5.0) < 1e-3 })
+        assertEquals(100.0, pr.reachM, 0.0)
+        assertEquals(p.headingDeg!!, pr.headingDeg, 0.0)
+        // 速さが違っても（車の速さ 15 m/s）線の長さは同じ
+        val q = PredictLine()
+        for (i in 0..30) q.update(fix(i.toDouble(), 0.0, 15.0 * i, 15.0, 0.0), 0.5, 4.0)
+        assertEquals(100.0, distOf(q.path(10, 2.0, 30.0, 100.0)!!.points.last()), 1e-6)
     }
 
     @Test
     fun constantTurn() {
-        // 弱まらない（τ がとても長い）なら、円の上の点（区間の真ん中の向きで進めるので、ずれは小さい）
+        // 弱まらない（τ がとても長い）10°/秒で 9 秒: 向きは 0° → 90°。区間は等しい長さで、先端は環の上（方向は弦の 45°）
         val w = 10.0
-        val pts = PredictLine.pathOf(0.0, 1.0, w, 9.0, 1e9)
+        val pts = PredictLine.pathOf(0.0, w, 9.0, 1e9, 50.0)
         assertEquals(19, pts.size)
-        val r = 1.0 / Math.toRadians(w)
-        val th = Math.toRadians(w * 9.0)
-        assertEquals(r * (1 - cos(th)), pts.last().e, 0.05)
-        assertEquals(r * sin(th), pts.last().n, 0.05)
+        assertEquals(50.0, distOf(pts.last()), 1e-6)
+        assertEquals(45.0, dirDeg(pts.first(), pts.last()), 1e-6)
+        val lens = segLens(pts)
+        assertTrue(lens.all { abs(it - lens.first()) < 1e-9 })
+        // 区間の向きは区間の真ん中の時刻の向き（2.5°, 7.5°, … 87.5°）
+        val dirs = pts.zipWithNext { a, b -> dirDeg(a, b) }
+        dirs.forEachIndexed { k, d -> assertEquals(w * (k + 0.5) * 0.5, d, 1e-4) }
         // 円を回り続ける記録（歩行 1.5 m/s・10°/秒）: ならした曲がり方は 10°/秒に近づき、線は右へ曲がる
         val p = PredictLine()
         for (i in 0..60) p.update(circle(i.toDouble(), 1.5, w), 0.5, 4.0)
         assertTrue("${p.turnDegPerSec}", p.turnDegPerSec in 9.0..11.0)
-        val path = p.path(10.0, 2.0, 30.0)!!
+        val pr = p.path(10, 2.0, 30.0, 80.0)!!
+        val path = pr.points
         val first = dirDeg(path[0], path[1])
         val last = dirDeg(path[path.size - 2], path.last())
         assertTrue("右へ曲がる $first → $last", PredictLine.angleDiff(last, first) > 10)
+        assertEquals(80.0, distOf(path.last()), 1e-6)
+        // 先端の向き: θ + w·τ·(1 − e^(−T/τ))
+        val expEnd = p.headingDeg!! + p.turnDegPerSec * 2.0 * (1 - kotlin.math.exp(-10.0 / 2.0))
+        assertEquals(0.0, PredictLine.angleDiff(pr.endHeadingDeg, expEnd), 1e-9)
     }
 
     @Test
     fun turnFades() {
         // 曲がり方 20°/秒・弱まる時間 2 秒: 向きの変わりは w·τ = 40° に近づき、越えない。区間ごとに単調に曲がる
-        val pts = PredictLine.pathOf(0.0, 1.0, 20.0, 60.0, 2.0)
+        val pts = PredictLine.pathOf(0.0, 20.0, 60.0, 2.0, 100.0)
         val dirs = pts.zipWithNext { a, b -> dirDeg(a, b) }
         assertEquals(40.0, dirs.last(), 0.1)
         assertTrue(dirs.all { it <= 40.0 + 1e-9 })
         assertTrue(dirs.zipWithNext().all { (a, b) -> b >= a - 1e-9 })
         // 最初の区間の向き: th + w·τ·(1 − e^(−0.25/τ))
         assertEquals(20.0 * 2 * (1 - kotlin.math.exp(-0.25 / 2)), dirs.first(), 1e-6)
+        assertEquals(100.0, distOf(pts.last()), 1e-6)
+    }
+
+    @Test
+    fun loopingShapeIsLimited() {
+        // ぐるっと回る形（歩行の上限 30°/秒・弱まる時間 10 秒・20 秒先: 向きは 約 260° 変わる）: 先端が自機の近くに戻るので、
+        // 線の道のりを環の半径の 2 倍までにする（環には届かない。選べる値の中では、この組がいちばん戻る）
+        val pts = PredictLine.pathOf(0.0, 30.0, 20.0, 10.0, 100.0)
+        val total = segLens(pts).sum()
+        assertEquals(200.0, total, 1e-6)
+        assertTrue(distOf(pts.last()) < 100.0)
+        // 0 秒（区間なし）は自機の点だけ
+        assertEquals(listOf(EN(0.0, 0.0)), PredictLine.pathOf(0.0, 0.0, 0.0, 2.0, 100.0))
+    }
+
+    @Test
+    fun reachRing() {
+        // ARC は基準の距離環（縮尺）、North Up は方位サークル（縮尺 + 距離環の間隔 = 1.5 倍）
+        assertEquals(1000.0, PredictLine.reachM(DisplayMode.ARC, 1000.0), 0.0)
+        assertEquals(1500.0, PredictLine.reachM(DisplayMode.NORTH_UP, 1000.0), 0.0)
     }
 
     @Test
@@ -97,7 +143,7 @@ class PredictLineTest {
         val w = p.turnDegPerSec
         assertTrue("$w", w > 15.0 && w < 30.0)
         fun totalTurn(max: Double): Double {
-            val path = p.path(10.0, 2.0, max)!!
+            val path = p.path(10, 2.0, max, 100.0)!!.points
             return PredictLine.angleDiff(dirDeg(path[path.size - 2], path.last()), p.headingDeg!!)
         }
         val k = 2.0 * (1 - kotlin.math.exp(-9.75 / 2.0))
@@ -107,7 +153,7 @@ class PredictLineTest {
 
     @Test
     fun marks() {
-        // 線の長さ 20 秒以下は 5 秒ごと、それより長いと 10 秒ごと（点の番号は 0.5 秒ごと）
+        // 予測する秒数が 20 秒以下は 5 秒ごと、それより長いと 10 秒ごと（点の番号は 0.5 秒ごと）
         assertEquals(listOf(10, 20), PredictLine.markIndices(10))
         assertEquals(listOf(10, 20, 30, 40), PredictLine.markIndices(20))
         assertEquals(listOf(20, 40, 60), PredictLine.markIndices(30))
@@ -124,7 +170,7 @@ class PredictLineTest {
         p.update(fix(40.0, 100.0, 100.0, 1.5, 90.0), 0.5, 4.0)
         assertNull(p.headingDeg)
         assertEquals(0.0, p.turnDegPerSec, 0.0)
-        assertNull(p.path(10.0, 2.0, 30.0))
+        assertNull(p.path(10, 2.0, 30.0, 100.0))
     }
 
     private fun walkEngine(on: Boolean = true, mode: DisplayMode = DisplayMode.ARC): NavEngine {
@@ -151,10 +197,11 @@ class PredictLineTest {
         val e = walkEngine()
         val st = walkEast(e, 20)
         val pr = assertNotNull(st.predict).let { st.predict!! }
-        // 歩行の線の長さは 10 秒: 21 点、目印は 5 秒・10 秒
+        // 歩行の予測する秒数は 10 秒: 21 点、目印は 5 秒・10 秒。線の先は ARC の基準の距離環（縮尺）
         assertEquals(21, pr.points.size)
         assertEquals(listOf(10, 20), pr.marks)
-        assertEquals(15.0, pr.points.last().e, 0.5)
+        assertEquals(st.rangeM, pr.points.last().e, 0.5)
+        assertEquals(st.rangeM, pr.reachM, 0.0)
         // PAN 中は出さない。PAN をやめたら出す
         assertNull(e.panTo(TestGeo.lat(0.0), TestGeo.lon(0.0)).predict)
         assertNotNull(e.endPan().predict)
@@ -182,6 +229,11 @@ class PredictLineTest {
             assertEquals(2, pr.marks.size)
             val end = pr.points.last()
             val o = pr.points.first()
+            // 線の先は方位の目盛りのある環の上: ARC は画面の左右の縁に接する基準の距離環（半径 = 画面の幅の半分）、North Up は方位サークル
+            val ringPx = HudSceneBuilder.projection(st.settings, rect, HudSceneBuilder.avoidFrame(rect, HudInsets()), st.rangeM, null, HudMetrics()).pxPerM *
+                PredictLine.reachM(mode, st.rangeM)
+            assertEquals(ringPx, io.github.eightbrows.navhud.core.view.HudGeometry.dist(o, end).toDouble(), 1.0)
+            if (mode == DisplayMode.ARC) assertEquals(360.0, ringPx, 1e-3)
             // 東へ歩いている: ARC は画面の上（HDG が上）、North Up は画面の右
             if (mode == DisplayMode.ARC) assertTrue("ARC $o → $end", o.y - end.y > 10 && abs(end.x - o.x) < (o.y - end.y) / 5)
             else assertTrue("N-UP $o → $end", end.x - o.x > 10 && abs(end.y - o.y) < (end.x - o.x) / 5)
@@ -206,34 +258,37 @@ class PredictLineTest {
         }
         val off = run { it }
         assertEquals(off, run { it.copy(predictLine = true) })
-        assertEquals(off, run { it.copy(predictLine = true, predictResponse = 5, predictTurnSmoothSec = 1, predictTurnDecaySec = 0.5, predictLengthSec = 60) })
+        assertEquals(off, run { it.copy(predictLine = true, predictResponse = 5, predictTurnSmoothSec = 1, predictTurnDecaySec = 0.5, predictAheadSec = 60) })
     }
 
     @Test
     fun settingsDefaultsAndSaving() {
-        // 初期値: どのプリセットもオフ・反応の速さ 3（q 0.5）・ならす 4 秒・弱まる 2 秒。線の長さは自動車 30 秒・歩行 10 秒
+        // 初期値: どのプリセットもオフ・反応の速さ 3（q 0.5）・ならす 4 秒・弱まる 2 秒。予測する秒数は自動車 30 秒・歩行 10 秒
         for (p in listOf(ReachProfile.CAR, ReachProfile.WALK)) {
             assertEquals(false, p.predictLine)
             assertEquals(3, p.predictResponse)
             assertEquals(4, p.predictTurnSmoothSec)
             assertEquals(2.0, p.predictTurnDecaySec, 0.0)
         }
-        assertEquals(30, ReachProfile.CAR.predictLengthSec)
-        assertEquals(10, ReachProfile.WALK.predictLengthSec)
+        assertEquals(30, ReachProfile.CAR.predictAheadSec)
+        assertEquals(10, ReachProfile.WALK.predictAheadSec)
         assertEquals(0.5, PredictLine.qOf(3), 0.0)
         assertEquals(listOf(0.1, 0.2, 0.5, 1.0, 2.0), (1..5).map(PredictLine::qOf))
         assertEquals(1..5, NavSettings.PREDICT_RESPONSE_RANGE)
         assertEquals(1..10, NavSettings.PREDICT_TURN_SMOOTH_SEC_RANGE)
         assertEquals(listOf(0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0), NavSettings.PREDICT_TURN_DECAY_CHOICES_SEC)
-        assertEquals((5..60 step 5).toList(), NavSettings.PREDICT_LENGTH_CHOICES_SEC)
+        assertEquals((5..60 step 5).toList(), NavSettings.PREDICT_AHEAD_CHOICES_SEC)
         // 今の値は選んでいるプリセットの値
-        assertEquals(10, NavSettings().selectTravelMode(TravelMode.WALK).predictLengthSec)
-        assertEquals(30, NavSettings().predictLengthSec)
+        assertEquals(10, NavSettings().selectTravelMode(TravelMode.WALK).predictAheadSec)
+        assertEquals(30, NavSettings().predictAheadSec)
         // 初期値のままなら保存しない
         assertTrue(SettingsCodec.encode(NavSettings().selectTravelMode(TravelMode.WALK)).keys.none { "predict" in it })
+        // 予測する秒数（20261209-D01 で「線の長さ」から替えた）: 保存のキーは前の predictLengthSec のまま、同じ数として読む
+        assertEquals(45, SettingsCodec.decode(mapOf(SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT, "walk.predictLengthSec" to "45")).walkProfile.predictAheadSec)
+        assertEquals(20, SettingsCodec.decode(mapOf(SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT, "car.predictLengthSec" to "20")).carProfile.predictAheadSec)
         // 変えたら変えた所（5 つ）。保存して読むと同じ
         val c = NavSettings().selectTravelMode(TravelMode.WALK)
-            .editReach { it.copy(predictLine = true, predictResponse = 1, predictTurnSmoothSec = 7, predictTurnDecaySec = 0.5, predictLengthSec = 45) }
+            .editReach { it.copy(predictLine = true, predictResponse = 1, predictTurnSmoothSec = 7, predictTurnDecaySec = 0.5, predictAheadSec = 45) }
         assertEquals(5, c.changedCount(TravelMode.WALK))
         val enc = SettingsCodec.encode(c)
         assertEquals("true", enc["walk.predictLine"])
@@ -249,11 +304,11 @@ class PredictLineTest {
         assertEquals(3, bad.predictResponse)
         assertEquals(4, bad.predictTurnSmoothSec)
         assertEquals(2.0, bad.predictTurnDecaySec, 0.0)
-        assertEquals(10, bad.predictLengthSec)
+        assertEquals(10, bad.predictAheadSec)
         assertEquals(true, bad.predictLine)
-        // カスタムは元の初期値と比べる（歩行から作ったカスタムの線の長さ 10 秒は変えた所でない）
+        // カスタムは元の初期値と比べる（歩行から作ったカスタムの予測する秒数 10 秒は変えた所でない）
         val cu = NavSettings().resetCustom(TravelMode.CUSTOM1, TravelMode.WALK)
-        assertEquals(10, cu.profileOf(TravelMode.CUSTOM1).predictLengthSec)
+        assertEquals(10, cu.profileOf(TravelMode.CUSTOM1).predictAheadSec)
         assertEquals(0, cu.changedCount(TravelMode.CUSTOM1))
     }
 
@@ -291,6 +346,8 @@ class PredictLineTest {
         assertFalse(SettingsCodec.isObsoleteKey("avgHeadingLine"))
         // プリセットの値の数え方からも外した
         assertTrue(PresetFields.ALL.none { it.first.startsWith("avgHeading") })
-        assertEquals(5, PresetFields.ALL.count { it.first.startsWith("predict") })
+        // 予測の線の 5 つと、予測の距離環の 11（全体 1・枠 5 × 2）（20261209-D01）
+        assertEquals(5, PresetFields.ALL.count { it.first.startsWith("predict") && !it.first.startsWith("predictRing") })
+        assertEquals(11, PresetFields.ALL.count { it.first.startsWith("predictRing") })
     }
 }
