@@ -207,4 +207,33 @@ class SessionZipTest {
         assertEquals(TrackSummary(0, 0, null, null), TrackCsv.summarize(emptySequence()))
         assertEquals(TrackSummary(0, 0, null, null), TrackCsv.summarize(sequenceOf(header)))
     }
+
+    /**
+     * 20261209-D06: セッションのコメント（GpsLogger で記録したときに付けたもの）は、同じフォルダの meta.json の "comment"。
+     * 一覧と、選んだセッションを読むときの両方で読む。meta.json がない・読めない・"comment" がなければ空
+     */
+    @Test
+    fun sessionCommentFromMetaJson() {
+        val bytes = zip(
+            "session_20260813_225235/meta.json" to """{"schemaVersion":1,"comment":" 自動車走行ログ ","tags":[]}""",
+            "session_20260813_225235/track.csv" to track(t1, 3),
+            "session_20260814_225235/track.csv" to track(t2, 2),
+            "session_20260814_225235/meta.json" to """{"comment":""}""",
+            "session_20260815_000000/track.csv" to track(t2 + 86_400_000L, 2),
+            "session_20260815_000000/meta.json" to "{ broken",
+        )
+        val list = SessionZip.list(bytes.inputStream())
+        assertEquals(
+            mapOf("session_20260813_225235" to "自動車走行ログ", "session_20260814_225235" to "", "session_20260815_000000" to ""),
+            list.associate { it.name to it.comment },
+        )
+        val one = SessionZip.readSession(bytes.inputStream(), "session_20260813_225235/track.csv")!!
+        assertEquals("自動車走行ログ", one.comment)
+        assertEquals(3, one.track.fixes.size)
+        // meta.json のないセッション
+        val none = SessionZip.readSession(zip("s/track.csv" to track(t1, 2)).inputStream(), "s/track.csv")!!
+        assertEquals("", none.comment)
+        assertEquals("歩行", SessionZip.metaComment("""{"comment":"歩行"}"""))
+        assertEquals("", SessionZip.metaComment("""{"comment":12}"""))
+    }
 }

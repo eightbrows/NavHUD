@@ -6,6 +6,12 @@ package io.github.eightbrows.navhud.core.nav
  * 60 分以上も分のまま（「125分」）。ETA か今の時刻がないときは null（出さない）
  */
 object EtaMinutes {
+    /**
+     * 次の WP の文字のいちばん上の行の分（20261209-D06）: of の分を Tuning.WP_ETA_MINUTES_MAX（999）で止める（それより長くても 999。「+」は付けない）。
+     * 文字は日本語・英語とも「16 min」
+     */
+    fun label(etaMs: Long?, nowMs: Long?): Int? = of(etaMs, nowMs)?.coerceAtMost(io.github.eightbrows.navhud.core.Tuning.WP_ETA_MINUTES_MAX)
+
     fun of(etaMs: Long?, nowMs: Long?): Int? {
         if (etaMs == null || nowMs == null) return null
         return kotlin.math.max(0L, kotlin.math.round((etaMs - nowMs) / 60_000.0).toLong()).toInt()

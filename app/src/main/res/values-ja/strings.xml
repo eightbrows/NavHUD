@@ -202,7 +202,7 @@
     <string name="predict_ring_slot">%1$d 本目</string>
     <string name="predict_ring_label">%1$d分</string>
     <string name="predict_keep_ring_label">約%1$d分</string>
-    <string name="wp_eta_minutes">%1$d分</string>
+    <string name="wp_eta_minutes">%1$d min</string>
     <string name="predict_keep_ring">画面に 1 本残す</string>
     <string name="predict_keep_ring_note">設定した環が全部画面の外のとき、画面の端の手前に収まる切りのいい時間（1・2・5・10・15・20・30・45・60・90・120・180〜600 分）の環を 1 本、シアンの点線で描く（「約30分」）</string>
     <string name="predict_wp_ring">次の WP の環</string>
@@ -413,21 +413,20 @@
 
     <!-- 設定ファイル（20261209-D04） -->
     <string name="sec_files">設定ファイル</string>
-    <string name="files_mine">自分の設定</string>
+    <string name="files_mine">自端末の設定</string>
     <string name="files_using_band">「%1$s」の設定を使用中</string>
     <string name="files_current">今の設定ファイル</string>
-    <string name="files_block_note">この画面で変えた所は、使っている設定ファイルに書きます。ほかの設定ファイルを使っている間、「自分の設定」は変わりません。</string>
+    <string name="files_block_note">この画面で変えた所は、使っている設定ファイルに書きます。ほかの設定ファイルを使っている間、「自端末の設定」は変わりません。</string>
     <string name="files_name">設定ファイル名</string>
-    <string name="files_name_mine_note">「自分の設定」の設定ファイル名は変えられません。</string>
+    <string name="files_name_mine_note">「自端末の設定」の設定ファイル名は変えられません。</string>
     <string name="files_comment">コメント</string>
     <string name="files_comment_note">%1$d / %2$d 字。改行できます。</string>
     <string name="files_export">書き出す</string>
-    <string name="files_duplicate">複製する</string>
-    <string name="files_list">一覧・読み込み</string>
+    <string name="files_list">設定ファイル一覧・操作</string>
     <string name="files_list_title">設定ファイル</string>
     <string name="files_count">ほかの設定ファイル：%1$d / %2$d</string>
     <string name="files_import">読み込む…</string>
-    <string name="files_import_note">NavHUD で書き出した設定ファイル（.json）を選びます。足す前に違いを確かめられます。</string>
+    <string name="files_import_note">NavHUD で書き出した設定ファイル（.json）を選びます。一覧に追加する前に違いを確かめられます。</string>
     <string name="files_in_use">使用中</string>
     <string name="files_no_comment">（コメントなし）</string>
     <string name="files_switch">切り替える</string>
@@ -435,9 +434,9 @@
     <string name="files_dup_row">複製</string>
     <string name="files_delete">削除</string>
     <string name="files_delete_title">設定ファイルを削除</string>
-    <string name="files_delete_confirm">「%1$s」を削除しますか？ 使用中なら「自分の設定」に戻ります。</string>
+    <string name="files_delete_confirm">「%1$s」を削除しますか？ 使用中なら「自端末の設定」に戻ります。</string>
     <string name="files_copy_name">%1$sのコピー</string>
-    <string name="files_msg_added">「%1$s」を足しました。</string>
+    <string name="files_msg_added">「%1$s」を一覧に追加しました。</string>
     <string name="files_msg_full">設定ファイルはもう %1$d 個あります。どれかを削除してください。</string>
     <string name="files_err_read">ファイルを読めませんでした。</string>
     <string name="files_err_too_large">ファイルが大きすぎます（%1$d KB を超えています）。読み込みませんでした。</string>
@@ -449,8 +448,7 @@
     <string name="files_short">識別名</string>
     <string name="files_short_note">1〜%1$d 文字（全角・半角とも 1 文字）。上部バーの設定ファイルのボタンに出ます。</string>
     <string name="files_short_empty">識別名は空にできません（1〜%1$d 文字）。前の識別名のままです。</string>
-    <string name="files_mine_short">自分</string>
-    <string name="files_edit">編集</string>
+    <string name="files_mine_short">自端末</string>
     <string name="files_edit_title">設定ファイルを編集</string>
     <string name="files_edit_save">保存</string>
     <string name="files_msg_saved">「%1$s」に保存しました。</string>
@@ -460,7 +458,6 @@
     <string name="files_err_short_empty">形式が違います（識別名が空です）。読み込みませんでした。</string>
     <string name="files_err_short_long">形式が違います（識別名が %1$d 文字を超えています）。読み込みませんでした。</string>
     <string name="sec_files_head">%1$s ／ %2$s</string>
-    <string name="topbar_open_files">設定画面の「設定ファイル」を開く</string>
     <string name="topbar_preset_title">移動のプリセット</string>
     <string name="topbar_files_title">設定ファイル</string>
     <string name="diff_title_import">設定ファイルを読み込む</string>
@@ -470,16 +467,15 @@
     <string name="diff_android">Android の版</string>
     <string name="diff_exported_at">書き出した日時</string>
     <string name="diff_unknown">—</string>
-    <string name="diff_vs_mine">「自分の設定」との違い（自分の値 → 読み込む値）</string>
-    <string name="diff_vs_mine_view">「自分の設定」との違い（自分の値 → この設定ファイル）</string>
+    <string name="diff_vs_mine">「自端末の設定」との違い（自端末の値 → 読み込む値）</string>
+    <string name="diff_vs_mine_view">「自端末の設定」との違い（自端末の値 → この設定ファイル）</string>
     <string name="diff_none">違いはありません。</string>
     <string name="diff_common">共通</string>
     <string name="diff_issues">読めなかった項目</string>
     <string name="diff_issues_note">知らない項目は読み飛ばします。範囲の外の値は初期値として扱います。</string>
     <string name="diff_unknown_item">知らない項目・読み飛ばす</string>
     <string name="diff_out_of_range">範囲の外・%1$s にする</string>
-    <string name="diff_add">足す</string>
-    <string name="diff_add_switch">足して切り替える</string>
+    <string name="diff_add">一覧に追加</string>
     <string name="diff_cancel">やめる</string>
     <string name="diff_close">閉じる</string>
     <string name="diff_display_mode">表示モード</string>
@@ -489,4 +485,16 @@
     <string name="diff_ring_min">%1$d 本目の環の分</string>
     <string name="diff_table_map">地図：%1$s</string>
     <string name="diff_table_landmark">ランドマーク：%1$s</string>
+    <!-- 20261209-D06 -->
+    <string name="back_again_to_exit">もう一度戻ると閉じます</string>
+    <string name="picker_title">軌跡と WP</string>
+    <string name="picker_loaded">読み込み中：%1$s</string>
+    <string name="picker_tracks">軌跡ファイル</string>
+    <string name="picker_wps">WP ファイル</string>
+    <string name="picker_add">ファイルを選んで追加…</string>
+    <string name="picker_keep">WPを変えない</string>
+    <string name="picker_keep_now">（今：%1$s）</string>
+    <string name="picker_none">WPなし</string>
+    <string name="picker_wp_missing">前回の WP が見つかりません</string>
+    <string name="picker_load">読み込む</string>
 </resources>

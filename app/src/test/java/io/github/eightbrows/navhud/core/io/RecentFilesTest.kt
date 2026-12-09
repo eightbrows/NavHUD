@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 最近のファイル（20261104-D03。ファイルの画面）: 新しい順・5 件まで・✕ で消す・WP リストと軌跡で別・違う種類のファイルは入れない・
+ * 最近のファイル（20261104-D03。ファイルの画面）: 新しい順・10 件まで（20261209-D06。前は 5 件）・✕ で消す・WP リストと軌跡で別・違う種類のファイルは入れない・
  * 権限を返してよいか。開けないファイルは履歴に残す（画面でグレーにする）。
  */
 class RecentFilesTest {
@@ -22,16 +22,63 @@ class RecentFilesTest {
 
     private fun f(n: Int, t: Long = n * 1000L) = RecentFile("content://doc/$n", "file$n.csv", t)
 
+    /** 20261209-D06 に 5 件から 10 件にした（軌跡と WP を選ぶ画面の上下の一覧も同じ） */
     @Test
-    fun newestFirstAndAtMostFive() {
-        assertEquals(5, Tuning.RECENT_FILES_MAX)
+    fun newestFirstAndAtMostTen() {
+        assertEquals(10, Tuning.RECENT_FILES_MAX)
         val r = RecentFiles(MapStore(), "k")
         assertTrue(r.list().isEmpty())
-        for (i in 1..5) assertTrue(r.add(f(i)).isEmpty())
-        assertEquals(listOf(5, 4, 3, 2, 1).map { "file$it.csv" }, r.list().map { it.name })
-        // 6 件目: いちばん古い 1 が外れる（外れたものを返す。権限を返すか確かめるため）
-        assertEquals(listOf(f(1)), r.add(f(6)))
-        assertEquals(listOf(6, 5, 4, 3, 2).map { "content://doc/$it" }, r.list().map { it.uri })
+        for (i in 1..10) assertTrue(r.add(f(i)).isEmpty())
+        assertEquals((10 downTo 1).map { "file$it.csv" }, r.list().map { it.name })
+        // 11 件目: いちばん古い 1 が外れる（外れたものを返す。権限を返すか確かめるため）
+        assertEquals(listOf(f(1)), r.add(f(11)))
+        assertEquals((11 downTo 2).map { "content://doc/$it" }, r.list().map { it.uri })
+    }
+
+    /** 前の版（5 件まで・3 つの欄）の履歴は、そのまま引き継ぐ（20261209-D06） */
+    @Test
+    fun oldHistoryIsKept() {
+        val kv = MapStore()
+        kv.put("k", (5 downTo 1).joinToString("\n") { "${it * 1000}\tcontent://doc/$it\tfile$it.csv" })
+        val r = RecentFiles(kv, "k")
+        assertEquals((5 downTo 1).map { f(it) }, r.list())
+        // 足しても 10 件までは外れない
+        for (i in 6..10) assertTrue(r.add(f(i)).isEmpty())
+        assertEquals(10, r.list().size)
+    }
+
+    /**
+     * 20261209-D06: zip のセッション・最初の点の時刻・コメント・WP の数を覚える。同じ zip でもセッションが違えば別の行。
+     * セッションを選んだら、その zip のセッションの分からない行（前の版の行）は外す
+     */
+    @Test
+    fun sessionsAreSeparateRowsWithExtras() {
+        val r = RecentFiles(MapStore(), "k")
+        val zip = "content://doc/z.zip"
+        r.add(RecentFile(zip, "z.zip", 1000))
+        r.add(RecentFile(zip, "z.zip", 2000, "session_20261118_211404/track.csv", 1_763_468_044_000, "自動車走行ログ\t2 行目\n3 行目"))
+        r.add(RecentFile(zip, "z.zip", 3000, "session_20261118_201957/track.csv", 1_763_464_797_000))
+        r.add(RecentFile("content://doc/wp.csv", "wp.csv", 4000, count = 6))
+        val list = r.list()
+        assertEquals(listOf(null, "session_20261118_201957/track.csv", "session_20261118_211404/track.csv"), list.map { it.entry })
+        assertEquals(6, list[0].count)
+        // タブ・改行は空白にして覚える
+        assertEquals("自動車走行ログ 2 行目 3 行目", list[2].comment)
+        assertEquals(1_763_468_044_000, list[2].startMs)
+        // 同じセッションを開き直すと上へ（ほかのセッションの行はそのまま）
+        r.add(RecentFile(zip, "z.zip", 5000, "session_20261118_211404/track.csv", 1_763_468_044_000))
+        assertEquals("session_20261118_211404/track.csv", r.list()[0].entry)
+        assertEquals(3, r.list().size)
+        // ✕ はファイルとセッションで消す
+        assertTrue(r.remove(zip, "session_20261118_201957/track.csv") != null)
+        assertNull(r.remove(zip, null))
+        assertEquals(2, r.list().size)
+        // 中身を直す（順は変えない）
+        r.update(RecentFile("content://doc/wp.csv", "wp.csv", 4000, count = 7))
+        assertEquals(7, r.list().first { it.uri == "content://doc/wp.csv" }.count)
+        // 違う種類だったら、そのファイルの行を全部消す
+        assertEquals(listOf(zip), r.recordOpen(RecentFile(zip, "z.zip", 6000), FileKindException(FileKind.WAYPOINTS, "z.zip")))
+        assertEquals(listOf("content://doc/wp.csv"), r.list().map { it.uri })
     }
 
     @Test
@@ -69,7 +116,7 @@ class RecentFilesTest {
         assertEquals(listOf("content://doc/3", "content://doc/2"), track.list().map { it.uri })
         track.remove("content://doc/2")
         assertEquals(1, wp.list().size)
-        // 片方を 5 件より多くしても、もう片方は減らない
+        // 片方を 10 件より多くしても、もう片方は減らない
         for (i in 10..20) track.add(f(i))
         assertEquals(listOf("content://doc/1"), wp.list().map { it.uri })
     }

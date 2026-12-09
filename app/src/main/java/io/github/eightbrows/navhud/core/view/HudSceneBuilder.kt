@@ -42,7 +42,7 @@ object HudSceneBuilder {
         baseMap: BaseMap? = null,
         /**
          * 次の WP の文字のいちばん上の行（ETA の残り時間の分。20261209-D04）の形。%d に分（Locale.US で入れる）。
-         * 画面は「%1${'$'}d分」（日本語）・「%1${'$'}d min」（英語）を渡す
+         * 画面は日本語・英語とも「%1${'$'}d min」を渡す（20261209-D06。前の日本語は「%1${'$'}d分」）。分は 999 まで（EtaMinutes.label）
          */
         wpMinutesFormat: String = "%d min",
     ): HudScene {
@@ -528,7 +528,7 @@ object HudSceneBuilder {
         // 次の WP の ETA の残り時間の分（20261209-D04）: 文字の塊のいちばん上の行。ETA が出ていないときは空の行にして、
         // ほかの行（距離・名前・方位）の位置が ETA の出る / 出ないで動かないようにする。位置がなければ行を作らない（名前だけ）
         val nextMinutes = if (fix == null || next == null) null
-        else EtaMinutes.of(state.etaMs, state.nowMs)?.let { String.format(java.util.Locale.US, wpMinutesFormat, it) } ?: ""
+        else EtaMinutes.label(state.etaMs, state.nowMs)?.let { String.format(java.util.Locale.US, wpMinutesFormat, it) } ?: ""
 
         // inner: 矢印を置く枠（TargetFrame の縁から edgeInset 内側）
         // 文字を置かない所: 自機の記号、方位目盛り・距離環の文字、画面内の WP の印と名前、数値の表示、操作列

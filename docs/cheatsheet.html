@@ -85,7 +85,7 @@
   @media print {
     :root { --bg: #fff; --paper: #fff; --ink: #000; --muted: #333; --rule: #999; --soft: #eee; --head: #000; --next: #a0107e; color-scheme: light; }
     html, body { background: #fff; }
-    body { padding: 0; font-size: 7.4pt; line-height: 1.33; }
+    body { padding: 0; font-size: 7.3pt; line-height: 1.33; }
     .sheet { max-width: none; padding: 0; border-radius: 0; }
     header { margin-bottom: 2mm; padding-bottom: 1mm; border-bottom-width: 1pt; }
     h1 { font-size: 14pt; }
@@ -105,7 +105,7 @@
 <main class="sheet">
   <header>
     <h1>NavHUD チートシート</h1>
-    <p class="ver">目標針路案内アプリ ・ 20261209-D05 時点 ・ 図は REPLAY（記録の再生）の ARC の例（自動車のプリセット。背景地図あり）</p>
+    <p class="ver">目標針路案内アプリ ・ 20261209-D06 時点 ・ 図は REPLAY（記録の再生）の ARC の例（自動車のプリセット。背景地図あり）</p>
   </header>
 
   <div class="cols">
@@ -131,13 +131,13 @@
           <i style="left:27.8%;top:89.8%">14</i>
         </figure>
         <ol class="legend">
-          <li><b>プリセット・設定ファイル</b> 押すと一覧から切り替え（識別名「自分」。ほかの設定ファイルはシアン）。位置がないと右に赤い <b>NO FIX</b></li>
+          <li><b>プリセット・設定ファイル</b> 押すと一覧から切り替え（識別名「自端末」。ほかの設定ファイルはシアン）。右に位置の状態 <b>FIX</b> / <b>WEAK</b> / <b>NO FIX</b>（緑 / 黄 / 赤）</li>
           <li><b>ARC / N-UP</b> 進行方向が上 / 北が上</li>
           <li><b>⚙</b> 設定。幅が足りない画面では、上部バーの文字が少し小さくなる</li>
           <li><b>数値の4行</b> 左の列 = 時刻と WP、右 = 自機（「数値の4行」の表）</li>
           <li><b>機首の線と三角</b> 今向いている方向。設定で ON にすると、<b>予測の線（試験）</b>はこの先進む向きをシアンの曲線と三角で、<b>予測の距離環</b>は速さ × 時間の環をシアンの破線で描く</li>
           <li><b>距離環と数字</b> 自機からの距離。単位は m、<code>1k</code> = 1km。前後左右の4か所</li>
-          <li><b>次の WP の文字</b> 上から ETA までの分・距離・名前・方位（真北基準）。画面の外にあるときは、その方向の端に出る</li>
+          <li><b>次の WP の文字</b> 上から ETA までの分（999 まで）・距離・名前・方位（真北基準）。画面の外にあるときは、その方向の端に出る</li>
           <li><b>WP の印と線</b> <span class="nx">次の WP はマゼンタ</span>。到達済みは暗いグレー、無効はグレーの破線</li>
           <li><b>自機</b></li>
           <li><b>軌跡</b> 細い線 = 読み込んだ記録、太い線 = 走った跡（歩行はジグザグをならして描く）</li>
@@ -173,7 +173,7 @@
           <tr><th>ALT</th><td>標高（海抜高度。Android 13 以前は GPS の高さ − オフセット）</td></tr>
           <tr><th>V/S</th><td>昇降率 m/min（上り +）。坂が変わると約 8 秒で追いつく</td></tr>
           <tr><th>AGL</th><td>地上高（地面は約 250m 四方の最高点）。車ではふつう 0 m（設定で赤の負の値に）</td></tr>
-          <tr><th>NO FIX</th><td>10 秒測位できないと上部バーのまん中に出る。数値はグレー</td></tr>
+          <tr><th>NO FIX</th><td>10 秒測位できないと上部バーの状態が赤い NO FIX。数値はグレー</td></tr>
         </table>
       </section>
 
@@ -186,7 +186,7 @@
           <tr><th>＋ / − ・ 縮尺の数字</th><td>1段 詳細へ / 広域へ ・ タップで AUTO の ON / OFF</td></tr>
           <tr><th>WP ボタン</th><td>タップで 到達済み ⇔ 未到達、長押しでその WP を中心にパン</td></tr>
           <tr><th>「WP」</th><td>WP設定: 追加・編集・並べ替え・有効 / 無効・読み書き</td></tr>
-          <tr><th>⇄ / FILE</th><td>LIVE ⇔ REPLAY / ファイルの画面（最近のファイル 5 件・ファイルを選ぶ…）</td></tr>
+          <tr><th>⇄ / FILE</th><td>LIVE ⇔ REPLAY / 軌跡と WP を一緒に選ぶ画面（履歴 10 件）</td></tr>
           <tr><th>再生</th><td>スライダー（下が始まり）、▶ / ❚❚、＋ / − で ×1〜×30</td></tr>
         </table>
         <p class="note">位置が来るまでは前回の位置（初回は皇居）を出す。その間も地図を動かせ、WP も出る。</p>
@@ -239,7 +239,7 @@
           <tr><td>WP ボタンの数 / 描く WP の数 / 前回のリスト</td><td class="v">5 / 10 / ON</td></tr>
           <tr><td>背景地図 / 線の太さ・明るさ / ランドマークの明るさ</td><td class="v">ON / 2・3 / 3</td></tr>
         </table>
-        <p class="note">表示モードは上部バーの ARC / N-UP。一番下の「設定を初期値に戻す」は全部のプリセットと共通の値（言語は変わらない）。<b>設定ファイル</b>の欄（いちばん上）: 自分の設定のほか 10 個まで（識別名 1〜4 文字・切り替え・ファイルに保存・違いを見て読み込み。自分の設定は書き換わらない）。</p>
+        <p class="note">表示モードは上部バーの ARC / N-UP。一番下の「設定を初期値に戻す」は全部のプリセットと共通の値（言語は変わらない）。<b>設定ファイル</b>の欄（いちばん上）: 自端末の設定のほか 10 個まで（識別名 1〜4 文字。一覧の行で切り替え・書き出し・複製・削除。自端末の設定は書き換わらない）。</p>
       </section>
 
       <section>
@@ -250,7 +250,7 @@
           <li><b>GPX</b>（読むだけ）: <code>&lt;wpt&gt;</code> の位置・name・ele・time。<b>貼り付け</b>: <code>34.69370, 135.50230</code>。</li>
           <li><b>編集した WP はアプリに保存されない</b>。エクスポート（CSV）して残す。<b>WP エディタ</b>（ブラウザ）でも作れる。</li>
         </ul>
-        <p style="margin-top:.3em"><b>軌跡（再生用）</b>: 左の列の ⇄ で REPLAY、その下の FILE で track.csv か GpsLogger の zip（セッションの一覧から1つ）を選ぶ。次回からは自動で開く。<b>クリア</b> はファイルの画面。</p>
+        <p style="margin-top:.3em"><b>軌跡（再生用）</b>: 左の列の ⇄ で REPLAY、その下の FILE で track.csv か GpsLogger の zip と WP を選んで「読み込む」。組を覚え、次からは「読み込む」だけ。<b>クリア</b> も同じ画面。</p>
         <ul>
           <li>track.csv は <code>latitude</code>・<code>longitude</code> と <code>epoch_ms</code> か <code>utc_iso8601</code> が必要。</li>
           <li>違う種類のファイルは読み込まずに知らせる。読み込むと数秒だけ件数のひとことが出る。zip に歩数があれば「歩数 2,083 歩」も（計算には使わない）。</li>

@@ -661,6 +661,8 @@ class NavEngine(
             nowMs = now,
             fix = fix,
             noFix = noFix,
+            // 位置の状態（20261209-D06。見た目だけ）: LIVE は受け取った時刻から、REPLAY はトラックの時計で最後の点の時刻から
+            fixStatus = FixStatus.of(noFix, fix?.horizAccM, if (now != null && lastFixMs != null) now - lastFixMs else null),
             heading = heading,
             predict = predictPath(noFix, rangeM, heading),
             // 予測の距離環（20261209-D01）: ETA と同じ平均の速さ × 進み具合の係数（20261209-D02）。NO FIX・位置がないときは出さない（PAN 中は出す）

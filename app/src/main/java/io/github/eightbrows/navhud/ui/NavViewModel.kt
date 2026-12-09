@@ -54,10 +54,13 @@ import io.github.eightbrows.navhud.core.nav.SettingsCodec
 import io.github.eightbrows.navhud.core.nav.SettingsLibrary
 import io.github.eightbrows.navhud.source.TrackDocumentStore
 import io.github.eightbrows.navhud.source.OpenedTrack
-import io.github.eightbrows.navhud.source.ZipSessions
 import io.github.eightbrows.navhud.core.io.FileKindException
 import io.github.eightbrows.navhud.core.io.RecentFile
 import io.github.eightbrows.navhud.core.io.RecentFiles
+import io.github.eightbrows.navhud.core.io.TrackKey
+import io.github.eightbrows.navhud.core.io.TrackWpPairs
+import io.github.eightbrows.navhud.core.io.WpChoice
+import io.github.eightbrows.navhud.source.ZipSessions
 import io.github.eightbrows.navhud.source.FileAccess
 import io.github.eightbrows.navhud.core.io.SessionZipError
 import io.github.eightbrows.navhud.core.io.SessionZipException
@@ -120,8 +123,39 @@ data class WaypointUiState(
 /** ファイルの画面（20261104-D03）: 軌跡か WP リストか */
 enum class FileSheetKind { TRACK, WAYPOINTS }
 
-/** 最近のファイルの 1 行。openable: 開けるか（確かめている間は null。押せる） */
-data class RecentFileRow(val uri: String, val name: String, val openedAtMs: Long, val openable: Boolean? = null)
+/**
+ * 最近のファイルの 1 行。openable: 開けるか（確かめている間は null。押せる）。
+ * 20261209-D06 から（軌跡と WP を選ぶ画面）: entry は zip の中のセッション、startMs は軌跡の最初の点の時刻、comment はセッションのコメント、count は WP の数
+ */
+data class RecentFileRow(
+    val uri: String,
+    val name: String,
+    val openedAtMs: Long,
+    val openable: Boolean? = null,
+    val entry: String? = null,
+    val startMs: Long? = null,
+    val comment: String? = null,
+    val count: Int? = null,
+) {
+    val key: TrackKey get() = TrackKey(uri, entry)
+}
+
+private fun RecentFile.row(): RecentFileRow = RecentFileRow(uri, name, openedAtMs, null, entry, startMs, comment, count)
+
+/**
+ * 軌跡と WP を選ぶ画面（20261209-D06。FILE で開く）。tracks・wps は新しい順の履歴。track・wp は選んでいるもの、
+ * wpMissing は「前回の WP が見つかりません」を添えるか、wpTouched は軌跡を選んでから下の一覧を自分で選び直したか（自動で選び直さない）。
+ * zip は「ファイルを選んで追加…」で zip を選んだとき、セッションを選んでもらっているところ
+ */
+data class TrackPickerUi(
+    val tracks: List<RecentFileRow> = emptyList(),
+    val wps: List<RecentFileRow> = emptyList(),
+    val track: TrackKey? = null,
+    val wp: WpChoice = WpChoice.Keep,
+    val wpMissing: Boolean = false,
+    val wpTouched: Boolean = false,
+    val zip: ZipSessions? = null,
+)
 
 /** 開いているファイルの画面。recent は新しい順 */
 data class FileSheetState(val kind: FileSheetKind, val recent: List<RecentFileRow>)
@@ -261,7 +295,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun recentRows(kind: FileSheetKind): List<RecentFileRow> =
-        (if (kind == FileSheetKind.TRACK) store.recent else wpStore.recent).map { RecentFileRow(it.uri, it.name, it.openedAtMs) }
+        (if (kind == FileSheetKind.TRACK) store.recent else wpStore.recent).map { it.row() }
 
     private fun checkRecent(kind: FileSheetKind) {
         val rows = _fileSheet.value?.takeIf { it.kind == kind }?.recent ?: return
@@ -286,17 +320,241 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     /** ✕: 最近のファイルから消す。どこにも使っていなければ（読み込み中・前回のファイル・もう一方の履歴でもなければ）権限を返す */
     fun removeRecent(kind: FileSheetKind, uri: String) {
         if (kind == FileSheetKind.TRACK) store.removeRecent(uri) else wpStore.removeRecent(uri)
+        store.pairs.prune(store.recent.map { TrackKey(it.uri, it.entry) })
         releaseUnused(listOf(uri))
         _fileSheet.value = _fileSheet.value?.let { s -> s.copy(recent = s.recent.filter { it.uri != uri }) }
     }
 
+    // ---- 軌跡と WP を選ぶ画面（20261209-D06。FILE で開く。前のファイルの画面（軌跡）を置き換えた）----
+
+    private val _picker = MutableStateFlow<TrackPickerUi?>(null)
+    val picker: StateFlow<TrackPickerUi?> = _picker.asStateFlow()
+
+    /** 開けるかを確かめた結果（URI → 開けるか）。画面を開くたびに確かめ直す */
+    private var pickerReadable: Map<String, Boolean> = emptyMap()
+
+    /** 「読み込む」で zip のセッションをまだ選んでいない軌跡を読み込んだとき、セッションを選んだら覚える組の WP */
+    private var pendingPairWp: WpChoice? = null
+
+    /**
+     * 画面を開く: 前回読み込んだ軌跡（なければ履歴のいちばん上）と、その軌跡と組にした WP を選んでおく（2 回目は「読み込む」だけで済む）。
+     * 開けるか（両方の一覧）と WP の数（前の版の行）を IO スレッドで確かめ、組の WP が読めなければ「WPを変えない」にして「前回の WP が見つかりません」
+     */
+    fun openTrackPicker() {
+        pickerReadable = emptyMap()
+        val tracks = store.recent.map { it.row() }
+        val last = store.savedUri?.let { TrackKey(it.toString(), store.savedEntry) }
+        val track = TrackWpPairs.initialTrack(tracks.map { it.key }, last)
+        _picker.value = withAutoWp(TrackPickerUi(tracks = tracks, wps = wpStore.recent.map { it.row() }, track = track))
+        checkPicker()
+    }
+
+    fun closeTrackPicker() {
+        _picker.value = null
+    }
+
+    /** 軌跡を選ぶ: 下の一覧はその軌跡と組にした WP を選び直す */
+    fun selectPickerTrack(key: TrackKey) {
+        val p = _picker.value ?: return
+        _picker.value = withAutoWp(p.copy(track = key, wpTouched = false))
+    }
+
+    /** 下の一覧で選び直す（自分で選んだので、あとから自動で変えない） */
+    fun selectPickerWp(choice: WpChoice) {
+        val p = _picker.value ?: return
+        _picker.value = p.copy(wp = choice, wpMissing = false, wpTouched = true)
+    }
+
+    /** 下の一覧で選ぶもの（自分で選び直していなければ、軌跡の組から。TrackWpPairs.autoPick） */
+    private fun withAutoWp(p: TrackPickerUi): TrackPickerUi {
+        if (p.wpTouched) return p
+        val pair = p.track?.let(store.pairs::get)
+        val auto = TrackWpPairs.autoPick(pair, p.wps.map { it.uri }) { pickerReadable[it] }
+        return p.copy(wp = auto.choice, wpMissing = auto.missing)
+    }
+
+    /** 開けるか・WP の数を確かめて、一覧と自動で選ぶものを直す */
+    private fun checkPicker() {
+        val p = _picker.value ?: return
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            val (readable, counts) = withContext(Dispatchers.IO) {
+                val uris = (p.tracks + p.wps).map { it.uri }.distinct()
+                val ok = uris.associateWith { FileAccess.canOpen(app, it) }
+                // 前の版で入れた WP の行は数がないので、読んで数える（読めなければ数なし）
+                val n = p.wps.filter { it.count == null && ok[it.uri] == true }
+                    .mapNotNull { r -> runCatching { r.uri to wpStore.load(r.uri.toUri(), zone).result.waypoints.size }.getOrNull() }.toMap()
+                ok to n
+            }
+            pickerReadable = readable
+            for ((uri, n) in counts) wpStore.recent.firstOrNull { it.uri == uri }?.let { wpStore.updateRecent(it.copy(count = n)) }
+            val now = _picker.value ?: return@launch
+            _picker.value = withAutoWp(
+                now.copy(
+                    tracks = now.tracks.map { it.copy(openable = readable[it.uri] ?: it.openable) },
+                    wps = now.wps.map { it.copy(openable = readable[it.uri] ?: it.openable, count = it.count ?: counts[it.uri]) },
+                ),
+            )
+        }
+    }
+
+    /** 軌跡の履歴から消す（✕）。組も忘れ、どこにも使っていなければ権限を返す */
+    fun removePickerTrack(key: TrackKey) {
+        store.removeRecent(key.uri, key.entry)
+        store.pairs.prune(store.recent.map { TrackKey(it.uri, it.entry) })
+        releaseUnused(listOf(key.uri))
+        val p = _picker.value ?: return
+        val tracks = p.tracks.filter { it.key != key }
+        _picker.value = withAutoWp(p.copy(tracks = tracks, track = if (p.track == key) tracks.firstOrNull()?.key else p.track, wpTouched = p.wpTouched && p.track != key))
+    }
+
+    /** WP の履歴から消す（✕）。選んでいたら「WPを変えない」に戻す */
+    fun removePickerWp(uri: String) {
+        wpStore.removeRecent(uri)
+        releaseUnused(listOf(uri))
+        val p = _picker.value ?: return
+        val wps = p.wps.filter { it.uri != uri }
+        _picker.value = withAutoWp(p.copy(wps = wps, wp = if (p.wp == WpChoice.File(uri)) WpChoice.Keep else p.wp))
+    }
+
+    /**
+     * 上の一覧の「ファイルを選んで追加…」で選んだファイル: 軌跡なら履歴に入れて選ぶ（読み込むのは「読み込む」で）。
+     * zip ならセッションを選んでもらう。WP リストのファイル・読めないファイルは入れずに知らせる
+     */
+    fun addPickerTrack(uri: Uri?) {
+        uri ?: return
+        val app = getApplication<Application>()
+        FileAccess.takeRead(app, uri.toString())
+        viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { store.open(uri, null) } }
+                .onSuccess { opened ->
+                    when (opened) {
+                        is OpenedTrack.Track -> addPickerTrackRow(
+                            RecentFile(uri.toString(), opened.track.fileName, System.currentTimeMillis(), null, opened.track.result.fixes.minOfOrNull { it.timeMs }),
+                        )
+                        is OpenedTrack.Sessions -> _picker.value = _picker.value?.copy(zip = opened.zip)
+                    }
+                }
+                .onFailure { e ->
+                    releaseUnused(listOf(uri.toString()))
+                    showNotice(pickerError(e))
+                }
+        }
+    }
+
+    /** 「ファイルを選んで追加…」の zip のセッションを選んだ: その行を履歴に入れて選ぶ */
+    fun addPickerZipSession(entryName: String) {
+        val p = _picker.value ?: return
+        val zip = p.zip ?: return
+        val s = zip.sessions.firstOrNull { it.entryName == entryName } ?: return
+        _picker.value = p.copy(zip = null)
+        addPickerTrackRow(RecentFile(zip.uri.toString(), zip.displayName, System.currentTimeMillis(), entryName, s.summary.startMs, s.comment.ifEmpty { null }))
+    }
+
+    /** zip のセッションを選ばずに閉じた: 入れない（どこにも使っていなければ権限を返す） */
+    fun dismissPickerZip() {
+        val p = _picker.value ?: return
+        val uri = p.zip?.uri?.toString()
+        _picker.value = p.copy(zip = null)
+        releaseUnused(listOfNotNull(uri))
+    }
+
+    private fun addPickerTrackRow(file: RecentFile) {
+        releaseUnused(store.recordRecent(file, null))
+        store.pairs.prune(store.recent.map { TrackKey(it.uri, it.entry) })
+        val p = _picker.value ?: return
+        pickerReadable = pickerReadable + (file.uri to true)
+        val tracks = store.recent.map { r -> r.row().copy(openable = pickerReadable[r.uri]) }
+        _picker.value = withAutoWp(p.copy(tracks = tracks, track = TrackKey(file.uri, file.entry), wpTouched = false))
+    }
+
+    /** 下の一覧の「ファイルを選んで追加…」で選んだファイル: WP リストなら履歴に入れて選ぶ（読み込むのは「読み込む」で） */
+    fun addPickerWp(uri: Uri?) {
+        uri ?: return
+        val app = getApplication<Application>()
+        FileAccess.takeRead(app, uri.toString())
+        viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { wpStore.load(uri, zone) } }
+                .onSuccess { loaded ->
+                    releaseUnused(wpStore.recordRecent(RecentFile(uri.toString(), loaded.displayName, System.currentTimeMillis(), count = loaded.result.waypoints.size), null))
+                    val p = _picker.value ?: return@onSuccess
+                    pickerReadable = pickerReadable + (uri.toString() to true)
+                    _picker.value = p.copy(
+                        wps = wpStore.recent.map { r -> r.row().copy(openable = pickerReadable[r.uri]) },
+                        wp = WpChoice.File(uri.toString()), wpMissing = false, wpTouched = true,
+                    )
+                }
+                .onFailure { e ->
+                    releaseUnused(listOf(uri.toString()))
+                    showNotice(
+                        (e as? FileKindException)?.let { uiText(R.string.msg_not_wp_list, it.fileName) }
+                            ?: uiText(R.string.msg_read_failed, uiText(R.string.what_chosen_file), e.reason()),
+                    )
+                }
+        }
+    }
+
+    private fun pickerError(e: Throwable): UiText {
+        val what = uiText(R.string.what_chosen_file)
+        return when {
+            e is FileKindException -> uiText(R.string.msg_not_track, e.fileName)
+            (e as? SessionZipException)?.error == SessionZipError.BROKEN -> uiText(R.string.msg_zip_broken, what)
+            (e as? SessionZipException)?.error == SessionZipError.NO_TRACK -> uiText(R.string.msg_zip_no_track, what)
+            else -> uiText(R.string.msg_read_failed_retry, what, e.reason())
+        }
+    }
+
+    /**
+     * 「読み込む」: 選んだ軌跡と WP（または WPなし・変えない）を一度に読み込み、その組（軌跡 → WP / WPなし）を覚える。
+     * 「WPを変えない」のときは組を新しく作らない（前の組のまま）。zip でセッションの分からない行（前の版の行）は、
+     * セッションの一覧を出し、選んだセッションとの組を覚える
+     */
+    fun loadPicked() {
+        val p = _picker.value ?: return
+        val track = p.track ?: return
+        _picker.value = null
+        if (p.wp != WpChoice.Keep) {
+            if (track.entry == null && isZipRow(track)) pendingPairWp = p.wp else store.pairs.set(track, p.wp)
+        } else {
+            pendingPairWp = null
+        }
+        when (val w = p.wp) {
+            WpChoice.Keep -> Unit
+            WpChoice.None -> clearWaypointsForPicker()
+            is WpChoice.File -> {
+                _wp.value = _wp.value.copy(startupPending = false)
+                loadWaypoints(w.uri.toUri(), isSaved = false)
+            }
+        }
+        val uri = track.uri.toUri()
+        store.remember(uri)
+        track.entry?.let(store::rememberEntry)
+        load(uri, isSaved = false, entryName = track.entry)
+    }
+
+    /** zip の行か（名前で見る。開くまで中身は分からないので、.zip で終わるもの） */
+    private fun isZipRow(track: TrackKey): Boolean =
+        store.recent.firstOrNull { it.uri == track.uri && it.entry == track.entry }?.name?.endsWith(".zip", ignoreCase = true) == true
+
+    /** 「WPなし」で読み込んだ: WP を外す（クリアと同じ。前回の WP リストの覚えも消す） */
+    private fun clearWaypointsForPicker() {
+        forgetWaypointFile()
+        publish(engine.setWaypoints(emptyList()))
+        _wp.value = _wp.value.cleared(null)
+    }
+
     /**
      * 開いた結果を最近のファイルに反映する（RecentFiles.recordOpen）: 読めたら入れ、違う種類のファイルなら入れない（入っていれば消す）。
-     * 履歴から外れたファイルは、どこにも使っていなければ権限を返す
+     * 履歴から外れたファイルは、どこにも使っていなければ権限を返す。20261209-D06 から、軌跡はセッション・最初の点の時刻・コメント、
+     * WP は数も入れる。軌跡の履歴から外れた軌跡の組（軌跡 → WP）は忘れる
      */
-    private fun recordRecent(kind: FileSheetKind, uri: Uri, name: String, error: Throwable? = null) {
-        val file = RecentFile(uri.toString(), name, System.currentTimeMillis())
+    private fun recordRecent(
+        kind: FileSheetKind, uri: Uri, name: String, error: Throwable? = null,
+        entry: String? = null, startMs: Long? = null, comment: String? = null, count: Int? = null,
+    ) {
+        val file = RecentFile(uri.toString(), name, System.currentTimeMillis(), entry, startMs, comment?.ifEmpty { null }, count)
         val out = if (kind == FileSheetKind.TRACK) store.recordRecent(file, error) else wpStore.recordRecent(file, error)
+        if (kind == FileSheetKind.TRACK) store.pairs.prune(store.recent.map { TrackKey(it.uri, it.entry) })
         releaseUnused(out)
     }
 
@@ -325,11 +583,15 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     fun onZipSessionPicked(entryName: String) {
         val zip = _replay.value.sessions ?: return
         store.rememberEntry(entryName)
+        // 軌跡と WP を選ぶ画面の「読み込む」で、セッションの分からない zip の行を読み込んだとき（20261209-D06）: 選んだセッションとの組を覚える
+        pendingPairWp?.let { store.pairs.set(TrackKey(zip.uri.toString(), entryName), it) }
+        pendingPairWp = null
         load(zip.uri, isSaved = false, entryName = entryName)
     }
 
     /** zip のセッションの一覧を、選ばずに閉じた。何も読み込んでいない状態にする（次の起動でも一覧を出す）。 */
     fun onZipSessionDismissed() {
+        pendingPairWp = null
         if (_replay.value.sessions != null) _replay.value = ReplayUiState()
     }
 
@@ -421,7 +683,11 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     private val _edit = MutableStateFlow<SettingsFileEditUi?>(null)
     val edit: StateFlow<SettingsFileEditUi?> = _edit.asStateFlow()
 
-    init { refreshFiles() }
+    init {
+        // 自端末の設定の識別名（20261209-D06）: 前の初期値「自分」のままなら、今の初期値「自端末」にする
+        library.migrateMineShortName()
+        refreshFiles()
+    }
 
     private fun refreshFiles(message: UiText? = _files.value.message) {
         val active = library.activeId
@@ -504,8 +770,8 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * 書き出すファイル名の初期値（20261209-D05。ファイル保存の画面に渡す）: NavHUD_settings_<設定ファイル名>_<yyyyMMdd-HHmm>.json
      */
-    fun exportSettingsFileName(mineName: String): String {
-        val name = library.activeId?.let(library::file)?.doc?.name ?: mineName
+    fun exportSettingsFileName(id: String, mineName: String): String {
+        val name = library.nameOf(id, mineName) ?: mineName
         return SettingsFileNames.exportFileName(name, java.time.LocalDateTime.now(zone))
     }
 
@@ -514,7 +780,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
      * 変えた所・設定ファイル名・識別名・コメント・アプリの版・端末の機種・Android の版。保存できた / できなかったを一覧とまとまりに知らせる。
      * uri が null（保存の画面でやめた）なら何もしない
      */
-    fun exportSettingsFile(uri: Uri?, mineName: String, mineShort: String, appVersion: String) {
+    fun exportSettingsFile(uri: Uri?, id: String, mineName: String, mineShort: String, appVersion: String) {
         uri ?: return
         val now = java.time.ZonedDateTime.now(zone).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)
         val source = SettingsFileSource(
@@ -525,7 +791,8 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             model = android.os.Build.MODEL,
             androidVersion = android.os.Build.VERSION.RELEASE,
         )
-        val doc = library.exportDoc(engine.settings, mineName, mineShort, source)
+        // 20261209-D06: 一覧の行の設定ファイル（今使っているものに限らない）
+        val doc = library.exportDoc(id, mineName, mineShort, source) ?: return
         val app = getApplication<Application>()
         viewModelScope.launch {
             val ok = withContext(Dispatchers.IO) {
@@ -599,14 +866,12 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         return SettingsDiffUi(name, shortName, comment, source, SettingsCodec.diff(mine, other), if (importing) SettingsCodec.importIssues(values) else emptyList(), importing)
     }
 
-    /** 違いの画面の「足す」「足して切り替える」 */
-    fun confirmImport(mineName: String, switchToIt: Boolean) {
+    /** 違いの画面の「一覧に追加」（20261209-D06。前の「足す」。「足して切り替える」は外した） */
+    fun confirmImport(mineName: String) {
         val doc = pendingImport ?: return
         pendingImport = null
         _diff.value = null
-        val r = library.add(doc, mineName)
-        if (switchToIt && r is SettingsLibrary.AddResult.Added) applySettings(library.switchTo(r.id, engine.settings.travelMode))
-        refreshFiles(addMessage(r))
+        refreshFiles(addMessage(library.add(doc, mineName)))
     }
 
     /** 違いの画面の「やめる」「閉じる」 */
@@ -804,7 +1069,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                 .onSuccess { loaded ->
                     wpStore.remember(uri, writable = false)
                     // 最近のファイル（20261104-D03）: 読み込めた（WP リストだった）ファイルだけ入れる
-                    recordRecent(FileSheetKind.WAYPOINTS, uri, loaded.displayName)
+                    recordRecent(FileSheetKind.WAYPOINTS, uri, loaded.displayName, count = loaded.result.waypoints.size)
                     publish(engine.setWaypoints(loaded.result.waypoints))
                     // ひとこと（20261103-D01）: 「WP 6 件（うち無効 1）を読み込みました（wp_profile.csv）」
                     val sum = LoadSummary.waypoints(loaded.result.waypoints)
@@ -872,9 +1137,14 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { withContext(Dispatchers.IO) { store.open(uri, entryName).withMsl() } }
                 .onSuccess { opened ->
                     // 最近のファイル（20261104-D03）: 軌跡のファイルだったら入れる（zip はファイルの名前で）
+                    // 20261209-D06: セッション・最初の点の時刻・コメントも入れる。zip を開いてセッションを選んでいないときは、
+                    // その zip の行がまだなければ入れる（あればそのまま。セッションを選んだら、その行に替わる）
                     when (opened) {
-                        is OpenedTrack.Track -> recordRecent(FileSheetKind.TRACK, uri, opened.track.fileName)
-                        is OpenedTrack.Sessions -> recordRecent(FileSheetKind.TRACK, uri, opened.zip.displayName)
+                        is OpenedTrack.Track -> recordRecent(
+                            FileSheetKind.TRACK, uri, opened.track.fileName,
+                            entry = opened.track.entry, startMs = opened.track.result.fixes.minOfOrNull { it.timeMs }, comment = opened.track.comment,
+                        )
+                        is OpenedTrack.Sessions -> if (store.recent.none { it.uri == uri.toString() }) recordRecent(FileSheetKind.TRACK, uri, opened.zip.displayName)
                     }
                     when (opened) {
                         is OpenedTrack.Track -> start(opened.track)

@@ -18,6 +18,14 @@ object FileAccess {
         }
     }
 
+    /** 読み取りの権限を永続化する（20261209-D06。軌跡と WP を選ぶ画面の「ファイルを選んで追加…」。永続化できないプロバイダなら何もしない） */
+    fun takeRead(context: Context, uri: String) {
+        try {
+            context.applicationContext.contentResolver.takePersistableUriPermission(uri.toUri(), Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (_: SecurityException) {
+        }
+    }
+
     /** 今そのファイルを開けるか（消えた・権限がなくなったなら false）。ブロッキングなので IO スレッドで呼ぶ */
     fun canOpen(context: Context, uri: String): Boolean = runCatching {
         context.applicationContext.contentResolver.openAssetFileDescriptor(uri.toUri(), "r")?.use { true } ?: false

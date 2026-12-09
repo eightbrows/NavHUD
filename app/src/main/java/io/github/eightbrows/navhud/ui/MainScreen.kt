@@ -24,14 +24,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,6 +77,7 @@ import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.model.HeadingSrc
 import io.github.eightbrows.navhud.core.io.BaseMap
+import io.github.eightbrows.navhud.core.nav.FixStatus
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.ProfileSize
 import io.github.eightbrows.navhud.core.nav.SourceKind
@@ -148,8 +150,8 @@ fun MainScreen(
     files: SettingsFilesUi = SettingsFilesUi(),
     /** 上部バーの設定ファイルの一覧で選んだとき（一覧の「切り替える」と同じ） */
     onSwitchFile: (String) -> Unit = {},
-    /** 上部バーの設定ファイルの一覧の「設定画面の「設定ファイル」を開く」 */
-    onOpenFilesSettings: () -> Unit = {},
+    /** ナビ画面の「戻る」の 1 回目のあと（20261209-D06）: 「もう一度戻ると閉じます」。null なら出さない */
+    backHint: String? = null,
 ) {
     val zone = ZoneId.systemDefault()
     // NO FIX 中は最後の値をグレーで出し続ける
@@ -173,10 +175,15 @@ fun MainScreen(
     val groupPx = with(density) { SideGroupHeight.toPx() }
     val sideTop = topPx + ((boxPx - bottomPx - topPx) - groupPx) / 2
     val sideBottom = sideTop + groupPx + if (state.pan != null) with(density) { SidePanExtra.toPx() } else 0f
-    // 左の列（軌跡の操作）: 左端の「戻る」ジェスチャーの範囲（システムの値。3ボタンのナビゲーションなら 0）より
-    // さらに内側。幅は右の操作列と同じ。REPLAY では地図は左の列の右から（矢印の文字・AUTO の判定の枠の左端）
-    val gestureLeftPx = WindowInsets.systemGestures.getLeft(density, LocalLayoutDirection.current)
-    val trackLeftPx = gestureLeftPx + with(density) { Tuning.REPLAY_COLUMN_EDGE_MARGIN_DP.dp.toPx() }
+    // 左の列（軌跡の操作）: 20261209-D06 から、ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の左の大きい方から
+    // さらに内側（「戻る」ジェスチャーの範囲は使わない。ジェスチャーの端末でも 3 ボタンの端末と同じく左端から 8dp。core の MainLayout.trackColumnLeft）。
+    // 幅は右の操作列と同じ。REPLAY では地図は左の列の右から（矢印の文字・AUTO の判定の枠の左端）
+    val dir = LocalLayoutDirection.current
+    val trackLeftPx = MainLayout.trackColumnLeft(
+        WindowInsets.tappableElement.getLeft(density, dir).toFloat(),
+        WindowInsets.displayCutout.getLeft(density, dir).toFloat(),
+        with(density) { Tuning.REPLAY_COLUMN_EDGE_MARGIN_DP.dp.toPx() },
+    )
     val trackRightPx = trackLeftPx + sidePx
     val w = boxW.toFloat()
     val stripTop = (boxPx - bottomPx).toFloat()
@@ -202,7 +209,7 @@ fun MainScreen(
         // 上: 上部バーと数値（4行）
         Column(Modifier.align(Alignment.TopStart).fillMaxWidth().onSizeChanged { topPx = it.height }) {
             Box(Modifier.onSizeChanged { topBarPx = it.height }) {
-                TopBar(state, onToggleDisplay, onOpenSettings, onOpenDebug, onSelectTravelMode, files, onSwitchFile, onOpenFilesSettings)
+                TopBar(state, onToggleDisplay, onOpenSettings, onOpenDebug, onSelectTravelMode, files, onSwitchFile)
             }
             NumbersPanel(state, zone, valueColor)
         }
@@ -249,6 +256,8 @@ fun MainScreen(
         val hint = if (state.noFix && !permissionMissing) noFixHint(state, replay, live)?.takeIf { it !in noticeTexts } else null
         val boxes = listOfNotNull(
             hint?.let { it to HudColors.Caution },
+            // 「もう一度戻ると閉じます」（20261209-D06）
+            backHint?.let { it to HudColors.Scale },
             noticeTexts.takeIf { it.isNotEmpty() }?.let { it.joinToString("\n") to HudColors.Scale },
         )
         if (boxes.isNotEmpty() && boxW > 0) {
@@ -403,10 +412,20 @@ private fun VerticalSeekBar(
     val density = LocalDensity.current
     val thumbR = with(density) { (Tuning.REPLAY_SEEK_THUMB_DP / 2).dp.toPx() }
     val track = with(density) { Tuning.REPLAY_SEEK_TRACK_DP.dp.toPx() }
+    val maxExclusion = with(density) { Tuning.SEEK_GESTURE_EXCLUSION_MAX_DP.dp.toPx() }
     val on = HudColors.Scale
     val off = HudColors.WpReached
     Canvas(
-        modifier.pointerInput(Unit) {
+        modifier
+            // 「戻る」ジェスチャーを止める（20261209-D06）: スライダーの範囲だけ。Android が受け付けるのは片側の縦 200dp までなので、
+            // 長いときはつまみを中心に 200dp（core の MainLayout.seekExclusion）
+            .systemGestureExclusion { c ->
+                val h = c.size.height.toFloat()
+                val y = thumbR + (h - thumbR * 2) * (1f - fraction.coerceIn(0f, 1f))
+                val band = MainLayout.seekExclusion(0f, h, y, maxExclusion)
+                androidx.compose.ui.geometry.Rect(0f, band.start, c.size.width.toFloat(), band.endInclusive)
+            }
+            .pointerInput(Unit) {
             // つまみの中心が動く範囲（上下につまみの半径の余白）で、y → 0〜1（下が 0）
             fun fracAt(y: Float): Float {
                 val span = (size.height - thumbR * 2).coerceAtLeast(1f)
@@ -665,9 +684,11 @@ private fun WpStripButton(
 
 /**
  * 上部バー（20261108-D02。20261121-D01 で左の「HDG ○○」をなくした）: 「プリセット ｜ 識別名 ｜（まん中）｜ ARC ｜ ⚙」。
- * まん中には位置がないとき（NO FIX）だけ、赤い枠の「NO FIX」。
- * ボタンは全部同じ見た目（高さ Tuning.TOP_BAR_BUTTON_HEIGHT_DP・角・枠・文字の大きさ）。NO FIX の枠も同じ高さ。
- * NO FIX は上部バーのまん中に置き、左右のボタンにかかるときはその間のまん中に寄せる（core の MainLayout.centerStart）。
+ * まん中には位置の状態（20261209-D06 からいつも。緑の FIX・黄の WEAK・赤の NO FIX。枠の幅は 3 つとも NO FIX の幅）。
+ * ボタンは全部同じ見た目（高さ Tuning.TOP_BAR_BUTTON_HEIGHT_DP・角・枠・文字の大きさ）。状態の枠も同じ高さ。
+ * 状態の枠は左（プリセット・識別名）と右（ARC・⚙）の間で右に寄せる（core の MainLayout.statusStart）。
+ * ⚙ の幅はほかのボタンと同じ決まりで出した幅の 1.5 倍（20261209-D06。高さはそのまま）。
+ * 入りきらないときに縮めるのはプリセット・状態・表示モードの文字だけ（識別名と ⚙ は縮めない。core の MainLayout.topBarWidths）。
  * 20261209-D05: プリセットを押すと移動のプリセットの一覧、その右の設定ファイルのボタン（識別名）を押すと設定ファイルの一覧を出す。
  * どちらも選ぶとすぐ切り替わる（REPLAY・PAN・NO FIX でも押せる）
  */
@@ -680,7 +701,6 @@ private fun TopBar(
     onSelectTravelMode: (TravelMode) -> Unit,
     files: SettingsFilesUi,
     onSwitchFile: (String) -> Unit,
-    onOpenFilesSettings: () -> Unit,
 ) {
     val mode = MainLayout.displayLabel(state.settings.displayMode)
     val tm = rememberTextMeasurer()
@@ -689,23 +709,25 @@ private fun TopBar(
     val travel = state.settings.travelMode
     val presetNames = TravelMode.entries.map { presetName(it) }
     val preset = presetNames[travel.ordinal]
-    // 今の設定ファイルの識別名（20261209-D05。自分の設定で覚えていなければ「自分」）
+    // 今の設定ファイルの識別名（20261209-D05。自端末の設定で覚えていなければ「自端末」）
     val mineActive = files.activeId == null
     val shortName = if (mineActive) mineShortOr(files.activeShortName) else files.activeShortName
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // 入りきらないときだけ、文字を全部同じ倍率で小さくする（20261025-D09。余白・枠・すき間は縮めない）。
         // NO FIX があるものとし、表示モードとプリセットはいちばん長い文字で見積もる（NO FIX・表示モード・プリセットが変わっても大きさを変えない）。
         // 識別名は全角 4 文字と今の識別名の幅の大きい方で見積もる（20261209-D05）
+        // ボタン 1 つの文字のほかの幅 [dp]: 内側の左右の余白と枠（左右 1dp）、丸めの分 1dp
+        val buttonPadDp = hudButtonPadH(false).value * Tuning.TOP_BAR_BUTTON_PAD_SCALE * 2 + 3f
+        fun textDp(t: String) = with(density) { tm.measure(t, hudButtonStyle(false)).size.width.toDp().value }
+        val gearW = MainLayout.gearWidthDp(textDp(MainLayout.SETTINGS_LABEL), buttonPadDp).dp
         val scale = with(density) {
-            val widest = MainLayout.longestBy(presetNames) { tm.measure(it, hudButtonStyle(false)).size.width.toFloat() }
-            val widestShort = MainLayout.longestBy(listOf(MainLayout.SHORT_NAME_REFERENCE, shortName)) { tm.measure(it, hudButtonStyle(false)).size.width.toFloat() }
-            val labels = MainLayout.topBarLabels(state.settings.displayMode, widest, widestShort)
-                .map { if (it == mode) MainLayout.LONGEST_DISPLAY else it }
-            val textDp = labels.sumOf { tm.measure(it, hudButtonStyle(false)).size.width.toDp().value.toDouble() }.toFloat()
-            // ボタンごとに内側の左右の余白と枠（左右 1dp。NO FIX は 2dp）、丸めの分 1dp。ボタンの間のすき間と、上部バーの左右の余白
-            val fixedDp = labels.size * (hudButtonPadH(false).value * Tuning.TOP_BAR_BUTTON_PAD_SCALE * 2 + 3f) + Tuning.TOP_BAR_NO_FIX_BORDER_DP * 2 +
-                Tuning.TOP_BAR_GAP_DP * (labels.size - 1) + Tuning.TOP_BAR_PADDING_H_DP * 2
-            TopBarFit.textScale(constraints.maxWidth.toDp().value, textDp, fixedDp)
+            val widest = MainLayout.longestBy(presetNames) { textDp(it) }
+            val widestShort = MainLayout.longestBy(listOf(MainLayout.SHORT_NAME_REFERENCE, shortName)) { textDp(it) }
+            val widths = MainLayout.topBarWidths(
+                presetDp = textDp(widest), shortDp = textDp(widestShort), statusDp = textDp(MainLayout.NO_FIX_LABEL),
+                displayDp = textDp(MainLayout.LONGEST_DISPLAY), gearDp = textDp(MainLayout.SETTINGS_LABEL), buttonPadDp = buttonPadDp,
+            )
+            TopBarFit.textScale(constraints.maxWidth.toDp().value, widths.scaledTextDp, widths.fixedDp)
         }
         val pad = Tuning.TOP_BAR_BUTTON_PAD_SCALE
         val h = Tuning.TOP_BAR_BUTTON_HEIGHT_DP.dp
@@ -732,8 +754,8 @@ private fun TopBar(
                     }
                     var fileMenu by remember { mutableStateOf(false) }
                     Box {
-                        // 自分の設定は UI の色、ほかの設定ファイルは「使用中」の帯と同じシアン
-                        TopBadge(shortName, if (mineActive) HudColors.Scale else HudColors.Predict, scale, h, pad, a) { fileMenu = true }
+                        // 自端末の設定は UI の色、ほかの設定ファイルは「使用中」の帯と同じシアン。識別名は縮めない（20261209-D06）
+                        TopBadge(shortName, if (mineActive) HudColors.Scale else HudColors.Predict, 1f, h, pad, a) { fileMenu = true }
                         DropdownMenu(expanded = fileMenu, onDismissRequest = { fileMenu = false }) {
                             MenuTitle(stringResource(R.string.topbar_files_title))
                             for (row in files.rows) {
@@ -746,20 +768,16 @@ private fun TopBar(
                                     if (!row.active) onSwitchFile(row.id)
                                 }
                             }
-                            HorizontalDivider(color = HudColors.WpReached)
-                            MenuRow(stringResource(R.string.topbar_open_files), HudColors.Scale, current = null) {
-                                fileMenu = false
-                                onOpenFilesSettings()
-                            }
                         }
                     }
                 }
-                // まん中: NO FIX のときだけ
-                Box { if (state.noFix) NoFixBadge(scale, h, pad) }
+                // まん中: 位置の状態（20261209-D06 からいつも）
+                Box { FixStatusBadge(state.fixStatus, scale, h, pad) }
                 Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
                     HudButton(mode, onToggleDisplay, overlayAlpha = a, padScale = pad, textScale = scale, height = h)
                     // 設定画面。長押しで開発用画面
-                    HudButton(MainLayout.SETTINGS_LABEL, onOpenSettings, onLongClick = onOpenDebug, overlayAlpha = a, padScale = pad, textScale = scale, height = h)
+                    // ⚙ は 1.5 倍の幅（20261209-D06）。文字は縮めない
+                    HudButton(MainLayout.SETTINGS_LABEL, onOpenSettings, onLongClick = onOpenDebug, overlayAlpha = a, padScale = pad, height = h, width = gearW)
                 }
             },
             modifier = Modifier
@@ -777,7 +795,7 @@ private fun TopBar(
             layout(barW, height) {
                 left.place(0, (height - left.height) / 2)
                 right.place(barW - right.width, (height - right.height) / 2)
-                val x = MainLayout.centerStart(barW.toFloat(), left.width.toFloat(), (barW - right.width).toFloat(), center.width.toFloat(), gapPx)
+                val x = MainLayout.statusStart(left.width.toFloat(), (barW - right.width).toFloat(), center.width.toFloat(), gapPx)
                 center.place(x.roundToInt(), (height - center.height) / 2)
             }
         }
@@ -826,21 +844,35 @@ private fun MenuRow(text: String, color: Color, current: Boolean?, onClick: () -
     )
 }
 
-/** 上部バーのまん中の NO FIX（20261108-D02。前は数値の欄の下の枠）: 赤い枠に赤い太字。警告なので不透明度は 100% */
+/**
+ * 上部バーのまん中の位置の状態（20261209-D06。前は NO FIX のときだけ NO FIX。20261108-D02）: 緑の FIX（HUD のほかの緑より暗い。目を引かない）・
+ * 黄の WEAK・赤の NO FIX。枠の幅は 3 つとも NO FIX の幅（文字は枠のまん中）。FIX は細い枠と細い文字、WEAK・NO FIX は太い枠と太字。
+ * 不透明度は 100%（NO FIX・WEAK は警告。FIX は色で暗くしてある）。見た目だけで、ほかの計算には使わない
+ */
 @Composable
-private fun NoFixBadge(textScale: Float, height: Dp, padScale: Float) {
+private fun FixStatusBadge(status: FixStatus, textScale: Float, height: Dp, padScale: Float) {
     val shape = RoundedCornerShape(4.dp)
+    val style = hudButtonStyle(false, textScale)
+    val color = when (status) {
+        FixStatus.FIX -> HudColors.FixOk
+        FixStatus.WEAK -> HudColors.Caution
+        FixStatus.NO_FIX -> HudColors.Warning
+    }
+    val strong = status != FixStatus.FIX
+    val tm = rememberTextMeasurer()
+    val w = with(LocalDensity.current) { tm.measure(MainLayout.NO_FIX_LABEL, style.copy(fontWeight = FontWeight.Bold)).size.width.toDp() }
     Box(
         Modifier
             .height(height)
             .background(HudColors.Background, shape)
-            .border(Tuning.TOP_BAR_NO_FIX_BORDER_DP.dp, HudColors.Warning, shape)
-            .padding(horizontal = hudButtonPadH(false) * padScale),
+            .border(if (strong) Tuning.TOP_BAR_NO_FIX_BORDER_DP.dp else 1.dp, color, shape)
+            .padding(horizontal = hudButtonPadH(false) * padScale)
+            .width(w),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            MainLayout.NO_FIX_LABEL,
-            style = hudButtonStyle(false, textScale).copy(color = HudColors.Warning, fontWeight = FontWeight.Bold),
+            status.label,
+            style = style.copy(color = color, fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal),
             maxLines = 1,
         )
     }
@@ -1094,12 +1126,15 @@ internal fun HudButton(
     textScale: Float = 1f,
     /** 決まった高さ（上部バーは Tuning.TOP_BAR_BUTTON_HEIGHT_DP でそろえる）。null は文字の高さと余白から */
     height: Dp? = null,
+    /** 決まった幅（20261209-D06。上部バーの ⚙）。null は文字の幅と余白から */
+    width: Dp? = null,
 ) {
     val color = if (enabled) HudColors.Scale else HudColors.WpReached
     val shape = RoundedCornerShape(4.dp)
     Box(
         (if (fill) Modifier.fillMaxWidth() else Modifier)
             .then(if (height != null) Modifier.height(height) else Modifier)
+            .then(if (width != null) Modifier.width(width) else Modifier)
             .then(
                 if (overlayAlpha != null) {
                     Modifier.overlayButton(color, inverted, overlayAlpha, shape)

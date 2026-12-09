@@ -14,6 +14,10 @@ data class NavState(
     /** 最後に受け取った Fix */
     val fix: Fix? = null,
     val noFix: Boolean = true,
+    /**
+     * 位置の状態（20261209-D06。上部バーの FIX / WEAK / NO FIX。見た目だけ）。noFix と、最後の位置の水平の精度・受け取ってからの時間で決める
+     */
+    val fixStatus: FixStatus = FixStatus.NO_FIX,
     val heading: Heading = Heading.NONE,
     /**
      * 予測の線（試験の表示。20261208-D01。PredictLine）: 自機からの点と目印の点。画面に線を描くだけに使う

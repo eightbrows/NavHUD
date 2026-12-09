@@ -173,4 +173,27 @@ class NextWpTextTest {
             assertShown("$mode $pos ${k * 22.5}° ${d}m", s)
         }
     }
+
+    /**
+     * 20261209-D06: いちばん上の行の残り時間は日本語・英語とも「16 min」。上限は 999 分（それより長くても「999 min」。「+」は付けない）
+     */
+    @Test
+    fun minutesAreCappedAt999() {
+        assertEquals(999, io.github.eightbrows.navhud.core.Tuning.WP_ETA_MINUTES_MAX)
+        assertEquals(16, io.github.eightbrows.navhud.core.nav.EtaMinutes.label(16 * 60_000L, 0))
+        assertEquals(999, io.github.eightbrows.navhud.core.nav.EtaMinutes.label(999 * 60_000L, 0))
+        assertEquals(999, io.github.eightbrows.navhud.core.nav.EtaMinutes.label(1_000 * 60_000L, 0))
+        assertEquals(999, io.github.eightbrows.navhud.core.nav.EtaMinutes.label(5_000 * 60_000L, 0))
+        assertEquals(0, io.github.eightbrows.navhud.core.nav.EtaMinutes.label(-60_000L, 0))
+        assertEquals(null, io.github.eightbrows.navhud.core.nav.EtaMinutes.label(null, 0))
+        // 前の分（予測の距離環の次の WP の環に使う）は止めない
+        assertEquals(1_000, io.github.eightbrows.navhud.core.nav.EtaMinutes.of(1_000 * 60_000L, 0))
+        // 文字の塊のいちばん上の行（画面は日本語・英語とも「%1${'$'}d min」）
+        for ((etaMin, text) in listOf(16L to "16 min", 999L to "999 min", 1_500L to "999 min")) {
+            val st = state(listOf(wp("A", 500.0, 0.0)), 0).copy(etaMs = etaMin * 60_000L)
+            val scene = HudSceneBuilder.build(st, rect, m, reserved, numberBands, buttonBoxes, wpMinutesFormat = "%1${'$'}d min")
+            val lines = scene.wpMarks.firstOrNull { it.ink == Ink.ACTIVE }?.lines ?: scene.arrows.first().lines
+            assertEquals(text, lines.first())
+        }
+    }
 }

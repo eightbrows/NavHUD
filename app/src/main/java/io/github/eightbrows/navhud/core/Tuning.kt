@@ -68,8 +68,27 @@ object Tuning {
 
     // ---- V/S・ETA（§5.3・§5.4） ----
 
-    /** ファイルの画面の「最近のファイル」の数（20261104-D03。WP リストと軌跡で別々に、新しい順にこの数まで） */
-    const val RECENT_FILES_MAX = 5
+    /**
+     * ファイルの画面の「最近のファイル」の数（20261104-D03。WP リストと軌跡で別々に、新しい順にこの数まで。
+     * 20261209-D06 に 5 から 10 にした。軌跡と WP を選ぶ画面の上下の一覧も同じ数）
+     */
+    const val RECENT_FILES_MAX = 10
+
+    /**
+     * 位置の状態の表示（20261209-D06。上部バーのまん中の FIX / WEAK / NO FIX。見た目だけ）: 位置は取れているが、
+     * 水平の精度がこれより悪い [m]、または最後に位置を受け取ってからこれ以上たった [ms] ときは黄の「WEAK」
+     */
+    const val FIX_WEAK_ACC_M = 30f
+    const val FIX_WEAK_AGE_MS = 3_000L
+
+    /** 次の WP の文字のいちばん上の行の残り時間の上限 [分]（20261209-D06。これより長くても「999 min」。「+」は付けない） */
+    const val WP_ETA_MINUTES_MAX = 999
+
+    /** ナビ画面の「戻る」（20261209-D06）: 1 回目で「もう一度戻ると閉じます」を出し、この時間 [ms] のうちにもう一度で閉じる */
+    const val BACK_EXIT_WINDOW_MS = 2_000L
+
+    /** 軌跡と WP を選ぶ画面（20261209-D06）: 軌跡の行の 2 行目に出すコメントの長さ（文字。長い分は「…」） */
+    const val TRACK_COMMENT_PREVIEW_MAX = 40
 
     /**
      * V/S の時定数 τ [秒]（20261108-D01）。点ごとの傾き r を一次遅れ V ← V + (1 − e^(−間/τ))(r − V) でなまらせる（計器の針と同じ形）。
@@ -588,7 +607,8 @@ object Tuning {
 
     /**
      * 左の列（軌跡の操作。20261108-D02 から。数値の欄の下。LIVE は ⇄ だけ、REPLAY は WP ボタン列の上まで）:
-     * 幅は右の操作列と同じ（SIDE_COLUMN_WIDTH_DP）。左端の「戻る」ジェスチャーの範囲（システムの値）からさらにこれだけ内側に置く、
+     * 幅は右の操作列と同じ（SIDE_COLUMN_WIDTH_DP）。20261209-D06 から、ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の
+     * 左の大きい方からこれだけ内側に置く（「戻る」ジェスチャーの範囲は使わない。前は「戻る」ジェスチャーの範囲から）、
      * 倍速の ＋ / − の高さ、⇄・FILE の高さ、縦のスライダーの線の太さ・つまみの直径
      */
     const val REPLAY_COLUMN_EDGE_MARGIN_DP = 8f
@@ -596,6 +616,12 @@ object Tuning {
     const val TRACK_BUTTON_HEIGHT_DP = 40f
     const val REPLAY_SEEK_TRACK_DP = 8f
     const val REPLAY_SEEK_THUMB_DP = 26f
+
+    /**
+     * 左の列のスライダーで「戻る」ジェスチャーを止める範囲の上限 [dp]（20261209-D06。systemGestureExclusion）。Android が受け付けるのは
+     * 片側の縦 200dp まで（超えた分は効かない）なので、スライダーがこれより長いときは、つまみを中心にこの長さだけ止める
+     */
+    const val SEEK_GESTURE_EXCLUSION_MAX_DP = 200f
 
     /** 横並びの WP ボタン列（20261108-D02 からいつも出す）: 高さ、左端の「WP」の幅、ボタンの間隔 */
     const val WP_STRIP_HEIGHT_DP = 40f
@@ -622,6 +648,9 @@ object Tuning {
     /** 上部バーのボタンと、まん中の NO FIX の枠の高さ [dp]（20261108-D02。全部そろえる）。NO FIX の枠の太さ [dp] */
     const val TOP_BAR_BUTTON_HEIGHT_DP = 30f
     const val TOP_BAR_NO_FIX_BORDER_DP = 2f
+
+    /** 上部バーの ⚙ の幅の倍率（20261209-D06。ほかのボタンと同じ決まりで出した幅に掛ける。高さはそのまま） */
+    const val TOP_BAR_SETTINGS_WIDTH_SCALE = 1.5f
 
     /** 数値の表示（上部バーの下、4行）: 上下の余白と、行の間隔 */
     const val NUMBERS_PADDING_V_DP = 4f

@@ -46,6 +46,7 @@ import io.github.eightbrows.navhud.core.nav.MapRange
 import io.github.eightbrows.navhud.core.nav.SettingsCodec
 import io.github.eightbrows.navhud.core.nav.SettingsLibrary
 import io.github.eightbrows.navhud.core.nav.TravelMode
+import io.github.eightbrows.navhud.core.view.SettingsFilesLayout
 
 /**
  * 設定ファイルの画面の状態（20261209-D04。SPEC §5.7・§6.9）。rows の先頭は自分の設定（設定ファイル名は画面の言語で出すので空）。
@@ -62,18 +63,18 @@ data class SettingsFilesUi(
     val message: UiText? = null,
 )
 
-/** 設定画面から呼ぶ設定ファイルの操作（20261209-D04。20261209-D05 に識別名） */
+/**
+ * 設定画面から呼ぶ設定ファイルの操作（20261209-D04。20261209-D05 に識別名。20261209-D06 から「書き出す」「複製する」は一覧の各行へ移した）
+ */
 data class SettingsFileActions(
     val onRename: (String) -> Unit = {},
     /** 識別名（空・5 文字以上は保存しないので false） */
     val onShortName: (String) -> Boolean = { true },
     val onComment: (String) -> Unit = {},
-    val onExport: () -> Unit = {},
-    val onDuplicate: () -> Unit = {},
     val onOpenList: () -> Unit = {},
 )
 
-/** 違いの画面（読み込む前・一覧の「違いを見る」）。importing なら「足す」「足して切り替える」「やめる」、そうでなければ「閉じる」だけ */
+/** 違いの画面（読み込む前・一覧の「違いを見る」）。importing なら「一覧に追加」「やめる」（20261209-D06）、そうでなければ「閉じる」だけ */
 data class SettingsDiffUi(
     val name: String,
     val shortName: String,
@@ -93,15 +94,15 @@ private val Value get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize 
 /** 編集の画面（20261209-D05。複製したあと・一覧の「編集」）: 設定ファイル名（自分の設定はなし）・識別名・コメント */
 data class SettingsFileEditUi(val id: String, val name: String, val shortName: String, val comment: String, val isMine: Boolean)
 
-/** 設定ファイル名（自分の設定は画面の言語の「自分の設定」） */
+/** 設定ファイル名（自端末の設定は画面の言語の「自端末の設定」。20261209-D06 から。前は「自分の設定」） */
 @Composable
 internal fun fileName(row: SettingsLibrary.Row): String = if (row.isMine) stringResource(R.string.files_mine) else row.name
 
-/** 識別名（20261209-D05。自分の設定で覚えていなければ画面の言語の「自分」） */
+/** 識別名（20261209-D05。自端末の設定で覚えていなければ画面の言語の「自端末」） */
 @Composable
 internal fun fileShortName(row: SettingsLibrary.Row): String = if (row.isMine) mineShortOr(row.shortName) else row.shortName
 
-/** 自分の設定の識別名（空なら画面の言語の「自分」） */
+/** 自端末の設定の識別名（空なら画面の言語の「自端末」） */
 @Composable
 internal fun mineShortOr(saved: String): String = saved.ifEmpty { stringResource(R.string.files_mine_short) }
 
@@ -141,18 +142,16 @@ internal fun SettingsFileUsingBand(name: String) {
 }
 
 /**
- * 「今の設定ファイル」のまとまり（設定画面の「設定ファイル」の欄）: 設定ファイル名（自分の設定は変えられない）・識別名（4 文字まで。20261209-D05）・
- * コメント（500 字まで・改行可）・「書き出す」「複製する」「一覧・読み込み」。知らせ（保存した・できなかったなど）はボタンの下
+ * 「今の設定ファイル」のまとまり（設定画面の「設定ファイル」の欄）: 設定ファイル名（自端末の設定は変えられない）・識別名（4 文字まで。20261209-D05）・
+ * コメント（500 字まで・改行可）・「設定ファイル一覧・操作」（20261209-D06。前の「一覧・読み込み」。「書き出す」「複製する」は一覧の各行へ移した）。
+ * 知らせ（保存した・できなかったなど）はボタンの下
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SettingsFileBlock(
     files: SettingsFilesUi,
     onRename: (String) -> Unit,
     onShortName: (String) -> Boolean,
     onComment: (String) -> Unit,
-    onExport: () -> Unit,
-    onDuplicate: () -> Unit,
     onOpenList: () -> Unit,
 ) {
     val mine = files.activeId == null
@@ -177,7 +176,7 @@ internal fun SettingsFileBlock(
             }
         }
         Text(stringResource(R.string.files_short), style = Label)
-        // 自分の設定で覚えていなければ、画面の言語の「自分」を入れて出す（触らなければ保存しない）
+        // 自端末の設定で覚えていなければ、画面の言語の「自端末」を入れて出す（触らなければ保存しない）
         val mineDefault = stringResource(R.string.files_mine_short)
         var short by remember(files.activeId) { mutableStateOf(if (mine) files.activeShortName.ifEmpty { mineDefault } else files.activeShortName) }
         ShortNameField(short) { v -> short = v; onShortName(v) }
@@ -193,11 +192,7 @@ internal fun SettingsFileBlock(
             )
         }
         Text(stringResource(R.string.files_comment_note, comment.length, SettingsFileNames.COMMENT_MAX), style = Note)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            HudButton(stringResource(R.string.files_export), onExport)
-            HudButton(stringResource(R.string.files_duplicate), onDuplicate)
-            HudButton(stringResource(R.string.files_list), onOpenList)
-        }
+        HudButton(stringResource(R.string.files_list), onOpenList)
         files.message?.let { Text(it.asString(), style = Label.copy(color = HudColors.Predict)) }
     }
 }
@@ -213,9 +208,11 @@ private fun FieldBox(error: Boolean = false, content: @Composable () -> Unit) {
 }
 
 /**
- * 設定ファイルの一覧（画面いっぱいの枠）: 上に「読み込む…」と数、下に自分の設定とほかの設定ファイル。
+ * 設定ファイルの一覧（画面いっぱいの枠）: 上に「読み込む…」と数、下に自端末の設定とほかの設定ファイル。
  * 各行は識別名・設定ファイル名・コメント（最初の 1 行の初めの 30 字。長い分は「…」）と、
- * 「切り替える」「違いを見る」「複製」「編集」（20261209-D05）「削除」（自分の設定は削除なし）
+ * 「切り替える」「違いを見る」「書き出す」「複製」「削除」（20261209-D06。自端末の設定は削除なし）。
+ * 書き出す・複製の相手はその行の設定ファイル（今使っているものに限らない）。
+ * 20261209-D05 の「編集」は外した（複製したあとは編集の画面が出る。今使っている設定ファイルは設定画面のまとまりで変える）
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -223,8 +220,8 @@ internal fun SettingsFilesDialog(
     files: SettingsFilesUi,
     onSwitch: (String) -> Unit,
     onDiff: (String) -> Unit,
+    onExport: (String) -> Unit,
     onDuplicate: (String) -> Unit,
-    onEdit: (String) -> Unit,
     onDelete: (String) -> Unit,
     onImport: () -> Unit,
     onDismiss: () -> Unit,
@@ -273,11 +270,14 @@ internal fun SettingsFilesDialog(
                     // コメントの初め（30 字と「…」）。幅 360dp では 1 行に入らないので 2 行まで
                     Text(SettingsFileNames.preview(row.comment).ifEmpty { stringResource(R.string.files_no_comment) }, style = Note, maxLines = 2)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        HudButton(stringResource(R.string.files_switch), { onSwitch(row.id) }, enabled = !row.active, small = true)
-                        HudButton(stringResource(R.string.files_diff), { onDiff(row.id) }, small = true)
-                        HudButton(stringResource(R.string.files_dup_row), { onDuplicate(row.id) }, small = true)
-                        HudButton(stringResource(R.string.files_edit), { onEdit(row.id) }, small = true)
-                        if (!row.isMine) HudButton(stringResource(R.string.files_delete), { confirmDelete = row }, small = true)
+                        // 並びは core の SettingsFilesLayout.rowActions（自端末の設定は削除なし）
+                        for (a in SettingsFilesLayout.rowActions(row.isMine)) when (a) {
+                            SettingsFilesLayout.RowAction.SWITCH -> HudButton(stringResource(R.string.files_switch), { onSwitch(row.id) }, enabled = !row.active, small = true)
+                            SettingsFilesLayout.RowAction.DIFF -> HudButton(stringResource(R.string.files_diff), { onDiff(row.id) }, small = true)
+                            SettingsFilesLayout.RowAction.EXPORT -> HudButton(stringResource(R.string.files_export), { onExport(row.id) }, small = true)
+                            SettingsFilesLayout.RowAction.DUPLICATE -> HudButton(stringResource(R.string.files_dup_row), { onDuplicate(row.id) }, small = true)
+                            SettingsFilesLayout.RowAction.DELETE -> HudButton(stringResource(R.string.files_delete), { confirmDelete = row }, small = true)
+                        }
                     }
                 }
             }
@@ -321,11 +321,11 @@ internal fun SettingsExportConfirm(onSave: () -> Unit, onDismiss: () -> Unit) {
 }
 
 /**
- * 違いの画面: 先頭にファイルの名前・コメント（全文）・アプリの版・機種・Android の版・書き出した日時。その下に「自分の設定」との違いを
+ * 違いの画面: 先頭にファイルの名前・コメント（全文）・アプリの版・機種・Android の版・書き出した日時。その下に「自端末の設定」との違いを
  * プリセット（自動車・歩行・カスタム1〜3）と共通の値に分けて「項目名：自分の値 → 読み込む値」。読み込むときは、読めなかった項目を別に並べる
  */
 @Composable
-internal fun SettingsDiffDialog(diff: SettingsDiffUi, onAdd: () -> Unit, onAddAndSwitch: () -> Unit, onClose: () -> Unit) {
+internal fun SettingsDiffDialog(diff: SettingsDiffUi, onAdd: () -> Unit, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Column(
             Modifier
@@ -371,12 +371,11 @@ internal fun SettingsDiffDialog(diff: SettingsDiffUi, onAdd: () -> Unit, onAddAn
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (diff.importing) {
-                    HudButton(stringResource(R.string.diff_add), onAdd)
-                    HudButton(stringResource(R.string.diff_add_switch), onAddAndSwitch)
-                    HudButton(stringResource(R.string.diff_cancel), onClose)
-                } else {
-                    HudButton(stringResource(R.string.diff_close), onClose)
+                // 20261209-D06: 読み込む前は「一覧に追加」（前の「足す」）と「やめる」の 2 つ（「足して切り替える」は外した。core の SettingsFilesLayout.diffButtons）
+                for (b in SettingsFilesLayout.diffButtons(diff.importing)) when (b) {
+                    SettingsFilesLayout.DiffButton.ADD_TO_LIST -> HudButton(stringResource(R.string.diff_add), onAdd)
+                    SettingsFilesLayout.DiffButton.CANCEL -> HudButton(stringResource(R.string.diff_cancel), onClose)
+                    SettingsFilesLayout.DiffButton.CLOSE -> HudButton(stringResource(R.string.diff_close), onClose)
                 }
             }
         }

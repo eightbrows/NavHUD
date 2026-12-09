@@ -24,7 +24,7 @@ interface SettingsLibraryBackend {
     /** 自分の設定のコメント（値ではない。名前は変えられない） */
     var mineComment: String
 
-    /** 自分の設定の識別名（20261209-D05。値ではない。null は初期値（画面の言語の「自分」）） */
+    /** 自分の設定の識別名（20261209-D05。値ではない。null は初期値（画面の言語の「自端末」。20261209-D05 は「自分」）） */
     var mineShortName: String?
 
     /** 使っている設定ファイルの id（null は自分の設定） */
@@ -41,9 +41,9 @@ interface SettingsLibraryBackend {
 
 /**
  * 設定ファイルの一覧と切り替え（20261209-D04。SPEC §5.7）。
- * - 「自分の設定」はどの操作（読み込み・切り替え・複製・削除・設定ファイル名・識別名・コメントの変更）でも値を書き換えない。
+ * - 「自端末の設定」（20261209-D06 から。前の「自分の設定」）はどの操作（読み込み・切り替え・複製・削除・設定ファイル名・識別名・コメントの変更）でも値を書き換えない。
  *   消せない・設定ファイル名を変えられない（識別名とコメントは変えられる。値ではない。20261209-D05）
- * - どの設定ファイルにも識別名（4 文字まで・空は不可。20261209-D05）がある。自分の設定の初期値は画面の言語の「自分」
+ * - どの設定ファイルにも識別名（4 文字まで・空は不可。20261209-D05）がある。自分の設定の初期値は画面の言語の「自端末」（20261209-D06。前は「自分」）
  * - ほかの設定ファイルを使っている間、設定画面で変えた所はその設定ファイルに書く
  * - 切り替えても移動のプリセットの選択（自動車・歩行・カスタム）は変えない
  * - ほかの設定ファイルは 10 個まで（いっぱいのときの読み込み・複製は止める）
@@ -173,15 +173,36 @@ class SettingsLibrary(private val b: SettingsLibraryBackend) {
         b.writeFile(f.copy(doc = f.doc.copy(comment = c)))
     }
 
-    /** 書き出す中身（今使っている設定ファイル。値は今の設定 s の変えた所だけ。識別名はいつも入る） */
-    fun exportDoc(s: NavSettings, mineName: String, mineShort: String, source: SettingsFileSource): SettingsFileDoc {
-        val f = activeId?.let(::file)
-        return SettingsFileDoc(f?.doc?.name ?: mineName, f?.doc?.shortName ?: mineShortName(mineShort), f?.doc?.comment ?: b.mineComment, valuesOf(s), source)
+    /**
+     * 書き出す中身（20261209-D06 から一覧の行の設定ファイル id。今使っているものに限らない）。値はその設定ファイルの変えた所だけ
+     * （自分の設定は保存の値。使っている設定ファイルは設定画面で変えるたびに書いてあるので、保存の値が今の値）。識別名はいつも入る。
+     * id の設定ファイルがなければ null
+     */
+    fun exportDoc(id: String, mineName: String, mineShort: String, source: SettingsFileSource): SettingsFileDoc? {
+        if (id == MINE) return SettingsFileDoc(mineName, mineShortName(mineShort), b.mineComment, valuesOf(b.loadMine()), source)
+        val f = file(id) ?: return null
+        return SettingsFileDoc(f.doc.name, f.doc.shortName, f.doc.comment, valuesOf(settingsOf(f.doc.values, TravelMode.CAR)), source)
+    }
+
+    /** 書き出すファイルの名前に使う設定ファイル名（20261209-D06。自分の設定は mineName。なければ null） */
+    fun nameOf(id: String, mineName: String): String? = if (id == MINE) mineName else file(id)?.doc?.name
+
+    /**
+     * 自分の設定の識別名の置き換え（20261209-D06。「自分」→「自端末」）: 保存してある識別名が前の初期値（「自分」・英語の「Mine」）のままなら、
+     * 覚えを消して今の初期値（画面の言語の「自端末」）にする。利用者が自分で変えていたら、そのまま。置き換えたら true
+     */
+    fun migrateMineShortName(): Boolean {
+        if (b.mineShortName !in OLD_MINE_SHORT_NAMES) return false
+        b.mineShortName = null
+        return true
     }
 
     companion object {
         /** 自分の設定の id */
         const val MINE = "mine"
+
+        /** 前の版（20261209-D05）の自分の設定の識別名の初期値（日本語・英語）。migrateMineShortName で今の初期値にする */
+        val OLD_MINE_SHORT_NAMES = setOf("自分", "Mine")
 
         /** 設定ファイルの値（保存の形 2。初期値から変えた所だけ。settingsFormat・travelMode は入れない） */
         fun valuesOf(s: NavSettings): Map<String, String> =

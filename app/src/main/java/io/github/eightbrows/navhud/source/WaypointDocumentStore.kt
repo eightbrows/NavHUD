@@ -68,6 +68,9 @@ class WaypointDocumentStore(context: Context) {
     /** 最近のファイルから消す（✕） */
     fun removeRecent(uri: String) = recentFiles.remove(uri) != null
 
+    /** 最近のファイルの行の中身を直す（20261209-D06。WP の数） */
+    fun updateRecent(file: RecentFile) = recentFiles.update(file)
+
     /** このストアが使っているファイル（最近のファイルと前回のファイル）。権限を返すか決めるのに使う */
     fun inUse(): Set<String> = recent.map { it.uri }.toSet() + listOfNotNull(memory.uri)
 

@@ -48,6 +48,12 @@ object HudColors {
 
     val Background = Color(0xFF000000)
 
+    /**
+     * 上部バーの位置の状態の「FIX」（20261209-D06）: 暗めの緑。どのテーマでも同じ。HUD のほかの緑（緑のテーマの文字 #3DF27A・
+     * 薄い文字 #26A652）より暗くし、問題ないときは目を引かないようにする。WEAK は Caution（黄）、NO FIX は Warning（赤）
+     */
+    val FixOk = Color(0xFF1E8C46)
+
     /** 目盛り・距離環・文字（テーマ） */
     val Scale: Color get() = palette.scale
     val ScaleDim: Color get() = palette.scaleDim

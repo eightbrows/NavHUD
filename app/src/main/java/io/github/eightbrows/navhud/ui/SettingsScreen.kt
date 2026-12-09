@@ -145,9 +145,6 @@ fun SettingsScreen(
     files: SettingsFilesUi = SettingsFilesUi(),
     /** 設定ファイルの操作（設定ファイル名・識別名・コメント・書き出す・複製する・一覧を開く） */
     fileActions: SettingsFileActions = SettingsFileActions(),
-    /** 上部バーの設定ファイルの一覧から来たとき（20261209-D05）: 「設定ファイル」の欄を開いてそこまでスクロールする。済んだら onFilesOpened */
-    openFiles: Boolean = false,
-    onFilesOpened: () -> Unit = {},
 ) {
     val s = settings
     // 初期値（20261121-D03）: プリセットの値は今のプリセットの元の初期値（自動車・歩行・カスタムの元）、共通の値はアプリの初期値
@@ -591,8 +588,6 @@ fun SettingsScreen(
                 onRename = fileActions.onRename,
                 onShortName = fileActions.onShortName,
                 onComment = fileActions.onComment,
-                onExport = fileActions.onExport,
-                onDuplicate = fileActions.onDuplicate,
                 onOpenList = fileActions.onOpenList,
             )
 
@@ -691,17 +686,8 @@ fun SettingsScreen(
     val tops = remember { mutableMapOf<SettingsSectionId, Int>() }
     val sections = SettingsOutline.SECTIONS
     val presetColor = presetColor(s.travelMode)
-    // 上部バーの設定ファイルの一覧から来たとき（20261209-D05）: 「設定ファイル」の欄を開いて、そこまでスクロールする
-    LaunchedEffect(openFiles) {
-        if (!openFiles) return@LaunchedEffect
-        setClosed(SettingsOutline.openForJump(closed, SettingsSectionId.FILES))
-        withFrameNanos { }
-        withFrameNanos { }
-        tops[SettingsSectionId.FILES]?.let { scroll.scrollTo(it) }
-        onFilesOpened()
-    }
     // 「設定ファイル」の欄の見出し（20261209-D05）: 閉じていても、2 行目に今の設定ファイルの識別名と設定ファイル名を出す
-    // （「設定ファイル」/「自分 ／ 自分の設定」。ほかの設定ファイルを使っているときはシアン）
+    // （「設定ファイル」/「自端末 ／ 自端末の設定」。ほかの設定ファイルを使っているときはシアン）
     val filesHead = stringResource(
         R.string.sec_files_head,
         if (files.activeId == null) mineShortOr(files.activeShortName) else files.activeShortName,

@@ -168,4 +168,57 @@ class MainLayoutTest {
             WpStripLayout.items(3),
         )
     }
+
+    // ---- 20261209-D06 ----
+
+    /**
+     * 左の列の左端: ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の左の大きい方 + 8dp。
+     * 「戻る」ジェスチャーの範囲は使わない（ジェスチャーの端末でも 3 ボタンの端末と同じく左端から 8dp）
+     */
+    @Test
+    fun trackColumnLeftIgnoresTheBackGestureArea() {
+        val m = io.github.eightbrows.navhud.core.Tuning.REPLAY_COLUMN_EDGE_MARGIN_DP
+        assertEquals(8f, m, 0f)
+        // ジェスチャー（縦）: 「戻る」の範囲は左 30dp だが、tappableElement・displayCutout は 0 → 8dp（前は 30 + 8 = 38dp）
+        assertEquals(8f, MainLayout.trackColumnLeft(tappableLeft = 0f, cutoutLeft = 0f, margin = m), 0f)
+        // 3 ボタン（縦）: ナビゲーションバーは下 → 8dp
+        assertEquals(8f, MainLayout.trackColumnLeft(0f, 0f, m), 0f)
+        // 3 ボタン（横で左にナビゲーションバー 48dp）
+        assertEquals(56f, MainLayout.trackColumnLeft(48f, 0f, m), 0f)
+        // 切り欠きが左 48dp（ジェスチャー・3 ボタンとも）
+        assertEquals(56f, MainLayout.trackColumnLeft(0f, 48f, m), 0f)
+        // 両方あれば大きい方
+        assertEquals(88f, MainLayout.trackColumnLeft(48f, 80f, m), 0f)
+        assertEquals(88f, MainLayout.trackColumnLeft(80f, 48f, m), 0f)
+    }
+
+    /** スライダーで「戻る」を止める範囲: 200dp 以下なら全部、長ければつまみを中心に 200dp（スライダーの中に収める） */
+    @Test
+    fun seekExclusionStaysWithin200dp() {
+        assertEquals(200f, io.github.eightbrows.navhud.core.Tuning.SEEK_GESTURE_EXCLUSION_MAX_DP, 0f)
+        assertEquals(0f..150f, MainLayout.seekExclusion(0f, 150f, 40f, 200f))
+        assertEquals(0f..200f, MainLayout.seekExclusion(0f, 200f, 40f, 200f))
+        // 長いスライダー（400dp）: つまみが中ほど → つまみを中心に
+        assertEquals(100f..300f, MainLayout.seekExclusion(0f, 400f, 200f, 200f))
+        // つまみが端 → スライダーの中に収める
+        assertEquals(0f..200f, MainLayout.seekExclusion(0f, 400f, 13f, 200f))
+        assertEquals(200f..400f, MainLayout.seekExclusion(0f, 400f, 387f, 200f))
+        for (y in listOf(0f, 50f, 199f, 333f, 400f)) {
+            val r = MainLayout.seekExclusion(0f, 400f, y, 200f)
+            assertEquals(200f, r.endInclusive - r.start, 1e-3f)
+            assertTrue(y.coerceIn(100f, 300f) in r)
+        }
+    }
+
+    /** 位置の状態の枠（FIX / WEAK / NO FIX）は、左と右の間で右に寄せる（表示モードのすぐ左）。入らなければ間のまん中 */
+    @Test
+    fun statusIsRightAligned() {
+        assertEquals("NO FIX", MainLayout.NO_FIX_LABEL)
+        // 左 0..150、右 260..344、枠 50、すき間 4 → 260 − 4 − 50 = 206
+        assertEquals(206f, MainLayout.statusStart(150f, 260f, 50f, 4f), 0f)
+        // ちょうど
+        assertEquals(154f, MainLayout.statusStart(150f, 208f, 50f, 4f), 0f)
+        // 入らない: 間のまん中
+        assertEquals((154f + 146f) / 2, MainLayout.statusStart(150f, 200f, 50f, 4f), 0f)
+    }
 }

@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -41,6 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.view.BackExit
+import io.github.eightbrows.navhud.ui.TrackPickerSheet
+import kotlinx.coroutines.delay
 import io.github.eightbrows.navhud.source.AppLanguage
 import io.github.eightbrows.navhud.source.AppPermissions
 import io.github.eightbrows.navhud.source.TrackDocumentStore
@@ -118,22 +123,36 @@ class MainActivity : ComponentActivity() {
                 val settingsDiff by vm.diff.collectAsState()
                 val fileEdit by vm.edit.collectAsState()
                 var showFilesList by rememberSaveable { mutableStateOf(false) }
+                // 書き出す設定ファイル（20261209-D06。一覧の行の「書き出す」。今使っているものに限らない）。null は確認を出していない
+                var exportId by rememberSaveable { mutableStateOf<String?>(null) }
                 var confirmExport by remember { mutableStateOf(false) }
-                // 上部バーの設定ファイルの一覧から設定画面の「設定ファイル」へ来たとき（20261209-D05）
-                var openFilesSection by rememberSaveable { mutableStateOf(false) }
                 val importSettings = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { vm.importSettingsFile(it) }
                 val mineName = stringResource(R.string.files_mine)
                 val mineShort = stringResource(R.string.files_mine_short)
                 val copyFormat = stringResource(R.string.files_copy_name)
                 val appVersion = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
                 val exportSettings = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(SETTINGS_FILE_MIME)) {
-                    vm.exportSettingsFile(it, mineName, mineShort, appVersion)
+                    vm.exportSettingsFile(it, exportId ?: SettingsLibrary.MINE, mineName, mineShort, appVersion)
+                    exportId = null
                 }
-                // FILE（20261104-D03）: いつもファイルの画面（軌跡）を開く。前の「ファイルを選ぶ / クリア」の画面は置き換えた
+                // FILE（20261104-D03。20261209-D06 から軌跡と WP を選ぶ画面）: 上下 2 つの一覧と「読み込む」
                 val fileSheet by vm.fileSheet.collectAsState()
+                val picker by vm.picker.collectAsState()
                 var confirmTrackClear by remember { mutableStateOf(false) }
                 var confirmWpClear by remember { mutableStateOf(false) }
-                val onFileButton = { vm.openFileSheet(FileSheetKind.TRACK) }
+                val onFileButton = { vm.openTrackPicker() }
+                // 軌跡と WP を選ぶ画面の「ファイルを選んで追加…」（選んだファイルは一覧に入れて選ぶだけ。読み込むのは「読み込む」で）
+                val addPickerTrack = rememberLauncherForActivityResult(TrackDocumentStore.OpenTrackDocument()) { vm.addPickerTrack(it) }
+                val addPickerWp = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { vm.addPickerWp(it) }
+                // ナビ画面の「戻る」（20261209-D06）: 1 回目は「もう一度戻ると閉じます」、2 秒のうちにもう一度で閉じる
+                val backExit = remember { BackExit() }
+                var backHintAt by remember { mutableStateOf<Long?>(null) }
+                LaunchedEffect(backHintAt) {
+                    if (backHintAt != null) {
+                        delay(Tuning.BACK_EXIT_WINDOW_MS)
+                        backHintAt = null
+                    }
+                }
 
                 // 通知の権限（Android 13 以降）。拒否されても動作は続ける
                 val requestNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -177,6 +196,10 @@ class MainActivity : ComponentActivity() {
                 val onImportSheet = { vm.openFileSheet(FileSheetKind.WAYPOINTS) }
 
                 BackHandler(enabled = screen != Screen.MAIN) { screen = Screen.MAIN }
+                BackHandler(enabled = screen == Screen.MAIN) {
+                    val now = SystemClock.uptimeMillis()
+                    if (backExit.onBack(now)) finish() else backHintAt = now
+                }
 
                 Scaffold(containerColor = HudColors.Background) { innerPadding ->
                     val modifier = Modifier.padding(innerPadding)
@@ -216,10 +239,7 @@ class MainActivity : ComponentActivity() {
                             onSelectTravelMode = vm::selectTravelMode,
                             files = filesUi,
                             onSwitchFile = vm::switchSettingsFile,
-                            onOpenFilesSettings = {
-                                openFilesSection = true
-                                screen = Screen.SETTINGS
-                            },
+                            backHint = if (backHintAt != null) stringResource(R.string.back_again_to_exit) else null,
                             baseMap = baseMap,
                             // 地図はステータスバーの下から画面の下端まで（WP ボタン列・標高プロファイルはナビゲーションバーの上に置く）
                             modifier = Modifier.statusBarsPadding(),
@@ -265,12 +285,8 @@ class MainActivity : ComponentActivity() {
                                 onRename = vm::renameActiveSettingsFile,
                                 onShortName = vm::setActiveSettingsShortName,
                                 onComment = vm::setActiveSettingsComment,
-                                onExport = { vm.clearFilesMessage(); confirmExport = true },
-                                onDuplicate = { vm.duplicateSettingsFile(filesUi.activeId ?: SettingsLibrary.MINE, mineName, mineShort, copyFormat); showFilesList = true },
                                 onOpenList = { vm.clearFilesMessage(); showFilesList = true },
                             ),
-                            openFiles = openFilesSection,
-                            onFilesOpened = { openFilesSection = false },
                         )
                         Screen.DEBUG -> DebugScreen(
                             state = state,
@@ -292,8 +308,9 @@ class MainActivity : ComponentActivity() {
                         files = filesUi,
                         onSwitch = vm::switchSettingsFile,
                         onDiff = { vm.showSettingsDiff(it, mineName, mineShort) },
+                        // 書き出す（20261209-D06。その行の設定ファイル）: 前の確認と保存の画面は今のまま
+                        onExport = { vm.clearFilesMessage(); exportId = it; confirmExport = true },
                         onDuplicate = { vm.duplicateSettingsFile(it, mineName, mineShort, copyFormat) },
-                        onEdit = vm::openSettingsFileEdit,
                         onDelete = vm::deleteSettingsFile,
                         onImport = { vm.clearFilesMessage(); importSettings.launch(arrayOf("*/*")) },
                         onDismiss = { showFilesList = false },
@@ -302,8 +319,7 @@ class MainActivity : ComponentActivity() {
                 settingsDiff?.let { d ->
                     SettingsDiffDialog(
                         diff = d,
-                        onAdd = { vm.confirmImport(mineName, switchToIt = false) },
-                        onAddAndSwitch = { vm.confirmImport(mineName, switchToIt = true) },
+                        onAdd = { vm.confirmImport(mineName) },
                         onClose = vm::closeSettingsDiff,
                     )
                 }
@@ -314,9 +330,9 @@ class MainActivity : ComponentActivity() {
                     SettingsExportConfirm(
                         onSave = {
                             confirmExport = false
-                            exportSettings.launch(vm.exportSettingsFileName(mineName))
+                            exportSettings.launch(vm.exportSettingsFileName(exportId ?: SettingsLibrary.MINE, mineName))
                         },
-                        onDismiss = { confirmExport = false },
+                        onDismiss = { confirmExport = false; exportId = null },
                     )
                 }
 
@@ -359,6 +375,31 @@ class MainActivity : ComponentActivity() {
                         },
                         onDismiss = vm::closeFileSheet,
                     )
+                }
+                // 軌跡と WP を選ぶ画面（20261209-D06）
+                picker?.let { p ->
+                    val zone = java.time.ZoneId.systemDefault()
+                    TrackPickerSheet(
+                        picker = p,
+                        dot = HudColors.trackFull(state.settings.trackColor),
+                        current = trackCurrent(replay, zone),
+                        currentWpName = currentWpName(wpUi, state.waypoints),
+                        zone = zone,
+                        onSelectTrack = vm::selectPickerTrack,
+                        onRemoveTrack = vm::removePickerTrack,
+                        onAddTrack = { addPickerTrack.launch(TrackDocumentStore.MIME_TYPES) },
+                        onSelectWp = vm::selectPickerWp,
+                        onRemoveWp = vm::removePickerWp,
+                        onAddWp = { addPickerWp.launch(WaypointDocumentStore.IMPORT_MIME_TYPES) },
+                        onLoad = vm::loadPicked,
+                        // クリアは今までと同じ確認を出す（画面は閉じる）
+                        onClearTrack = {
+                            vm.closeTrackPicker()
+                            confirmTrackClear = true
+                        },
+                        onDismiss = vm::closeTrackPicker,
+                    )
+                    p.zip?.let { zip -> ZipSessionDialog(zip, zone, vm::addPickerZipSession, vm::dismissPickerZip) }
                 }
                 if (confirmWpClear) {
                     AlertDialog(
@@ -470,6 +511,17 @@ private fun waypointCurrent(wpUi: WaypointUiState, wps: List<io.github.eightbrow
     val line = if (sum.disabled > 0) stringResource(R.string.sheet_wp_summary_disabled, sum.count.toString(), sum.disabled.toString())
     else stringResource(R.string.sheet_wp_summary, sum.count.toString())
     return SheetCurrentFile(wpUi.listName ?: stringResource(R.string.sheet_no_file), listOf(line))
+}
+
+/**
+ * 軌跡と WP を選ぶ画面の「WPを変えない」に添える今の WP（20261209-D06）: ファイルの名前。ファイルなしで WP があれば「（ファイルなし）」、
+ * 何もなければ null（「今：なし」）
+ */
+@Composable
+private fun currentWpName(wpUi: WaypointUiState, wps: List<io.github.eightbrows.navhud.core.model.Waypoint>): String? = when {
+    wpUi.listName != null -> wpUi.listName
+    wps.isNotEmpty() -> stringResource(R.string.sheet_no_file)
+    else -> null
 }
 
 /** クリップボードの文字列（なければ null）。 */

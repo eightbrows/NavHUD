@@ -76,4 +76,47 @@ class TopBarFitTest {
         // 全角 4 文字がいちばん幅が大きい（半角 4 文字より大きい）ので、見積もりは全角 4 文字
         assertEquals(MainLayout.SHORT_NAME_REFERENCE, MainLayout.longestBy(listOf(MainLayout.SHORT_NAME_REFERENCE, "WWWW"), MainLayoutTest::w))
     }
+
+    /**
+     * 20261209-D06: ⚙ の幅を 1.5 倍にし、まん中に位置の状態（いつも。枠は NO FIX の幅）。幅 360dp の縦で、日本語・英語のいちばん長い
+     * プリセットの名前と全角 4 文字の識別名でも縮めずに入る（入らないときに縮めるのはプリセット・状態・表示モードの文字だけで、
+     * 識別名と ⚙ は縮めない）
+     */
+    @Test
+    fun widerGearFitsIn360dpPortrait() {
+        assertEquals(1.5f, io.github.eightbrows.navhud.core.Tuning.TOP_BAR_SETTINGS_WIDTH_SCALE, 0f)
+        for (names in listOf(MainLayoutTest.JA, MainLayoutTest.EN)) {
+            val widths = MainLayout.topBarWidths(
+                presetDp = MainLayoutTest.w(MainLayout.longestBy(names, MainLayoutTest::w)),
+                shortDp = MainLayoutTest.w(MainLayout.SHORT_NAME_REFERENCE),
+                statusDp = MainLayoutTest.w(MainLayout.NO_FIX_LABEL),
+                displayDp = MainLayoutTest.w(MainLayout.LONGEST_DISPLAY),
+                gearDp = MainLayoutTest.w(MainLayout.SETTINGS_LABEL),
+                buttonPadDp = MainLayoutTest.PAD,
+            )
+            assertEquals(1f, TopBarFit.textScale(360f, widths.scaledTextDp, widths.fixedDp), 0f)
+            assertTrue("${widths.totalDp()}", widths.totalDp() <= 360f)
+            // ⚙ はほかのボタンと同じ決まりの幅の 1.5 倍
+            val gear = MainLayout.gearWidthDp(MainLayoutTest.w(MainLayout.SETTINGS_LABEL), MainLayoutTest.PAD)
+            assertEquals((MainLayoutTest.w("⚙") + MainLayoutTest.PAD) * 1.5f, gear, 1e-3f)
+        }
+    }
+
+    /** 幅が足りない画面: 縮めるのはプリセット・状態・表示モードの文字だけ。識別名と ⚙ の幅は変わらない（fixedDp に入っている） */
+    @Test
+    fun shortNameAndGearAreNeverShrunk() {
+        fun widths(short: String) = MainLayout.topBarWidths(
+            presetDp = MainLayoutTest.w("カスタム1"), shortDp = MainLayoutTest.w(short), statusDp = MainLayoutTest.w("NO FIX"),
+            displayDp = MainLayoutTest.w("N-UP"), gearDp = MainLayoutTest.w("⚙"), buttonPadDp = MainLayoutTest.PAD,
+        )
+        val w = widths("全角四字")
+        // 縮める文字はプリセット・状態・表示モードの文字の和だけ
+        assertEquals(MainLayoutTest.w("カスタム1") + MainLayoutTest.w("NO FIX") + MainLayoutTest.w("N-UP"), w.scaledTextDp, 1e-3f)
+        // 識別名の文字を長くすると、縮めない幅が同じだけ増える
+        assertEquals(MainLayoutTest.w("全角四字") - MainLayoutTest.w("AB"), w.fixedDp - widths("AB").fixedDp, 1e-3f)
+        // 幅 300dp: 縮むが、縮めた全体は 300dp に収まる（倍率の下限より上のとき）
+        val s = TopBarFit.textScale(300f, w.scaledTextDp, w.fixedDp)
+        assertTrue(s < 1f && s > TopBarFit.MIN_SCALE)
+        assertEquals(300f, w.totalDp(s), 1e-3f)
+    }
 }

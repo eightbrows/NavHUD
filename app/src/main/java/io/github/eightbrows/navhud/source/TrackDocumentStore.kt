@@ -17,6 +17,7 @@ import io.github.eightbrows.navhud.core.io.SessionZip
 import io.github.eightbrows.navhud.core.io.StepsLoad
 import io.github.eightbrows.navhud.core.io.TrackCsv
 import io.github.eightbrows.navhud.core.io.TrackParseResult
+import io.github.eightbrows.navhud.core.io.TrackWpPairs
 import io.github.eightbrows.navhud.core.io.ZipSession
 
 /**
@@ -28,6 +29,9 @@ data class LoadedTrack(
     val uri: Uri, val displayName: String, val result: TrackParseResult,
     val fileName: String = displayName, val session: String? = null,
     val steps: StepsLoad = StepsLoad.NONE,
+    /** zip の中の track.csv の名前（zip でなければ null）と、セッションのコメント（meta.json。20261209-D06。なければ空） */
+    val entry: String? = null,
+    val comment: String = "",
 )
 
 /** GpsLogger の zip の中のセッションの一覧（どれを再生するか選んでもらう）。 */
@@ -85,8 +89,14 @@ class TrackDocumentStore(context: Context) {
     /** 開いた結果を最近のファイルに反映する（RecentFiles.recordOpen）。履歴から外れたファイル（URI の文字）を返す */
     fun recordRecent(file: RecentFile, error: Throwable?): List<String> = recentFiles.recordOpen(file, error)
 
-    /** 最近のファイルから消す（✕） */
-    fun removeRecent(uri: String) = recentFiles.remove(uri) != null
+    /** 最近のファイルから消す（✕。ファイルとセッション） */
+    fun removeRecent(uri: String, entry: String? = null) = recentFiles.remove(uri, entry) != null
+
+    /** 最近のファイルの行の中身を直す（20261209-D06） */
+    fun updateRecent(file: RecentFile) = recentFiles.update(file)
+
+    /** 軌跡と WP の組の記憶（20261209-D06。軌跡と WP を選ぶ画面） */
+    val pairs = TrackWpPairs(PrefsKeyValueStore(appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)), KEY_PAIRS)
 
     /** このストアが使っているファイル（最近のファイルと前回のファイル）。読み取りの権限を返すか決めるのに使う */
     fun inUse(): Set<String> = recent.map { it.uri }.toSet() + listOfNotNull(memory.uri)
@@ -110,7 +120,7 @@ class TrackDocumentStore(context: Context) {
             stream(uri).use { SessionZip.readSession(it, entryName) }?.let { data ->
                 val session = SessionZip.sessionName(entryName)
                 return OpenedTrack.Track(
-                    LoadedTrack(uri, if (session.isEmpty()) name else "$name / $session", data.track, name, session.ifEmpty { null }, data.steps),
+                    LoadedTrack(uri, if (session.isEmpty()) name else "$name / $session", data.track, name, session.ifEmpty { null }, data.steps, entryName, data.comment),
                 )
             }
         }
@@ -148,6 +158,7 @@ class TrackDocumentStore(context: Context) {
         private const val KEY_URI = "track_uri"
         private const val KEY_ENTRY = "track_zip_entry"
         private const val KEY_RECENT = "track_recent"
+        private const val KEY_PAIRS = "track_wp_pairs"
 
         /** CSV は端末によって MIME が違うので広めに受ける。GpsLogger の zip も選べる。 */
         val MIME_TYPES = arrayOf(

@@ -282,24 +282,69 @@ class SettingsFilesTest {
         assertTrue(rows.none { it.group == null && it.field.contains('.') })
     }
 
+    /**
+     * 20261209-D06: 書き出すのは一覧の行の設定ファイル（今使っているものに限らない）。自端末の設定を使っている間にほかの設定ファイルを、
+     * ほかの設定ファイルを使っている間に自端末の設定を書き出せる。どれも何も書き換えない
+     */
     @Test
-    fun exportDocIsTheFileInUse() {
+    fun exportDocIsTheFileOfTheRow() {
         val b = FakeBackend(changed())
-        b.mineComment = "自分のメモ"
+        b.mineComment = "自端末のメモ"
         val lib = SettingsLibrary(b)
-        val mineDoc = lib.exportDoc(b.loadMine(), "自分の設定", "自分", source)
-        assertEquals("自分の設定", mineDoc.name)
-        // 識別名は覚えていなければ「自分」（画面の言語の初期値）
-        assertEquals("自分", mineDoc.shortName)
-        assertEquals("自分のメモ", mineDoc.comment)
+        val mineDoc = lib.exportDoc(SettingsLibrary.MINE, "自端末の設定", "自端末", source)!!
+        assertEquals("自端末の設定", mineDoc.name)
+        // 識別名は覚えていなければ「自端末」（画面の言語の初期値）
+        assertEquals("自端末", mineDoc.shortName)
+        assertEquals("自端末のメモ", mineDoc.comment)
         assertEquals(SettingsLibrary.valuesOf(changed()), mineDoc.values)
-        val id = (lib.add(SettingsFileDoc("他", "識別", "他のメモ", emptyMap()), "自分の設定") as SettingsLibrary.AddResult.Added).id
-        val s = lib.switchTo(id, TravelMode.CAR)
-        val doc = lib.exportDoc(s, "自分の設定", "自分", source)
+        val otherValues = SettingsLibrary.valuesOf(NavSettings().editReach { it.copy(reachRadiusM = 200.0) }.storeActive())
+        val id = (lib.add(SettingsFileDoc("他", "識別", "他のメモ", otherValues), "自端末の設定") as SettingsLibrary.AddResult.Added).id
+        // 自端末の設定を使ったまま、ほかの設定ファイルを書き出す
+        assertTrue(lib.isMineActive)
+        val doc = lib.exportDoc(id, "自端末の設定", "自端末", source)!!
         assertEquals("他", doc.name)
         assertEquals("識別", doc.shortName)
         assertEquals("他のメモ", doc.comment)
+        assertEquals(otherValues, doc.values)
         assertEquals(source, doc.source)
+        assertEquals("他", lib.nameOf(id, "自端末の設定"))
+        // ほかの設定ファイルを使っている間に、自端末の設定を書き出す（値は自端末の設定の保存の値）
+        lib.switchTo(id, TravelMode.CAR)
+        assertEquals(SettingsLibrary.valuesOf(changed()), lib.exportDoc(SettingsLibrary.MINE, "自端末の設定", "自端末", source)!!.values)
+        assertEquals("自端末の設定", lib.nameOf(SettingsLibrary.MINE, "自端末の設定"))
+        // ない設定ファイル
+        assertNull(lib.exportDoc("nope", "自端末の設定", "自端末", source))
+        assertNull(lib.nameOf("nope", "自端末の設定"))
+        assertEquals(0, b.saveMineCalls)
+    }
+
+    /**
+     * 20261209-D06: 自端末の設定の識別名の置き換え。保存してある識別名が前の初期値「自分」（英語の「Mine」）のままなら、覚えを消して
+     * 今の初期値（画面の言語の「自端末」）にする。利用者が自分で変えていたら、そのまま。覚えていなければ何もしない
+     */
+    @Test
+    fun mineShortNameMigratesFromJibunToJitanmatsu() {
+        for (old in listOf("自分", "Mine")) {
+            val b = FakeBackend()
+            b.mineShortName = old
+            val lib = SettingsLibrary(b)
+            assertTrue(lib.migrateMineShortName())
+            assertNull(b.mineShortName)
+            assertEquals("自端末", lib.mineShortName("自端末"))
+            assertEquals("", lib.rows("自端末の設定").first().shortName)
+            // 2 回目は何もしない
+            assertFalse(lib.migrateMineShortName())
+        }
+        for (mine in listOf("ME", "自分用", "私", "自端末")) {
+            val b = FakeBackend()
+            b.mineShortName = mine
+            assertFalse(SettingsLibrary(b).migrateMineShortName())
+            assertEquals(mine, b.mineShortName)
+        }
+        val b = FakeBackend()
+        assertFalse(SettingsLibrary(b).migrateMineShortName())
+        assertNull(b.mineShortName)
+        assertEquals(0, b.saveMineCalls)
     }
 
     /** 識別名（20261209-D05）: 4 文字まで（全角・半角とも 1 文字。サロゲートの組も 1 文字）・空は不可・改行と前後の空白は取る */
@@ -346,7 +391,7 @@ class SettingsFilesTest {
     fun exportAlwaysHasTheShortName() {
         val b = FakeBackend(changed())
         val lib = SettingsLibrary(b)
-        val text = json(lib.exportDoc(b.loadMine(), "自分の設定", "自分", source))
+        val text = json(lib.exportDoc(SettingsLibrary.MINE, "自分の設定", "自分", source)!!)
         @Suppress("UNCHECKED_CAST")
         val root = MiniJson.parse(text) as Map<String, Any?>
         assertEquals("自分", root["shortName"])
@@ -355,7 +400,7 @@ class SettingsFilesTest {
         // 書き出したものを読み込める（識別名も同じ）
         assertEquals("自分", ok(text).shortName)
         b.mineShortName = "ME"
-        assertEquals("ME", ok(json(lib.exportDoc(b.loadMine(), "自分の設定", "自分", source))).shortName)
+        assertEquals("ME", ok(json(lib.exportDoc(SettingsLibrary.MINE, "自分の設定", "自分", source)!!)).shortName)
     }
 
     /** 読み込み（20261209-D05）: 識別名がない・空・5 文字以上、前の形式（1）は「形式が違う」として理由を出して止める */

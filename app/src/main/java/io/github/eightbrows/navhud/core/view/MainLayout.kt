@@ -1,11 +1,13 @@
 package io.github.eightbrows.navhud.core.view
 
+import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.nav.DisplayMode
+import io.github.eightbrows.navhud.core.nav.FixStatus
 import io.github.eightbrows.navhud.core.nav.SourceKind
 
 /**
  * メイン画面のボタンの置き場所（20261108-D02）。Android に依存しない。
- * 上部バー = 「今の移動のプリセット ｜ 設定ファイルの識別名 ｜（まん中: NO FIX のときだけ NO FIX）｜ ARC ｜ ⚙」
+ * 上部バー = 「今の移動のプリセット ｜ 設定ファイルの識別名 ｜（まん中: 位置の状態 FIX / WEAK / NO FIX。20261209-D06 からいつも）｜ ARC ｜ ⚙」
  * （20261121-D01 でコンパスを外し、左の「HDG ○○」のボタンをなくした。20261121-D05 で左に今のプリセットの名前。
  * 20261209-D05 からプリセットは押すと一覧を出し、その右に設定ファイルのボタン（識別名。押すと設定ファイルの一覧））、
  * 左の列（軌跡の操作。数値の欄の下）= LIVE は ⇄ だけ、REPLAY は ⇄ / FILE / スライダー / ▶ / ＋ / ×N / −、
@@ -17,7 +19,9 @@ object MainLayout {
     fun displayLabel(mode: DisplayMode): String = if (mode == DisplayMode.ARC) "ARC" else "N-UP"
 
     const val SETTINGS_LABEL = "⚙"
-    const val NO_FIX_LABEL = "NO FIX"
+
+    /** まん中の位置の状態の枠の幅を決める文字（20261209-D06。FIX / WEAK / NO FIX のいちばん長い「NO FIX」。3 つとも同じ幅） */
+    val NO_FIX_LABEL: String = FixStatus.LONGEST
 
     val LONGEST_DISPLAY: String = DisplayMode.entries.map(::displayLabel).maxBy { it.length }
 
@@ -42,6 +46,7 @@ object MainLayout {
 
     /**
      * まん中の NO FIX の左端 [dp か px]: 上部バーのまん中に置く。左右のボタンにかかるときは、その間のまん中に寄せる。
+     * 20261209-D06 から位置の状態は statusStart（右寄せ）で置く。これは前の置き方（テストで比べる）
      * @param barW 上部バーの幅
      * @param leftEnd 左のもの（20261121-D05 から今のプリセットの名前）の右端
      * @param rightStart 右のボタン（表示モード）の左端
@@ -53,6 +58,70 @@ object MainLayout {
         val hi = rightStart - gap - itemW
         val centered = (barW - itemW) / 2
         return if (lo <= hi) centered.coerceIn(lo, hi) else (lo + rightStart - gap - itemW) / 2
+    }
+
+    /**
+     * 位置の状態（FIX / WEAK / NO FIX。20261209-D06）の枠の左端: 左（プリセット・識別名）と右（表示モード・⚙）の間で右に寄せる
+     * （表示モードのすぐ左。すき間 gap）。入りきらないときは、その間のまん中（centerStart と同じ）
+     */
+    fun statusStart(leftEnd: Float, rightStart: Float, itemW: Float, gap: Float): Float {
+        val lo = leftEnd + gap
+        val hi = rightStart - gap - itemW
+        return if (lo <= hi) hi else (lo + hi) / 2
+    }
+
+    /**
+     * 上部バーの幅の見積もり（20261209-D06）。scaledTextDp は倍率で縮める文字（プリセット・位置の状態・表示モード）の幅の合計、
+     * fixedDp は縮めない幅（縮める文字のボタンの余白と枠、識別名と ⚙ のボタン全部、すき間、上部バーの左右の余白）。
+     * 入りきらないときに詰めるのは、プリセット・位置の状態・表示モードの文字だけ（識別名と ⚙ は縮めない。TopBarFit.textScale に渡す）
+     */
+    data class TopBarWidths(val scaledTextDp: Float, val fixedDp: Float) {
+        /** 倍率 scale のときの全部の幅 */
+        fun totalDp(scale: Float = 1f): Float = scaledTextDp * scale + fixedDp
+    }
+
+    /**
+     * @param presetDp いちばん幅の大きいプリセットの名前の文字の幅
+     * @param shortDp 識別名の文字の幅（全角 4 文字と今の識別名の大きい方）
+     * @param statusDp 位置の状態の文字の幅（いちばん長い NO FIX）
+     * @param displayDp 表示モードの文字の幅（いちばん長い N-UP）
+     * @param gearDp ⚙ の文字の幅
+     * @param buttonPadDp 1 つのボタンの文字のほかの幅（左右の余白と枠と丸めの分）
+     */
+    fun topBarWidths(
+        presetDp: Float,
+        shortDp: Float,
+        statusDp: Float,
+        displayDp: Float,
+        gearDp: Float,
+        buttonPadDp: Float,
+        statusBorderDp: Float = Tuning.TOP_BAR_NO_FIX_BORDER_DP,
+        gapDp: Float = Tuning.TOP_BAR_GAP_DP,
+        barPadDp: Float = Tuning.TOP_BAR_PADDING_H_DP,
+        gearScale: Float = Tuning.TOP_BAR_SETTINGS_WIDTH_SCALE,
+    ): TopBarWidths = TopBarWidths(
+        scaledTextDp = presetDp + statusDp + displayDp,
+        fixedDp = buttonPadDp * 3 + statusBorderDp * 2 + (shortDp + buttonPadDp) + gearWidthDp(gearDp, buttonPadDp, gearScale) +
+            gapDp * 4 + barPadDp * 2,
+    )
+
+    /** ⚙ のボタンの幅（20261209-D06。ほかのボタンと同じ決まりで出した幅の gearScale 倍。縮めない） */
+    fun gearWidthDp(gearDp: Float, buttonPadDp: Float, gearScale: Float = Tuning.TOP_BAR_SETTINGS_WIDTH_SCALE): Float = (gearDp + buttonPadDp) * gearScale
+
+    /**
+     * 左の列の左端 [px か dp]（20261209-D06）: ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の左の大きい方 + margin。
+     * 「戻る」ジェスチャーの範囲（systemGestures）は使わない（ジェスチャーの端末でも 3 ボタンの端末と同じく左端から margin）
+     */
+    fun trackColumnLeft(tappableLeft: Float, cutoutLeft: Float, margin: Float): Float = maxOf(tappableLeft, cutoutLeft, 0f) + margin
+
+    /**
+     * 左の列のスライダーで「戻る」ジェスチャーを止める縦の範囲（20261209-D06。systemGestureExclusion）。スライダーが maxLen 以下なら全部。
+     * 長いときは、つまみ（thumbY）を中心に maxLen だけ（スライダーの中に収める）。Android が受け付けるのは片側の縦 200dp まで
+     */
+    fun seekExclusion(top: Float, bottom: Float, thumbY: Float, maxLen: Float): ClosedFloatingPointRange<Float> {
+        if (bottom - top <= maxLen) return top..bottom
+        val start = (thumbY - maxLen / 2).coerceIn(top, bottom - maxLen)
+        return start..(start + maxLen)
     }
 
     /** 左の列（軌跡の操作）のボタンなど */

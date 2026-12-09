@@ -10,8 +10,9 @@ import java.util.zip.ZipInputStream
  * zip の中の1セッション（track.csv 1つ）。
  * @param entryName zip の中の track.csv の名前（例: session_20260814_075234/track.csv）。選んだセッションを覚えるのに使う
  * @param name セッションの名前（track.csv のあるフォルダの名前。zip の直下なら空）
+ * @param comment GpsLogger で記録したときにセッションに付けたコメント（同じフォルダの meta.json の "comment"。20261209-D06。なければ空）
  */
-data class ZipSession(val entryName: String, val name: String, val summary: TrackSummary)
+data class ZipSession(val entryName: String, val name: String, val summary: TrackSummary, val comment: String = "")
 
 /** zip を読めなかった理由。 */
 enum class SessionZipError {
@@ -25,12 +26,12 @@ enum class SessionZipError {
 class SessionZipException(val error: SessionZipError, cause: Throwable? = null) : IOException(error.name, cause)
 
 /** 1 セッションを読んだ結果（20261124-D01）: 軌跡と歩数（steps.csv。ない・使えないこともある） */
-data class SessionData(val track: TrackParseResult, val steps: StepsLoad = StepsLoad.NONE)
+data class SessionData(val track: TrackParseResult, val steps: StepsLoad = StepsLoad.NONE, val comment: String = "")
 
 /**
  * GpsLogger が書き出す zip（§6.7）を読む。中はセッションごとのフォルダで、その中に track.csv がある
  * （session_yyyyMMdd_HHmmss/track.csv。ほかに sats.csv・meta.json・track.gpx・track.kmz）。
- * 1つの zip に複数のセッションが入っていてもよい。track.csv 以外は読み飛ばす。
+ * 1つの zip に複数のセッションが入っていてもよい。track.csv・steps.csv・meta.json（歩数の時刻の基準とセッションのコメント）のほかは読み飛ばす。
  * 中身をファイルに展開せず、流れ（ストリーム）のまま必要な track.csv だけを読む。
  */
 object SessionZip {
@@ -54,12 +55,15 @@ object SessionZip {
      */
     fun list(input: InputStream): List<ZipSession> {
         val out = mutableListOf<ZipSession>()
-        scan(input) { zip, entryName ->
-            out += ZipSession(entryName, sessionName(entryName), TrackCsv.summarize(lines(zip)))
+        // セッションのコメント（20261209-D06）: 同じフォルダの meta.json の "comment"（zip の中の順は決まっていないので、最後に付ける）
+        val comments = mutableMapOf<String, String>()
+        scan(input, extraMatch = { it.endsWith("/$META_FILE") }) { zip, entryName ->
+            if (entryName.endsWith("/$META_FILE")) comments[entryName.substringBeforeLast('/')] = metaComment(text(zip))
+            else out += ZipSession(entryName, sessionName(entryName), TrackCsv.summarize(lines(zip)))
             false
         }
         if (out.isEmpty()) throw SessionZipException(SessionZipError.NO_TRACK)
-        return out.sortedWith(compareBy<ZipSession>({ it.summary.startMs == null }, { -(it.summary.startMs ?: 0L) }, { it.name }))
+        return out.map { it.copy(comment = comments[it.entryName.substringBeforeLast('/', "")].orEmpty()) }.sortedWith(compareBy<ZipSession>({ it.summary.startMs == null }, { -(it.summary.startMs ?: 0L) }, { it.name }))
     }
 
     /**
@@ -77,7 +81,8 @@ object SessionZip {
     fun readSession(input: InputStream, entryName: String): SessionData? {
         val folder = entryName.substringBeforeLast('/', "")
         val stepsName = "$folder/$STEPS_FILE".takeIf { STEPS_ENTRY.matches(it) }
-        val metaName = "$folder/$META_FILE".takeIf { stepsName != null }
+        // meta.json は歩数の時刻の基準と、セッションのコメント（20261209-D06。フォルダの名前によらず読む）
+        val metaName = "$folder/$META_FILE".takeIf { folder.isNotEmpty() }
         var track: TrackParseResult? = null
         var steps: String? = null
         var meta: String? = null
@@ -90,8 +95,18 @@ object SessionZip {
             false
         }
         val t = track ?: return null
-        return SessionData(t, StepsLoad.of(steps, meta, t.fixes.map { it.elapsedNs }, t.resumeElapsedNs))
+        return SessionData(
+            t,
+            StepsLoad.of(steps, meta.takeIf { stepsName != null }, t.fixes.map { it.elapsedNs }, t.resumeElapsedNs),
+            meta?.let(::metaComment).orEmpty(),
+        )
     }
+
+    /**
+     * meta.json の "comment"（20261209-D06。GpsLogger で記録したときにセッションに付けたコメント）。読めない・ない・文字でなければ空
+     */
+    fun metaComment(metaText: String): String =
+        ((runCatching { MiniJson.parse(metaText) }.getOrNull() as? Map<*, *>)?.get("comment") as? String).orEmpty().trim()
 
     /**
      * フォルダの中のセッション（track.csv と同じフォルダの steps.csv・meta.json。20261124-D01）。zip と同じ決まりで、フォルダの名前が
@@ -105,7 +120,12 @@ object SessionZip {
         entryName.substringBeforeLast('/', "").substringAfterLast('/')
 
     /** zip の中の track.csv（と extra の名前の項目）を順に見る。onTrack が true を返したら、そこでやめる。 */
-    private fun scan(input: InputStream, extra: Set<String> = emptySet(), onTrack: (ZipInputStream, String) -> Boolean) {
+    private fun scan(
+        input: InputStream,
+        extra: Set<String> = emptySet(),
+        extraMatch: (String) -> Boolean = { false },
+        onTrack: (ZipInputStream, String) -> Boolean,
+    ) {
         try {
             val buffered = input.buffered()
             // 項目が1つもない空の zip（PK 05 06 で始まる）は、壊れているとはみなさない
@@ -120,7 +140,7 @@ object SessionZip {
                 val entry = zip.nextEntry ?: break
                 any = true
                 val name = entry.name.replace('\\', '/')
-                if (!entry.isDirectory && (name == TRACK_FILE || name.endsWith("/$TRACK_FILE") || name in extra)) {
+                if (!entry.isDirectory && (name == TRACK_FILE || name.endsWith("/$TRACK_FILE") || name in extra || extraMatch(name))) {
                     if (onTrack(zip, name)) return
                 }
                 zip.closeEntry()
