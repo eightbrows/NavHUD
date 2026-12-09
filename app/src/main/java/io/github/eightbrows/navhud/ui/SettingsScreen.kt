@@ -444,6 +444,11 @@ fun SettingsScreen(
                 default = def.etaAverageSec,
                 changed = s.etaAverageSec != def.etaAverageSec,
             ) { v -> judge { it.copy(etaAverageSec = v) } }
+            // 進み具合の係数（20261209-D02。0.3〜1.0、0.05 刻み。自動車 0.6・歩行 0.8）: WP の ETA と予測の距離環に掛ける
+            SettingKey.ETA_FACTOR -> Stepper(
+                stringResource(R.string.eta_factor), factor(s.etaFactor), note = stringResource(R.string.eta_factor_note),
+                defaultText = factor(def.etaFactor), changed = NavSettings.etaFactorChoice(s.etaFactor) != NavSettings.etaFactorChoice(def.etaFactor),
+            ) { d -> judge { it.copy(etaFactor = stepChoice(NavSettings.ETA_FACTOR_CHOICES, NavSettings.etaFactorChoice(it.etaFactor) ?: it.etaFactor, d)) } }
             // ---- 画面: 共通の値 ----
             SettingKey.UI_COLOR -> Choice(
                 stringResource(R.string.ui_color), colors, s.uiTheme, note = stringResource(R.string.ui_color_note), default = def.uiTheme, changed = s.uiTheme != def.uiTheme,
@@ -1137,6 +1142,9 @@ private fun secondsD(sec: Double) = stringResource(R.string.value_seconds, if (s
 private fun minutes(min: Int) = stringResource(R.string.value_minutes, min.toString())
 
 private fun pct(p: Int) = "$p%"
+
+/** 進み具合の係数の文字（0.60 の形） */
+private fun factor(f: Double) = "%.2f".format(Locale.US, f)
 
 /** % の選ぶボタン（「70%」など）。20261103-D02 */
 private fun percentChoices(values: List<Int>): List<Pair<String, Int>> = values.map { pct(it) to it }

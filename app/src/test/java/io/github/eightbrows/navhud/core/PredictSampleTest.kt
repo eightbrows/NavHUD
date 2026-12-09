@@ -26,6 +26,9 @@ import kotlin.math.abs
  * 20261209-D01: 線は方位の目盛りのある環まで（環の半径は縮尺で決まる）。比べるために縮尺を固定する（自動縮尺を切り、ARC で
  * 歩行 0.1 km・自動車 1 km。環の半径は歩行 100 m・自動車 1000 m。tools/smooth_study.py の APP_CFG の reach と同じ）。
  * 始まりの向き（カルマンで推定した速度の向き）と画面の HDG の差を、線を描いた点で数えて hdg_diff.csv に書く（反応の速さ 3）。
+ *
+ * 20261209-D02: 線は 4 つ目の距離環まで（環の半径は縮尺の 2 倍。歩行 200 m・自動車 2000 m）。画面の HDG が HLD の間は描かない
+ * （hdg_diff.csv も描いた点だけで数える）。
  */
 class PredictSampleTest {
 
@@ -62,7 +65,9 @@ class PredictSampleTest {
             for (fix in fixes) {
                 val st = e.onFix(fix, fix.timeMs)
                 val p = st.predict ?: continue
-                assertEquals(rangeKm * 1000, p.reachM, 1e-9)
+                assertEquals(rangeKm * 1000 * 2, p.reachM, 1e-9)
+                // 20261209-D02: 画面の HDG が HLD の間は描かない
+                assertTrue(!st.heading.held)
                 drawn++
                 p.points.forEachIndexed { k, q -> w.write(String.format(Locale.US, "%d,%d,%.6f,%.6f\n", fix.timeMs, k, q.e, q.n)) }
                 st.heading.deg?.let { h ->

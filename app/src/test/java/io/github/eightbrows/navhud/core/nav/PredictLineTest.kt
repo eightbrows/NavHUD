@@ -22,6 +22,7 @@ import kotlin.math.sin
 /**
  * 20261208-D01: 予測の線（試験の表示）の計算・出さないとき・設定・平均した方位線を外したあとの保存の読み替え。
  * 20261209-D01: 方位だけの予測（線は方位の目盛りのある環まで、向きの変わり方を時間で等分した等しい長さの区間）、「予測する秒数」の保存の引き継ぎ
+ * 20261209-D02: 線は 4 つ目の距離環まで（ARC・North Up とも）、先端の三角印、方位を止めている間（HLD）は描かない
  */
 class PredictLineTest {
 
@@ -128,9 +129,9 @@ class PredictLineTest {
 
     @Test
     fun reachRing() {
-        // ARC は基準の距離環（縮尺）、North Up は方位サークル（縮尺 + 距離環の間隔 = 1.5 倍）
-        assertEquals(1000.0, PredictLine.reachM(DisplayMode.ARC, 1000.0), 0.0)
-        assertEquals(1500.0, PredictLine.reachM(DisplayMode.NORTH_UP, 1000.0), 0.0)
+        // 20261209-D02: 4 つ目の距離環（距離環の間隔 = 縮尺の 1/2 の 4 倍 = 縮尺の 2 倍）。ARC・North Up とも同じ
+        assertEquals(2000.0, PredictLine.reachM(1000.0), 0.0)
+        assertEquals(200.0, PredictLine.reachM(100.0), 0.0)
     }
 
     @Test
@@ -197,11 +198,11 @@ class PredictLineTest {
         val e = walkEngine()
         val st = walkEast(e, 20)
         val pr = assertNotNull(st.predict).let { st.predict!! }
-        // 歩行の予測する秒数は 10 秒: 21 点、目印は 5 秒・10 秒。線の先は ARC の基準の距離環（縮尺）
+        // 歩行の予測する秒数は 10 秒: 21 点、目印は 5 秒・10 秒。線の先は 4 つ目の距離環（縮尺の 2 倍。20261209-D02）
         assertEquals(21, pr.points.size)
         assertEquals(listOf(10, 20), pr.marks)
-        assertEquals(st.rangeM, pr.points.last().e, 0.5)
-        assertEquals(st.rangeM, pr.reachM, 0.0)
+        assertEquals(2 * st.rangeM, pr.points.last().e, 1.0)
+        assertEquals(2 * st.rangeM, pr.reachM, 0.0)
         // PAN 中は出さない。PAN をやめたら出す
         assertNull(e.panTo(TestGeo.lat(0.0), TestGeo.lon(0.0)).predict)
         assertNotNull(e.endPan().predict)
@@ -229,11 +230,11 @@ class PredictLineTest {
             assertEquals(2, pr.marks.size)
             val end = pr.points.last()
             val o = pr.points.first()
-            // 線の先は方位の目盛りのある環の上: ARC は画面の左右の縁に接する基準の距離環（半径 = 画面の幅の半分）、North Up は方位サークル
+            // 線の先は 4 つ目の距離環の上（20261209-D02）: ARC は基準の距離環（2 つ目。半径 = 画面の幅の半分）の 2 倍
             val ringPx = HudSceneBuilder.projection(st.settings, rect, HudSceneBuilder.avoidFrame(rect, HudInsets()), st.rangeM, null, HudMetrics()).pxPerM *
-                PredictLine.reachM(mode, st.rangeM)
+                PredictLine.reachM(st.rangeM)
             assertEquals(ringPx, io.github.eightbrows.navhud.core.view.HudGeometry.dist(o, end).toDouble(), 1.0)
-            if (mode == DisplayMode.ARC) assertEquals(360.0, ringPx, 1e-3)
+            if (mode == DisplayMode.ARC) assertEquals(720.0, ringPx, 1e-3)
             // 東へ歩いている: ARC は画面の上（HDG が上）、North Up は画面の右
             if (mode == DisplayMode.ARC) assertTrue("ARC $o → $end", o.y - end.y > 10 && abs(end.x - o.x) < (o.y - end.y) / 5)
             else assertTrue("N-UP $o → $end", end.x - o.x > 10 && abs(end.y - o.y) < (end.x - o.x) / 5)
@@ -242,6 +243,72 @@ class PredictLineTest {
             walkEast(e, 20)
             assertNull(HudSceneBuilder.build(e.panTo(TestGeo.lat(0.0), TestGeo.lon(0.0)), rect).predict)
         }
+    }
+
+    @Test
+    fun tipTriangle() {
+        // 20261209-D02: 先端に、ラバーラインの三角と同じ形・大きさの三角印。向きは最後の区間の画面の向き。先端が画面の外なら付けない
+        val tall = HudRect(0f, 0f, 720f, 2400f)
+        val st = walkEast(walkEngine(), 20)
+        val sc = HudSceneBuilder.build(st, tall)
+        val pr = sc.predict!!
+        val tip = pr.tip!!
+        assertEquals(pr.points.last(), tip.tip)
+        assertEquals(HudMetrics().pointerSize, tip.sizePx, 0f)
+        assertEquals(sc.pointers.first().sizePx, tip.sizePx, 0f)
+        // 東へまっすぐ: ARC は HDG が上なので、三角も上（0°）
+        assertEquals(0f, tip.angleDeg, 1f)
+        // 曲がっている線: 三角の向きは最後の区間の向き
+        val a = pr.points[pr.points.size - 2]
+        val b = pr.points.last()
+        assertEquals(Math.toDegrees(atan2((b.x - a.x).toDouble(), (a.y - b.y).toDouble())), tip.angleDeg.toDouble(), 1e-3)
+        // 普通の画面（720×1280）の ARC: 上へ向く線の先（4 つ目の距離環）は画面の上の端の近く（画面の中）なので三角を付ける
+        val small = HudSceneBuilder.build(st, HudRect(0f, 0f, 720f, 1280f)).predict!!
+        assertTrue(small.points.last().y in 0f..200f)
+        assertNotNull(small.tip)
+        // 低い画面（720×800）: 先端は画面の上の外なので、三角は付けない（線は描く。画面の縁で切る）
+        val low = HudSceneBuilder.build(st, HudRect(0f, 0f, 720f, 800f)).predict!!
+        assertTrue(low.points.last().y < 0f)
+        assertNull(low.tip)
+        // North Up で東へ: 先端は画面の右の外
+        val nup = HudSceneBuilder.build(walkEast(walkEngine(mode = DisplayMode.NORTH_UP), 20), HudRect(0f, 0f, 720f, 1280f)).predict!!
+        assertTrue(nup.points.last().x > 720f)
+        assertNull(nup.tip)
+    }
+
+    @Test
+    fun hiddenWhileHeadingHeld() {
+        // 20261209-D02: 画面の HDG が止めた向き（HLD）を保っている間は描かない（判定は HDG の止め方と同じ。自動車 4 / 6 km/h）
+        val s = NavSettings().selectTravelMode(TravelMode.CAR).editReach { it.copy(predictLine = true) }
+        val e = NavEngine(s, zone, SourceKind.REPLAY)
+        var x = 0.0
+        fun drive(from: Int, to: Int, v: Double): List<NavState> = (from..to).map { i ->
+            x += v
+            val f = fix(i.toDouble(), x, 0.0, v, 90.0)
+            e.onFix(f, f.timeMs)
+        }
+        // 36 km/h で東へ: 線あり、HLD ではない
+        val run = drive(0, 20, 10.0).last()
+        assertFalse(run.heading.held)
+        assertNotNull(run.predict)
+        // 0.8 m/s（2.9 km/h。止める速度 4 km/h 未満）: 推定した速さは 0.5 m/s 以上だが、HDG は HLD なので描かない
+        val slow = drive(21, 40, 0.8)
+        assertTrue(slow.all { it.heading.held })
+        assertTrue(slow.all { it.predict == null })
+        // 戻す速度（6 km/h）を超えたら、その点から描く（カルマンは HLD の間も続けているので、やり直さない）
+        val back = drive(41, 41, 2.0).last()
+        assertFalse(back.heading.held)
+        assertNotNull(back.predict)
+        // 歩行（位置だけ）は HLD にならない: 同じ遅さでも描く
+        val w = NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editReach { it.copy(predictLine = true) }, zone, SourceKind.REPLAY)
+        var y = 0.0
+        val ws = (0..40).map { i ->
+            y += 0.8
+            val f = fix(i.toDouble(), y, 0.0, 0.8, 90.0)
+            w.onFix(f, f.timeMs)
+        }
+        assertFalse(ws.last().heading.held)
+        assertNotNull(ws.last().predict)
     }
 
     @Test

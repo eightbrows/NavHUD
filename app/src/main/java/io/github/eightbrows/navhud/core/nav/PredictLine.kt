@@ -27,8 +27,9 @@ import kotlin.math.sin
  * 3. 曲がり方 [°/秒]: 点ごとの向きの変わり方（点の間 2 秒以内・GPS の速さ 1 km/h 以上の点）を、時定数「曲がり方をならす時間」の一次遅れでならす。
  * 4. 線（20261209-D01 から方位だけの予測）: 向き θ・曲がり方 ω（上限 ±最大の曲がり方）から、θ(t) = θ + ω·τ·(1 − e^(−t/τ))
  *    （τ = 曲がりが弱まる時間）で、予測する秒数 T まで 0.5 秒ごとの向きを出す（各区間の向きは間の真ん中の時刻の値）。
- *    その向きを、等しい長さの区間でつなぐ（速さは長さに使わない）。形の大きさは、先端が環（reachM。ARC は基準の距離環、
- *    North Up は方位サークル）に届くように合わせる。始まりは自機（今の Fix の位置）。推定した速さは「止まっているか」だけに使う。
+ *    その向きを、等しい長さの区間でつなぐ（速さは長さに使わない）。形の大きさは、先端が環（reachM。20261209-D02 から 4 つ目の距離環。
+ *    ARC・North Up とも同じ）に届くように合わせる。始まりは自機（今の Fix の位置）。推定した速さは「止まっているか」だけに使う。
+ *    画面の HDG が HLD の間は描かない（NavEngine。20261209-D02）。
  *
  * 点の間が 10 秒を超えたら・時刻が戻ったら、推定をやり直す（向き・曲がり方も捨てる）。
  * 計算は tools/smooth_study.py の app_pred（同じ式）と同じ。
@@ -165,7 +166,7 @@ class PredictLine {
      * @param aheadSec 予測する秒数 [秒]（線の先端が何秒後の向きか）
      * @param decaySec 曲がりが弱まる時間 [秒]
      * @param maxTurnDegPerSec 曲がり方の上限 [°/秒]
-     * @param reachM 線を届かせる環の半径 [m]（reachM(表示モード, 縮尺)）
+     * @param reachM 線を届かせる環の半径 [m]（reachM(縮尺)。4 つ目の距離環）
      */
     fun path(aheadSec: Int, decaySec: Double, maxTurnDegPerSec: Double, reachM: Double): PredictPath? {
         val th = headingDeg ?: return null
@@ -214,8 +215,11 @@ class PredictLine {
             return unit.map { EN(it.e * k, it.n * k) }
         }
 
-        /** 線を届かせる環の半径 [m]: ARC は基準の距離環（縮尺。画面の左右の縁に接する）、North Up は方位サークル（縮尺 + 距離環の間隔 = 縮尺の 1.5 倍） */
-        fun reachM(mode: DisplayMode, rangeM: Double): Double = if (mode == DisplayMode.ARC) rangeM else rangeM + rangeM / 2
+        /**
+         * 線を届かせる環の半径 [m]（20261209-D02 から）: 4 つ目の距離環（R4 = 距離環の間隔（縮尺の 1/2）× 4 = 縮尺の 2 倍）。ARC・North Up とも同じ。
+         * 20261209-D01 は ARC が基準の距離環（縮尺）、North Up が方位サークル（縮尺の 1.5 倍）だった
+         */
+        fun reachM(rangeM: Double): Double = rangeM / 2 * Tuning.PREDICT_REACH_RING
 
         /** 目印の点の間隔 [秒]（予測する秒数が 20 秒以下なら 5 秒、それより長いと 10 秒） */
         fun markIntervalSec(aheadSec: Int): Int =

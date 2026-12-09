@@ -9,7 +9,8 @@ data class PredictRing(val on: Boolean, val min: Int)
 
 /**
  * 予測の距離環（20261209-D01）。Android に依存しない。
- * 自機を中心にした円で、半径は「速さ × 時間」。速さは ETA の計算と同じ平均の速さ（RateTracker.etaSpeed。秒数は ETA の平均速度の値）。
+ * 自機を中心にした円で、半径は「速さ × 時間 × 進み具合の係数」（係数は 20261209-D02 から。WP の ETA と同じ値）。
+ * 速さは ETA の計算と同じ平均の速さ（RateTracker.etaSpeed。秒数は ETA の平均速度の値）。
  * 見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定には使わない。
  */
 object PredictRings {
@@ -31,13 +32,14 @@ object PredictRings {
 
     /**
      * 描く環（何分後か・半径 [m]）。全体が OFF・速さがない（ETA が出ない速さ）ときは null。
-     * @param speedMps ETA に使う平均の速さ [m/s]（null は速さがない）
+     * @param speedMps ETA に使う平均の速さ [m/s]（null は速さがない）。出す / 出さないは、係数を掛ける前の速さで見る（ETA と同じ）
+     * @param factor 進み具合の係数（20261209-D02。NavSettings.etaFactor）
      */
-    fun rings(enabled: Boolean, slots: List<PredictRing>, speedMps: Double?): PredictRingsState? {
+    fun rings(enabled: Boolean, slots: List<PredictRing>, speedMps: Double?, factor: Double = 1.0): PredictRingsState? {
         if (!enabled || speedMps == null || speedMps < WaypointNav.MIN_ETA_SPEED_MPS) return null
         val mins = minutesToDraw(slots)
         if (mins.isEmpty()) return null
-        return PredictRingsState(speedMps, mins.map { PredictRingM(it, speedMps * it * 60.0) })
+        return PredictRingsState(speedMps, mins.map { PredictRingM(it, speedMps * factor * it * 60.0) })
     }
 
     /** 何分後かの選べる値の中で、d 段動かした値（端で止まる。選べない値からは一番近い値から動かす） */

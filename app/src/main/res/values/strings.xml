@@ -188,7 +188,7 @@
     <string name="box_not_used">Not used</string>
     <string name="predict_box">Predicted path (trial)</string>
     <string name="predict_line">Predicted path</string>
-    <string name="predict_line_note">Trial display. Draws which way you will head if the current turn continues, as a cyan curve from you to the ring with the compass scale (dots mark seconds ahead). Display only: not used for HDG, map direction, arrival, GS or ETA</string>
+    <string name="predict_line_note">Trial display. Draws which way you will head if the current turn continues, as a cyan curve from you to the 4th range ring, with a cyan triangle at the tip (dots mark seconds ahead). Not drawn while the heading is held (HLD). Display only: not used for HDG, map direction, arrival, GS or ETA</string>
     <string name="predict_response">Responsiveness</string>
     <string name="predict_response_note">1 = steady (less wobble) to 5 = responsive (follows turns quickly)</string>
     <string name="predict_turn_smooth">Turn smoothing time</string>
@@ -199,7 +199,7 @@
     <string name="predict_ahead_note">The tip of the line shows the direction this many seconds ahead (the line length stays the same on the screen)</string>
     <string name="predict_rings_box">Predicted range rings</string>
     <string name="predict_rings">Predicted range rings</string>
-    <string name="predict_rings_note">Dashed cyan circles around you, radius = speed × time. The speed is the same average as for ETA (not drawn until that speed is known, or when it is too slow for an ETA; drawn even without a WP). Display only: not used for HDG, GS, ETA, AUTO range or arrival</string>
+    <string name="predict_rings_note">Dashed cyan circles around you, radius = speed × time × progress factor. The speed and factor are the same as for ETA (not drawn until that speed is known, or when it is too slow for an ETA; drawn even without a WP). Display only: not used for HDG, GS, ETA, AUTO range or arrival</string>
     <string name="predict_ring_slot">Ring %1$d</string>
     <string name="predict_ring_label">%1$d min</string>
     <string name="predict_ring_default">%1$s, %2$s</string>
@@ -215,6 +215,8 @@
     <string name="gs_average_note">Shows the average speed over this many seconds (1 s is the current speed)</string>
     <string name="eta_average">ETA speed averaging</string>
     <string name="eta_average_note">Time over which the average speed for ETA is measured</string>
+    <string name="eta_factor">Progress factor</string>
+    <string name="eta_factor_note">Multiplied into the ETA speed for the WP ETA and the predicted range rings, to allow for road bends, signals and traffic. 1.0 = straight line (aircraft, ships). Example: at 50 km/h with factor 0.6, you cover 30 km in 1 hour</string>
     <string name="arrival_radius">Arrival radius (all)</string>
     <string name="side_pass">Abeam pass</string>
     <string name="side_pass_note">Reached when the WP comes abeam or behind while moving</string>

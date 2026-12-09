@@ -154,7 +154,8 @@ class NavEngineTest {
         assertEquals(0, s.nextWpIndex)
         assertEquals(0.0, s.nextWpBearingDeg!!, 1e-6)
         assertEquals(1000.0, s.nextWpDistanceM!!, 0.5)
-        assertEquals((t0 + 60_000 + 100_000).toDouble(), s.etaMs!!.toDouble(), 100.0)
+        // 20261209-D02: 進み具合の係数（自動車 0.6）を掛けた速さ 6 m/s で 1000 m → 166.7 秒後
+        assertEquals((t0 + 60_000 + 100_000 / 0.6), s.etaMs!!.toDouble(), 100.0)
     }
 
     @Test
@@ -165,9 +166,9 @@ class NavEngineTest {
         for (s in 0..9) e.onFix(fix(t0 + s * 1000L, lat = TestGeo.lat(10.0 * s, 33.0)), t0 + s * 1000L)
         assertEquals(0.0, e.state.verticalSpeedMpm!!, 1e-9)
         assertNull(e.state.etaMs)
-        // 10 秒分たまれば、その平均速度（10 m/s）で ETA。残り 1900m → 190 秒後
+        // 10 秒分たまれば、その平均速度（10 m/s）× 進み具合の係数 0.6 で ETA。残り 1900m → 316.7 秒後
         val s = e.onFix(fix(t0 + 10_000, lat = TestGeo.lat(100.0, 33.0)), t0 + 10_000)
-        assertEquals((t0 + 10_000 + 190_000).toDouble(), s.etaMs!!.toDouble(), 100.0)
+        assertEquals((t0 + 10_000 + 190_000 / 0.6), s.etaMs!!.toDouble(), 100.0)
     }
 
     @Test
@@ -378,8 +379,8 @@ class NavEngineTest {
         // 速くなったあと: 10 秒の平均はすぐ 10 m/s 近く、60 秒の平均はゆっくり
         assertTrue(ten[70]!! < sixty[70]!! / 2)
         val dist = io.github.eightbrows.navhud.core.geo.Geo.distanceM(33.0, 133.0, 34.0, 133.0)
-        // 10 秒の窓: 最初の 1 秒は 2→10 m/s の台形（平均 6）、あとの 9 秒は 10 m/s → 平均 9.6 m/s
-        assertEquals(dist / 9.6 * 1000, ten[70]!!.toDouble(), 1000.0)
+        // 10 秒の窓: 最初の 1 秒は 2→10 m/s の台形（平均 6）、あとの 9 秒は 10 m/s → 平均 9.6 m/s（× 進み具合の係数 0.6）
+        assertEquals(dist / (9.6 * 0.6) * 1000, ten[70]!!.toDouble(), 1000.0)
     }
 
     /** 20261121-D01: 方位の出し方「GPS ＋ 位置」で、GPS の方位が使えないとき TRK。自動車（GPS）は位置から求める向きを使わない */

@@ -186,7 +186,7 @@
     <string name="box_not_used">使わない</string>
     <string name="predict_box">予測の線（試験）</string>
     <string name="predict_line">予測の線</string>
-    <string name="predict_line_note">試験中の表示。今の曲がり方が続いたら、この先どの向きへ進むかを、自機から方位の目盛りのある環までのシアンの曲線で描く（点は何秒先かの目印）。見た目だけで、HDG・地図の向き・到達の判定・GS・ETA には使わない</string>
+    <string name="predict_line_note">試験中の表示。今の曲がり方が続いたら、この先どの向きへ進むかを、自機から 4 つ目の距離環までのシアンの曲線で描き、先にシアンの三角印を付ける（点は何秒先かの目印）。方位を止めている間（HLD）は描かない。見た目だけで、HDG・地図の向き・到達の判定・GS・ETA には使わない</string>
     <string name="predict_response">反応の速さ</string>
     <string name="predict_response_note">1 = 落ち着き重視（線が揺れにくい）〜 5 = 反応重視（向きの変わりにすぐ付いていく）</string>
     <string name="predict_turn_smooth">曲がり方をならす時間</string>
@@ -197,7 +197,7 @@
     <string name="predict_ahead_note">線の先が何秒後の向きか（線の長さは画面の上でいつも同じ）</string>
     <string name="predict_rings_box">予測の距離環</string>
     <string name="predict_rings">予測の距離環</string>
-    <string name="predict_rings_note">自機を中心にしたシアンの破線の円。半径は 速さ × 時間。速さは ETA と同じ平均の速さ（その速さがまだないときと、ETA が出ないほど遅いときは描かない。WP がなくても描く）。見た目だけで、HDG・GS・ETA・自動縮尺・到達の判定には使わない</string>
+    <string name="predict_rings_note">自機を中心にしたシアンの破線の円。半径は 速さ × 時間 × 進み具合の係数。速さと係数は ETA と同じ（その速さがまだないときと、ETA が出ないほど遅いときは描かない。WP がなくても描く）。見た目だけで、HDG・GS・ETA・自動縮尺・到達の判定には使わない</string>
     <string name="predict_ring_slot">%1$d 本目</string>
     <string name="predict_ring_label">%1$d分</string>
     <string name="predict_ring_default">%1$s・%2$s</string>
@@ -213,6 +213,8 @@
     <string name="gs_average_note">直前のこの秒数の平均の速さを出す（1 秒は今の速さ）</string>
     <string name="eta_average">ETA の平均速度</string>
     <string name="eta_average_note">ETA に使う平均の速さを測る時間</string>
+    <string name="eta_factor">進み具合の係数</string>
+    <string name="eta_factor_note">WP の ETA と予測の距離環で、ETA の速さに掛ける。道の曲がりや信号・渋滞の分。1.0 は直線（飛行機・船）。例：時速 50km で係数 0.6 なら 1 時間で 30km</string>
     <string name="arrival_radius">到着半径（全体）</string>
     <string name="side_pass">真横通過</string>
     <string name="side_pass_note">走行中に WP が真横〜後ろになったら到達</string>

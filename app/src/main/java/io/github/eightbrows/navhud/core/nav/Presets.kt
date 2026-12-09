@@ -92,6 +92,7 @@ object PresetFields {
         "profileSize" to { it.profileSize },
         "gsAverageSec" to { it.gsAverageSec },
         "etaAverageSec" to { it.etaAverageSec },
+        "etaFactor" to { it.etaFactor },
     ) + (1..PredictRings.SLOTS).flatMap { i ->
         listOf<Pair<String, (ReachProfile) -> Any?>>(
             "predictRing${i}On" to { p -> p.predictRingSlots.getOrNull(i - 1)?.on },

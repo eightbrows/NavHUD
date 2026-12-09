@@ -101,6 +101,8 @@ object SettingsCodec {
         "maxBearingAccDeg" to p.maxBearingAccDeg.toString(),
         "gsAverageSec" to p.gsAverageSec.toString(),
         "etaAverageSec" to p.etaAverageSec.toString(),
+        // 進み具合の係数（20261209-D02）
+        "etaFactor" to p.etaFactor.toString(),
         "trackDistanceM" to p.trackDistanceM.toString(),
         "predictLine" to p.predictLine.toString(),
         "predictResponse" to p.predictResponse.toString(),
@@ -340,6 +342,8 @@ object SettingsCodec {
             maxBearingAccDeg = v("maxBearingAccDeg", { r.f("${pre}maxBearingAccDeg", base.maxBearingAccDeg).inOr(NavSettings.MAX_GPS_BEARING_ACC_DEG_RANGE, base.maxBearingAccDeg) }, base.maxBearingAccDeg),
             gsAverageSec = v("gsAverageSec", { r.int("${pre}gsAverageSec", base.gsAverageSec).takeIf { it in NavSettings.GS_AVERAGE_CHOICES_SEC } ?: base.gsAverageSec }, base.gsAverageSec),
             etaAverageSec = v("etaAverageSec", { r.int("${pre}etaAverageSec", base.etaAverageSec).takeIf { it in NavSettings.ETA_AVERAGE_CHOICES_SEC } ?: base.etaAverageSec }, base.etaAverageSec),
+            // 進み具合の係数（20261209-D02）: 0.3〜1.0 の 0.05 刻みにない値はそのプリセットの初期値
+            etaFactor = v("etaFactor", { NavSettings.etaFactorChoice(r.dbl("${pre}etaFactor", base.etaFactor)) ?: base.etaFactor }, base.etaFactor),
             trackDistanceM = v("trackDistanceM", { r.int("${pre}trackDistanceM", base.trackDistanceM).inOr(NavSettings.TRACK_DISTANCE_M_RANGE, base.trackDistanceM) }, base.trackDistanceM),
             // 予測の線（20261208-D01）: 範囲・選べる値の外は初期値。平均した方位線の 2 つ（avgHeadingLine・avgHeadingSec）は読まない
             predictLine = v("predictLine", { r.bool("${pre}predictLine", base.predictLine) }, base.predictLine),

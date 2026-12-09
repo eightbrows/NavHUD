@@ -14,7 +14,10 @@ import org.junit.Test
 import java.time.ZoneId
 import kotlin.math.sin
 
-/** 20261209-D01: 予測の距離環（速さ × 時間の環）の計算・出さないとき・描く所・設定と保存・見た目だけ */
+/**
+ * 20261209-D01: 予測の距離環（速さ × 時間の環）の計算・出さないとき・描く所・設定と保存・見た目だけ。
+ * 20261209-D02: 半径に進み具合の係数を掛ける（出す / 出さないは掛ける前の速さ）
+ */
 class PredictRingsTest {
 
     private val t0 = 1_800_000_000_000L
@@ -78,6 +81,10 @@ class PredictRingsTest {
         assertNull(PredictRings.rings(true, slots, 0.49))
         assertNotNull(PredictRings.rings(true, slots, 0.5))
         assertNull(PredictRings.rings(true, slots.map { it.copy(on = false) }, 2.0))
+        // 20261209-D02: 進み具合の係数を半径に掛ける。出す / 出さないは掛ける前の速さで見る（0.5 m/s × 0.3 でも出す）
+        assertEquals(listOf(360.0, 720.0, 2160.0), PredictRings.rings(true, slots, 2.0, 0.6)!!.rings.map { it.radiusM })
+        assertNotNull(PredictRings.rings(true, slots, 0.5, 0.3))
+        assertNull(PredictRings.rings(true, slots, 0.49, 1.0))
         // − / ＋ は選べる値を 1 つずつ。端で止まる。選べない値からは一番近い値から
         assertEquals(15, PredictRings.stepMin(10, 1))
         assertEquals(9, PredictRings.stepMin(10, -1))
@@ -96,7 +103,10 @@ class PredictRingsTest {
         val pr = st.predictRings!!
         assertEquals(1.5, pr.speedMps, 0.01)
         assertEquals(listOf(5, 10, 15), pr.rings.map { it.minutes })
-        assertEquals(1.5 * 300, pr.rings[0].radiusM, 3.0)
+        // 半径 = 速さ × 時間 × 進み具合の係数（歩行 0.8。20261209-D02）
+        assertEquals(1.5 * 300 * 0.8, pr.rings[0].radiusM, 3.0)
+        assertEquals(1.5 * 300, goEast(NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editReach { it.copy(predictRings = true, etaFactor = 1.0) }, zone, SourceKind.REPLAY), 30)
+            .predictRings!!.rings[0].radiusM, 3.0)
         // 全体が OFF（初期値）なら出さない
         assertNull(goEast(engine(on = false), 30).predictRings)
         // 自動車: 30・60・120 分

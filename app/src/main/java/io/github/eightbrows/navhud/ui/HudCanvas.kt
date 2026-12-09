@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -489,15 +490,19 @@ private fun DrawScope.drawScene(
         for (r in scene.predictRings) drawLabel(tm, ringMinLabel(r.minutes), r.labelAt, HudColors.Predict, ringStyle)
     }
     // 予測の線（試験の表示。20261208-D01）: ラバーラインの上に、シアンの折れ線（2dp・丸い角と端）と、何秒先かの目印の点（塗った丸）
+    // 20261209-D02: 線は 4 つ目の距離環まで。画面の外の分は画面の縁で切る。先端にラバーラインと同じ形・大きさのシアンの三角印
     scene.predict?.let { pr ->
-        if (pr.points.size >= 2) {
-            val path = Path().apply {
-                moveTo(pr.points[0].x, pr.points[0].y)
-                for (i in 1 until pr.points.size) lineTo(pr.points[i].x, pr.points[i].y)
+        clipRect(scene.rect.left, scene.rect.top, scene.rect.right, scene.rect.bottom) {
+            if (pr.points.size >= 2) {
+                val path = Path().apply {
+                    moveTo(pr.points[0].x, pr.points[0].y)
+                    for (i in 1 until pr.points.size) lineTo(pr.points[i].x, pr.points[i].y)
+                }
+                drawPath(path, HudColors.Predict, style = Stroke(Tuning.PREDICT_LINE_DP * density, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
-            drawPath(path, HudColors.Predict, style = Stroke(Tuning.PREDICT_LINE_DP * density, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            for (m in pr.marks) drawCircle(HudColors.Predict, radius = Tuning.PREDICT_MARK_DP * density, center = m.o())
+            pr.tip?.let { triangle(it.tip, it.angleDeg, it.sizePx, HudColors.Predict, filled = false, stroke = bold) }
         }
-        for (m in pr.marks) drawCircle(HudColors.Predict, radius = Tuning.PREDICT_MARK_DP * density, center = m.o())
     }
     for (l in scene.labels) {
         // 距離環の数字は UI の色で、不透明度はボタンと同じ

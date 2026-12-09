@@ -111,8 +111,17 @@ object Tuning {
     /** ETA: 窓に足りない履歴で ETA を出すときの最低の長さ [秒] */
     const val ETA_MIN_HISTORY_SEC = 10
 
-    /** ETA: これより遅い平均速度では ETA を出さない [m/s] */
+    /** ETA: これより遅い平均速度では ETA を出さない [m/s]（進み具合の係数を掛ける前の速さで見る。20261209-D02） */
     const val ETA_MIN_SPEED_MPS = 0.5
+
+    /**
+     * 進み具合の係数（20261209-D02。移動のプリセットの値）: WP の ETA（残り時間 = 直線距離 ÷（ETA の速さ × 係数））と、
+     * 予測の距離環（半径 = ETA の速さ × 時間 × 係数）に掛ける。道の曲がりや信号・渋滞の分。1.0 は直線（飛行機・船）。
+     * 選べる値は 0.3〜1.0 の 0.05 刻み。自動車 0.6・歩行 0.8
+     */
+    const val CAR_ETA_FACTOR = 0.6
+    const val WALK_ETA_FACTOR = 0.8
+    val ETA_FACTOR_CHOICES: List<Double> = (30..100 step 5).map { it / 100.0 }
 
     // ---- 縮尺（§6.1） ----
 
@@ -387,6 +396,9 @@ object Tuning {
      * （ぐるっと回る）では、合わせる倍率を「線の道のりで環の半径のこの倍」までにする（線が画面の外へ伸びすぎないように。そのときは環に届かない）
      */
     const val PREDICT_MAX_PATH_TO_REACH = 2.0
+
+    /** 予測の線を届かせる距離環（20261209-D02）: 自機から数えて 4 つ目の距離環（R4 = 距離環の間隔 × 4 = 縮尺の 2 倍）。ARC・North Up とも同じ */
+    const val PREDICT_REACH_RING = 4
 
     // ---- 予測の距離環（20261209-D01。見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定には使わない） ----
 

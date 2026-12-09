@@ -50,7 +50,7 @@ enum class SettingKey {
     LANDMARK_TABLE, LANDMARK_BRIGHTNESS,
 
     // 画面（標高プロファイル・GS の平均・ETA の平均速度はプリセットの値。20261105-D01: 表示モードは設定画面からなくした）
-    PROFILE, GS_AVERAGE, ETA_AVERAGE,
+    PROFILE, GS_AVERAGE, ETA_AVERAGE, ETA_FACTOR,
     UI_COLOR, MAP_COLOR, BUTTON_OPACITY, NUMBERS_OPACITY, OWNSHIP_POSITION,
 
     // WP（共通の値だけ）
@@ -147,7 +147,7 @@ object SettingsOutline {
         SettingsSectionDef(SettingsSectionId.LANDMARKS, preset = listOf(SettingKey.LANDMARK_TABLE), common = listOf(SettingKey.LANDMARK_BRIGHTNESS)),
         SettingsSectionDef(
             SettingsSectionId.DISPLAY,
-            preset = listOf(SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE),
+            preset = listOf(SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR),
             common = listOf(SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY, SettingKey.OWNSHIP_POSITION),
         ),
         SettingsSectionDef(SettingsSectionId.WP, common = listOf(SettingKey.AUTO_OPEN_LAST, SettingKey.WP_BUTTONS, SettingKey.HUD_WP_COUNT)),

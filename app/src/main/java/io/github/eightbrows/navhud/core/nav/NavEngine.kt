@@ -632,7 +632,8 @@ class NavEngine(
         val bearing = if (fix != null && wp != null) Geo.bearingDeg(fix.lat, fix.lon, wp.lat, wp.lon) else null
         // ETA: 直前 etaAverageSec 秒（移動のプリセットの値。自動車 10 秒）の平均速度。履歴が足りなければ、ある分（最低 10 秒）の平均速度
         val etaSpeed = rateTracker.etaSpeed(settings.etaAverageSec)
-        val eta = if (now != null && dist != null) WaypointNav.etaMs(now, dist, etaSpeed) else null
+        // 20261209-D02: 進み具合の係数（プリセットの値）を掛けた速さで残り時間を出す（出す / 出さないは掛ける前の速さで見る）
+        val eta = if (now != null && dist != null) WaypointNav.etaMs(now, dist, etaSpeed, settings.etaFactor) else null
         // 到達した WP を通り過ぎたら（真横通過・手動は到達したら）、そこから設定の秒数のあいだ AUTO の段を動かさない（時刻はトラックの時刻）
         if (wpChanged && now != null) {
             rangeSelector.holdForWpChange(now)
@@ -657,9 +658,9 @@ class NavEngine(
             fix = fix,
             noFix = noFix,
             heading = heading,
-            predict = predictPath(noFix, rangeM),
-            // 予測の距離環（20261209-D01）: ETA と同じ平均の速さ。NO FIX・位置がないときは出さない（PAN 中は出す）
-            predictRings = if (noFix || fix == null) null else PredictRings.rings(settings.predictRings, settings.predictRingSlots, etaSpeed),
+            predict = predictPath(noFix, rangeM, heading),
+            // 予測の距離環（20261209-D01）: ETA と同じ平均の速さ × 進み具合の係数（20261209-D02）。NO FIX・位置がないときは出さない（PAN 中は出す）
+            predictRings = if (noFix || fix == null) null else PredictRings.rings(settings.predictRings, settings.predictRingSlots, etaSpeed, settings.etaFactor),
             groundSpeedMps = groundSpeed(fix),
             altM = fix?.let(::seaLevelM),
             aglM = if (noFix || fix == null) null else aboveGroundM(fix),
@@ -687,13 +688,14 @@ class NavEngine(
 
     /**
      * 予測の線（試験の表示。20261208-D01）。設定がオフ・NO FIX・PAN 中・止まっている（推定した速さ 0.5 m/s 未満）・向きがまだないときは null。
-     * 曲がり方の上限は、プリセットの元（自動車 / 歩行）の値。線は方位の目盛りのある環まで（20261209-D01。PredictLine.reachM）
+     * 20261209-D02 から、画面の HDG が止めた向き（HLD）を保っている間も null（判定は HDG の止め方と同じ。カルマンの計算は Fix ごとに続ける）。
+     * 曲がり方の上限は、プリセットの元（自動車 / 歩行）の値。線は 4 つ目の距離環まで（20261209-D02。PredictLine.reachM）
      */
-    private fun predictPath(noFix: Boolean, rangeM: Double): PredictPath? {
-        if (!settings.predictLine || noFix || pan != null || lastFix == null) return null
+    private fun predictPath(noFix: Boolean, rangeM: Double, heading: Heading): PredictPath? {
+        if (!settings.predictLine || noFix || pan != null || lastFix == null || heading.held) return null
         return predictLine.path(
             settings.predictAheadSec, settings.predictTurnDecaySec, PredictLine.maxTurnOf(settings.baseOf(settings.travelMode)),
-            PredictLine.reachM(settings.displayMode, rangeM),
+            PredictLine.reachM(rangeM),
         )
     }
 

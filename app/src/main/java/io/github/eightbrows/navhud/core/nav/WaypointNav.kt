@@ -28,10 +28,13 @@ object WaypointNav {
         return wps.toMutableList().also { it[index] = wp.copy(reached = !wp.reached, reach = null) }
     }
 
-    /** ETA（epoch ms）= 現在時刻 + 直線距離 / 平均速度。平均速度がない・遅すぎるなら null。 */
-    fun etaMs(nowMs: Long, distanceM: Double, avgSpeedMps: Double?): Long? {
+    /**
+     * ETA（epoch ms）= 現在時刻 + 直線距離 /（平均速度 × 進み具合の係数）。平均速度がない・遅すぎる（係数を掛ける前の速さで見る）なら null。
+     * @param factor 進み具合の係数（20261209-D02。NavSettings.etaFactor。1.0 は直線の速さのまま）
+     */
+    fun etaMs(nowMs: Long, distanceM: Double, avgSpeedMps: Double?, factor: Double = 1.0): Long? {
         if (avgSpeedMps == null || avgSpeedMps < MIN_ETA_SPEED_MPS) return null
-        return nowMs + (distanceM / avgSpeedMps * 1000).roundToLong()
+        return nowMs + (distanceM / (avgSpeedMps * factor) * 1000).roundToLong()
     }
 
     /**

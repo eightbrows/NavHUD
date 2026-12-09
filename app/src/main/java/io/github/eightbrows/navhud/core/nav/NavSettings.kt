@@ -80,6 +80,8 @@ data class ReachProfile(
     val gsAverageSec: Int = Tuning.CAR_GS_AVERAGE_SEC,
     /** ETA の平均速度を測る時間 [秒]（20261121-D01 からプリセットの値。前は 10 秒で固定） */
     val etaAverageSec: Int = Tuning.CAR_ETA_AVERAGE_SEC,
+    /** 進み具合の係数（20261209-D02。0.3〜1.0）: WP の ETA と予測の距離環に掛ける（Tuning.CAR_ETA_FACTOR） */
+    val etaFactor: Double = Tuning.CAR_ETA_FACTOR,
     /** 位置から求める向きの距離 [m]（20261121-D03。3〜20 m） */
     val trackDistanceM: Int = Tuning.TRACK_HEADING_DISTANCE_M.toInt(),
     /**
@@ -163,6 +165,8 @@ data class ReachProfile(
             maxBearingAccDeg = Tuning.WALK_MAX_BEARING_ACC_DEG,
             gsAverageSec = Tuning.WALK_GS_AVERAGE_SEC,
             etaAverageSec = Tuning.WALK_ETA_AVERAGE_SEC,
+            // 20261209-D02: 進み具合の係数 0.8
+            etaFactor = Tuning.WALK_ETA_FACTOR,
         )
     }
 }
@@ -194,6 +198,8 @@ data class NavSettings(
     val gsAverageSec: Int = Tuning.CAR_GS_AVERAGE_SEC,
     /** 画面の ETA の平均速度を測る時間 [秒]（20261121-D01。移動のプリセットの値） */
     val etaAverageSec: Int = Tuning.CAR_ETA_AVERAGE_SEC,
+    /** 進み具合の係数（20261209-D02。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
+    val etaFactor: Double = Tuning.CAR_ETA_FACTOR,
     /** 位置から求める向きの距離 [m]（20261121-D03。移動のプリセットの値） */
     val trackDistanceM: Int = Tuning.TRACK_HEADING_DISTANCE_M.toInt(),
     /** 予測の線（試験の表示。20261208-D01。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
@@ -398,6 +404,12 @@ data class NavSettings(
         /** ETA の平均速度を測る時間 [秒] の選べる値（20261121-D01） */
         val ETA_AVERAGE_CHOICES_SEC = listOf(10, 20, 30, 60, 120)
 
+        /** 進み具合の係数の選べる値（20261209-D02。0.3〜1.0、0.05 刻み） */
+        val ETA_FACTOR_CHOICES = Tuning.ETA_FACTOR_CHOICES
+
+        /** 進み具合の係数の選べる値のうち v と同じもの（小数の誤差は見ない）。なければ null */
+        fun etaFactorChoice(v: Double): Double? = ETA_FACTOR_CHOICES.firstOrNull { kotlin.math.abs(it - v) < 1e-6 }
+
         // 設定画面のステッパーで変えられる範囲。読み込み（SettingsCodec）でも、範囲外の値はその項目だけ初期値にする（§6.9）
         /**
          * 保持に入る / 解く速度 [km/h]: 1〜36 の整数、1 km/h 刻み。解く速度は入る速度より Tuning.HOLD_SPEED_MIN_GAP_KMH（2 km/h）以上大きい
@@ -492,7 +504,7 @@ val NavSettings.reachProfile: ReachProfile
     get() = ReachProfile(
         reachRadiusM, sidePass, sidePassMaxM, sidePassDepartM, passDetection, passMaxApproachM, passDepartM, passHoldSec, sidePassMinKmh,
         holdEnterKmh = NavSettings.holdSpeedKmh(holdEnterSpeedMps), holdExitKmh = NavSettings.holdSpeedKmh(holdExitSpeedMps),
-        headingMethod = headingMethod, maxBearingAccDeg = maxGpsBearingAccDeg, gsAverageSec = gsAverageSec, etaAverageSec = etaAverageSec,
+        headingMethod = headingMethod, maxBearingAccDeg = maxGpsBearingAccDeg, gsAverageSec = gsAverageSec, etaAverageSec = etaAverageSec, etaFactor = etaFactor,
         trackDistanceM = trackDistanceM,
         predictLine = predictLine, predictResponse = predictResponse, predictTurnSmoothSec = predictTurnSmoothSec,
         predictTurnDecaySec = predictTurnDecaySec, predictAheadSec = predictAheadSec,
@@ -520,6 +532,7 @@ fun NavSettings.withReachValues(p: ReachProfile): NavSettings = copy(
     maxGpsBearingAccDeg = p.maxBearingAccDeg,
     gsAverageSec = p.gsAverageSec,
     etaAverageSec = p.etaAverageSec,
+    etaFactor = p.etaFactor,
     trackDistanceM = p.trackDistanceM,
     predictLine = p.predictLine,
     predictResponse = p.predictResponse,

@@ -26,6 +26,8 @@
        アプリ（app/src/test の PredictSampleTest が app/build/predict_dump/ に書く）と比べる。
        20261209-D01 からアプリの線は方位だけの予測（0.5 秒ごとの向きを等しい長さでつなぎ、環（--app-dump では歩行 100 m・自動車 1000 m）まで）。
        位置の物差し（--out の pred）は、前の形（速さ × 時間。app_pred_speed）で数える
+       20261209-D02 から線は 4 つ目の距離環まで（--app-dump では歩行 200 m・自動車 2000 m）。画面の HDG が止めた向き（HLD）の点は描かない
+       （app_held。自動車は GPS の止め方、歩行は位置だけの向き。tools/hdg_walk_study.py と同じ計算）
 
     アプリの予測の線の点を書き出す（物差しの計算はしない）:
         python tools/smooth_study.py <歩きの track.csv かフォルダ> [...] [--car <車>] --app-dump <フォルダ> [--responses 3,1,5]
@@ -624,9 +626,10 @@ PRED_CFG = dict(walk=dict(Ts=(5, 10), Tl=10, wmax=30.0), car=dict(Ts=(10, 20, 30
 # ---------------------------------------------------------------- 4. アプリの予測の線（20261208-D01）
 
 # 反応の速さ 1〜5 のカルマンの q（アプリの Tuning.PREDICT_RESPONSE_Q）と、プリセットの初期値（予測する秒数・曲がり方の上限）。
-# reach は --app-dump で使う環の半径 [m]（20261209-D01。アプリの PredictSampleTest は自動縮尺を切り、ARC で歩行 0.1 km・自動車 1 km の縮尺）
+# reach は --app-dump で使う環の半径 [m]（20261209-D01。アプリの PredictSampleTest は自動縮尺を切り、ARC で歩行 0.1 km・自動車 1 km の縮尺。
+# 20261209-D02 から 4 つ目の距離環（縮尺の 2 倍）なので、歩行 200 m・自動車 2000 m）
 APP_Q = (0.1, 0.2, 0.5, 1.0, 2.0)
-APP_CFG = dict(walk=dict(Tl=10, wmax=30.0, reach=100.0), car=dict(Tl=30, wmax=15.0, reach=1000.0))
+APP_CFG = dict(walk=dict(Tl=10, wmax=30.0, reach=200.0), car=dict(Tl=30, wmax=15.0, reach=2000.0))
 # 線の道のりは環の半径のこの倍まで（アプリの Tuning.PREDICT_MAX_PATH_TO_REACH）
 APP_MAX_PATH_TO_REACH = 2.0
 
@@ -689,11 +692,24 @@ def app_shape(h, w, Tl, tau, reach):
     return [(x * k, y * k) for x, y in pts]
 
 
-def app_pred(P, q, W=4.0, tau=2.0, Tl=10, wmax=30.0, reach=100.0):
+def app_held(P, kind):
+    """画面の HDG が止めた向き（HLD）か（20261209-D02。アプリの Heading.held。初期値の方位の出し方で）。点ごとの True / False。
+    自動車: GPS（止める / 戻す速度 4 / 6 km/h・方位精度の上限 20°）。歩行: 位置だけ（D = 水平精度 × 1.0（4〜15 m）・5 秒前の位置から 4.2 m。
+    位置から求める向きがまだない間は GPS の値か保持の値で、止める / 戻す速度 1 / 3 km/h・30°）。tools/hdg_walk_study.py と同じ計算"""
+    if kind == 'car':
+        H = S.gps_only(P, 4, 6, 20.0)
+    else:
+        T = S.track_series(P, kacc=(1.0, 4, 15), move=S.MOVE)
+        H = S.track_only(P, T, 1, 3, 30.0)
+    return [h[1] == 'H' for h in H]
+
+
+def app_pred(P, q, W=4.0, tau=2.0, Tl=10, wmax=30.0, reach=200.0, held=None):
     """アプリの予測の線（20261209-D01 から方位だけの予測。PredictLine と同じ式）。点ごとの線の点（自機からの東・北 [m]。描かない点は None）。
-    始まりは記録の位置。曲がり方は ±wmax で抑える"""
+    始まりは記録の位置。曲がり方は ±wmax で抑える。held（app_held）が True の点は描かない（20261209-D02。カルマンは続ける）"""
     _, st = app_state(P, q, W)
-    return [None if x is None else app_shape(x[0], max(-wmax, min(wmax, x[1])), Tl, tau, reach) for x in st]
+    return [None if x is None or (held is not None and held[i]) else app_shape(x[0], max(-wmax, min(wmax, x[1])), Tl, tau, reach)
+            for i, x in enumerate(st)]
 
 
 def app_pred_speed(P, q, W=4.0, tau=2.0, Tl=10, wmax=30.0):
@@ -707,8 +723,9 @@ def app_dump(paths_by_name, out_dir, responses):
     os.makedirs(out_dir, exist_ok=True)
     for name, kind, P in paths_by_name:
         cfg = APP_CFG[kind]
+        held = app_held(P, kind)
         for r in responses:
-            pts = app_pred(P, APP_Q[r - 1], Tl=cfg['Tl'], wmax=cfg['wmax'], reach=cfg['reach'])
+            pts = app_pred(P, APP_Q[r - 1], Tl=cfg['Tl'], wmax=cfg['wmax'], reach=cfg['reach'], held=held)
             fn = os.path.join(out_dir, f'{name}_{kind}_r{r}.csv')
             with open(fn, 'w', encoding='utf-8', newline='') as h:
                 h.write('time_ms,k,e,n\n')
