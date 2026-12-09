@@ -112,6 +112,9 @@ object SettingsCodec {
         "predictLengthSec" to p.predictAheadSec.toString(),
         // 予測の距離環（20261209-D01）: 全体と、枠ごとの ON / OFF・分
         "predictRings" to p.predictRings.toString(),
+        // 画面に 1 本残す環・次の WP の環（20261209-D03）
+        "predictKeepRing" to p.predictKeepRing.toString(),
+        "predictWpRing" to p.predictWpRing.toString(),
     ) + (1..PredictRings.SLOTS).flatMap { i ->
         val r = p.predictRingSlots.getOrNull(i - 1)
         listOf("predictRing${i}On" to r?.on.toString(), "predictRing${i}Min" to r?.min.toString())
@@ -359,6 +362,8 @@ object SettingsCodec {
             }, base.predictAheadSec),
             // 予測の距離環（20261209-D01）: 読めない・選べない分はそのプリセットの初期値（base）の枠の値
             predictRings = v("predictRings", { r.bool("${pre}predictRings", base.predictRings) }, base.predictRings),
+            predictKeepRing = v("predictKeepRing", { r.bool("${pre}predictKeepRing", base.predictKeepRing) }, base.predictKeepRing),
+            predictWpRing = v("predictWpRing", { r.bool("${pre}predictWpRing", base.predictWpRing) }, base.predictWpRing),
             predictRingSlots = base.predictRingSlots.mapIndexed { k, b ->
                 val i = k + 1
                 PredictRing(

@@ -3,6 +3,7 @@ package io.github.eightbrows.navhud.core.view
 import io.github.eightbrows.navhud.core.geo.EN
 import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.geo.Screen
+import io.github.eightbrows.navhud.core.nav.DisplayMode
 import io.github.eightbrows.navhud.core.nav.MapViewport
 import io.github.eightbrows.navhud.core.nav.NavSettings
 
@@ -52,4 +53,10 @@ data class HudViewport(
 
     /** PAN の中心を描く位置（HudSceneBuilder.projection の PAN のときの原点と同じ） */
     override fun panCenterPx(): Pair<Float, Float> = rect.centerX to avoid.centerY
+
+    /** 画面に 1 本残す環の収まる半径（20261209-D03）: ARC は縮尺（基準の距離環）、North Up は自機（横は画面の中央）から地図の枠の左右の縁まで */
+    override fun keepRingLimitM(rangeM: Double, settings: NavSettings): Double = when (settings.displayMode) {
+        DisplayMode.ARC -> rangeM
+        DisplayMode.NORTH_UP -> rect.width / 2.0 / pxPerM(rangeM, settings)
+    }
 }

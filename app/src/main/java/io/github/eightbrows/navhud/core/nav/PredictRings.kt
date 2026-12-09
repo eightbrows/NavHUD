@@ -15,16 +15,16 @@ data class PredictRing(val on: Boolean, val min: Int)
  */
 object PredictRings {
 
-    /** 枠の数（5） */
+    /** 枠の数（10。20261209-D03 から。前は 5） */
     const val SLOTS = Tuning.PREDICT_RING_SLOTS
 
     /** 何分後かの選べる値 [分] */
     val MIN_CHOICES: List<Int> = Tuning.PREDICT_RING_MIN_CHOICES
 
-    /** 自動車の初期値: 30・60・120 分を ON、240・480 分は OFF */
+    /** 自動車の初期値: 30・60・120 分を ON、ほか（240・480・5・10・15・90・180 分）は OFF */
     val CAR: List<PredictRing> = Tuning.CAR_PREDICT_RING_MIN.zip(Tuning.PREDICT_RING_DEFAULT_ON) { m, on -> PredictRing(on, m) }
 
-    /** 歩行の初期値: 5・10・15 分を ON、20・30 分は OFF */
+    /** 歩行の初期値: 5・10・15 分を ON、ほか（20・30・1・2・3・40・60 分）は OFF */
     val WALK: List<PredictRing> = Tuning.WALK_PREDICT_RING_MIN.zip(Tuning.PREDICT_RING_DEFAULT_ON) { m, on -> PredictRing(on, m) }
 
     /** 描く分（ON の枠の分。同じ分が重なったら 1 本だけ。小さい順） */
@@ -32,14 +32,22 @@ object PredictRings {
 
     /**
      * 描く環（何分後か・半径 [m]）。全体が OFF・速さがない（ETA が出ない速さ）ときは null。
+     * 20261209-D03 から、ON の枠が 1 本もなくても null にしない（画面に 1 本残す環・次の WP の環は出せるので。rings は空）。
      * @param speedMps ETA に使う平均の速さ [m/s]（null は速さがない）。出す / 出さないは、係数を掛ける前の速さで見る（ETA と同じ）
      * @param factor 進み具合の係数（20261209-D02。NavSettings.etaFactor）
      */
     fun rings(enabled: Boolean, slots: List<PredictRing>, speedMps: Double?, factor: Double = 1.0): PredictRingsState? {
         if (!enabled || speedMps == null || speedMps < WaypointNav.MIN_ETA_SPEED_MPS) return null
-        val mins = minutesToDraw(slots)
-        if (mins.isEmpty()) return null
-        return PredictRingsState(speedMps, mins.map { PredictRingM(it, speedMps * factor * it * 60.0) })
+        return PredictRingsState(speedMps, minutesToDraw(slots).map { PredictRingM(it, speedMps * factor * it * 60.0) })
+    }
+
+    /**
+     * 次の WP の環（20261209-D03）: 自機を中心に次の WP を通る環。半径は次の WP までの直線距離、文字は WP の ETA の残り時間 [分]
+     * （画面の ETA と同じ値から。四捨五入）。ETA が出ていないとき・次の WP がないときは null
+     */
+    fun wpRing(distanceM: Double?, etaMs: Long?, nowMs: Long?): WpRingM? {
+        if (distanceM == null || etaMs == null || nowMs == null) return null
+        return WpRingM(distanceM, kotlin.math.max(0L, kotlin.math.round((etaMs - nowMs) / 60_000.0).toLong()).toInt())
     }
 
     /** 何分後かの選べる値の中で、d 段動かした値（端で止まる。選べない値からは一番近い値から動かす） */
@@ -52,5 +60,67 @@ object PredictRings {
 /** 予測の距離環の 1 本（何分後か・半径 [m]） */
 data class PredictRingM(val minutes: Int, val radiusM: Double)
 
-/** 予測の距離環（NavState。速さ [m/s] と、描く環） */
-data class PredictRingsState(val speedMps: Double, val rings: List<PredictRingM>)
+/** 次の WP の環（20261209-D03）: 半径 [m]（次の WP までの直線距離）と、WP の ETA の残り時間 [分] */
+data class WpRingM(val radiusM: Double, val minutes: Int)
+
+/**
+ * 予測の距離環（NavState。速さ [m/s] と、設定した環）。20261209-D03 から、画面に 1 本残す環（keep。時間は KeepRing が選ぶ。
+ * 描くのは設定した環が 1 本も画面にないときだけで、それは画面の側（HudSceneBuilder）が決める）と、次の WP の環（wp）
+ */
+data class PredictRingsState(
+    val speedMps: Double,
+    val rings: List<PredictRingM>,
+    val keep: PredictRingM? = null,
+    val wp: WpRingM? = null,
+)
+
+/**
+ * 画面に 1 本残す環の時間の選び方（20261209-D03）。半径（速さ × 時間 × 進み具合の係数）が limitM（ARC は基準の距離環 = 縮尺、
+ * North Up は自機から地図の枠の左右の縁まで）に収まる、いちばん長い切りのいい値（Tuning.PREDICT_KEEP_RING_MIN）を選ぶ。
+ * 値が境目で行ったり来たりしないように、ヒステリシスを入れる: 今の値が収まらなくなったらすぐ収まる値に下げるが、長い値に上げるのは
+ * 長い値の半径が limitM × (1 − upMargin) 以内の状態が upHoldMs 続いたときだけ（続いた間にいちばん長く上げられる値にする）。
+ * 1 分でも収まらないときは null（描かない）。過去の点だけを使う（今の速さと今までに選んだ値・時刻だけ）。シーク・測り直しで reset する
+ */
+class KeepRing(
+    private val upMargin: Double = Tuning.PREDICT_KEEP_RING_UP_MARGIN,
+    private val upHoldMs: Long = Tuning.PREDICT_KEEP_RING_UP_HOLD_SEC * 1000L,
+) {
+    /** 今選んでいる値 [分]（null はまだない・描かない） */
+    var minutes: Int? = null
+        private set
+
+    /** 長い値に上げられる状態になった時刻 [ms]（続いている間だけ） */
+    private var upSince: Long? = null
+
+    fun reset() {
+        minutes = null
+        upSince = null
+    }
+
+    /**
+     * @param speedMps 係数を掛けた速さ [m/s]（null・0 以下は描かない）
+     * @param nowMs 今の時刻 [ms]（上げる前に待つ時間を数える）
+     */
+    fun update(speedMps: Double?, limitM: Double, nowMs: Long): Int? {
+        if (speedMps == null || !(speedMps > 0.0) || !(limitM > 0.0)) { reset(); return null }
+        fun r(min: Int) = speedMps * min * 60.0
+        val fit = Tuning.PREDICT_KEEP_RING_MIN.lastOrNull { r(it) <= limitM }
+        val cur = minutes
+        if (fit == null || cur == null || r(cur) > limitM) {
+            minutes = fit
+            upSince = null
+            return minutes
+        }
+        val up = Tuning.PREDICT_KEEP_RING_MIN.lastOrNull { it > cur && r(it) <= limitM * (1 - upMargin) }
+        if (up == null) {
+            upSince = null
+        } else {
+            val since = upSince ?: nowMs.also { upSince = it }
+            if (nowMs - since >= upHoldMs) {
+                minutes = up
+                upSince = null
+            }
+        }
+        return minutes
+    }
+}

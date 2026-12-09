@@ -94,16 +94,19 @@ class SettingsOutlineTest {
             sec(SettingsSectionId.RINGS_TRACK).common,
         )
         // 20261122-D03: 軌跡の点の間隔、20261122-D04: 軌跡のなめらかさ（その下）はプリセットの値。
-        // 20261209-D01: その上に予測の距離環の囲み（全体の ON / OFF と 1〜5 本目。全体が OFF のとき薄くするのは 5 本の枠）
+        // 20261209-D01: その上に予測の距離環の囲み（全体の ON / OFF と 1〜5 本目。全体が OFF のとき薄くするのは 5 本の枠）。
+        // 20261209-D03: 画面に 1 本残す・次の WP の環と、1〜10 本目（全体が OFF のとき薄くするのは全体の下の全部）
         assertEquals(listOf(SettingKey.PREDICT_RINGS_GROUP, SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH), sec(SettingsSectionId.RINGS_TRACK).preset)
         assertEquals(
             listOf(
-                SettingKey.PREDICT_RINGS, SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4,
-                SettingKey.PREDICT_RING_5,
+                SettingKey.PREDICT_RINGS, SettingKey.PREDICT_KEEP_RING, SettingKey.PREDICT_WP_RING,
+                SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5,
+                SettingKey.PREDICT_RING_6, SettingKey.PREDICT_RING_7, SettingKey.PREDICT_RING_8, SettingKey.PREDICT_RING_9, SettingKey.PREDICT_RING_10,
             ),
             SettingsOutline.boxItems(SettingKey.PREDICT_RINGS_GROUP),
         )
-        assertEquals(SettingsOutline.PREDICT_RINGS_ITEMS.drop(1), SettingsOutline.PREDICT_RING_SLOT_ITEMS)
+        assertEquals(SettingsOutline.PREDICT_RINGS_ITEMS.drop(1), SettingsOutline.PREDICT_RINGS_DETAIL_ITEMS)
+        assertEquals(SettingsOutline.PREDICT_RINGS_ITEMS.drop(3), SettingsOutline.PREDICT_RING_SLOT_ITEMS)
         assertEquals(listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE), sec(SettingsSectionId.OTHER).common)
         assertEquals(listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES), sec(SettingsSectionId.INFO).plain)
         // プリセットの値がある欄・共通の値がある欄
@@ -138,13 +141,14 @@ class SettingsOutlineTest {
                 SettingKey.ETA_FACTOR,
                 SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_AHEAD,
                 SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH,
-                SettingKey.PREDICT_RINGS, SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4,
-                SettingKey.PREDICT_RING_5,
+                SettingKey.PREDICT_RINGS, SettingKey.PREDICT_KEEP_RING, SettingKey.PREDICT_WP_RING,
+                SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5,
+                SettingKey.PREDICT_RING_6, SettingKey.PREDICT_RING_7, SettingKey.PREDICT_RING_8, SettingKey.PREDICT_RING_9, SettingKey.PREDICT_RING_10,
             ),
             items,
         )
-        // 数え方: 表の行（11 + 11）を 1 つずつ、ほかは 1 項目 1 つ（止める / 戻す速度は 2 つ、予測の距離環の枠は ON / OFF と分の 2 つ × 5 本）
-        assertEquals(items.size - 2 + 11 + 11 + 5, io.github.eightbrows.navhud.core.nav.PresetFields.ALL.size)
+        // 数え方: 表の行（11 + 11）を 1 つずつ、ほかは 1 項目 1 つ（止める / 戻す速度は 2 つ、予測の距離環の枠は ON / OFF と分の 2 つ × 10 本）
+        assertEquals(items.size - 2 + 11 + 11 + 10, io.github.eightbrows.navhud.core.nav.PresetFields.ALL.size)
         assertEquals(11, SettingsOutline.MAP_TABLE_ROWS.size)
         assertEquals(11, SettingsOutline.LANDMARK_TABLE_ROWS.size)
     }

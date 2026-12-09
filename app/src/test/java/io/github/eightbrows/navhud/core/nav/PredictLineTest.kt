@@ -23,6 +23,7 @@ import kotlin.math.sin
  * 20261208-D01: 予測の線（試験の表示）の計算・出さないとき・設定・平均した方位線を外したあとの保存の読み替え。
  * 20261209-D01: 方位だけの予測（線は方位の目盛りのある環まで、向きの変わり方を時間で等分した等しい長さの区間）、「予測する秒数」の保存の引き継ぎ
  * 20261209-D02: 線は 4 つ目の距離環まで（ARC・North Up とも）、先端の三角印、方位を止めている間（HLD）は描かない
+ * 20261209-D03: North Up は 3 つ目の距離環まで（ARC は 4 つ目のまま）
  */
 class PredictLineTest {
 
@@ -129,9 +130,17 @@ class PredictLineTest {
 
     @Test
     fun reachRing() {
-        // 20261209-D02: 4 つ目の距離環（距離環の間隔 = 縮尺の 1/2 の 4 倍 = 縮尺の 2 倍）。ARC・North Up とも同じ
+        // 20261209-D02: ARC は 4 つ目の距離環（距離環の間隔 = 縮尺の 1/2 の 4 倍 = 縮尺の 2 倍）
         assertEquals(2000.0, PredictLine.reachM(1000.0), 0.0)
-        assertEquals(200.0, PredictLine.reachM(100.0), 0.0)
+        assertEquals(200.0, PredictLine.reachM(100.0, DisplayMode.ARC), 0.0)
+        // 20261209-D03: North Up は 3 つ目の距離環（縮尺の 1.5 倍。方位サークル）
+        assertEquals(1500.0, PredictLine.reachM(1000.0, DisplayMode.NORTH_UP), 0.0)
+        assertEquals(150.0, PredictLine.reachM(100.0, DisplayMode.NORTH_UP), 0.0)
+        // エンジンも表示モードで決める（歩行・縮尺 R1 50m = 縮尺 100 m）
+        for ((mode, k) in listOf(DisplayMode.ARC to 2.0, DisplayMode.NORTH_UP to 1.5)) {
+            val st = walkEast(walkEngine(mode = mode), 20)
+            assertEquals("$mode", k * st.rangeM, st.predict!!.reachM, 1e-9)
+        }
     }
 
     @Test
@@ -230,9 +239,10 @@ class PredictLineTest {
             assertEquals(2, pr.marks.size)
             val end = pr.points.last()
             val o = pr.points.first()
-            // 線の先は 4 つ目の距離環の上（20261209-D02）: ARC は基準の距離環（2 つ目。半径 = 画面の幅の半分）の 2 倍
+            // 線の先は ARC は 4 つ目の距離環の上（20261209-D02）: 基準の距離環（2 つ目。半径 = 画面の幅の半分）の 2 倍。
+            // North Up は 3 つ目の距離環（方位サークル。20261209-D03）
             val ringPx = HudSceneBuilder.projection(st.settings, rect, HudSceneBuilder.avoidFrame(rect, HudInsets()), st.rangeM, null, HudMetrics()).pxPerM *
-                PredictLine.reachM(st.rangeM)
+                PredictLine.reachM(st.rangeM, mode)
             assertEquals(ringPx, io.github.eightbrows.navhud.core.view.HudGeometry.dist(o, end).toDouble(), 1.0)
             if (mode == DisplayMode.ARC) assertEquals(720.0, ringPx, 1e-3)
             // 東へ歩いている: ARC は画面の上（HDG が上）、North Up は画面の右
@@ -270,10 +280,21 @@ class PredictLineTest {
         val low = HudSceneBuilder.build(st, HudRect(0f, 0f, 720f, 800f)).predict!!
         assertTrue(low.points.last().y < 0f)
         assertNull(low.tip)
-        // North Up で東へ: 先端は画面の右の外
+        // North Up で東へ: 先端（3 つ目の距離環。20261209-D03）も画面の右の外
         val nup = HudSceneBuilder.build(walkEast(walkEngine(mode = DisplayMode.NORTH_UP), 20), HudRect(0f, 0f, 720f, 1280f)).predict!!
         assertTrue(nup.points.last().x > 720f)
         assertNull(nup.tip)
+        // North Up で北へ: 3 つ目の距離環は画面の上の縁より内側なので、三角を付ける（20261209-D02 の 4 つ目の距離環では上の外だった）
+        val en = walkEngine(mode = DisplayMode.NORTH_UP)
+        var stN: NavState? = null
+        for (i in 0..20) {
+            val f = fix(i.toDouble(), 0.0, 1.5 * i, 1.5, 0.0)
+            stN = en.onFix(f, f.timeMs)
+        }
+        val north = HudSceneBuilder.build(stN!!, HudRect(0f, 0f, 720f, 1280f)).predict!!
+        assertTrue("${north.points.last()}", north.points.last().y > 100f)
+        assertNotNull(north.tip)
+        assertEquals(0f, north.tip!!.angleDeg, 1f)
     }
 
     @Test
@@ -413,8 +434,11 @@ class PredictLineTest {
         assertFalse(SettingsCodec.isObsoleteKey("avgHeadingLine"))
         // プリセットの値の数え方からも外した
         assertTrue(PresetFields.ALL.none { it.first.startsWith("avgHeading") })
-        // 予測の線の 5 つと、予測の距離環の 11（全体 1・枠 5 × 2）（20261209-D01）
-        assertEquals(5, PresetFields.ALL.count { it.first.startsWith("predict") && !it.first.startsWith("predictRing") })
-        assertEquals(11, PresetFields.ALL.count { it.first.startsWith("predictRing") })
+        // 予測の線の 5 つと、予測の距離環の 21（全体 1・枠 10 × 2）（20261209-D01。20261209-D03 に枠を 10 本にした）、
+        // 画面に 1 本残す・次の WP の環の 2 つ（20261209-D03）
+        val ringFields = setOf("predictKeepRing", "predictWpRing")
+        assertEquals(5, PresetFields.ALL.count { it.first.startsWith("predict") && !it.first.startsWith("predictRing") && it.first !in ringFields })
+        assertEquals(21, PresetFields.ALL.count { it.first.startsWith("predictRing") })
+        assertEquals(ringFields, PresetFields.ALL.map { it.first }.filter { it in ringFields }.toSet())
     }
 }

@@ -190,7 +190,8 @@ data class HudScene(
     val predict: PredictDraw? = null,
     /**
      * 予測の距離環（20261209-D01）: 自機を中心にしたシアンの破線の円と、「何分後」の文字。全体が OFF・NO FIX・速さがないときは空。
-     * 画面の外に出た環（画面と交わらない・画面を全部囲む）は入れない。PAN 中も自機を中心に描く。距離環の上、予測の線と同じ所に描く
+     * 画面の外に出た環（画面と交わらない・画面を全部囲む）は入れない。PAN 中も自機を中心に描く。距離環の上、予測の線と同じ所に描く。
+     * 20261209-D03 から、画面に 1 本残す環（設定した環が 1 本も入らないときだけ）と次の WP の環も入れる（PredictRingDraw.kind）
      */
     val predictRings: List<PredictRingDraw> = emptyList(),
 ) {
@@ -217,8 +218,17 @@ data class HudScene(
  */
 data class PredictDraw(val points: List<P>, val marks: List<P>, val tip: Pointer? = null)
 
-/** 予測の距離環の 1 本（20261209-D01）: 中心（自機）・半径 [px]・何分後か・文字の中心（文字は描く側で「30分」「30 min」にする） */
-data class PredictRingDraw(val center: P, val radiusPx: Float, val minutes: Int, val labelAt: P)
+/**
+ * 予測の距離環の 1 本（20261209-D01）: 中心（自機）・半径 [px]・何分後か・文字の中心（文字は描く側で「30分」「30 min」にする）。
+ * 20261209-D03: 種類（設定した環・画面に 1 本残す環・次の WP の環）。文字が他の環の文字と重なるときは labelAt が null（文字を省く）
+ */
+data class PredictRingDraw(val center: P, val radiusPx: Float, val minutes: Int, val labelAt: P?, val kind: PredictRingKind = PredictRingKind.SET)
+
+/**
+ * 予測の距離環の種類（20261209-D03）: SET 設定した環（シアンの短い破線・「30分」）、KEEP 画面に 1 本残す環（シアンの点線・「約30分」）、
+ * WP 次の WP の環（WP の色の一点鎖線・「WP 42分」）
+ */
+enum class PredictRingKind { SET, KEEP, WP }
 
 /** 描画の寸法 [px]。画面密度に合わせて ui 側で作る。 */
 data class HudMetrics(

@@ -28,9 +28,10 @@
        位置の物差し（--out の pred）は、前の形（速さ × 時間。app_pred_speed）で数える
        20261209-D02 から線は 4 つ目の距離環まで（--app-dump では歩行 200 m・自動車 2000 m）。画面の HDG が止めた向き（HLD）の点は描かない
        （app_held。自動車は GPS の止め方、歩行は位置だけの向き。tools/hdg_walk_study.py と同じ計算）
+       20261209-D03 から North Up の線は 3 つ目の距離環まで（--nup。環の半径は歩行 150 m・自動車 1500 m。名前_プリセット_nup_r段.csv）
 
     アプリの予測の線の点を書き出す（物差しの計算はしない）:
-        python tools/smooth_study.py <歩きの track.csv かフォルダ> [...] [--car <車>] --app-dump <フォルダ> [--responses 3,1,5]
+        python tools/smooth_study.py <歩きの track.csv かフォルダ> [...] [--car <車>] --app-dump <フォルダ> [--responses 3,1,5] [--nup]
         書き出すのは「時刻 epoch_ms, 点の番号, 自機からの東 [m], 北 [m]」だけ（位置・座標は書かない）。
 """
 import argparse
@@ -627,9 +628,11 @@ PRED_CFG = dict(walk=dict(Ts=(5, 10), Tl=10, wmax=30.0), car=dict(Ts=(10, 20, 30
 
 # 反応の速さ 1〜5 のカルマンの q（アプリの Tuning.PREDICT_RESPONSE_Q）と、プリセットの初期値（予測する秒数・曲がり方の上限）。
 # reach は --app-dump で使う環の半径 [m]（20261209-D01。アプリの PredictSampleTest は自動縮尺を切り、ARC で歩行 0.1 km・自動車 1 km の縮尺。
-# 20261209-D02 から 4 つ目の距離環（縮尺の 2 倍）なので、歩行 200 m・自動車 2000 m）
+# 20261209-D02 から 4 つ目の距離環（縮尺の 2 倍）なので、歩行 200 m・自動車 2000 m。North Up は 20261209-D03 から 3 つ目（APP_NUP_REACH 倍））
 APP_Q = (0.1, 0.2, 0.5, 1.0, 2.0)
 APP_CFG = dict(walk=dict(Tl=10, wmax=30.0, reach=200.0), car=dict(Tl=30, wmax=15.0, reach=2000.0))
+# North Up の環の半径の倍率（3 つ目の距離環 / 4 つ目 = 1.5 / 2。アプリの Tuning.PREDICT_REACH_RING_NORTH_UP）
+APP_NUP_REACH = 0.75
 # 線の道のりは環の半径のこの倍まで（アプリの Tuning.PREDICT_MAX_PATH_TO_REACH）
 APP_MAX_PATH_TO_REACH = 2.0
 
@@ -718,15 +721,17 @@ def app_pred_speed(P, q, W=4.0, tau=2.0, Tl=10, wmax=30.0):
     return [None if x is None else path(0.0, 0.0, x[0], x[2], max(-wmax, min(wmax, x[1])), Tl, ('decay', tau)) for x in st]
 
 
-def app_dump(paths_by_name, out_dir, responses):
-    """アプリの予測の線の点を CSV に書く（名前_プリセット_r段.csv。時刻・点の番号・東・北だけ）"""
+def app_dump(paths_by_name, out_dir, responses, nup=False):
+    """アプリの予測の線の点を CSV に書く（名前_プリセット_r段.csv。時刻・点の番号・東・北だけ）。
+    nup: North Up の線（20261209-D03。3 つ目の距離環まで。名前_プリセット_nup_r段.csv）"""
     os.makedirs(out_dir, exist_ok=True)
     for name, kind, P in paths_by_name:
         cfg = APP_CFG[kind]
         held = app_held(P, kind)
+        reach = cfg['reach'] * (APP_NUP_REACH if nup else 1.0)
         for r in responses:
-            pts = app_pred(P, APP_Q[r - 1], Tl=cfg['Tl'], wmax=cfg['wmax'], reach=cfg['reach'], held=held)
-            fn = os.path.join(out_dir, f'{name}_{kind}_r{r}.csv')
+            pts = app_pred(P, APP_Q[r - 1], Tl=cfg['Tl'], wmax=cfg['wmax'], reach=reach, held=held)
+            fn = os.path.join(out_dir, f'{name}_{kind}{"_nup" if nup else ""}_r{r}.csv')
             with open(fn, 'w', encoding='utf-8', newline='') as h:
                 h.write('time_ms,k,e,n\n')
                 for p, pts_i in zip(P, pts):
@@ -744,6 +749,7 @@ def main():
     ap.add_argument('--out', help='結果の JSON（物差し）')
     ap.add_argument('--app-dump', help='アプリの予測の線の点を書き出すフォルダ（20261208-D01。物差しは計算しない）')
     ap.add_argument('--responses', default='3', help='--app-dump の反応の速さの段（カンマ区切り。例 3,1,5）')
+    ap.add_argument('--nup', action='store_true', help='--app-dump で North Up の線（3 つ目の距離環まで。20261209-D03）を書く')
     ap.add_argument('--pred-only', action='store_true', help='予測の線の物差しだけ（1・2 を飛ばす）')
     a = ap.parse_args()
     if a.app_dump:
@@ -754,7 +760,7 @@ def main():
             P = S.load_track(src)
             S.enu(P)
             items.append((nm(src), kind, P))
-        app_dump(items, a.app_dump, [int(x) for x in a.responses.split(',')])
+        app_dump(items, a.app_dump, [int(x) for x in a.responses.split(',')], nup=a.nup)
         return
     if not a.out:
         ap.error('--out か --app-dump が要る')

@@ -17,6 +17,7 @@ import kotlin.math.sin
 /**
  * 20261209-D01: 予測の距離環（速さ × 時間の環）の計算・出さないとき・描く所・設定と保存・見た目だけ。
  * 20261209-D02: 半径に進み具合の係数を掛ける（出す / 出さないは掛ける前の速さ）
+ * 20261209-D03: 枠は 10 本。ON の枠がなくても状態は出す（1 本残す環・次の WP の環のため。PredictKeepWpRingTest）
  */
 class PredictRingsTest {
 
@@ -45,16 +46,18 @@ class PredictRingsTest {
 
     @Test
     fun defaults() {
-        // 全体はどのプリセットも OFF。自動車 30・60・120 分（ON）・240・480 分（OFF）、歩行 5・10・15 分（ON）・20・30 分（OFF）
+        // 全体はどのプリセットも OFF。自動車 30・60・120 分（ON）・ほかは OFF、歩行 5・10・15 分（ON）・ほかは OFF（20261209-D03 から 10 本）
         assertFalse(ReachProfile.CAR.predictRings)
         assertFalse(ReachProfile.WALK.predictRings)
         assertFalse(NavSettings().predictRings)
         assertEquals(
-            listOf(PredictRing(true, 30), PredictRing(true, 60), PredictRing(true, 120), PredictRing(false, 240), PredictRing(false, 480)),
+            listOf(PredictRing(true, 30), PredictRing(true, 60), PredictRing(true, 120), PredictRing(false, 240), PredictRing(false, 480))
+                + listOf(5, 10, 15, 90, 180).map { PredictRing(false, it) },
             ReachProfile.CAR.predictRingSlots,
         )
         assertEquals(
-            listOf(PredictRing(true, 5), PredictRing(true, 10), PredictRing(true, 15), PredictRing(false, 20), PredictRing(false, 30)),
+            listOf(PredictRing(true, 5), PredictRing(true, 10), PredictRing(true, 15), PredictRing(false, 20), PredictRing(false, 30))
+                + listOf(1, 2, 3, 40, 60).map { PredictRing(false, it) },
             ReachProfile.WALK.predictRingSlots,
         )
         assertEquals(PredictRings.WALK, NavSettings().selectTravelMode(TravelMode.WALK).predictRingSlots)
@@ -65,7 +68,7 @@ class PredictRingsTest {
         assertEquals(c.sorted().distinct(), c)
         assertEquals((1..10).toList(), c.take(10))
         assertTrue((PredictRings.CAR + PredictRings.WALK).all { it.min in c })
-        assertEquals(5, PredictRings.SLOTS)
+        assertEquals(10, PredictRings.SLOTS)
     }
 
     @Test
@@ -75,12 +78,12 @@ class PredictRingsTest {
         assertEquals(listOf(5, 10, 30), PredictRings.minutesToDraw(slots))
         val r = PredictRings.rings(true, slots, 2.0)!!
         assertEquals(listOf(PredictRingM(5, 600.0), PredictRingM(10, 1200.0), PredictRingM(30, 3600.0)), r.rings)
-        // 全体が OFF・速さがない・ETA が出ない速さ（0.5 m/s 未満）・ON の枠がない: 出さない
+        // 全体が OFF・速さがない・ETA が出ない速さ（0.5 m/s 未満）: 出さない。ON の枠がないときは環が空（20261209-D03）
         assertNull(PredictRings.rings(false, slots, 2.0))
         assertNull(PredictRings.rings(true, slots, null))
         assertNull(PredictRings.rings(true, slots, 0.49))
         assertNotNull(PredictRings.rings(true, slots, 0.5))
-        assertNull(PredictRings.rings(true, slots.map { it.copy(on = false) }, 2.0))
+        assertEquals(emptyList<PredictRingM>(), PredictRings.rings(true, slots.map { it.copy(on = false) }, 2.0)!!.rings)
         // 20261209-D02: 進み具合の係数を半径に掛ける。出す / 出さないは掛ける前の速さで見る（0.5 m/s × 0.3 でも出す）
         assertEquals(listOf(360.0, 720.0, 2160.0), PredictRings.rings(true, slots, 2.0, 0.6)!!.rings.map { it.radiusM })
         assertNotNull(PredictRings.rings(true, slots, 0.5, 0.3))
@@ -128,15 +131,16 @@ class PredictRingsTest {
             val sc = HudSceneBuilder.build(st, rect)
             val own = sc.ownShip!!.at
             // 画面を全部囲む環（600 分）は描かない
-            assertEquals(listOf(5, 10), sc.predictRings.map { it.minutes })
+            assertEquals(listOf(5, 10), sc.predictRings.map { it.minutes }.sorted())
             for (r in sc.predictRings) {
                 assertEquals(own, r.center)
                 // 文字は画面の中、環のいちばん上の点の右上
-                assertTrue(rect.contains(r.labelAt))
-                assertTrue("${r.labelAt}", r.labelAt.x > own.x && r.labelAt.y < own.y - r.radiusPx)
+                val at = r.labelAt!!
+                assertTrue(rect.contains(at))
+                assertTrue("$at", at.x > own.x && at.y < own.y - r.radiusPx)
             }
             // 半径は距離環と同じ縮尺: ARC は縮尺（1000 m）が画面の幅の半分
-            if (mode == DisplayMode.ARC) assertEquals(450 * 0.36f, sc.predictRings[0].radiusPx, 0.01f)
+            if (mode == DisplayMode.ARC) assertEquals(450 * 0.36f, sc.predictRings.single { it.minutes == 5 }.radiusPx, 0.01f)
         }
     }
 
@@ -170,7 +174,8 @@ class PredictRingsTest {
         }
         val off = run { it }
         assertEquals(off, run { it.copy(predictRings = true) })
-        assertEquals(off, run { it.copy(predictRings = true, predictRingSlots = List(5) { k -> PredictRing(true, 1 + k) }) })
+        assertEquals(off, run { it.copy(predictRings = true, predictRingSlots = List(10) { k -> PredictRing(true, 1 + k) }) })
+        assertEquals(off, run { it.copy(predictRings = true, predictKeepRing = false, predictWpRing = true) })
     }
 
     @Test

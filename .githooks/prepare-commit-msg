@@ -28,7 +28,8 @@ VERSION=$(sed -nE 's/^[[:space:]]*val[[:space:]]+appVersionName[[:space:]]*=[[:s
 [[ -z "$VERSION" ]] && exit 0
 
 # 既に先頭にバージョン（この形式なら何でも）が入っていれば二重に入れない。
-if head -n 1 "$COMMIT_MSG_FILE" | grep -qE '^[0-9]{8}-[DR][0-9]{2}: '; then
+# 20261209-D03: 「版:題」（コロンのあとに空白なし。レポートの「コミットのコメント」の形）も、入っているとみなす
+if head -n 1 "$COMMIT_MSG_FILE" | grep -qE '^[0-9]{8}-[DR][0-9]{2}:'; then
     exit 0
 fi
 

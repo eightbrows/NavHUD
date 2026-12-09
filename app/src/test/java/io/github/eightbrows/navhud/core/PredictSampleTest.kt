@@ -2,6 +2,8 @@ package io.github.eightbrows.navhud.core
 
 import io.github.eightbrows.navhud.core.io.TrackCsv
 import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.nav.DisplayMode
+import io.github.eightbrows.navhud.core.nav.KeepRing
 import io.github.eightbrows.navhud.core.nav.NavEngine
 import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.PredictLine
@@ -29,6 +31,10 @@ import kotlin.math.abs
  *
  * 20261209-D02: 線は 4 つ目の距離環まで（環の半径は縮尺の 2 倍。歩行 200 m・自動車 2000 m）。画面の HDG が HLD の間は描かない
  * （hdg_diff.csv も描いた点だけで数える）。
+ *
+ * 20261209-D03: North Up は 3 つ目の距離環まで（環の半径 歩行 150 m・自動車 1500 m）。反応の速さ 3 だけ、North Up の点も
+ * 名前_プリセット_nup_r3.csv に書く（tools/smooth_study.py --app-dump --nup と比べる）。
+ * 画面に 1 本残す環の時間が、速さの揺れでどのくらい切り替わるかを、車の記録で数えて keep_ring.csv に書く（keepRingSwitches）。
  */
 class PredictSampleTest {
 
@@ -51,21 +57,23 @@ class PredictSampleTest {
     }
 
     /** 1 つの記録を REPLAY で流し、予測の線の点を書き出す。描いた点の数を返す */
-    private fun dump(name: String, fixes: List<Fix>, mode: TravelMode, response: Int, out: File): Int {
+    private fun dump(name: String, fixes: List<Fix>, mode: TravelMode, response: Int, out: File, display: DisplayMode = DisplayMode.ARC): Int {
         val rangeKm = if (mode == TravelMode.WALK) 0.1 else 1.0
-        val s = NavSettings().selectTravelMode(mode).editReach {
+        val nup = display == DisplayMode.NORTH_UP
+        val s = NavSettings(displayMode = display).selectTravelMode(mode).editReach {
             it.copy(predictLine = true, predictResponse = response, autoRange = false, initialRangeKm = rangeKm)
         }
         val e = NavEngine(s, ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY)
         var drawn = 0
-        val diffs = if (response == 3) hdgDiff.getOrPut("${mode.name.lowercase()}:$name") { mutableListOf() } else null
-        val f = File(out, "${name}_${mode.name.lowercase()}_r$response.csv")
+        val diffs = if (response == 3 && !nup) hdgDiff.getOrPut("${mode.name.lowercase()}:$name") { mutableListOf() } else null
+        val f = File(out, "${name}_${mode.name.lowercase()}${if (nup) "_nup" else ""}_r$response.csv")
         f.bufferedWriter().use { w ->
             w.write("time_ms,k,e,n\n")
             for (fix in fixes) {
                 val st = e.onFix(fix, fix.timeMs)
                 val p = st.predict ?: continue
-                assertEquals(rangeKm * 1000 * 2, p.reachM, 1e-9)
+                // ARC は 4 つ目の距離環（縮尺の 2 倍）、North Up は 3 つ目（1.5 倍。20261209-D03）
+                assertEquals(rangeKm * 1000 * if (nup) 1.5 else 2.0, p.reachM, 1e-9)
                 // 20261209-D02: 画面の HDG が HLD の間は描かない
                 assertTrue(!st.heading.held)
                 drawn++
@@ -74,7 +82,7 @@ class PredictSampleTest {
                     val d = abs(PredictLine.angleDiff(p.headingDeg, h.toDouble()))
                     diffs?.add(d)
                     // 速さ（GPS の速さ）の帯ごとにも数える
-                    if (response == 3) hdgDiffBands.getOrPut("${mode.name.lowercase()}|${band((fix.speedMps ?: 0f) * 3.6f)}") { mutableListOf() }.add(d)
+                    if (diffs != null) hdgDiffBands.getOrPut("${mode.name.lowercase()}|${band((fix.speedMps ?: 0f) * 3.6f)}") { mutableListOf() }.add(d)
                 }
             }
         }
@@ -122,6 +130,7 @@ class PredictSampleTest {
                 val n = dump(d.name, fixes, TravelMode.WALK, resp, out)
                 if (resp == 3) walkDrawn += n
             }
+            dump(d.name, fixes, TravelMode.WALK, 3, out, DisplayMode.NORTH_UP)
         }
         assertTrue("歩き $walkDrawn / $walkFixes", walks.isEmpty() || walkDrawn > walkFixes / 3)
         car?.let { d ->
@@ -130,7 +139,67 @@ class PredictSampleTest {
                 val n = dump(d.name, fixes, TravelMode.CAR, resp, out)
                 assertTrue("${d.name} r$resp: $n", n > fixes.size / 2)
             }
+            dump(d.name, fixes, TravelMode.CAR, 3, out, DisplayMode.NORTH_UP)
         }
         writeHdgDiff(out)
+    }
+
+    /**
+     * 20261209-D03: 画面に 1 本残す環の時間の切り替わり。車の記録（D05）を自動車の初期値（予測の距離環 ON・係数 0.6・ETA の平均 10 秒）で流し、
+     * 縮尺ごとに、1 本残す環が出ている時間と、時間（分）が切り替わった回数を数える（ヒステリシス（幅 10%・上げる前に 10 秒待つ）と、なしの比べ）。
+     * 収まる半径は ARC の基準の距離環（縮尺。画面の大きさによらない）。設定した環が画面にあるかは見ない（どの縮尺でも数える）
+     */
+    @Test
+    fun keepRingSwitches() {
+        val r = root()
+        assumeTrue("記録がないためスキップ", r != null)
+        val d = File(r, "session_20260814_075234").takeIf { File(it, "track.csv").isFile }
+        assumeTrue("記録がないためスキップ", d != null)
+        val fixes = read(d!!)
+        val out = File("build/predict_dump").apply { mkdirs() }
+        // 速さの並び（時刻・係数を掛けた ETA の速さ [m/s]。速さがない点は空）: 切り替わりの決まりの比べ（調べ）に使う
+        File(out, "keep_speed.csv").bufferedWriter().use { w ->
+            w.write("time_ms,speed_mps\n")
+            val s = NavSettings().selectTravelMode(TravelMode.CAR).editReach { it.copy(predictRings = true) }
+            val e = NavEngine(s, ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY)
+            for (fix in fixes) {
+                val v = e.onFix(fix, fix.timeMs).predictRings?.speedMps?.times(s.etaFactor)
+                w.write("${fix.timeMs},${v ?: ""}\n")
+            }
+        }
+        File(out, "keep_ring.csv").bufferedWriter().use { w ->
+            w.write("range_km,shown_min,switches,per_min,switches_nohyst,per_min_nohyst,appear,values\n")
+            for (rangeKm in listOf(0.5, 1.0, 2.0, 5.0, 10.0, 20.0)) {
+                val s = NavSettings().selectTravelMode(TravelMode.CAR).editReach { it.copy(predictRings = true, autoRange = false, initialRangeKm = rangeKm) }
+                val e = NavEngine(s, ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY)
+                val noHyst = KeepRing(upMargin = 0.0, upHoldMs = 0L)
+                var prev: Int? = null
+                var prev0: Int? = null
+                var shownMs = 0L
+                var lastT: Long? = null
+                var sw = 0
+                var sw0 = 0
+                var appear = 0
+                val values = java.util.TreeMap<Int, Int>()
+                for (fix in fixes) {
+                    val st = e.onFix(fix, fix.timeMs)
+                    val pr = st.predictRings
+                    val k = pr?.keep?.minutes
+                    val k0 = pr?.let { noHyst.update(it.speedMps * s.etaFactor, st.rangeM, fix.timeMs) }.also { if (pr == null) noHyst.reset() }
+                    if (k != null && prev != null && k != prev) sw++
+                    if (k != null && prev == null) appear++
+                    if (k0 != null && prev0 != null && k0 != prev0) sw0++
+                    if (k != null && prev != null) lastT?.let { shownMs += fix.timeMs - it }
+                    if (k != null) values.merge(k, 1, Int::plus)
+                    prev = k
+                    prev0 = k0
+                    lastT = fix.timeMs
+                }
+                val min = shownMs / 60_000.0
+                w.write(String.format(Locale.US, "%.1f,%.1f,%d,%.3f,%d,%.3f,%d,%s\n", rangeKm, min, sw, sw / min, sw0, sw0 / min, appear,
+                    values.entries.joinToString(" ") { "${it.key}:${it.value}" }))
+                assertTrue("$rangeKm: $sw <= $sw0", sw <= sw0)
+            }
+        }
     }
 }

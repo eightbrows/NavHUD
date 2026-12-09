@@ -40,6 +40,9 @@ class NavEngine(
      */
     private val predictLine = PredictLine()
 
+    /** 画面に 1 本残す環の時間（20261209-D03。ヒステリシスのために今の値を覚える） */
+    private val keepRing = KeepRing()
+
     /** 画面の GS の平均に使う、直前の Fix（20261121-D01。GS の平均の選べる値のいちばん長い秒数まで持つ） */
     private val gsHistory = ArrayDeque<Fix>()
     private val rangeSelector = RangeSelector(
@@ -607,6 +610,7 @@ class NavEngine(
         headingSelector.reset()
         trackHeading.reset()
         predictLine.reset()
+        keepRing.reset()
         gsHistory.clear()
         passDetector.reset()
         sidePassDetector.reset()
@@ -660,7 +664,7 @@ class NavEngine(
             heading = heading,
             predict = predictPath(noFix, rangeM, heading),
             // 予測の距離環（20261209-D01）: ETA と同じ平均の速さ × 進み具合の係数（20261209-D02）。NO FIX・位置がないときは出さない（PAN 中は出す）
-            predictRings = if (noFix || fix == null) null else PredictRings.rings(settings.predictRings, settings.predictRingSlots, etaSpeed, settings.etaFactor),
+            predictRings = predictRingsState(noFix, fix, etaSpeed, rangeM, dist, eta, now),
             groundSpeedMps = groundSpeed(fix),
             altM = fix?.let(::seaLevelM),
             aglM = if (noFix || fix == null) null else aboveGroundM(fix),
@@ -689,14 +693,32 @@ class NavEngine(
     /**
      * 予測の線（試験の表示。20261208-D01）。設定がオフ・NO FIX・PAN 中・止まっている（推定した速さ 0.5 m/s 未満）・向きがまだないときは null。
      * 20261209-D02 から、画面の HDG が止めた向き（HLD）を保っている間も null（判定は HDG の止め方と同じ。カルマンの計算は Fix ごとに続ける）。
-     * 曲がり方の上限は、プリセットの元（自動車 / 歩行）の値。線は 4 つ目の距離環まで（20261209-D02。PredictLine.reachM）
+     * 曲がり方の上限は、プリセットの元（自動車 / 歩行）の値。線は ARC は 4 つ目（20261209-D02）、North Up は 3 つ目（20261209-D03）の距離環まで（PredictLine.reachM）
      */
     private fun predictPath(noFix: Boolean, rangeM: Double, heading: Heading): PredictPath? {
         if (!settings.predictLine || noFix || pan != null || lastFix == null || heading.held) return null
         return predictLine.path(
             settings.predictAheadSec, settings.predictTurnDecaySec, PredictLine.maxTurnOf(settings.baseOf(settings.travelMode)),
-            PredictLine.reachM(rangeM),
+            PredictLine.reachM(rangeM, settings.displayMode),
         )
+    }
+
+    /**
+     * 予測の距離環（20261209-D01）: ETA と同じ平均の速さ × 進み具合の係数（20261209-D02）。NO FIX・位置がないときは出さない（PAN 中は出す）。
+     * 20261209-D03: 画面に 1 本残す環（設定が ON のとき時間を選ぶ。描くかは画面の側が、設定した環が画面にあるかで決める）と、
+     * 次の WP の環（設定が ON で、次の WP があって ETA が出ているとき）
+     */
+    private fun predictRingsState(noFix: Boolean, fix: Fix?, etaSpeed: Double?, rangeM: Double, dist: Double?, eta: Long?, now: Long?): PredictRingsState? {
+        val base = if (noFix || fix == null) null else PredictRings.rings(settings.predictRings, settings.predictRingSlots, etaSpeed, settings.etaFactor)
+        if (base == null || !settings.predictKeepRing) keepRing.reset()
+        base ?: return null
+        val keep = if (settings.predictKeepRing) {
+            val v = base.speedMps * settings.etaFactor
+            val limit = viewport?.keepRingLimitM(rangeM, settings) ?: rangeM
+            keepRing.update(v, limit, now ?: fix?.timeMs ?: 0L)?.let { PredictRingM(it, v * it * 60.0) }
+        } else null
+        val wp = if (settings.predictWpRing) PredictRings.wpRing(dist, eta, now) else null
+        return base.copy(keep = keep, wp = wp)
     }
 
     /** 今の時刻（REPLAY のトラックの時計）までの歩数。REPLAY で歩数があるときだけ */

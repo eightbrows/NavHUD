@@ -50,6 +50,12 @@ interface MapViewport {
 
     /** PAN の中心を描く画面の位置 [px]（x, y。横は画面の中央、縦は回避枠の中央）。ダブルタップの位置を中心からの差にするのに使う（20261023-D02） */
     fun panCenterPx(): Pair<Float, Float>
+
+    /**
+     * 画面に 1 本残す環（20261209-D03）が収まる半径 [m]: ARC は基準の距離環（画面の左右の縁に接する環 = 縮尺）、
+     * North Up は自機から地図の枠の左右の縁までの距離。
+     */
+    fun keepRingLimitM(rangeM: Double, settings: NavSettings): Double = rangeM
 }
 
 /** AUTO の判定に使う、段ごとの問い（§6.1）。NavEngine が次の WP と画面（MapViewport）から作る。 */

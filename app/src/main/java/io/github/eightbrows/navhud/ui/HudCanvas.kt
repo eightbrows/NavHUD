@@ -56,6 +56,7 @@ import io.github.eightbrows.navhud.core.view.LineDash
 import io.github.eightbrows.navhud.core.view.MapLabel
 import io.github.eightbrows.navhud.core.view.MapMark
 import io.github.eightbrows.navhud.core.view.MarkShape
+import io.github.eightbrows.navhud.core.view.PredictRingKind
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.core.view.Ink
@@ -111,8 +112,10 @@ fun HudCanvas(
         else HudSceneBuilder.build(state, HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, reserved, numberBands, buttonBoxes, baseMap)
     }
     val textMeasurer = rememberTextMeasurer()
-    // 予測の距離環の文字（20261209-D01）:「30分」「30 min」
+    // 予測の距離環の文字（20261209-D01）:「30分」「30 min」。20261209-D03 から 1 本残す環「約30分」・次の WP の環「WP 42分」
     val ringMinFmt = stringResource(R.string.predict_ring_label)
+    val keepMinFmt = stringResource(R.string.predict_keep_ring_label)
+    val wpMinFmt = stringResource(R.string.predict_wp_ring_label)
     val panHandler by rememberUpdatedState(onPan)
     val pinchHandler by rememberUpdatedState(onPinch)
     val doubleTapHandler by rememberUpdatedState(onDoubleTap)
@@ -123,8 +126,16 @@ fun HudCanvas(
     Box(modifier.clipToBounds().onSizeChanged { size = it }) {
         Canvas(Modifier.fillMaxSize()) {
             scene?.let {
-                drawScene(it, textMeasurer, density, state.settings.buttonOpacityPct / 100f, ringLabelStyle(state.settings.ringLabelScalePct)) { m ->
-                    String.format(Locale.US, ringMinFmt, m)
+                drawScene(it, textMeasurer, density, state.settings.buttonOpacityPct / 100f, ringLabelStyle(state.settings.ringLabelScalePct)) { kind, m ->
+                    String.format(
+                        Locale.US,
+                        when (kind) {
+                            PredictRingKind.SET -> ringMinFmt
+                            PredictRingKind.KEEP -> keepMinFmt
+                            PredictRingKind.WP -> wpMinFmt
+                        },
+                        m,
+                    )
                 }
             }
         }
@@ -393,8 +404,8 @@ private fun DrawScope.drawMapMarks(marks: List<MapMark>, density: Float) {
 
 private fun DrawScope.drawScene(
     scene: HudScene, tm: TextMeasurer, density: Float, buttonAlpha: Float, ringStyle: TextStyle,
-    /** 予測の距離環の文字（何分後 → 「30分」「30 min」） */
-    ringMinLabel: (Int) -> String = { "$it min" },
+    /** 予測の距離環の文字（種類・何分後 → 「30分」「30 min」・「約30分」・「WP 42分」） */
+    ringMinLabel: (PredictRingKind, Int) -> String = { _, m -> "$m min" },
 ) {
     val thin = Tuning.LINE_THIN_DP * density
     val bold = Tuning.LINE_BOLD_DP * density
@@ -482,12 +493,23 @@ private fun DrawScope.drawScene(
     // 線: 方位目盛り・方位線・ラバーライン・WP を結ぶ線（次の WP への線は、あとで上に描く）
     for (s in scene.baseSegments) segment(s)
     // 予測の距離環（20261209-D01）: シアンの短い破線の円（1.5dp）と、「何分後」の文字（距離環の数字と同じ大きさ・シアン）。ラバーラインの上、予測の線の下
+    // 20261209-D03: 画面に 1 本残す環はシアンの丸い点線（2dp）、次の WP の環は WP の色（マゼンタ）の一点鎖線（1.5dp）と、その色の文字
     if (scene.predictRings.isNotEmpty()) {
         val ringDash = PathEffect.dashPathEffect(floatArrayOf(Tuning.PREDICT_RING_DASH_ON_DP * density, Tuning.PREDICT_RING_DASH_OFF_DP * density))
+        val keepDots = PathEffect.dashPathEffect(floatArrayOf(0.01f, (Tuning.PREDICT_KEEP_RING_LINE_DP + Tuning.PREDICT_KEEP_RING_DOT_GAP_DP) * density))
+        val wpDash = PathEffect.dashPathEffect(Tuning.PREDICT_WP_RING_DASH_DP.map { it * density }.toFloatArray())
         for (r in scene.predictRings) {
-            drawCircle(HudColors.Predict, radius = r.radiusPx, center = r.center.o(), style = Stroke(Tuning.PREDICT_RING_LINE_DP * density, pathEffect = ringDash))
+            val (color, stroke) = when (r.kind) {
+                PredictRingKind.SET -> HudColors.Predict to Stroke(Tuning.PREDICT_RING_LINE_DP * density, pathEffect = ringDash)
+                PredictRingKind.KEEP -> HudColors.Predict to Stroke(Tuning.PREDICT_KEEP_RING_LINE_DP * density, cap = StrokeCap.Round, pathEffect = keepDots)
+                PredictRingKind.WP -> HudColors.Active to Stroke(Tuning.PREDICT_WP_RING_LINE_DP * density, pathEffect = wpDash)
+            }
+            drawCircle(color, radius = r.radiusPx, center = r.center.o(), style = stroke)
         }
-        for (r in scene.predictRings) drawLabel(tm, ringMinLabel(r.minutes), r.labelAt, HudColors.Predict, ringStyle)
+        for (r in scene.predictRings) {
+            val at = r.labelAt ?: continue
+            drawLabel(tm, ringMinLabel(r.kind, r.minutes), at, if (r.kind == PredictRingKind.WP) HudColors.Active else HudColors.Predict, ringStyle)
+        }
     }
     // 予測の線（試験の表示。20261208-D01）: ラバーラインの上に、シアンの折れ線（2dp・丸い角と端）と、何秒先かの目印の点（塗った丸）
     // 20261209-D02: 線は 4 つ目の距離環まで。画面の外の分は画面の縁で切る。先端にラバーラインと同じ形・大きさのシアンの三角印

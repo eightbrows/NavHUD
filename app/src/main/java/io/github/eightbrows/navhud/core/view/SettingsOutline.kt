@@ -59,7 +59,9 @@ enum class SettingKey {
     // 距離環と軌跡
     RING_BRIGHTNESS, RING_LABEL_SIZE, TRACK_COLOR, TRACK_BRIGHTNESS,
     // 予測の距離環（20261209-D01。プリセットの値。距離環と軌跡の欄の、シアンの線の囲み「予測の距離環」）: 全体の ON / OFF と 5 本の枠
-    PREDICT_RINGS_GROUP, PREDICT_RINGS, PREDICT_RING_1, PREDICT_RING_2, PREDICT_RING_3, PREDICT_RING_4, PREDICT_RING_5,
+    PREDICT_RINGS_GROUP, PREDICT_RINGS, PREDICT_KEEP_RING, PREDICT_WP_RING,
+    PREDICT_RING_1, PREDICT_RING_2, PREDICT_RING_3, PREDICT_RING_4, PREDICT_RING_5,
+    PREDICT_RING_6, PREDICT_RING_7, PREDICT_RING_8, PREDICT_RING_9, PREDICT_RING_10,
     // 軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）。プリセットの値
     TRACK_STEP, TRACK_SMOOTH,
 
@@ -101,11 +103,16 @@ object SettingsOutline {
     val PREDICT_DETAIL_ITEMS = listOf(SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_AHEAD)
     val PREDICT_ITEMS = listOf(SettingKey.PREDICT_LINE) + PREDICT_DETAIL_ITEMS
 
-    /** 予測の距離環の囲み（20261209-D01）: 全体の ON / OFF と、OFF のとき薄くする 5 本の枠（1〜5 本目。この順が PredictRing の枠の番号） */
+    /**
+     * 予測の距離環の囲み（20261209-D01）: 全体の ON / OFF と、OFF のとき薄くする項目（20261209-D03 から: 画面に 1 本残す・次の WP の環・
+     * 10 本の枠（1〜10 本目。この順が PredictRing の枠の番号。前は 5 本））
+     */
     val PREDICT_RING_SLOT_ITEMS = listOf(
         SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5,
+        SettingKey.PREDICT_RING_6, SettingKey.PREDICT_RING_7, SettingKey.PREDICT_RING_8, SettingKey.PREDICT_RING_9, SettingKey.PREDICT_RING_10,
     )
-    val PREDICT_RINGS_ITEMS = listOf(SettingKey.PREDICT_RINGS) + PREDICT_RING_SLOT_ITEMS
+    val PREDICT_RINGS_DETAIL_ITEMS = listOf(SettingKey.PREDICT_KEEP_RING, SettingKey.PREDICT_WP_RING) + PREDICT_RING_SLOT_ITEMS
+    val PREDICT_RINGS_ITEMS = listOf(SettingKey.PREDICT_RINGS) + PREDICT_RINGS_DETAIL_ITEMS
 
     val BOXES = setOf(SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP, SettingKey.PREDICT_RINGS_GROUP)
 

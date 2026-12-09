@@ -147,7 +147,12 @@ object HudSceneBuilder {
      * 画面の外に出た環（画面の枠と交わらない・画面を全部囲む）は描かない。
      * 文字（「30分」）は、環のいちばん上の点（画面の上）の右上に置く（距離環の数字は左上・右上・左下・右下の 45° の所なので重ならない。
      * ラバーライン・予測の線は自機から上へ伸びるので、その右に寄せる）。いちばん上の点が画面の外なら、距離環の数字と同じく、環に沿って画面の中へ回す。
-     * 文字の大きさは距離環の数字と同じ（ringSp）。幅は英語の「30 min」で見積もる（日本語の「30分」より広い）
+     * 文字の大きさは距離環の数字と同じ（ringSp）。幅は英語の「30 min」で見積もる（日本語の「30分」より広い）。
+     * 20261209-D03:
+     * - 画面に 1 本残す環（NavState の keep）は、設定した環が 1 本も画面に入らないとき（全部が画面の外）だけ描く。
+     * - 次の WP の環（wp）の文字は、環のいちばん上の点の左上に置く（設定した環の文字は右上なので、近い半径でも分かれる）。
+     * - 文字が重なるときは、短い時間の文字を省く（環は描く）。置く順は 次の WP の環 → 1 本残す環 → 設定した環の長い順で、
+     *   先に置いた文字と重なる文字を省く（次の WP の環の文字はいつも残る）
      */
     private fun predictRings(state: NavState, proj: HudProjection, ownAt: P?, rect: HudRect, m: HudMetrics, ringSp: Float): List<PredictRingDraw> {
         val pr = state.predictRings ?: return emptyList()
@@ -156,20 +161,40 @@ object HudSceneBuilder {
         val gap = Tuning.PREDICT_RING_LABEL_GAP_DP * m.density
         val corner = farthestCornerPx(c, rect)
         val nearest = HudGeometry.dist(c, P(c.x.coerceIn(rect.left, rect.right), c.y.coerceIn(rect.top, rect.bottom)))
-        return pr.rings.mapNotNull { ring ->
-            val r = (ring.radiusM * proj.pxPerM).toFloat()
-            // 画面の外: 枠と交わらない（枠がまるごと環の外か、環の中）
-            if (!(r > 0f) || r < nearest || r > corner) return@mapNotNull null
-            val box = textBlockBox(listOf("${ring.minutes} min"), P(0f, 0f), ringSp, m)
-            // 文字の左下の角を環の上の点に合わせる（文字の中心はその右上）。画面からはみ出さないよう、文字の大きさだけ内側の枠で探す
-            val frame = HudRect(rect.left, rect.top + box.hh * 2 + gap, rect.right - box.hw * 2 - gap, rect.bottom)
-            val at = RingLabelPlacement.anchor(c, r, 0.0, frame) ?: RingLabelPlacement.anchor(c, r, 0.0, rect) ?: return@mapNotNull null
-            val label = P(
-                (at.x + gap + box.hw).coerceIn(rect.left + box.hw, rect.right - box.hw),
+        fun px(radiusM: Double) = (radiusM * proj.pxPerM).toFloat()
+        // 画面の外: 枠と交わらない（枠がまるごと環の外か、環の中）
+        fun onScreen(r: Float) = r > 0f && r >= nearest && r <= corner
+        val placed = mutableListOf<Box>()
+        // 文字の中心。left = 環のいちばん上の点の左上（次の WP の環）、そうでなければ右上。先に置いた文字と重なれば null（省く）
+        fun label(r: Float, text: String, left: Boolean): P? {
+            val box = textBlockBox(listOf(text), P(0f, 0f), ringSp, m)
+            // 文字の下の角を環の上の点に合わせる。画面からはみ出さないよう、文字の大きさだけ内側の枠で探す
+            val frame = if (left) HudRect(rect.left + box.hw * 2 + gap, rect.top + box.hh * 2 + gap, rect.right, rect.bottom)
+            else HudRect(rect.left, rect.top + box.hh * 2 + gap, rect.right - box.hw * 2 - gap, rect.bottom)
+            val at = RingLabelPlacement.anchor(c, r, 0.0, frame) ?: RingLabelPlacement.anchor(c, r, 0.0, rect) ?: return null
+            val p = P(
+                (if (left) at.x - gap - box.hw else at.x + gap + box.hw).coerceIn(rect.left + box.hw, rect.right - box.hw),
                 (at.y - gap - box.hh).coerceIn(rect.top + box.hh, rect.bottom - box.hh),
             )
-            PredictRingDraw(c, r, ring.minutes, label)
+            val b = Box(p, box.hw, box.hh)
+            if (placed.any { it.overlaps(b) }) return null
+            placed += b
+            return p
         }
+        val out = mutableListOf<PredictRingDraw>()
+        pr.wp?.let { w ->
+            val r = px(w.radiusM)
+            if (onScreen(r)) out += PredictRingDraw(c, r, w.minutes, label(r, "WP ${w.minutes} min", left = true), PredictRingKind.WP)
+        }
+        val set = pr.rings.map { it to px(it.radiusM) }.filter { onScreen(it.second) }
+        pr.keep?.takeIf { set.isEmpty() }?.let { k ->
+            val r = px(k.radiusM)
+            if (onScreen(r)) out += PredictRingDraw(c, r, k.minutes, label(r, "≈${k.minutes} min", left = false), PredictRingKind.KEEP)
+        }
+        for ((ring, r) in set.sortedByDescending { it.first.minutes }) {
+            out += PredictRingDraw(c, r, ring.minutes, label(r, "${ring.minutes} min", left = false))
+        }
+        return out
     }
 
     /**

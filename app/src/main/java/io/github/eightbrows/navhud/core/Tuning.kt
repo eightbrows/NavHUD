@@ -397,13 +397,17 @@ object Tuning {
      */
     const val PREDICT_MAX_PATH_TO_REACH = 2.0
 
-    /** 予測の線を届かせる距離環（20261209-D02）: 自機から数えて 4 つ目の距離環（R4 = 距離環の間隔 × 4 = 縮尺の 2 倍）。ARC・North Up とも同じ */
+    /**
+     * 予測の線を届かせる距離環（20261209-D02）: ARC は自機から数えて 4 つ目の距離環（R4 = 距離環の間隔 × 4 = 縮尺の 2 倍）。
+     * North Up は 20261209-D03 から 3 つ目（R3 = 縮尺の 1.5 倍。方位サークル）。20261209-D02 は North Up も R4 だった
+     */
     const val PREDICT_REACH_RING = 4
+    const val PREDICT_REACH_RING_NORTH_UP = 3
 
     // ---- 予測の距離環（20261209-D01。見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定には使わない） ----
 
-    /** 予測の距離環: 本数（枠の数） */
-    const val PREDICT_RING_SLOTS = 5
+    /** 予測の距離環: 本数（枠の数。20261209-D03 に 5 から 10 にした） */
+    const val PREDICT_RING_SLOTS = 10
 
     /**
      * 予測の距離環: 何分後かの選べる値 [分]（1〜600 分。短い所を細かく: 1〜10 は 1 分、30 までは 5 分、60 までは 10 分、180 までは 30 分、
@@ -411,10 +415,14 @@ object Tuning {
      */
     val PREDICT_RING_MIN_CHOICES: List<Int> = (1..10).toList() + listOf(15, 20, 25, 30, 40, 50, 60, 90, 120, 150, 180) + (240..600 step 60)
 
-    /** 予測の距離環の初期値: 自動車 30・60・120 分（ON）、240・480 分（OFF）。歩行 5・10・15 分（ON）、20・30 分（OFF） */
-    val CAR_PREDICT_RING_MIN = listOf(30, 60, 120, 240, 480)
-    val WALK_PREDICT_RING_MIN = listOf(5, 10, 15, 20, 30)
-    val PREDICT_RING_DEFAULT_ON = listOf(true, true, true, false, false)
+    /**
+     * 予測の距離環の初期値: 自動車 30・60・120 分（ON）、240・480 分（OFF）。歩行 5・10・15 分（ON）、20・30 分（OFF）。
+     * 20261209-D03 に足した 6〜10 本目（どれも OFF）: 自動車 5・10・15・90・180 分、歩行 1・2・3・40・60 分
+     * （1〜5 本目の間と外を埋める値。10 本を並べると 自動車 5〜480 分・歩行 1〜60 分）
+     */
+    val CAR_PREDICT_RING_MIN = listOf(30, 60, 120, 240, 480, 5, 10, 15, 90, 180)
+    val WALK_PREDICT_RING_MIN = listOf(5, 10, 15, 20, 30, 1, 2, 3, 40, 60)
+    val PREDICT_RING_DEFAULT_ON = listOf(true, true, true) + List(PREDICT_RING_SLOTS - 3) { false }
 
     /** 予測の距離環の線の太さ [dp] と破線（線・すき間 [dp]）。WP の破線（6 / 5dp）・次の WP への長い破線（18 / 12dp）とは違う、短い線と長いすき間 */
     const val PREDICT_RING_LINE_DP = 1.5f
@@ -423,6 +431,29 @@ object Tuning {
 
     /** 予測の距離環の文字と環のすき間 [dp]（文字は環のいちばん上の点の右上に置く。HudSceneBuilder.predictRings） */
     const val PREDICT_RING_LABEL_GAP_DP = 3f
+
+    /**
+     * 画面に 1 本残す環（20261209-D03）: 何分後かの切りのいい値 [分]。半径（速さ × 時間 × 進み具合の係数）が画面の端の手前
+     * （ARC は基準の距離環、North Up は自機から地図の枠の左右の縁まで）に収まる、いちばん長い値を選ぶ。1 分でも収まらなければ描かない
+     */
+    val PREDICT_KEEP_RING_MIN = listOf(1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480, 600)
+
+    /**
+     * 画面に 1 本残す環の切り替わりの幅（ヒステリシス）: 今の値が収まらなくなったらすぐ短い値にするが、長い値にするのは、
+     * 長い値の半径が端の手前の (1 − この割合) 以内に収まる状態が PREDICT_KEEP_RING_UP_HOLD_SEC 秒続いたときだけ
+     * （速さの揺れで値が行ったり来たりしないように。10%・10 秒。車の記録 D05 で、幅も待ちもない形の 4.6〜8.1 回/分 が 2.1〜3.7 回/分（PredictSampleTest.keepRingSwitches）。
+     * 選んだ値は、いちばん長く収まる値より平均 0.2〜0.4 段短い）
+     */
+    const val PREDICT_KEEP_RING_UP_MARGIN = 0.10
+    const val PREDICT_KEEP_RING_UP_HOLD_SEC = 10
+
+    /** 画面に 1 本残す環の見た目: シアンの点線（丸い点。太さ 2dp・点の間 5dp）。設定した環の短い破線（3 / 7dp）と分かれる */
+    const val PREDICT_KEEP_RING_LINE_DP = 2f
+    const val PREDICT_KEEP_RING_DOT_GAP_DP = 5f
+
+    /** 次の WP の環（20261209-D03）の見た目: WP の色（マゼンタ）の一点鎖線（太さ 1.5dp。線 10・すき間 4・点 1.5・すき間 4 [dp]） */
+    const val PREDICT_WP_RING_LINE_DP = 1.5f
+    val PREDICT_WP_RING_DASH_DP = floatArrayOf(10f, 4f, 1.5f, 4f)
 
     /** LIVE の軌跡: 前の点からこれ以上動いたら点を足す [m] */
     const val LIVE_TRAIL_MIN_STEP_M = 5.0

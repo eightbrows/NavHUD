@@ -94,11 +94,14 @@ data class ReachProfile(
     val predictTurnDecaySec: Double = Tuning.PREDICT_TURN_DECAY_DEFAULT_SEC,
     val predictAheadSec: Int = Tuning.CAR_PREDICT_AHEAD_SEC,
     /**
-     * 予測の距離環（20261209-D01）: 全体の ON / OFF と、5 本の枠（ON / OFF・何分後か）。見た目だけ（PredictRings）。
-     * 初期値は全体が OFF、自動車 30・60・120 分（ON）・240・480 分（OFF）、歩行 5・10・15 分（ON）・20・30 分（OFF）
+     * 予測の距離環（20261209-D01）: 全体の ON / OFF と、10 本の枠（ON / OFF・何分後か。20261209-D03 に 5 本から 10 本にした）。見た目だけ（PredictRings）。
+     * 初期値は全体が OFF、自動車 30・60・120 分（ON）・ほかは OFF、歩行 5・10・15 分（ON）・ほかは OFF（Tuning.CAR_PREDICT_RING_MIN）。
+     * 画面に 1 本残す環（predictKeepRing。初期値 ON）と次の WP の環（predictWpRing。初期値 OFF）は 20261209-D03
      */
     val predictRings: Boolean = false,
     val predictRingSlots: List<PredictRing> = PredictRings.CAR,
+    val predictKeepRing: Boolean = true,
+    val predictWpRing: Boolean = false,
     /** 軌跡の点の間隔 [m]（20261122-D03。読み込んだ軌跡はこの間隔に間引き、LIVE の軌跡はその半分ずつ足す） */
     val trackStepM: Int = Tuning.TRACK_DECIMATE_M.toInt(),
     /** 軌跡のなめらかさ σ [m]（20261122-D04。0 = なし。画面に描く線だけ） */
@@ -160,7 +163,7 @@ data class ReachProfile(
             trackSmoothM = Tuning.WALK_TRACK_SMOOTH_M,
             // 20261208-D01: 予測の線の長さ 10 秒（線はオフ）。20261209-D01 で「予測する秒数」にした
             predictAheadSec = Tuning.WALK_PREDICT_AHEAD_SEC,
-            // 20261209-D01: 予測の距離環は 5・10・15 分（全体はオフ）
+            // 20261209-D01: 予測の距離環は 5・10・15 分（全体はオフ）。20261209-D03 から 10 本の枠（6〜10 本目は 1・2・3・40・60 分で OFF）
             predictRingSlots = PredictRings.WALK,
             maxBearingAccDeg = Tuning.WALK_MAX_BEARING_ACC_DEG,
             gsAverageSec = Tuning.WALK_GS_AVERAGE_SEC,
@@ -208,9 +211,11 @@ data class NavSettings(
     val predictTurnSmoothSec: Int = Tuning.PREDICT_TURN_SMOOTH_DEFAULT_SEC,
     val predictTurnDecaySec: Double = Tuning.PREDICT_TURN_DECAY_DEFAULT_SEC,
     val predictAheadSec: Int = Tuning.CAR_PREDICT_AHEAD_SEC,
-    /** 予測の距離環（20261209-D01。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
+    /** 予測の距離環（20261209-D01。移動のプリセットの値。意味は ReachProfile の同じ名前の値。1 本残す環・次の WP の環は 20261209-D03） */
     val predictRings: Boolean = false,
     val predictRingSlots: List<PredictRing> = PredictRings.CAR,
+    val predictKeepRing: Boolean = true,
+    val predictWpRing: Boolean = false,
     /** 軌跡の点の間隔（20261122-D03。移動のプリセットの値） */
     val trackStepM: Int = Tuning.TRACK_DECIMATE_M.toInt(),
     /** 軌跡のなめらかさ σ [m]（20261122-D04。移動のプリセットの値。0 = なし） */
@@ -508,7 +513,7 @@ val NavSettings.reachProfile: ReachProfile
         trackDistanceM = trackDistanceM,
         predictLine = predictLine, predictResponse = predictResponse, predictTurnSmoothSec = predictTurnSmoothSec,
         predictTurnDecaySec = predictTurnDecaySec, predictAheadSec = predictAheadSec,
-        predictRings = predictRings, predictRingSlots = predictRingSlots,
+        predictRings = predictRings, predictRingSlots = predictRingSlots, predictKeepRing = predictKeepRing, predictWpRing = predictWpRing,
         trackStepM = trackStepM, trackSmoothM = trackSmoothM,
         rangeStepsKm = rangeStepsKm, initialRangeKm = initialRangeKm, autoRange = autoRange, autoMinRangeKm = autoMinRangeKm, autoMaxRangeKm = autoMaxRangeKm,
         autoRangeZoomInDelaySec = autoRangeZoomInDelaySec, autoHoldAfterWpSec = autoHoldAfterWpSec, autoZoomInDistRatio = autoZoomInDistRatio,
@@ -541,6 +546,8 @@ fun NavSettings.withReachValues(p: ReachProfile): NavSettings = copy(
     predictAheadSec = p.predictAheadSec,
     predictRings = p.predictRings,
     predictRingSlots = p.predictRingSlots,
+    predictKeepRing = p.predictKeepRing,
+    predictWpRing = p.predictWpRing,
     trackStepM = p.trackStepM,
     trackSmoothM = p.trackSmoothM,
     rangeStepsKm = p.rangeStepsKm,

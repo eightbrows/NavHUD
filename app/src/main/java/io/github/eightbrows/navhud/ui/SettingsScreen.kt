@@ -245,8 +245,18 @@ fun SettingsScreen(
                 stringResource(R.string.predict_rings), s.predictRings, note = stringResource(R.string.predict_rings_note),
                 default = def.predictRings, changed = s.predictRings != def.predictRings,
             ) { v -> judge { it.copy(predictRings = v) } }
-            // 予測の距離環の 1〜5 本目: ON / OFF と何分後か（PredictRings.MIN_CHOICES）
-            SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5 -> {
+            // 画面に 1 本残す環（20261209-D03。初期値 ON）・次の WP の環（初期値 OFF）
+            SettingKey.PREDICT_KEEP_RING -> Toggle(
+                stringResource(R.string.predict_keep_ring), s.predictKeepRing, note = stringResource(R.string.predict_keep_ring_note),
+                default = def.predictKeepRing, changed = s.predictKeepRing != def.predictKeepRing,
+            ) { v -> judge { it.copy(predictKeepRing = v) } }
+            SettingKey.PREDICT_WP_RING -> Toggle(
+                stringResource(R.string.predict_wp_ring), s.predictWpRing, note = stringResource(R.string.predict_wp_ring_note),
+                default = def.predictWpRing, changed = s.predictWpRing != def.predictWpRing,
+            ) { v -> judge { it.copy(predictWpRing = v) } }
+            // 予測の距離環の 1〜10 本目（20261209-D03 に 5 本から 10 本にした）: ON / OFF と何分後か（PredictRings.MIN_CHOICES）
+            SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5,
+            SettingKey.PREDICT_RING_6, SettingKey.PREDICT_RING_7, SettingKey.PREDICT_RING_8, SettingKey.PREDICT_RING_9, SettingKey.PREDICT_RING_10 -> {
                 val i = SettingsOutline.PREDICT_RING_SLOT_ITEMS.indexOf(key)
                 val now = s.predictRingSlots[i]
                 val d0 = def.predictRingSlots[i]
@@ -642,9 +652,9 @@ fun SettingsScreen(
             SettingKey.PREDICT_GROUP -> PredictBox(stringResource(R.string.predict_box), on = s.predictLine) { detail ->
                 if (!detail) item(SettingKey.PREDICT_LINE) else for (inner in SettingsOutline.PREDICT_DETAIL_ITEMS) item(inner)
             }
-            // 予測の距離環（20261209-D01）: 予測の線と同じシアンの線の囲み。全体が OFF のときは 5 本の枠を薄くする（変えることはできる）
+            // 予測の距離環（20261209-D01）: 予測の線と同じシアンの線の囲み。全体が OFF のときは中の項目（1 本残す・次の WP の環・10 本の枠）を薄くする
             SettingKey.PREDICT_RINGS_GROUP -> PredictBox(stringResource(R.string.predict_rings_box), on = s.predictRings) { detail ->
-                if (!detail) item(SettingKey.PREDICT_RINGS) else for (inner in SettingsOutline.PREDICT_RING_SLOT_ITEMS) item(inner)
+                if (!detail) item(SettingKey.PREDICT_RINGS) else for (inner in SettingsOutline.PREDICT_RINGS_DETAIL_ITEMS) item(inner)
             }
             else -> item(k)
         }

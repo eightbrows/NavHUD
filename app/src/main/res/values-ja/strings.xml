@@ -197,9 +197,16 @@
     <string name="predict_ahead_note">線の先が何秒後の向きか（線の長さは画面の上でいつも同じ）</string>
     <string name="predict_rings_box">予測の距離環</string>
     <string name="predict_rings">予測の距離環</string>
-    <string name="predict_rings_note">自機を中心にしたシアンの破線の円。半径は 速さ × 時間 × 進み具合の係数。速さと係数は ETA と同じ（その速さがまだないときと、ETA が出ないほど遅いときは描かない。WP がなくても描く）。見た目だけで、HDG・GS・ETA・自動縮尺・到達の判定には使わない</string>
+    <string name="predict_rings_note">自機を中心にしたシアンの破線の円。半径は 速さ × 時間 × 進み具合の係数。速さと係数は ETA と同じ（その速さがまだないときと、ETA が出ないほど遅いときは描かない。WP がなくても描く）。見た目だけで、HDG・GS・ETA・自動縮尺・到達の判定には使わない。
+速さには「画面」の欄の「進み具合の係数」が掛かる</string>
     <string name="predict_ring_slot">%1$d 本目</string>
     <string name="predict_ring_label">%1$d分</string>
+    <string name="predict_keep_ring_label">約%1$d分</string>
+    <string name="predict_wp_ring_label">WP %1$d分</string>
+    <string name="predict_keep_ring">画面に 1 本残す</string>
+    <string name="predict_keep_ring_note">設定した環が全部画面の外のとき、画面の端の手前に収まる切りのいい時間（1・2・5・10・15・20・30・45・60・90・120・180〜600 分）の環を 1 本、シアンの点線で描く（「約30分」）</string>
+    <string name="predict_wp_ring">次の WP の環</string>
+    <string name="predict_wp_ring_note">自機を中心に次の WP を通る環を、WP の色の一点鎖線で描く。文字は ETA の残り時間（「WP 42分」）。ETA が出ているときだけ</string>
     <string name="predict_ring_default">%1$s・%2$s</string>
     <string name="track_step">軌跡の点の間隔</string>
     <string name="track_step_note">読み込んだ軌跡をこの間隔に間引いて描く（走った跡はその半分）。小さいほど角の形が出る</string>

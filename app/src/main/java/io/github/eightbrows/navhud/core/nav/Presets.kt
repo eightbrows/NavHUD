@@ -68,8 +68,11 @@ object PresetFields {
         "predictTurnDecaySec" to { it.predictTurnDecaySec },
         // 予測する秒数（20261209-D01 で「線の長さ」から替えた。名前は保存のキーと同じ前のまま）
         "predictLengthSec" to { it.predictAheadSec },
-        // 予測の距離環（20261209-D01）: 全体の ON / OFF と、5 本の枠の ON / OFF・分（枠ごとに 2 つ）
+        // 予測の距離環（20261209-D01）: 全体の ON / OFF と、10 本の枠（20261209-D03 から。前は 5 本）の ON / OFF・分（枠ごとに 2 つ）
         "predictRings" to { it.predictRings },
+        // 画面に 1 本残す環・次の WP の環（20261209-D03）
+        "predictKeepRing" to { it.predictKeepRing },
+        "predictWpRing" to { it.predictWpRing },
         "trackStepM" to { it.trackStepM },
         "trackSmoothM" to { it.trackSmoothM },
         "reachRadiusM" to { it.reachRadiusM },
