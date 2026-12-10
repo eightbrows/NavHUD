@@ -94,7 +94,8 @@ class PickerActions(
     val onAskRemoveFavorite: (FavoriteKey) -> Unit,
     val onAskFavoritesFolder: () -> Unit,
     val onStar: () -> Unit,
-    val onChooseFavoritesFolder: () -> Unit,
+    /** お気に入りのフォルダを選ぶ画面を出す（appDirReady なら Documents/NavHUD で、そうでなければ Documents で開く。20261210-D01） */
+    val onChooseFavoritesFolder: (appDirReady: Boolean) -> Unit,
     val onRemoveFavorite: (FavoriteKey, Boolean) -> Unit,
     val onDialogDismiss: () -> Unit,
     val onLoad: () -> Unit,
@@ -160,11 +161,16 @@ fun TrackPickerSheet(
         }
     }
     when (val d = picker.dialog) {
-        PickerDialog.FavoritesFolder -> AlertDialog(
+        is PickerDialog.FavoritesFolder -> AlertDialog(
             onDismissRequest = actions.onDialogDismiss,
             title = { Text(stringResource(R.string.fav_folder_title)) },
-            text = { Text(stringResource(R.string.fav_folder_text), modifier = Modifier.verticalScroll(rememberScrollState())) },
-            confirmButton = { TextButton(onClick = actions.onChooseFavoritesFolder) { Text(stringResource(R.string.fav_folder_choose)) } },
+            text = {
+                // 20261210-D01: 保存フォルダを先に作れたら NavHUD で開く手順、作れなければ「新しいフォルダ」で作る手順。Documents から移すときは前に一言
+                val steps = stringResource(if (d.appDirReady) R.string.fav_folder_text else R.string.fav_folder_text_make)
+                val text = if (d.move) stringResource(R.string.fav_folder_move) + "\n\n" + steps else steps
+                Text(text, modifier = Modifier.verticalScroll(rememberScrollState()))
+            },
+            confirmButton = { TextButton(onClick = { actions.onChooseFavoritesFolder(d.appDirReady) }) { Text(stringResource(R.string.fav_folder_choose)) } },
             dismissButton = { TextButton(onClick = actions.onDialogDismiss) { Text(stringResource(R.string.fav_remove_cancel)) } },
         )
         is PickerDialog.RemoveFavorite -> AlertDialog(
@@ -504,6 +510,12 @@ private fun FavoritesList(p: TrackPickerUi, actions: PickerActions, modifier: Mo
                     HudButton(stringResource(R.string.picker_choose_folder), actions.onAskFavoritesFolder, small = true)
                 }
             }
+            f.move -> item(key = "move") {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    Text(stringResource(R.string.picker_fav_move), style = Small.copy(color = HudColors.Caution))
+                    HudButton(stringResource(R.string.picker_choose_folder), actions.onAskFavoritesFolder, small = true)
+                }
+            }
             f.bad -> item(key = "bad") { Text(stringResource(R.string.picker_fav_bad), style = Small.copy(color = HudColors.Caution)) }
             f.loading -> item(key = "loading") { Text(stringResource(R.string.picker_info_loading), style = Small) }
             f.rows.isEmpty() -> item(key = "empty") { Text(stringResource(R.string.picker_fav_empty), style = Small, modifier = Modifier.padding(top = 4.dp)) }
@@ -519,7 +531,7 @@ private fun FavoritesList(p: TrackPickerUi, actions: PickerActions, modifier: Mo
                 line1Right = SessionZip.sessionTimeLabel(r.fav.session),
                 line2 = if (r.missing) wpLine + "  " + stringResource(R.string.picker_fav_missing) else wpLine,
                 onClick = { actions.onSelectFavorite(r) },
-                menu = if (f.lost) null else ({ actions.onAskRemoveFavorite(r.fav.key) }),
+                menu = if (f.lost || f.move) null else ({ actions.onAskRemoveFavorite(r.fav.key) }),
             )
         }
     }

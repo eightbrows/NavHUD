@@ -39,6 +39,8 @@ data class FavoritesUi(
     val loading: Boolean = false,
     val bad: Boolean = false,
     val rows: List<FavoriteRow> = emptyList(),
+    /** 20261209-D07 の Documents のまま（20261210-D01）。NavHUD を選び直すまで、行は前に読んだもので薄く出す */
+    val move: Boolean = false,
 )
 
 /**
@@ -56,8 +58,12 @@ data class PreviewUi(
 
 /** 軌跡と WP を選ぶ画面の上に出す確かめ（20261209-D07） */
 sealed interface PickerDialog {
-    /** 初めてお気に入りに入れるとき（・フォルダを選び直すとき）の説明 */
-    data object FavoritesFolder : PickerDialog
+    /**
+     * 初めてお気に入りに入れるとき（・フォルダを選び直すとき）の説明。appDirReady は保存フォルダ Documents/NavHUD を先に作れた（あるいはもうある）か
+     * （20261210-D01。作れたら選ぶ画面を NavHUD で開き、作れなければ Documents で開いて「新しいフォルダ」で作ってもらう）。
+     * move は 20261209-D07 の Documents から NavHUD に選び直してもらうとき
+     */
+    data class FavoritesFolder(val appDirReady: Boolean, val move: Boolean = false) : PickerDialog
 
     /** お気に入りから外す（コピーしたファイルも消すか） */
     data class RemoveFavorite(val key: FavoriteKey) : PickerDialog

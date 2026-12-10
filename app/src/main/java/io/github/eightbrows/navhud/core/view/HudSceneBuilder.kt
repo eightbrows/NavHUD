@@ -10,6 +10,8 @@ import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.OwnshipPosition
 import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.nav.PanView
+import io.github.eightbrows.navhud.core.nav.PredictRingStyle
+import io.github.eightbrows.navhud.core.nav.RangeMinutes
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.TrackPoint
 import io.github.eightbrows.navhud.core.nav.Trail
@@ -105,7 +107,7 @@ object HudSceneBuilder {
         val map = if (baseMap != null && ref != null) {
             BaseMapBuilder.build(baseMap, if (s.baseMap) s.mapItems else emptyMap(), s.landmarks, ref.first, ref.second, proj, rect, range / 2, s.mapLineWidth, s.mapLineBrightness, s.landmarkBrightness, m)
         } else null
-        val scene = HudScene(
+        val scene0 = HudScene(
             rect = rect,
             // 距離環の線だけ、設定「距離環の明るさ」の掛ける数（20261103-D01。数字・方位の目盛りと文字は変えない）
             arcs = (s.ringBrightnessPct / 100f).let { k -> arcs.map { it.copy(brightness = k) } },
@@ -124,8 +126,14 @@ object HudSceneBuilder {
             // PAN のときだけ、地図の中心（PAN の中心 = 投影の原点）に十字（20261023-D01）
             crosshair = if (pan != null) proj.origin else null,
             predict = predictLine(state, proj, rect, m),
-            predictRings = predictRings(state, proj, ownAt, rect, m, ringSp(s)),
         )
+        // 予測の距離環と距離環に分（20261210-D01 から文字の大きさは 予測の距離環の文字の大きさ × 距離環の数字の大きさ）
+        val (rings, rangeMin) = predictRings(
+            state, proj, ownAt, rect, m, predictSp(s), ringInterval,
+            // 距離環に分の文字を書ける上下: 上部バーの下（数値の欄の上端）から、下の重ねた表示（WP ボタン列など）の上まで
+            top = numberBands.minOfOrNull { it.start } ?: rect.top, bottom = rect.bottom - reserved.bottom,
+        )
+        val scene = scene0.copy(predictRings = rings, rangeMinutes = rangeMin)
         return if (noFix) scene.stale() else scene
     }
 
@@ -160,10 +168,16 @@ object HudSceneBuilder {
      * - 文字が重なるときは、短い時間の文字を省く（環は描く）。置く順は 1 本残す環 → 設定した環の長い順で、
      *   先に置いた文字と重なる文字を省く
      */
-    private fun predictRings(state: NavState, proj: HudProjection, ownAt: P?, rect: HudRect, m: HudMetrics, ringSp: Float): List<PredictRingDraw> {
-        val pr = state.predictRings ?: return emptyList()
-        val c = ownAt ?: return emptyList()
-        if (state.fix == null) return emptyList()
+    private fun predictRings(
+        state: NavState, proj: HudProjection, ownAt: P?, rect: HudRect, m: HudMetrics, ringSp: Float,
+        ringIntervalM: Double, top: Float, bottom: Float,
+    ): Pair<List<PredictRingDraw>, List<RangeMinuteDraw>> {
+        val none = emptyList<PredictRingDraw>() to emptyList<RangeMinuteDraw>()
+        val pr = state.predictRings ?: return none
+        val c = ownAt ?: return none
+        if (state.fix == null) return none
+        val s = state.settings
+        val onRange = s.predictRingStyle == PredictRingStyle.ON_RANGE
         val gap = Tuning.PREDICT_RING_LABEL_GAP_DP * m.density
         val corner = farthestCornerPx(c, rect)
         val nearest = HudGeometry.dist(c, P(c.x.coerceIn(rect.left, rect.right), c.y.coerceIn(rect.top, rect.bottom)))
@@ -198,10 +212,64 @@ object HudSceneBuilder {
             val r = px(k.radiusM)
             if (onScreen(r)) out += PredictRingDraw(c, r, k.minutes, label(r, "≈${k.minutes} min", left = false), PredictRingKind.KEEP)
         }
-        for ((ring, r) in set.sortedByDescending { it.first.minutes }) {
-            out += PredictRingDraw(c, r, ring.minutes, label(r, "${ring.minutes} min", left = false))
+        // 距離環に分（20261210-D01）のときは時間の環を描かない（1 本残す環を出すかは、前と同じく設定した時間の環で決める）
+        if (!onRange) {
+            for ((ring, r) in set.sortedByDescending { it.first.minutes }) {
+                out += PredictRingDraw(c, r, ring.minutes, label(r, "${ring.minutes} min", left = false))
+            }
         }
-        return out
+        val minutes = if (onRange) {
+            rangeMinutes(c, pr.speedMps, s.etaFactor, ringIntervalM * proj.pxPerM, ringIntervalM, s.displayMode == DisplayMode.NORTH_UP, rect, top, bottom, m, ringSp, gap, placed)
+        } else emptyList()
+        return out to minutes
+    }
+
+    /**
+     * 距離環に分（20261210-D01。見た目だけ）: いちばん内側の距離環（R1）の画面の右の点（自機の右 R1）を通る縦の線と、各距離環（R1〜描いている環）が
+     * 交わる所に、その環まで何分か（RangeMinutes。環の距離 ÷（ETA の速さ × 進み具合の係数））を書く。文字は交わりの点のすぐ右（すき間は時間の環の文字と同じ）。
+     * ARC は上の交わりだけ、North Up は上下の両方（R1 は右の点 1 つで、その上下に同じ分が並ぶ）。PAN 中も自機を中心に（距離環と同じ）。
+     * 上部バーの下（top）より上・下の重ねた表示の上（bottom）より下にかかる文字、画面の右からはみ出す文字は書かない。
+     * 文字どうし・1 本残す環の文字と重なるときは、時間の環の文字と同じく短い時間を省く（長い順に置く）。
+     * 方位線・ラバーライン・予測の線とは重なってもよい（動かさない。描く順は時間の環の文字と同じで、方位線・ラバーラインの上、予測の線の下）
+     * @param placed 先に置いた文字（1 本残す環の文字）。ここで置いた文字も足す
+     */
+    private fun rangeMinutes(
+        c: P, speedMps: Double, factor: Double, r1Px: Double, intervalM: Double, northUp: Boolean,
+        rect: HudRect, top: Float, bottom: Float, m: HudMetrics, sp: Float, gap: Float, placed: MutableList<Box>,
+    ): List<RangeMinuteDraw> {
+        if (!(r1Px > 0.0) || !(intervalM > 0.0)) return emptyList()
+        val x = (c.x + r1Px).toFloat()
+        if (x < rect.left || x > rect.right) return emptyList()
+        val maxPx = farthestCornerPx(c, rect)
+        val cand = mutableListOf<RangeMinuteDraw>()
+        var k = 1
+        while (k <= MAX_RINGS) {
+            val rPx = r1Px * k
+            if (rPx > maxPx) break
+            val min = RangeMinutes.of(intervalM * k, speedMps, factor) ?: return emptyList()
+            val text = RangeMinutes.label(min)
+            val dy = kotlin.math.sqrt(rPx * rPx - r1Px * r1Px).toFloat()
+            val ys = when {
+                k == 1 -> listOf(c.y)
+                northUp -> listOf(c.y - dy, c.y + dy)
+                else -> listOf(c.y - dy)
+            }
+            for (y in ys) {
+                val box = textBlockBox(listOf(text), P(0f, 0f), sp, m)
+                cand += RangeMinuteDraw(text, P(x + gap + box.hw, y), P(x, y), k)
+            }
+            k++
+        }
+        val out = mutableListOf<RangeMinuteDraw>()
+        for (d in cand.sortedByDescending { it.ring }) {
+            val box = textBlockBox(listOf(d.text), P(0f, 0f), sp, m)
+            val b = Box(d.at, box.hw, box.hh)
+            if (d.at.y - box.hh < top || d.at.y + box.hh > bottom || d.at.x + box.hw > rect.right) continue
+            if (placed.any { it.overlaps(b) }) continue
+            placed += b
+            out += d
+        }
+        return out.sortedWith(compareBy({ it.ring }, { it.at.y }))
     }
 
     /**
@@ -459,6 +527,12 @@ object HudSceneBuilder {
 
     /** 距離環の数字の文字の大きさ [sp]（Tuning.RING_LABEL_SP × 設定の大きさ）。 */
     private fun ringSp(s: NavSettings): Float = Tuning.RING_LABEL_SP * s.ringLabelScalePct / 100f
+
+    /**
+     * 予測の距離環の文字の大きさ [sp]（20261210-D01）: 距離環の数字の大きさ × 予測の距離環の文字の大きさ（80〜150%）。
+     * 距離環に分・時間の環・1 本残す環の文字（100% で前と同じ）
+     */
+    fun predictSp(s: NavSettings): Float = ringSp(s) * s.predictTextPct / 100f
 
     /**
      * 軌跡（§6.7）。REPLAY はトラック全体を暗い細線、再生済みの部分（今の Fix まで）をテーマの薄い色で重ねる。

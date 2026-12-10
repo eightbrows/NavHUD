@@ -80,6 +80,7 @@ import io.github.eightbrows.navhud.core.nav.MapRange
 import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.PredictRing
 import io.github.eightbrows.navhud.core.nav.PredictRings
+import io.github.eightbrows.navhud.core.nav.PredictRingStyle
 import io.github.eightbrows.navhud.core.nav.OwnshipPosition
 import io.github.eightbrows.navhud.core.nav.ProfileSize
 import io.github.eightbrows.navhud.core.nav.RangeAuto
@@ -249,6 +250,23 @@ fun SettingsScreen(
                 stringResource(R.string.predict_rings), s.predictRings, note = stringResource(R.string.predict_rings_note),
                 default = def.predictRings, changed = s.predictRings != def.predictRings,
             ) { v -> judge { it.copy(predictRings = v) } }
+            // 予測の距離環の形（20261210-D01）: 時間の環（初期値）/ 距離環に分
+            SettingKey.PREDICT_RING_STYLE -> Choice(
+                stringResource(R.string.predict_ring_style),
+                listOf(
+                    stringResource(R.string.predict_ring_style_time) to PredictRingStyle.TIME,
+                    stringResource(R.string.predict_ring_style_on_range) to PredictRingStyle.ON_RANGE,
+                ),
+                s.predictRingStyle,
+                note = stringResource(R.string.predict_ring_style_note),
+                default = def.predictRingStyle,
+                changed = s.predictRingStyle != def.predictRingStyle,
+            ) { v -> judge { it.copy(predictRingStyle = v) } }
+            // 予測の距離環の文字の大きさ（20261210-D01）: 80〜150%、10% 刻み（初期値 100%）
+            SettingKey.PREDICT_TEXT_SIZE -> Stepper(
+                stringResource(R.string.predict_text_size), pct(s.predictTextPct), note = stringResource(R.string.predict_text_size_note),
+                defaultText = pct(def.predictTextPct), changed = s.predictTextPct != def.predictTextPct,
+            ) { d -> judge { it.copy(predictTextPct = stepChoice(NavSettings.PREDICT_TEXT_CHOICES_PCT, it.predictTextPct, d)) } }
             // 画面に 1 本残す環（20261209-D03。初期値 ON）・次の WP の環（初期値 OFF）
             SettingKey.PREDICT_KEEP_RING -> Toggle(
                 stringResource(R.string.predict_keep_ring), s.predictKeepRing, note = stringResource(R.string.predict_keep_ring_note),

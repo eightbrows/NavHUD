@@ -127,7 +127,10 @@ fun HudCanvas(
     Box(modifier.clipToBounds().onSizeChanged { size = it }) {
         Canvas(Modifier.fillMaxSize()) {
             scene?.let {
-                drawScene(it, textMeasurer, density, state.settings.buttonOpacityPct / 100f, ringLabelStyle(state.settings.ringLabelScalePct)) { kind, m ->
+                drawScene(
+                    it, textMeasurer, density, state.settings.buttonOpacityPct / 100f, ringLabelStyle(state.settings.ringLabelScalePct),
+                    predictLabelStyle(HudSceneBuilder.predictSp(state.settings)),
+                ) { kind, m ->
                     String.format(
                         Locale.US,
                         when (kind) {
@@ -233,6 +236,9 @@ private val WpArrowLabelStyle = TextStyle(fontFamily = FontFamily.Monospace, fon
 
 /** 距離環の数字: Tuning.RING_LABEL_SP に設定の大きさ（ringLabelScalePct）を掛ける */
 private fun ringLabelStyle(scalePct: Int) = TextStyle(fontFamily = FontFamily.Monospace, fontSize = (Tuning.RING_LABEL_SP * scalePct / 100f).sp)
+
+/** 予測の距離環の文字の形（20261210-D01）: 大きさは HudSceneBuilder.predictSp [sp]（文字の位置の見積もりと同じ値） */
+private fun predictLabelStyle(sp: Float) = TextStyle(fontFamily = FontFamily.Monospace, fontSize = sp.sp)
 
 private fun P.o() = Offset(x, y)
 
@@ -404,6 +410,8 @@ private fun DrawScope.drawMapMarks(marks: List<MapMark>, density: Float) {
 
 private fun DrawScope.drawScene(
     scene: HudScene, tm: TextMeasurer, density: Float, buttonAlpha: Float, ringStyle: TextStyle,
+    /** 予測の距離環の文字（時間の環・1 本残す環・距離環に分）の形（20261210-D01。距離環の数字 × 予測の距離環の文字の大きさ） */
+    predictStyle: TextStyle = ringStyle,
     /** 予測の距離環の文字（種類・何分後 → 「30分」「30 min」・「約30分」・「WP 42分」） */
     ringMinLabel: (PredictRingKind, Int) -> String = { _, m -> "$m min" },
 ) {
@@ -508,9 +516,11 @@ private fun DrawScope.drawScene(
         }
         for (r in scene.predictRings) {
             val at = r.labelAt ?: continue
-            drawLabel(tm, ringMinLabel(r.kind, r.minutes), at, if (r.kind == PredictRingKind.WP) HudColors.Active else HudColors.Predict, ringStyle)
+            drawLabel(tm, ringMinLabel(r.kind, r.minutes), at, if (r.kind == PredictRingKind.WP) HudColors.Active else HudColors.Predict, predictStyle)
         }
     }
+    // 距離環に分（20261210-D01）: 距離環と縦の線の交わりのすぐ右に、シアンの「2 min」
+    for (d in scene.rangeMinutes) drawLabel(tm, d.text, d.at, HudColors.Predict, predictStyle)
     // 予測の線（試験の表示。20261208-D01）: ラバーラインの上に、シアンの折れ線（2dp・丸い角と端）と、何秒先かの目印の点（塗った丸）
     // 20261209-D02: 線は 4 つ目の距離環まで。画面の外の分は画面の縁で切る。先端にラバーラインと同じ形・大きさのシアンの三角印
     scene.predict?.let { pr ->

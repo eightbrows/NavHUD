@@ -194,6 +194,11 @@ data class HudScene(
      * 20261209-D03 から、画面に 1 本残す環（設定した環が 1 本も入らないときだけ）と次の WP の環も入れる（PredictRingDraw.kind）
      */
     val predictRings: List<PredictRingDraw> = emptyList(),
+    /**
+     * 距離環に分（20261210-D01）: 距離環に書く「その環まで何分か」の文字（シアン）。形が「距離環に分」のときだけ。
+     * 予測の距離環と同じく、全体が OFF・NO FIX・速さがないときは空。予測の距離環の文字と同じ所に描く
+     */
+    val rangeMinutes: List<RangeMinuteDraw> = emptyList(),
 ) {
     // 描く順番（§6.1。下から）: 背景地図（線 → 点）→ 距離環 → 軌跡 → baseSegments → labels（方位目盛りの文字・距離環の数字）→ otherWpMarks
     // → pointers（方位の三角）→ nextWpSegments → nextWpMarks → arrows（画面外の次の WP の文字）→ 自機。
@@ -223,6 +228,12 @@ data class PredictDraw(val points: List<P>, val marks: List<P>, val tip: Pointer
  * 20261209-D03: 種類（設定した環・画面に 1 本残す環・次の WP の環）。文字が他の環の文字と重なるときは labelAt が null（文字を省く）
  */
 data class PredictRingDraw(val center: P, val radiusPx: Float, val minutes: Int, val labelAt: P?, val kind: PredictRingKind = PredictRingKind.SET)
+
+/**
+ * 距離環に分の 1 つ（20261210-D01）: 文字（「<1 min」「2 min」。日本語も同じ）と文字の中心。
+ * point は距離環と縦の線の交わりの点（文字はこの点のすぐ右）、ring は何本目の距離環か（1 = R1）
+ */
+data class RangeMinuteDraw(val text: String, val at: P, val point: P, val ring: Int)
 
 /**
  * 予測の距離環の種類（20261209-D03）: SET 設定した環（シアンの短い破線・「30分」）、KEEP 画面に 1 本残す環（シアンの点線・「約30分」）、

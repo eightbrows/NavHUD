@@ -469,6 +469,13 @@ object Tuning {
     const val PREDICT_RING_DASH_ON_DP = 3f
     const val PREDICT_RING_DASH_OFF_DP = 7f
 
+    /** 予測の距離環の文字の大きさ [%]（20261210-D01。プリセットの値。距離環の数字の大きさに掛ける）: 初期値と選べる値（80〜150 の 10 刻み） */
+    const val PREDICT_TEXT_DEFAULT_PCT = 100
+    val PREDICT_TEXT_CHOICES_PCT: List<Int> = (80..150 step 10).toList()
+
+    /** 距離環に分（20261210-D01）: 分の上限（これより長くても「999 min」） */
+    const val PREDICT_RANGE_MIN_MAX = 999
+
     /** 予測の距離環の文字と環のすき間 [dp]（文字は環のいちばん上の点の右上に置く。HudSceneBuilder.predictRings） */
     const val PREDICT_RING_LABEL_GAP_DP = 3f
 

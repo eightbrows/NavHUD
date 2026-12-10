@@ -45,6 +45,17 @@ class PickerMemory(private val kv: KeyValueStore) {
         get() = kv.get(K_FAV_LAST)
         set(v) = if (v == null) kv.remove(K_FAV_LAST) else kv.put(K_FAV_LAST, v)
 
+    /**
+     * 保存フォルダ（NavHUD）として選んだツリー（20261210-D01）。お気に入りのフォルダ（folder(FAVORITES)）がこれと違い、名前も NavHUD でなければ、
+     * 選び直してもらう（AppFolder.needsMove。20261209-D07 の Documents から移す）
+     */
+    var appTree: String?
+        get() = kv.get(K_APP_TREE)
+        set(v) = if (v == null) kv.remove(K_APP_TREE) else kv.put(K_APP_TREE, v)
+
+    /** お気に入りのフォルダを NavHUD に選び直してもらうか（20261210-D01） */
+    fun favoritesNeedMove(): Boolean = AppFolder.needsMove(chosenFolder(FolderRole.FAVORITES), appTree)
+
     /** 今使っているツリー（権限を返すか決めるのに使う） */
     fun trees(): Set<String> = FolderRole.entries.mapNotNull(::chosenFolder).toSet()
 
@@ -54,6 +65,7 @@ class PickerMemory(private val kv: KeyValueStore) {
         private const val K_FOLDER = "picker_folder_"
         private const val K_FAV_DOC = "picker_fav_doc"
         private const val K_FAV_LAST = "picker_fav_last"
+        private const val K_APP_TREE = "picker_app_tree"
 
         /**
          * フォルダを選び直したときに、前のツリーの権限を返してよいか: ほかの役目でまだ使っていなければ返す

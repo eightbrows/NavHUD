@@ -720,6 +720,12 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             updatePicker { withStar(it.copy(favorites = FavoritesUi(chosen = false))) }
             return
         }
+        // 20261209-D07 の Documents のまま（20261210-D01）: NavHUD を選び直してもらう（行は前に読んだもので薄く出す）
+        if (pickerMemory.favoritesNeedMove()) {
+            val last = (pickerMemory.lastFavorites?.let(FavoritesJson::read) as? FavoritesRead.Ok)?.list.orEmpty()
+            updatePicker { withStar(it.copy(favorites = FavoritesUi(chosen = true, move = true, rows = last.map { f -> FavoriteRow(f, null, null) }))) }
+            return
+        }
         viewModelScope.launch {
             val r = runCatching {
                 withContext(Dispatchers.IO) {
@@ -791,9 +797,9 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             _picker.value = p.copy(dialog = PickerDialog.RemoveFavorite(key), message = null)
             return
         }
-        if (favTree() == null || pickerMemory.favoritesDocId == null || p.favorites.lost) {
+        if (favTree() == null || pickerMemory.favoritesDocId == null || p.favorites.lost || p.favorites.move) {
             pendingFavorite = true
-            _picker.value = p.copy(dialog = PickerDialog.FavoritesFolder, message = null)
+            showFavoritesFolderDialog()
             return
         }
         addFavorite()
@@ -802,7 +808,20 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     /** 「フォルダを選ぶ」（お気に入りのタブ）: 説明を出す */
     fun askFavoritesFolder() {
         pendingFavorite = false
-        updatePicker { it.copy(dialog = PickerDialog.FavoritesFolder, message = null) }
+        showFavoritesFolderDialog()
+    }
+
+    /**
+     * お気に入りのフォルダの説明を出す（20261210-D01）: 先に保存フォルダ Documents/NavHUD を作ってみて（PickerFiles.ensureAppDir）、
+     * 作れたかで説明と選ぶ画面の開く場所を変える
+     */
+    private fun showFavoritesFolderDialog() {
+        val move = pickerMemory.favoritesNeedMove()
+        updatePicker { it.copy(message = null, favBusy = true) }
+        viewModelScope.launch {
+            val ready = withContext(Dispatchers.IO) { pickerFiles.ensureAppDir() }
+            updatePicker { it.copy(favBusy = false, dialog = PickerDialog.FavoritesFolder(ready, move)) }
+        }
     }
 
     fun dismissPickerDialog() {
@@ -829,7 +848,10 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             val r = runCatching { withContext(Dispatchers.IO) { pickerFiles.resolveFavorites(uri) } }
             r.onSuccess { favId ->
                 pickerMemory.setFolder(FolderRole.FAVORITES, uri.toString())
+                pickerMemory.appTree = uri.toString()
                 pickerMemory.favoritesDocId = favId
+                // 前のツリー（20261209-D07 の Documents など）を通して覚えている NavHUD の中のファイルを、NavHUD のツリーを通す形にしてから、前の許可を手放す
+                if (old != null && old != uri.toString()) withContext(Dispatchers.IO) { pickerFiles.rewriteStoredUris(old, uri.toString()) }
                 releaseTreeIfUnused(old, uri.toString())
                 updatePicker { it.copy(favBusy = false) }
                 loadFavorites()
@@ -840,7 +862,8 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             }.onFailure { e ->
                 pendingFavorite = false
                 if (uri.toString() != old && uri.toString() !in pickerMemory.trees()) pickerFiles.releasePermission(uri)
-                updatePicker { it.copy(favBusy = false, favorites = it.favorites.copy(loading = false), message = uiText(R.string.msg_fav_folder_failed, e.reason())) }
+                val msg = if (e is PickerFiles.NotAppFolderException) uiText(R.string.msg_fav_not_app_folder, e.name) else uiText(R.string.msg_fav_folder_failed, e.reason())
+                updatePicker { it.copy(favBusy = false, favorites = it.favorites.copy(loading = false), message = msg) }
             }
         }
     }

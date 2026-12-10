@@ -207,6 +207,12 @@
     <string name="predict_keep_ring_note">設定した環が全部画面の外のとき、画面の端の手前に収まる切りのいい時間（1・2・5・10・15・20・30・45・60・90・120・180〜600 分）の環を 1 本、シアンの点線で描く（「約30分」）</string>
     <string name="predict_wp_ring">次の WP の環</string>
     <string name="predict_wp_ring_note">自機を中心に次の WP を通る環を、WP の色の一点鎖線で描く。文字はなし（ETA の残り時間は、次の WP の文字のいちばん上の行に出る）。ETA が出ているときだけ</string>
+    <string name="predict_ring_style">形</string>
+    <string name="predict_ring_style_time">時間の環</string>
+    <string name="predict_ring_style_on_range">距離環に分</string>
+    <string name="predict_ring_style_note">時間の環: 下の 1〜10 本目の時間の環を描く。距離環に分: 時間の環は描かず、距離環に「その環まで何分か」をシアンで書く（いちばん内側の距離環の右の点を通る縦の線と各距離環が交わる所。ARC は上だけ、North Up は上下）。「画面に 1 本残す」「次の WP の環」はどちらの形でも描く</string>
+    <string name="predict_text_size">文字の大きさ</string>
+    <string name="predict_text_size_note">距離環に分・時間の環（「30分」）・画面に 1 本残す環（「約30分」）の文字。距離環の数字の大きさに掛ける</string>
     <string name="predict_ring_default">%1$s・%2$s</string>
     <string name="track_step">軌跡の点の間隔</string>
     <string name="track_step_note">読み込んだ軌跡をこの間隔に間引いて描く（走った跡はその半分）。小さいほど角の形が出る</string>
@@ -522,6 +528,7 @@
     <string name="picker_fav_empty">お気に入りはまだありません。上の ☆ を押すと、今選んでいる軌跡と WP の組を入れます。</string>
     <string name="picker_fav_no_folder">お気に入りの組は、Documents/NavHUD/Favorites にファイルのコピーと一緒に置きます。アプリを入れ直したときも、フォルダを選び直すと戻ります。</string>
     <string name="picker_fav_lost">お気に入りのフォルダを読めません（許可が切れたか、フォルダがなくなりました）。フォルダを選び直してください。</string>
+    <string name="picker_fav_move">アプリの保存フォルダを Documents/NavHUD にしました。「フォルダを選ぶ」で NavHUD を選び直してください（今のお気に入りはそのまま使えます）。</string>
     <string name="picker_fav_bad">favorites.json を読めません（形式が違うか、新しい版のアプリで書いたものです）。</string>
     <string name="picker_info_wps">WP %1$s</string>
     <string name="picker_info_session">セッションは読み込むときに選びます</string>
@@ -529,7 +536,9 @@
     <string name="picker_info_failed">軌跡を読めません</string>
     <string name="picker_info_empty">軌跡か WP を選ぶと、ここに図を出します</string>
     <string name="fav_folder_title">お気に入りのフォルダ</string>
-    <string name="fav_folder_text">お気に入りの組（軌跡と WP）は、ファイルのコピーと一緒に Documents/NavHUD/Favorites に置きます。元のファイルは動かしません。\n\n1. 次の画面は「Documents」を開いた状態で出ます。\n2. そのまま下の「このフォルダを使用」を押し、「許可」を押してください。\n3. アプリが Documents の中に NavHUD/Favorites を作ります（もうあれば、それを使います）。\n\nアプリを入れ直したとき・機種を替えたときも、同じように Documents を選ぶと、前のお気に入りが戻ります。</string>
+    <string name="fav_folder_text">お気に入りの組（軌跡と WP）は、ファイルのコピーと一緒に、アプリの保存フォルダ Documents/NavHUD の中の Favorites に置きます。元のファイルは動かしません。読み書きの許可は NavHUD だけに付けます。\n\n1. 次の画面は「NavHUD」（Documents の中。アプリが作りました）を開いた状態で出ます。\n2. そのまま下の「このフォルダを使用」を押し、「許可」を押してください。\n3. アプリが NavHUD の中に Favorites を作ります（もうあれば、それを使います）。\n\nアプリを入れ直したとき・機種を替えたときも、同じように NavHUD を選ぶと、前のお気に入りが戻ります。</string>
+    <string name="fav_folder_text_make">お気に入りの組（軌跡と WP）は、ファイルのコピーと一緒に、アプリの保存フォルダ Documents/NavHUD の中の Favorites に置きます。元のファイルは動かしません。読み書きの許可は NavHUD だけに付けます。\n\n1. 次の画面は「Documents」を開いた状態で出ます。\n2. NavHUD がなければ、右上の「新しいフォルダ」で NavHUD という名前のフォルダを作ってください（あれば、それを使います）。\n3. NavHUD を開き、下の「このフォルダを使用」を押し、「許可」を押してください。\n4. アプリが NavHUD の中に Favorites を作ります（もうあれば、それを使います）。\n\nアプリを入れ直したとき・機種を替えたときも、同じように NavHUD を選ぶと、前のお気に入りが戻ります。</string>
+    <string name="fav_folder_move">アプリの保存フォルダを Documents/NavHUD にしました。読み書きの許可を NavHUD だけにするため、NavHUD を選び直してください。今のお気に入り（NavHUD/Favorites の中のファイルと favorites.json）はそのまま使えます。選び直すと、Documents 全体の許可は手放します。</string>
     <string name="fav_folder_choose">フォルダを選ぶ</string>
     <string name="fav_remove_title">お気に入りから外す</string>
     <string name="fav_remove_text">「%1$s」をお気に入りから外します。\nコピーしたファイルも消しますか？（ほかのお気に入りが使っているファイルは消しません）</string>
@@ -542,5 +551,6 @@
     <string name="msg_fav_kept">「%1$s」はほかのお気に入りが使っているので残しました。</string>
     <string name="msg_fav_failed">お気に入りに入れられませんでした（%1$s）。</string>
     <string name="msg_fav_no_wp_file">今の WP はファイルから読み込んだものではないので、組にできません。</string>
+    <string name="msg_fav_not_app_folder">「%1$s」はアプリの保存フォルダではありません。Documents の中の NavHUD を選んでください。</string>
     <string name="msg_fav_folder_failed">お気に入りのフォルダを使えません（%1$s）。</string>
 </resources>

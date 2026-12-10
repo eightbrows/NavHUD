@@ -102,6 +102,13 @@ data class ReachProfile(
     val predictRingSlots: List<PredictRing> = PredictRings.CAR,
     val predictKeepRing: Boolean = true,
     val predictWpRing: Boolean = false,
+    /**
+     * 予測の距離環の形（20261210-D01）: 時間の環（TIME。初期値）か、距離環に分（ON_RANGE。時間の環は描かず、距離環に「何分か」を書く）。
+     * 1 本残す環・次の WP の環はどちらの形でも描く
+     */
+    val predictRingStyle: PredictRingStyle = PredictRingStyle.TIME,
+    /** 予測の距離環の文字の大きさ [%]（20261210-D01。80〜150 の 10 刻み。距離環の数字の大きさに掛ける。距離環に分・時間の環・1 本残す環の文字） */
+    val predictTextPct: Int = Tuning.PREDICT_TEXT_DEFAULT_PCT,
     /** 軌跡の点の間隔 [m]（20261122-D03。読み込んだ軌跡はこの間隔に間引き、LIVE の軌跡はその半分ずつ足す） */
     val trackStepM: Int = Tuning.TRACK_DECIMATE_M.toInt(),
     /** 軌跡のなめらかさ σ [m]（20261122-D04。0 = なし。画面に描く線だけ） */
@@ -216,6 +223,9 @@ data class NavSettings(
     val predictRingSlots: List<PredictRing> = PredictRings.CAR,
     val predictKeepRing: Boolean = true,
     val predictWpRing: Boolean = false,
+    /** 予測の距離環の形と文字の大きさ（20261210-D01。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
+    val predictRingStyle: PredictRingStyle = PredictRingStyle.TIME,
+    val predictTextPct: Int = Tuning.PREDICT_TEXT_DEFAULT_PCT,
     /** 軌跡の点の間隔（20261122-D03。移動のプリセットの値） */
     val trackStepM: Int = Tuning.TRACK_DECIMATE_M.toInt(),
     /** 軌跡のなめらかさ σ [m]（20261122-D04。移動のプリセットの値。0 = なし） */
@@ -488,6 +498,8 @@ data class NavSettings(
 
         /** 距離環の数字の大きさ [%] の選べる値 */
         val RING_LABEL_SCALE_CHOICES_PCT = Tuning.RING_LABEL_SCALE_CHOICES_PCT
+        /** 予測の距離環の文字の大きさの選べる値 [%]（20261210-D01。80〜150 の 10 刻み） */
+        val PREDICT_TEXT_CHOICES_PCT = Tuning.PREDICT_TEXT_CHOICES_PCT
 
         /** 距離環の数字の大きさ [%] を、一番近い選べる値にする（範囲の外は端の段。段の間はちょうど真ん中にならない） */
         fun nearestRingLabelScalePct(pct: Int): Int = RING_LABEL_SCALE_CHOICES_PCT.minBy { kotlin.math.abs(it.toLong() - pct) }
@@ -514,6 +526,7 @@ val NavSettings.reachProfile: ReachProfile
         predictLine = predictLine, predictResponse = predictResponse, predictTurnSmoothSec = predictTurnSmoothSec,
         predictTurnDecaySec = predictTurnDecaySec, predictAheadSec = predictAheadSec,
         predictRings = predictRings, predictRingSlots = predictRingSlots, predictKeepRing = predictKeepRing, predictWpRing = predictWpRing,
+        predictRingStyle = predictRingStyle, predictTextPct = predictTextPct,
         trackStepM = trackStepM, trackSmoothM = trackSmoothM,
         rangeStepsKm = rangeStepsKm, initialRangeKm = initialRangeKm, autoRange = autoRange, autoMinRangeKm = autoMinRangeKm, autoMaxRangeKm = autoMaxRangeKm,
         autoRangeZoomInDelaySec = autoRangeZoomInDelaySec, autoHoldAfterWpSec = autoHoldAfterWpSec, autoZoomInDistRatio = autoZoomInDistRatio,
@@ -548,6 +561,8 @@ fun NavSettings.withReachValues(p: ReachProfile): NavSettings = copy(
     predictRingSlots = p.predictRingSlots,
     predictKeepRing = p.predictKeepRing,
     predictWpRing = p.predictWpRing,
+    predictRingStyle = p.predictRingStyle,
+    predictTextPct = p.predictTextPct,
     trackStepM = p.trackStepM,
     trackSmoothM = p.trackSmoothM,
     rangeStepsKm = p.rangeStepsKm,

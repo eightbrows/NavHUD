@@ -524,6 +524,8 @@ private val FIELD_LABELS: Map<String, Int> = mapOf(
     "predictRings" to R.string.predict_rings,
     "predictKeepRing" to R.string.predict_keep_ring,
     "predictWpRing" to R.string.predict_wp_ring,
+    "predictRingStyle" to R.string.predict_ring_style,
+    "predictTextPct" to R.string.predict_text_size,
     "trackStepM" to R.string.track_step,
     "trackSmoothM" to R.string.track_smooth,
     "rangeStepsKm" to R.string.range_steps,

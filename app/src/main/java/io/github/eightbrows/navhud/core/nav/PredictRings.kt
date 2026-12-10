@@ -57,6 +57,36 @@ object PredictRings {
     }
 }
 
+/**
+ * 予測の距離環の形（20261210-D01。移動のプリセットの値）:
+ * TIME = 時間の環（設定した 1〜10 本目の環。初期値。前と同じ）、ON_RANGE = 距離環に分（時間の環は描かず、距離環に「その環まで何分か」を書く）
+ */
+enum class PredictRingStyle { TIME, ON_RANGE }
+
+/**
+ * 距離環に分（20261210-D01）の分。Android に依存しない。見た目だけ。
+ * 分 = 環の距離 ÷（ETA の速さ × 進み具合の係数）[分]（WP の ETA と同じ速さ・係数）。整数に四捨五入。
+ */
+object RangeMinutes {
+    /** 1 分未満を表す値（文字は「<1 min」） */
+    const val UNDER_ONE = 0
+
+    /**
+     * 環の距離 [m] の分（四捨五入。1 分未満は UNDER_ONE、上限は Tuning.PREDICT_RANGE_MIN_MAX）。
+     * 速さがない（ETA の速さが WaypointNav.MIN_ETA_SPEED_MPS 未満）・距離が正でないときは null
+     * @param speedMps ETA の平均の速さ [m/s]（係数を掛ける前。出す / 出さないはこの値で見る。ETA と同じ）
+     */
+    fun of(distanceM: Double, speedMps: Double?, factor: Double): Int? {
+        if (speedMps == null || speedMps < WaypointNav.MIN_ETA_SPEED_MPS || !(distanceM > 0.0) || !(factor > 0.0)) return null
+        val min = distanceM / (speedMps * factor) / 60.0
+        if (min < 1.0) return UNDER_ONE
+        return kotlin.math.floor(min + 0.5).toInt().coerceAtMost(Tuning.PREDICT_RANGE_MIN_MAX)
+    }
+
+    /** 文字（日本語・英語とも同じ）: 「<1 min」「2 min」「999 min」 */
+    fun label(min: Int): String = if (min == UNDER_ONE) "<1 min" else "$min min"
+}
+
 /** 予測の距離環の 1 本（何分後か・半径 [m]） */
 data class PredictRingM(val minutes: Int, val radiusM: Double)
 

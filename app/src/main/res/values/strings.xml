@@ -209,6 +209,12 @@ The speed is multiplied by the “Progress factor” in the Display section</str
     <string name="predict_keep_ring_note">When all of your rings are off screen, draws one dotted cyan ring for the longest round time (1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180–600 min) that fits before the screen edge (“≈30 min”)</string>
     <string name="predict_wp_ring">Next WP ring</string>
     <string name="predict_wp_ring_note">Draws a dash-dot ring in the WP color around you, through the next WP. No label (the ETA time remaining is shown on the top line of the next WP text). Only while an ETA is shown</string>
+    <string name="predict_ring_style">Style</string>
+    <string name="predict_ring_style_time">Time rings</string>
+    <string name="predict_ring_style_on_range">Minutes on range rings</string>
+    <string name="predict_ring_style_note">Time rings: draws rings 1–10 below. Minutes on range rings: no time rings; writes in cyan how many minutes to each range ring, where the vertical line through the right point of the innermost range ring crosses it (ARC: above only, North Up: above and below). “Keep one ring on screen” and “Next WP ring” are drawn in both styles</string>
+    <string name="predict_text_size">Text size</string>
+    <string name="predict_text_size_note">Size of the minutes on range rings, the time ring labels (“30 min”) and the kept ring label (“≈30 min”). Multiplies the range ring label size</string>
     <string name="predict_ring_default">%1$s, %2$s</string>
     <string name="track_step">Track point spacing</string>
     <string name="track_step_note">Thins the loaded track to this spacing (your own trail uses half). Smaller keeps corners sharper</string>
@@ -524,6 +530,7 @@ The speed is multiplied by the “Progress factor” in the Display section</str
     <string name="picker_fav_empty">No favorites yet. Tap ☆ above to add the selected track and WP.</string>
     <string name="picker_fav_no_folder">Favorites are kept in Documents/NavHUD/Favorites together with copies of the files. After reinstalling, choose the folder again to get them back.</string>
     <string name="picker_fav_lost">Can\'t read the favorites folder (permission expired or the folder is gone). Choose the folder again.</string>
+    <string name="picker_fav_move">The app folder is now Documents/NavHUD. Tap “Choose folder” and choose NavHUD again (your favorites stay as they are).</string>
     <string name="picker_fav_bad">Can\'t read favorites.json (wrong format, or written by a newer version of the app).</string>
     <string name="picker_info_wps">WP %1$s</string>
     <string name="picker_info_session">The session is chosen when loading</string>
@@ -531,7 +538,9 @@ The speed is multiplied by the “Progress factor” in the Display section</str
     <string name="picker_info_failed">Can\'t read the track</string>
     <string name="picker_info_empty">Choose a track or WP to see it here</string>
     <string name="fav_folder_title">Favorites folder</string>
-    <string name="fav_folder_text">Favorites (track and WP) are kept in Documents/NavHUD/Favorites together with copies of the files. The original files are not moved.\n\n1. The next screen opens at “Documents”.\n2. Tap “Use this folder” at the bottom, then “Allow”.\n3. The app creates NavHUD/Favorites inside Documents (or uses it if it already exists).\n\nAfter reinstalling the app or moving to a new phone, choose Documents the same way to get your favorites back.</string>
+    <string name="fav_folder_text">Favorites (track and WP) are kept, together with copies of the files, in Favorites inside the app folder Documents/NavHUD. The original files are not moved. Read/write permission is given to NavHUD only.\n\n1. The next screen opens at “NavHUD” (inside Documents; the app created it).\n2. Tap “Use this folder” at the bottom, then “Allow”.\n3. The app creates Favorites inside NavHUD (or uses it if it already exists).\n\nAfter reinstalling the app or moving to a new phone, choose NavHUD the same way to get your favorites back.</string>
+    <string name="fav_folder_text_make">Favorites (track and WP) are kept, together with copies of the files, in Favorites inside the app folder Documents/NavHUD. The original files are not moved. Read/write permission is given to NavHUD only.\n\n1. The next screen opens at “Documents”.\n2. If there is no NavHUD folder, create one named NavHUD with “New folder” at the top right (if it exists, use it).\n3. Open NavHUD, tap “Use this folder” at the bottom, then “Allow”.\n4. The app creates Favorites inside NavHUD (or uses it if it already exists).\n\nAfter reinstalling the app or moving to a new phone, choose NavHUD the same way to get your favorites back.</string>
+    <string name="fav_folder_move">The app folder is now Documents/NavHUD. To limit permission to NavHUD, please choose NavHUD again. Your favorites (files in NavHUD/Favorites and favorites.json) stay as they are. After that, the permission for all of Documents is released.</string>
     <string name="fav_folder_choose">Choose folder</string>
     <string name="fav_remove_title">Remove favorite</string>
     <string name="fav_remove_text">Remove “%1$s” from favorites.\nAlso delete the copied files? (Files used by other favorites are not deleted.)</string>
@@ -544,5 +553,6 @@ The speed is multiplied by the “Progress factor” in the Display section</str
     <string name="msg_fav_kept">Kept “%1$s” because other favorites use it.</string>
     <string name="msg_fav_failed">Couldn\'t add to favorites (%1$s).</string>
     <string name="msg_fav_no_wp_file">The current WPs were not loaded from a file, so they can\'t be paired.</string>
+    <string name="msg_fav_not_app_folder">“%1$s” is not the app folder. Choose NavHUD inside Documents.</string>
     <string name="msg_fav_folder_failed">Can\'t use the favorites folder (%1$s).</string>
 </resources>

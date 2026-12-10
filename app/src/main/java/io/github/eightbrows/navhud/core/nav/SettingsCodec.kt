@@ -115,6 +115,9 @@ object SettingsCodec {
         // 画面に 1 本残す環・次の WP の環（20261209-D03）
         "predictKeepRing" to p.predictKeepRing.toString(),
         "predictWpRing" to p.predictWpRing.toString(),
+        // 予測の距離環の形と文字の大きさ（20261210-D01）
+        "predictRingStyle" to p.predictRingStyle.name,
+        "predictTextPct" to p.predictTextPct.toString(),
     ) + (1..PredictRings.SLOTS).flatMap { i ->
         val r = p.predictRingSlots.getOrNull(i - 1)
         listOf("predictRing${i}On" to r?.on.toString(), "predictRing${i}Min" to r?.min.toString())
@@ -364,6 +367,9 @@ object SettingsCodec {
             predictRings = v("predictRings", { r.bool("${pre}predictRings", base.predictRings) }, base.predictRings),
             predictKeepRing = v("predictKeepRing", { r.bool("${pre}predictKeepRing", base.predictKeepRing) }, base.predictKeepRing),
             predictWpRing = v("predictWpRing", { r.bool("${pre}predictWpRing", base.predictWpRing) }, base.predictWpRing),
+            // 予測の距離環の形と文字の大きさ（20261210-D01）: 読めない・選べない値はそのプリセットの初期値
+            predictRingStyle = v("predictRingStyle", { r.enum("${pre}predictRingStyle", PredictRingStyle.entries.toTypedArray(), base.predictRingStyle) }, base.predictRingStyle),
+            predictTextPct = v("predictTextPct", { r.int("${pre}predictTextPct", base.predictTextPct).takeIf { it in NavSettings.PREDICT_TEXT_CHOICES_PCT } ?: base.predictTextPct }, base.predictTextPct),
             predictRingSlots = base.predictRingSlots.mapIndexed { k, b ->
                 val i = k + 1
                 PredictRing(

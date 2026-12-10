@@ -6,8 +6,13 @@ import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.content.ContentValues
+import android.os.Build
+import io.github.eightbrows.navhud.core.io.AppFolder
 import androidx.core.net.toUri
+import androidx.core.content.edit
 import io.github.eightbrows.navhud.core.io.FavoriteKey
 import io.github.eightbrows.navhud.core.io.Favorites
 import io.github.eightbrows.navhud.core.io.FavoritesJson
@@ -51,6 +56,47 @@ class PickerFiles(context: Context) {
 
     /** フォルダが読めない（許可が切れた・消えた） */
     class FolderLostException(cause: Throwable? = null) : IOException("folder lost", cause)
+
+    /** お気に入りのフォルダに、保存フォルダ（NavHUD）でないフォルダを選んだ（20261210-D01）。name は選んだフォルダの名前 */
+    class NotAppFolderException(val name: String) : IOException("not $APP_DIR: $name")
+
+    // ---- アプリの保存フォルダ（20261210-D01。Documents/NavHUD）----
+
+    /**
+     * 保存フォルダ Documents/NavHUD を先に作る（MediaStore。Android 11（API 30）から。共有の領域の Documents に、アプリがファイルを足せる）。
+     * 中に一時のファイルを作って（フォルダもできる）すぐ消す。もうあれば何もできないことはない（同じく作って消す）。
+     * 作れた（またはもうある）なら true。Android 10 以下・失敗は false（選ぶ画面の「新しいフォルダ」で作ってもらう）
+     */
+    fun ensureAppDir(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+        return try {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, "navhud-folder.tmp")
+                put(MediaStore.MediaColumns.MIME_TYPE, BINARY_MIME)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, AppFolder.RELATIVE_PATH)
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val uri = cr.insert(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values) ?: return false
+            runCatching { cr.delete(uri, null, null) }
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    /**
+     * 前のツリー（oldTree）を通して覚えている保存フォルダの中のファイルの URI を、NavHUD のツリーを通す形に書き換える
+     * （前回のファイル・履歴・組・元のファイルの組の覚え。SharedPreferences "replay"・"waypoints" の文字の値。AppFolder.rewrite）
+     */
+    fun rewriteStoredUris(oldTree: String, newTree: String) {
+        for (name in listOf("replay", "waypoints")) {
+            val prefs = app.getSharedPreferences(name, Context.MODE_PRIVATE)
+            val changed = prefs.all.mapNotNull { (k, v) ->
+                (v as? String)?.let { AppFolder.rewrite(it, oldTree, newTree) }?.takeIf { it != v }?.let { k to it }
+            }
+            if (changed.isNotEmpty()) prefs.edit(commit = true) { changed.forEach { (k, v) -> putString(k, v) } }
+        }
+    }
 
     // ---- ファイルの情報 ----
 
@@ -225,8 +271,10 @@ class PickerFiles(context: Context) {
 
     /**
      * 選んだツリーから Favorites のフォルダを決める（なければ作る）: 選んだフォルダの名前が Favorites ならそのまま、
-     * NavHUD なら中の Favorites、ほかなら中の NavHUD/Favorites。Favorites の文書の id を返す
+     * 20261210-D01 から、選んだフォルダは保存フォルダ（NavHUD）でなければならない（許可を NavHUD だけにするため）。中の Favorites を見つけ（なければ作り）、
+     * その文書の id を返す
      * @throws FolderLostException 読めない・作れない
+     * @throws NotAppFolderException NavHUD でないフォルダを選んだ
      */
     fun resolveFavorites(tree: Uri): String {
         val rootId = try {
@@ -235,9 +283,8 @@ class PickerFiles(context: Context) {
             throw FolderLostException(e)
         }
         val rootName = folderName(tree, rootId)
-        if (rootName == FAVORITES_DIR) return rootId
-        val navId = if (rootName == APP_DIR) rootId else childDir(tree, rootId, APP_DIR)
-        return childDir(tree, navId, FAVORITES_DIR)
+        if (!AppFolder.isAppFolderName(rootName)) throw NotAppFolderException(rootName)
+        return childDir(tree, rootId, FAVORITES_DIR)
     }
 
     private fun childDir(tree: Uri, parentId: String, name: String): String {
@@ -335,15 +382,18 @@ class PickerFiles(context: Context) {
         /** スキャンの結果のキャッシュの鍵（結果の中にスキャンした日時がある） */
         private const val SCAN_STAMP = "scan1"
 
-        /** お気に入りのフォルダの名前（表示の言語によらず英語） */
-        const val APP_DIR = "NavHUD"
-        const val FAVORITES_DIR = "Favorites"
+        /** 保存フォルダとお気に入りのフォルダの名前（表示の言語によらず英語。AppFolder） */
+        const val APP_DIR = AppFolder.NAME
+        const val FAVORITES_DIR = AppFolder.FAVORITES
 
         /** 書くファイルの種類（プロバイダが拡張子を足さないように） */
         private const val BINARY_MIME = "application/octet-stream"
 
-        /** 初めにお気に入りのフォルダを選ぶ画面で開く場所（Documents） */
+        /** 保存フォルダを先に作れなかったとき、選ぶ画面で開く場所（Documents。「新しいフォルダ」で NavHUD を作ってもらう） */
         val DOCUMENTS_URI: Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents")
+
+        /** 保存フォルダを先に作れたとき、選ぶ画面で開く場所（Documents/NavHUD。20261210-D01） */
+        val APP_DIR_URI: Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents/$APP_DIR")
         val DOWNLOADS_URI: Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download")
     }
 }

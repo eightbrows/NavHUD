@@ -411,9 +411,10 @@ class MainActivity : ComponentActivity() {
                             onAskRemoveFavorite = vm::askRemoveFavorite,
                             onAskFavoritesFolder = vm::askFavoritesFolder,
                             onStar = vm::toggleFavorite,
-                            onChooseFavoritesFolder = {
+                            // 20261210-D01: 保存フォルダ Documents/NavHUD を先に作れたら NavHUD で、作れなければ Documents で開く
+                            onChooseFavoritesFolder = { ready ->
                                 vm.closePickerDialogForFolder()
-                                pickFavoritesFolder.launch(PickerFiles.DOCUMENTS_URI)
+                                pickFavoritesFolder.launch(if (ready) PickerFiles.APP_DIR_URI else PickerFiles.DOCUMENTS_URI)
                             },
                             onRemoveFavorite = vm::removeFavorite,
                             onDialogDismiss = vm::dismissPickerDialog,
