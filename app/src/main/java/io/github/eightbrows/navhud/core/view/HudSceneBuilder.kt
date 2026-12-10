@@ -130,10 +130,11 @@ object HudSceneBuilder {
         // 予測の距離環と距離環に分（20261210-D01 から文字の大きさは 予測の距離環の文字の大きさ × 距離環の数字の大きさ）
         val (rings, rangeMin) = predictRings(
             state, proj, ownAt, rect, m, predictSp(s), ringInterval,
-            // 距離環に分の文字を書ける上下: 上部バーの下（数値の欄の上端）から、下の重ねた表示（WP ボタン列など）の上まで
-            top = numberBands.minOfOrNull { it.start } ?: rect.top, bottom = rect.bottom - reserved.bottom,
+            // 距離環に分の文字を書ける上下: 数値の欄（TIME〜AGL）の下端（20261210-D02 から。前は上部バーの下 = 数値の欄の上端）から、
+            // 下の重ねた表示（WP ボタン列など）の上まで
+            top = numberBands.maxOfOrNull { it.endInclusive } ?: rect.top, bottom = rect.bottom - reserved.bottom,
         )
-        val scene = scene0.copy(predictRings = rings, rangeMinutes = rangeMin)
+        val scene = scene0.copy(predictRings = rings, rangeMinutes = rangeMin, wpCenterRing = wpCenterRing(state, proj, ref, rect))
         return if (noFix) scene.stale() else scene
     }
 
@@ -163,7 +164,7 @@ object HudSceneBuilder {
      * ラバーライン・予測の線は自機から上へ伸びるので、その右に寄せる）。いちばん上の点が画面の外なら、距離環の数字と同じく、環に沿って画面の中へ回す。
      * 文字の大きさは距離環の数字と同じ（ringSp）。幅は英語の「30 min」で見積もる（日本語の「30分」より広い）。
      * 20261209-D03:
-     * - 画面に 1 本残す環（NavState の keep）は、設定した環が 1 本も画面に入らないとき（全部が画面の外）だけ描く。
+     * - 画面に 1 本残す環（NavState の keep）は、設定した環が 1 本も画面に入らないとき（全部が画面の外）だけ描く（20261210-D02 から、距離環に分のときはいつも）。
      * - 次の WP の環（wp）は 20261209-D04 から環だけ（文字はない。分は次の WP の文字のいちばん上の行）。
      * - 文字が重なるときは、短い時間の文字を省く（環は描く）。置く順は 1 本残す環 → 設定した環の長い順で、
      *   先に置いた文字と重なる文字を省く
@@ -207,16 +208,15 @@ object HudSceneBuilder {
             // 20261209-D04 から環だけ（文字は外し、分は次の WP の文字のいちばん上の行に出す）
             if (onScreen(r)) out += PredictRingDraw(c, r, w.minutes, null, PredictRingKind.WP)
         }
-        val set = pr.rings.map { it to px(it.radiusM) }.filter { onScreen(it.second) }
+        // 距離環に分（20261210-D02 から）のときは、時間の環（1〜10 本目）がないものとして 1 本残す環を決める（いつも出す。画面の外なら描かない）
+        val set = if (onRange) emptyList() else pr.rings.map { it to px(it.radiusM) }.filter { onScreen(it.second) }
         pr.keep?.takeIf { set.isEmpty() }?.let { k ->
             val r = px(k.radiusM)
             if (onScreen(r)) out += PredictRingDraw(c, r, k.minutes, label(r, "≈${k.minutes} min", left = false), PredictRingKind.KEEP)
         }
-        // 距離環に分（20261210-D01）のときは時間の環を描かない（1 本残す環を出すかは、前と同じく設定した時間の環で決める）
-        if (!onRange) {
-            for ((ring, r) in set.sortedByDescending { it.first.minutes }) {
-                out += PredictRingDraw(c, r, ring.minutes, label(r, "${ring.minutes} min", left = false))
-            }
+        // 距離環に分（20261210-D01）のときは時間の環を描かない（set は空）
+        for ((ring, r) in set.sortedByDescending { it.first.minutes }) {
+            out += PredictRingDraw(c, r, ring.minutes, label(r, "${ring.minutes} min", left = false))
         }
         val minutes = if (onRange) {
             rangeMinutes(c, pr.speedMps, s.etaFactor, ringIntervalM * proj.pxPerM, ringIntervalM, s.displayMode == DisplayMode.NORTH_UP, rect, top, bottom, m, ringSp, gap, placed)
@@ -228,7 +228,7 @@ object HudSceneBuilder {
      * 距離環に分（20261210-D01。見た目だけ）: いちばん内側の距離環（R1）の画面の右の点（自機の右 R1）を通る縦の線と、各距離環（R1〜描いている環）が
      * 交わる所に、その環まで何分か（RangeMinutes。環の距離 ÷（ETA の速さ × 進み具合の係数））を書く。文字は交わりの点のすぐ右（すき間は時間の環の文字と同じ）。
      * ARC は上の交わりだけ、North Up は上下の両方（R1 は右の点 1 つで、その上下に同じ分が並ぶ）。PAN 中も自機を中心に（距離環と同じ）。
-     * 上部バーの下（top）より上・下の重ねた表示の上（bottom）より下にかかる文字、画面の右からはみ出す文字は書かない。
+     * 数値の欄の下端（top。20261210-D02 から。前は上部バーの下）より上・下の重ねた表示の上（bottom）より下にかかる文字、画面の右からはみ出す文字は書かない。
      * 文字どうし・1 本残す環の文字と重なるときは、時間の環の文字と同じく短い時間を省く（長い順に置く）。
      * 方位線・ラバーライン・予測の線とは重なってもよい（動かさない。描く順は時間の環の文字と同じで、方位線・ラバーラインの上、予測の線の下）
      * @param placed 先に置いた文字（1 本残す環の文字）。ここで置いた文字も足す
@@ -270,6 +270,22 @@ object HudSceneBuilder {
             out += d
         }
         return out.sortedWith(compareBy({ it.ring }, { it.at.y }))
+    }
+
+    /**
+     * WP 中心の環（20261210-D02。見た目だけ）: 次の WP を中心に、自機を通る円。半径は自機から次の WP までの今の距離（地図の上の距離。
+     * 画面では自機の点と WP の点の間の長さなので、円はいつも自機を通る）。WP が画面の外でも、画面にかかる弧だけを折れ線にする（CircleClip）。
+     * 設定（predictWpCenterRing）だけで決める: 予測の距離環の全体の ON / OFF・形・速さによらない。次の WP がない・NO FIX・位置がないときは描かない。
+     * PAN 中も描く（中心・自機とも PAN の地図の上の位置）
+     */
+    private fun wpCenterRing(state: NavState, proj: HudProjection, ref: Pair<Double, Double>?, rect: HudRect): List<List<P>> {
+        if (!state.settings.predictWpCenterRing || state.noFix) return emptyList()
+        val fix = state.fix ?: return emptyList()
+        val wp = state.nextWpIndex?.let { state.waypoints.getOrNull(it) } ?: return emptyList()
+        val (refLat, refLon) = ref ?: return emptyList()
+        val (cx, cy) = proj.toScreenD(Geo.toEN(refLat, refLon, wp.lat, wp.lon))
+        val (ox, oy) = proj.toScreenD(Geo.toEN(refLat, refLon, fix.lat, fix.lon))
+        return CircleClip.polylines(cx, cy, kotlin.math.hypot(cx - ox, cy - oy), rect)
     }
 
     /**

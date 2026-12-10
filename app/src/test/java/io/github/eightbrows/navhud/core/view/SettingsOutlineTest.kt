@@ -104,14 +104,14 @@ class SettingsOutlineTest {
         assertEquals(listOf(SettingKey.PREDICT_RINGS_GROUP, SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH), sec(SettingsSectionId.RINGS_TRACK).preset)
         assertEquals(
             listOf(
-                SettingKey.PREDICT_RINGS, SettingKey.PREDICT_RING_STYLE, SettingKey.PREDICT_TEXT_SIZE, SettingKey.PREDICT_KEEP_RING, SettingKey.PREDICT_WP_RING,
+                SettingKey.PREDICT_RINGS, SettingKey.PREDICT_RING_STYLE, SettingKey.PREDICT_TEXT_SIZE, SettingKey.PREDICT_KEEP_RING, SettingKey.PREDICT_WP_RING, SettingKey.PREDICT_WP_CENTER_RING,
                 SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5,
                 SettingKey.PREDICT_RING_6, SettingKey.PREDICT_RING_7, SettingKey.PREDICT_RING_8, SettingKey.PREDICT_RING_9, SettingKey.PREDICT_RING_10,
             ),
             SettingsOutline.boxItems(SettingKey.PREDICT_RINGS_GROUP),
         )
         assertEquals(SettingsOutline.PREDICT_RINGS_ITEMS.drop(1), SettingsOutline.PREDICT_RINGS_DETAIL_ITEMS)
-        assertEquals(SettingsOutline.PREDICT_RINGS_ITEMS.drop(5), SettingsOutline.PREDICT_RING_SLOT_ITEMS)
+        assertEquals(SettingsOutline.PREDICT_RINGS_ITEMS.drop(6), SettingsOutline.PREDICT_RING_SLOT_ITEMS)
         assertEquals(listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE), sec(SettingsSectionId.OTHER).common)
         assertEquals(listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES), sec(SettingsSectionId.INFO).plain)
         // プリセットの値がある欄・共通の値がある欄
@@ -146,7 +146,7 @@ class SettingsOutlineTest {
                 SettingKey.ETA_FACTOR,
                 SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_AHEAD,
                 SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH,
-                SettingKey.PREDICT_RINGS, SettingKey.PREDICT_RING_STYLE, SettingKey.PREDICT_TEXT_SIZE, SettingKey.PREDICT_KEEP_RING, SettingKey.PREDICT_WP_RING,
+                SettingKey.PREDICT_RINGS, SettingKey.PREDICT_RING_STYLE, SettingKey.PREDICT_TEXT_SIZE, SettingKey.PREDICT_KEEP_RING, SettingKey.PREDICT_WP_RING, SettingKey.PREDICT_WP_CENTER_RING,
                 SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5,
                 SettingKey.PREDICT_RING_6, SettingKey.PREDICT_RING_7, SettingKey.PREDICT_RING_8, SettingKey.PREDICT_RING_9, SettingKey.PREDICT_RING_10,
             ),

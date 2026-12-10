@@ -276,6 +276,11 @@ fun SettingsScreen(
                 stringResource(R.string.predict_wp_ring), s.predictWpRing, note = stringResource(R.string.predict_wp_ring_note),
                 default = def.predictWpRing, changed = s.predictWpRing != def.predictWpRing,
             ) { v -> judge { it.copy(predictWpRing = v) } }
+            // WP 中心の環（20261210-D02。初期値 OFF）: 次の WP を中心に自機を通る環。予測の距離環の全体によらず効く（薄くしない）
+            SettingKey.PREDICT_WP_CENTER_RING -> Toggle(
+                stringResource(R.string.predict_wp_center_ring), s.predictWpCenterRing, note = stringResource(R.string.predict_wp_center_ring_note),
+                default = def.predictWpCenterRing, changed = s.predictWpCenterRing != def.predictWpCenterRing,
+            ) { v -> judge { it.copy(predictWpCenterRing = v) } }
             // 予測の距離環の 1〜10 本目（20261209-D03 に 5 本から 10 本にした）: ON / OFF と何分後か（PredictRings.MIN_CHOICES）
             SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5,
             SettingKey.PREDICT_RING_6, SettingKey.PREDICT_RING_7, SettingKey.PREDICT_RING_8, SettingKey.PREDICT_RING_9, SettingKey.PREDICT_RING_10 -> {
@@ -684,9 +689,11 @@ fun SettingsScreen(
                 if (!detail) item(SettingKey.PREDICT_LINE) else for (inner in SettingsOutline.PREDICT_DETAIL_ITEMS) item(inner)
             }
             // 予測の距離環（20261209-D01）: 予測の線と同じシアンの線の囲み。全体が OFF のときは中の項目（1 本残す・次の WP の環・10 本の枠）を薄くする
-            SettingKey.PREDICT_RINGS_GROUP -> PredictBox(stringResource(R.string.predict_rings_box), on = s.predictRings) { detail ->
-                if (!detail) item(SettingKey.PREDICT_RINGS) else for (inner in SettingsOutline.PREDICT_RINGS_DETAIL_ITEMS) item(inner)
-            }
+            // 20261210-D02 から、WP 中心の環は全体によらず効くので薄くしない。形が「距離環に分」のときは 1〜10 本目も薄くする（SettingsOutline.predictRingsDimmed）
+            SettingKey.PREDICT_RINGS_GROUP -> PredictRingsBox(
+                stringResource(R.string.predict_rings_box), SettingsOutline.PREDICT_RINGS_ITEMS,
+                dimmed = { SettingsOutline.predictRingsDimmed(it, s.predictRings, s.predictRingStyle == PredictRingStyle.ON_RANGE) },
+            ) { inner -> item(inner) }
             else -> item(k)
         }
     }
@@ -1077,6 +1084,28 @@ private fun PredictBox(title: String, on: Boolean, content: @Composable (detail:
         Text(title, style = RowLabel.copy(fontWeight = FontWeight.Bold))
         content(false)
         Column(Modifier.fillMaxWidth().alpha(if (on) 1f else 0.45f), verticalArrangement = Arrangement.spacedBy(8.dp)) { content(true) }
+    }
+}
+
+/**
+ * 予測の距離環の囲み（20261210-D02 から。前は PredictBox）: 見た目は予測の線の囲みと同じ（左にシアンの縦線・小見出し）。
+ * 項目ごとに薄くするかを dimmed で決める（押せる。薄さは PredictBox と同じ）
+ */
+@Composable
+private fun PredictRingsBox(
+    title: String, items: List<SettingKey>, dimmed: (SettingKey) -> Boolean, item: @Composable (SettingKey) -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .drawBehind { drawRect(HudColors.Predict, size = Size(3.dp.toPx(), size.height)) }
+            .padding(start = 10.dp, top = 2.dp, bottom = 2.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(title, style = RowLabel.copy(fontWeight = FontWeight.Bold))
+        for (k in items) {
+            Box(Modifier.fillMaxWidth().alpha(if (dimmed(k)) 0.45f else 1f)) { item(k) }
+        }
     }
 }
 

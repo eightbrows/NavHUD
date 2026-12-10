@@ -76,6 +76,8 @@ object PresetFields {
         // 予測の距離環の形と文字の大きさ（20261210-D01）
         "predictRingStyle" to { it.predictRingStyle },
         "predictTextPct" to { it.predictTextPct },
+        // WP 中心の環（20261210-D02）
+        "predictWpCenterRing" to { it.predictWpCenterRing },
         "trackStepM" to { it.trackStepM },
         "trackSmoothM" to { it.trackSmoothM },
         "reachRadiusM" to { it.reachRadiusM },

@@ -118,6 +118,8 @@ object SettingsCodec {
         // 予測の距離環の形と文字の大きさ（20261210-D01）
         "predictRingStyle" to p.predictRingStyle.name,
         "predictTextPct" to p.predictTextPct.toString(),
+        // WP 中心の環（20261210-D02）
+        "predictWpCenterRing" to p.predictWpCenterRing.toString(),
     ) + (1..PredictRings.SLOTS).flatMap { i ->
         val r = p.predictRingSlots.getOrNull(i - 1)
         listOf("predictRing${i}On" to r?.on.toString(), "predictRing${i}Min" to r?.min.toString())
@@ -370,6 +372,8 @@ object SettingsCodec {
             // 予測の距離環の形と文字の大きさ（20261210-D01）: 読めない・選べない値はそのプリセットの初期値
             predictRingStyle = v("predictRingStyle", { r.enum("${pre}predictRingStyle", PredictRingStyle.entries.toTypedArray(), base.predictRingStyle) }, base.predictRingStyle),
             predictTextPct = v("predictTextPct", { r.int("${pre}predictTextPct", base.predictTextPct).takeIf { it in NavSettings.PREDICT_TEXT_CHOICES_PCT } ?: base.predictTextPct }, base.predictTextPct),
+            // WP 中心の環（20261210-D02）
+            predictWpCenterRing = v("predictWpCenterRing", { r.bool("${pre}predictWpCenterRing", base.predictWpCenterRing) }, base.predictWpCenterRing),
             predictRingSlots = base.predictRingSlots.mapIndexed { k, b ->
                 val i = k + 1
                 PredictRing(

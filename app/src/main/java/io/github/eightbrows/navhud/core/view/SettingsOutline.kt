@@ -64,7 +64,7 @@ enum class SettingKey {
     // 距離環と軌跡
     RING_BRIGHTNESS, RING_LABEL_SIZE, TRACK_COLOR, TRACK_BRIGHTNESS,
     // 予測の距離環（20261209-D01。プリセットの値。距離環と軌跡の欄の、シアンの線の囲み「予測の距離環」）: 全体の ON / OFF と 5 本の枠
-    PREDICT_RINGS_GROUP, PREDICT_RINGS, PREDICT_RING_STYLE, PREDICT_TEXT_SIZE, PREDICT_KEEP_RING, PREDICT_WP_RING,
+    PREDICT_RINGS_GROUP, PREDICT_RINGS, PREDICT_RING_STYLE, PREDICT_TEXT_SIZE, PREDICT_KEEP_RING, PREDICT_WP_RING, PREDICT_WP_CENTER_RING,
     PREDICT_RING_1, PREDICT_RING_2, PREDICT_RING_3, PREDICT_RING_4, PREDICT_RING_5,
     PREDICT_RING_6, PREDICT_RING_7, PREDICT_RING_8, PREDICT_RING_9, PREDICT_RING_10,
     // 軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）。プリセットの値
@@ -119,9 +119,21 @@ object SettingsOutline {
         SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5,
         SettingKey.PREDICT_RING_6, SettingKey.PREDICT_RING_7, SettingKey.PREDICT_RING_8, SettingKey.PREDICT_RING_9, SettingKey.PREDICT_RING_10,
     )
-    val PREDICT_RINGS_DETAIL_ITEMS = listOf(SettingKey.PREDICT_RING_STYLE, SettingKey.PREDICT_TEXT_SIZE, SettingKey.PREDICT_KEEP_RING, SettingKey.PREDICT_WP_RING) +
+    val PREDICT_RINGS_DETAIL_ITEMS = listOf(
+        SettingKey.PREDICT_RING_STYLE, SettingKey.PREDICT_TEXT_SIZE, SettingKey.PREDICT_KEEP_RING, SettingKey.PREDICT_WP_RING, SettingKey.PREDICT_WP_CENTER_RING,
+    ) +
         PREDICT_RING_SLOT_ITEMS
     val PREDICT_RINGS_ITEMS = listOf(SettingKey.PREDICT_RINGS) + PREDICT_RINGS_DETAIL_ITEMS
+
+    /**
+     * 予測の距離環の囲みの中で薄く出す項目か（変えることはできる）。全体（predictRings）が OFF なら中の項目を薄くする。
+     * 20261210-D02 から: WP 中心の環は全体によらず効くので薄くしない。形が「距離環に分」のときは 1〜10 本目を薄くする（時間の環を使わない）
+     */
+    fun predictRingsDimmed(k: SettingKey, ringsOn: Boolean, onRange: Boolean): Boolean = when (k) {
+        SettingKey.PREDICT_RINGS, SettingKey.PREDICT_WP_CENTER_RING -> false
+        in PREDICT_RING_SLOT_ITEMS -> !ringsOn || onRange
+        else -> !ringsOn
+    }
 
     val BOXES = setOf(SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP, SettingKey.PREDICT_RINGS_GROUP)
 

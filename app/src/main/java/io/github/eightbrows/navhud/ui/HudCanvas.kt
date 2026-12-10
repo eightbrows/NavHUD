@@ -500,6 +500,19 @@ private fun DrawScope.drawScene(
 
     // 線: 方位目盛り・方位線・ラバーライン・WP を結ぶ線（次の WP への線は、あとで上に描く）
     for (s in scene.baseSegments) segment(s)
+    // WP 中心の環（20261210-D02）: WP の色（マゼンタ）の細い破線（1dp）。画面にかかる弧だけ（core が折れ線にした）。予測の距離環のすぐ下
+    if (scene.wpCenterRing.isNotEmpty()) {
+        val centerDash = PathEffect.dashPathEffect(Tuning.PREDICT_WP_CENTER_RING_DASH_DP.map { it * density }.toFloatArray())
+        val stroke = Stroke(Tuning.PREDICT_WP_CENTER_RING_LINE_DP * density, pathEffect = centerDash)
+        for (arc in scene.wpCenterRing) {
+            if (arc.size < 2) continue
+            val path = Path().apply {
+                moveTo(arc[0].x, arc[0].y)
+                for (i in 1 until arc.size) lineTo(arc[i].x, arc[i].y)
+            }
+            drawPath(path, HudColors.Active, style = stroke)
+        }
+    }
     // 予測の距離環（20261209-D01）: シアンの短い破線の円（1.5dp）と、「何分後」の文字（距離環の数字と同じ大きさ・シアン）。ラバーラインの上、予測の線の下
     // 20261209-D03: 画面に 1 本残す環はシアンの丸い点線（2dp）、次の WP の環は WP の色（マゼンタ）の一点鎖線（1.5dp）と、その色の文字
     if (scene.predictRings.isNotEmpty()) {

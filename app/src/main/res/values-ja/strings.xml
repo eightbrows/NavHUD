@@ -204,13 +204,15 @@
     <string name="predict_keep_ring_label">約%1$d分</string>
     <string name="wp_eta_minutes">%1$d min</string>
     <string name="predict_keep_ring">画面に 1 本残す</string>
-    <string name="predict_keep_ring_note">設定した環が全部画面の外のとき、画面の端の手前に収まる切りのいい時間（1・2・5・10・15・20・30・45・60・90・120・180〜600 分）の環を 1 本、シアンの点線で描く（「約30分」）</string>
+    <string name="predict_keep_ring_note">設定した環が全部画面の外のとき（形が「距離環に分」のときはいつも）、画面の端の手前に収まる切りのいい時間（1・2・5・10・15・20・30・45・60・90・120・180〜600 分）の環を 1 本、シアンの点線で描く（「約30分」）</string>
     <string name="predict_wp_ring">次の WP の環</string>
     <string name="predict_wp_ring_note">自機を中心に次の WP を通る環を、WP の色の一点鎖線で描く。文字はなし（ETA の残り時間は、次の WP の文字のいちばん上の行に出る）。ETA が出ているときだけ</string>
+    <string name="predict_wp_center_ring">WP 中心の環</string>
+    <string name="predict_wp_center_ring_note">次の WP を中心に自機を通る環を、WP の色の細い破線で描く（半径は次の WP までの今の距離。文字はなし）。WP が画面の外でも、画面にかかる所だけ描く。予測の距離環の全体が OFF でも、この設定だけで描く（次の WP があって、NO FIX でないとき）。見た目だけ</string>
     <string name="predict_ring_style">形</string>
     <string name="predict_ring_style_time">時間の環</string>
     <string name="predict_ring_style_on_range">距離環に分</string>
-    <string name="predict_ring_style_note">時間の環: 下の 1〜10 本目の時間の環を描く。距離環に分: 時間の環は描かず、距離環に「その環まで何分か」をシアンで書く（いちばん内側の距離環の右の点を通る縦の線と各距離環が交わる所。ARC は上だけ、North Up は上下）。「画面に 1 本残す」「次の WP の環」はどちらの形でも描く</string>
+    <string name="predict_ring_style_note">時間の環: 下の 1〜10 本目の時間の環を描く。距離環に分: 時間の環は描かず、距離環に「その環まで何分か」をシアンで書く（いちばん内側の距離環の右の点を通る縦の線と各距離環が交わる所。ARC は上だけ、North Up は上下）。距離環に分のときは 1〜10 本目を使わない（薄く出す）。「画面に 1 本残す」「次の WP の環」はどちらの形でも描く</string>
     <string name="predict_text_size">文字の大きさ</string>
     <string name="predict_text_size_note">距離環に分・時間の環（「30分」）・画面に 1 本残す環（「約30分」）の文字。距離環の数字の大きさに掛ける</string>
     <string name="predict_ring_default">%1$s・%2$s</string>

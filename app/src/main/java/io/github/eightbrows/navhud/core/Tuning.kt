@@ -502,6 +502,10 @@ object Tuning {
     const val PREDICT_WP_RING_LINE_DP = 1.5f
     val PREDICT_WP_RING_DASH_DP = floatArrayOf(10f, 4f, 1.5f, 4f)
 
+    /** WP 中心の環（20261210-D02）の見た目: WP の色（マゼンタ）の細い破線（太さ 1dp。線 5・すき間 4 [dp]）。次の WP の環の一点鎖線（1.5dp）と分かれる */
+    const val PREDICT_WP_CENTER_RING_LINE_DP = 1f
+    val PREDICT_WP_CENTER_RING_DASH_DP = floatArrayOf(5f, 4f)
+
     /** LIVE の軌跡: 前の点からこれ以上動いたら点を足す [m] */
     const val LIVE_TRAIL_MIN_STEP_M = 5.0
 

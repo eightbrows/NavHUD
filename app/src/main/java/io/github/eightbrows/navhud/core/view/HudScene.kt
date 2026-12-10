@@ -199,6 +199,12 @@ data class HudScene(
      * 予測の距離環と同じく、全体が OFF・NO FIX・速さがないときは空。予測の距離環の文字と同じ所に描く
      */
     val rangeMinutes: List<RangeMinuteDraw> = emptyList(),
+    /**
+     * WP 中心の環（20261210-D02。見た目だけ）: 次の WP を中心に自機を通る円の、画面にかかる弧の折れ線（WP の色の細い破線）。
+     * 設定が OFF・次の WP がない・NO FIX・画面と交わらないときは空。予測の距離環の全体・形・速さによらない。PAN 中も描く。
+     * 予測の距離環（次の WP の環）のすぐ下に描く
+     */
+    val wpCenterRing: List<List<P>> = emptyList(),
 ) {
     // 描く順番（§6.1。下から）: 背景地図（線 → 点）→ 距離環 → 軌跡 → baseSegments → labels（方位目盛りの文字・距離環の数字）→ otherWpMarks
     // → pointers（方位の三角）→ nextWpSegments → nextWpMarks → arrows（画面外の次の WP の文字）→ 自機。

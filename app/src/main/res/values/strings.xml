@@ -206,13 +206,15 @@ The speed is multiplied by the “Progress factor” in the Display section</str
     <string name="predict_keep_ring_label">≈%1$d min</string>
     <string name="wp_eta_minutes">%1$d min</string>
     <string name="predict_keep_ring">Keep one ring on screen</string>
-    <string name="predict_keep_ring_note">When all of your rings are off screen, draws one dotted cyan ring for the longest round time (1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180–600 min) that fits before the screen edge (“≈30 min”)</string>
+    <string name="predict_keep_ring_note">When all of your rings are off screen (always with “Minutes on range rings”), draws one dotted cyan ring for the longest round time (1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180–600 min) that fits before the screen edge (“≈30 min”)</string>
     <string name="predict_wp_ring">Next WP ring</string>
     <string name="predict_wp_ring_note">Draws a dash-dot ring in the WP color around you, through the next WP. No label (the ETA time remaining is shown on the top line of the next WP text). Only while an ETA is shown</string>
+    <string name="predict_wp_center_ring">Ring around the WP</string>
+    <string name="predict_wp_center_ring_note">Draws a thin dashed ring in the WP color around the next WP, through your position (radius = current distance to the next WP; no label). Drawn where it crosses the screen, even when the WP is off screen. Works on its own, even when the predicted range rings are off (while there is a next WP and not NO FIX). Display only</string>
     <string name="predict_ring_style">Style</string>
     <string name="predict_ring_style_time">Time rings</string>
     <string name="predict_ring_style_on_range">Minutes on range rings</string>
-    <string name="predict_ring_style_note">Time rings: draws rings 1–10 below. Minutes on range rings: no time rings; writes in cyan how many minutes to each range ring, where the vertical line through the right point of the innermost range ring crosses it (ARC: above only, North Up: above and below). “Keep one ring on screen” and “Next WP ring” are drawn in both styles</string>
+    <string name="predict_ring_style_note">Time rings: draws rings 1–10 below. Minutes on range rings: no time rings; writes in cyan how many minutes to each range ring, where the vertical line through the right point of the innermost range ring crosses it (ARC: above only, North Up: above and below); rings 1–10 are not used (shown dimmed). “Keep one ring on screen” and “Next WP ring” are drawn in both styles</string>
     <string name="predict_text_size">Text size</string>
     <string name="predict_text_size_note">Size of the minutes on range rings, the time ring labels (“30 min”) and the kept ring label (“≈30 min”). Multiplies the range ring label size</string>
     <string name="predict_ring_default">%1$s, %2$s</string>

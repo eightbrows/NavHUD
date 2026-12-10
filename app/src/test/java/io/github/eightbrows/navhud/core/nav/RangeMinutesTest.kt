@@ -20,7 +20,8 @@ import kotlin.math.sqrt
 
 /**
  * 20261210-D01: 予測の距離環の「距離環に分」（値・四捨五入・<1 min・999 min・ARC は上だけ・North Up は上下・端にかかる文字・出さないとき）、
- * 文字の大きさ（範囲・刻み・初期値・効く所・省き方）、形の切り替え（時間の環を描かない・1 本残す環と次の WP の環は描く）
+ * 文字の大きさ（範囲・刻み・初期値・効く所・省き方）、形の切り替え（時間の環を描かない・1 本残す環と次の WP の環は描く）。
+ * 20261210-D02: 分の文字の上の端は数値の欄の下端、距離環に分の 1 本残す環は時間の環がないものとして決める、設定画面で 1〜10 本目を薄く出す
  */
 class RangeMinutesTest {
 
@@ -116,13 +117,13 @@ class RangeMinutesTest {
 
     @Test
     fun labelsAtTheEdgesAreSkipped() {
-        // ARC は上へ環が続く: 上部バーの下（数値の欄の上端 = 400 px）より上にかかる文字は書かない
+        // ARC は上へ環が続く: 数値の欄（400〜520 px）の下端より上にかかる文字は書かない（20261210-D02 から。前は数値の欄の上端）
         val all = scene(settings())
         val cut = scene(settings(), numberBands = listOf(400f..520f))
         assertTrue(cut.rangeMinutes.size < all.rangeMinutes.size)
-        // 文字の上の端が 400 px より下（文字の中心はそれより下）
-        assertTrue(cut.rangeMinutes.all { it.at.y > 400f })
-        assertTrue(all.rangeMinutes.any { it.at.y < 400f })
+        // 文字の上の端が 520 px より下（文字の中心はそれより下）
+        assertTrue(cut.rangeMinutes.all { it.at.y > 520f })
+        assertTrue(all.rangeMinutes.any { it.at.y < 520f })
         // North Up の下: WP ボタン列など（下の 400 px）にかかる文字は書かない
         val nAll = scene(settings(display = DisplayMode.NORTH_UP))
         val nCut = scene(settings(display = DisplayMode.NORTH_UP), reserved = HudInsets(bottom = 400f))
@@ -177,10 +178,80 @@ class RangeMinutesTest {
         val onRange = scene(settings(), rings = st).predictRings.map { it.kind }.toSet()
         assertEquals(setOf(PredictRingKind.KEEP, PredictRingKind.WP), time)
         assertEquals(setOf(PredictRingKind.KEEP, PredictRingKind.WP), onRange)
-        // 設定した環が画面にあるとき: 時間の環は SET を描き、距離環に分は描かない（1 本残す環は前と同じく出ない）
+        // 設定した環が画面にあるとき: 時間の環は SET を描き（1 本残す環は出ない）、距離環に分は SET を描かない。
+        // 距離環に分の 1 本残す環は、20261210-D02 から時間の環がないものとして決める（出る。前は出なかった）
         val near = PredictRingsState(10.0, listOf(PredictRingM(5, 900.0)), keep = PredictRingM(1, 600.0), wp = WpRingM(800.0, 2))
         assertEquals(setOf(PredictRingKind.SET, PredictRingKind.WP), scene(settings(style = PredictRingStyle.TIME), rings = near).predictRings.map { it.kind }.toSet())
-        assertEquals(setOf(PredictRingKind.WP), scene(settings(), rings = near).predictRings.map { it.kind }.toSet())
+        assertEquals(setOf(PredictRingKind.KEEP, PredictRingKind.WP), scene(settings(), rings = near).predictRings.map { it.kind }.toSet())
+    }
+
+    @Test
+    fun topEdgeIsTheNumberPanelBottom() {
+        // 20261210-D02: 分の文字を書く上の端は、数値の欄（TIME〜AGL）の下端。ARC・North Up とも、数値の欄に重なる文字は書かない
+        for (display in listOf(DisplayMode.ARC, DisplayMode.NORTH_UP)) {
+            val all = scene(settings(display = display))
+            val band = 150f..450f
+            val cut = scene(settings(display = display), numberBands = listOf(band))
+            // 数値の欄の下端より上（数値の欄の中・上部バーの高さ）に中心がある文字は、欄がないときにはある
+            assertTrue(display.name, all.rangeMinutes.any { it.at.y < band.endInclusive && it.at.y > band.start })
+            // 欄があるときは 1 つもない（文字の中心は下端より下）
+            assertTrue(display.name, cut.rangeMinutes.isNotEmpty())
+            assertTrue(display.name, cut.rangeMinutes.all { it.at.y > band.endInclusive })
+            // 文字は動かさない（交わりの点と同じ高さ）
+            for (d in cut.rangeMinutes) assertEquals(d.point.y, d.at.y, 0.01f)
+        }
+        // 数値の欄が 2 つあれば、いちばん下の欄の下端
+        val two = scene(settings(display = DisplayMode.NORTH_UP), numberBands = listOf(50f..120f, 150f..450f))
+        assertTrue(two.rangeMinutes.all { it.at.y > 450f })
+    }
+
+    @Test
+    fun keepRingAlwaysWithMinutesOnRange() {
+        // 20261210-D02: 距離環に分のときは、時間の環（1〜10 本目）がないものとして 1 本残す環を決める: 設定した環が画面にあっても出る
+        val onScreenSet = PredictRingsState(10.0, listOf(PredictRingM(1, 300.0), PredictRingM(2, 600.0)), keep = PredictRingM(1, 600.0))
+        assertEquals(listOf(PredictRingKind.KEEP), scene(settings(), rings = onScreenSet).predictRings.map { it.kind })
+        // 時間の環のときは今のまま（設定した環が画面にあれば 1 本残す環は出ない）
+        assertEquals(setOf(PredictRingKind.SET), scene(settings(style = PredictRingStyle.TIME), rings = onScreenSet).predictRings.map { it.kind }.toSet())
+        // ON の枠が 1 本もなくても出る（前と同じ）。文字は「≈1 min」の位置に置く
+        val keepOnly = PredictRingsState(10.0, emptyList(), keep = PredictRingM(1, 600.0))
+        assertNotNull(scene(settings(), rings = keepOnly).predictRings.single { it.kind == PredictRingKind.KEEP }.labelAt)
+        // 1 本残す環が画面の外（画面を全部囲む）なら描かない
+        val far = PredictRingsState(10.0, emptyList(), keep = PredictRingM(600, 2_000_000.0))
+        assertTrue(scene(settings(), rings = far).predictRings.isEmpty())
+        // エンジン: 距離環に分で、設定した環（歩行 5・10・15 分）があっても、1 本残す環の時間を選ぶ（画面の端の手前 = 縮尺に収まる値）
+        val e = NavEngine(
+            NavSettings().selectTravelMode(TravelMode.WALK).editReach { it.copy(predictRings = true, predictRingStyle = PredictRingStyle.ON_RANGE) },
+            java.time.ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY,
+        )
+        var st: NavState? = null
+        for (i in 0..60) {
+            val fx = Fix(timeMs = t0 + i * 1000L, lat = TestGeo.lat(0.0), lon = TestGeo.lon(1.5 * i), speedMps = 1.5f, bearingDeg = 90f, horizAccM = 4f, bearingAccDeg = 5f)
+            st = e.onFix(fx, fx.timeMs)
+        }
+        val k = st!!.predictRings!!.keep!!
+        assertTrue(k.radiusM <= st.rangeM)
+        val sc = HudSceneBuilder.build(st, rect, HudMetrics())
+        assertTrue(sc.predictRings.any { it.kind == PredictRingKind.KEEP })
+        assertTrue(sc.predictRings.none { it.kind == PredictRingKind.SET })
+        // 「画面に 1 本残す」が OFF なら出ない（前と同じ）
+        val off = HudSceneBuilder.build(st.copy(predictRings = st.predictRings!!.copy(keep = null)), rect, HudMetrics())
+        assertTrue(off.predictRings.none { it.kind == PredictRingKind.KEEP })
+    }
+
+    @Test
+    fun ringSlotsAreDimmedWithMinutesOnRange() {
+        // 設定画面: 距離環に分のときは 1〜10 本目を薄く出す（押せる）。形・文字の大きさ・1 本残す・次の WP の環は全体の ON / OFF だけで決める
+        val slot = io.github.eightbrows.navhud.core.view.SettingKey.PREDICT_RING_3
+        val style = io.github.eightbrows.navhud.core.view.SettingKey.PREDICT_RING_STYLE
+        val keep = io.github.eightbrows.navhud.core.view.SettingKey.PREDICT_KEEP_RING
+        val dim = io.github.eightbrows.navhud.core.view.SettingsOutline::predictRingsDimmed
+        assertTrue(!dim(slot, true, false))
+        assertTrue(dim(slot, true, true))
+        assertTrue(dim(slot, false, false))
+        assertTrue(!dim(style, true, true))
+        assertTrue(dim(style, false, true))
+        assertTrue(!dim(keep, true, true))
+        assertTrue(dim(keep, false, false))
     }
 
     @Test

@@ -40,6 +40,12 @@ data class HudProjection(val origin: P, val pxPerM: Double, val upDeg: Double) {
         return P((origin.x + s.right * pxPerM).toFloat(), (origin.y - s.fwd * pxPerM).toFloat())
     }
 
+    /** toScreen と同じ変換を Double のまま（x, y）[px]。画面のずっと外の点（WP 中心の環の中心。20261210-D02）に使う */
+    fun toScreenD(en: EN): Pair<Double, Double> {
+        val s = Geo.toScreen(en, upDeg)
+        return (origin.x + s.right * pxPerM) to (origin.y - s.fwd * pxPerM)
+    }
+
     /** 真方位 → 画面上の角度（上が 0、時計回り、-180..180）。 */
     fun screenAngle(bearingDeg: Double): Double = Geo.angleDiff(upDeg, bearingDeg)
 }
