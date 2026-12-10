@@ -206,6 +206,12 @@ object HudColors {
     /** 上部バーなどの枠 */
     val Frame = Color(0xFF2A2A2A)
 
+    /** 軌跡と WP を選ぶ画面のプレビュー（20261209-D07。黒い背景に、軌跡は白、始まりは緑の ●、終わりは赤の ■、WP はマゼンタ） */
+    val PreviewTrack = Color(0xFFFFFFFF)
+    val PreviewStart = Color(0xFF3DDC84)
+    val PreviewEnd = Color(0xFFFF5252)
+    val PreviewWp = Color(0xFFFF4FD8)
+
     /** 描く要素の色（UI の色。標高プロファイルなど） */
     fun of(ink: Ink): Color = of(ink, uiPalette, map = false)
 

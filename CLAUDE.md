@@ -14,14 +14,14 @@
 - `MainActivity`（直下） アプリの入口。画面の切り替え、ファイルの画面とファイル選び、権限のお願い
 - `core/Tuning.kt` 調整値（設定画面で変えられないしきい値・時間・寸法）
 - `core/geo` 地理計算（距離、方位、角度の差、緯度・経度と東m・北m の変換）
-- `core/io` ファイルの読み書き（WP リストの CSV・GPX、座標の貼り付け、track.csv、GpsLogger の zip、背景地図のファイル、最高標高のファイル（MaxElevFile。地上高に使う）、前回のファイルの覚えとクリア（LastFileMemory）、最近のファイル（RecentFiles。20261209-D06 から 10 件・zip のセッション・最初の点の時刻・コメント・WP の数）、軌跡と WP の組と選ぶ画面の決まり（TrackWpPicks。TrackWpPairs・WpChoice。20261209-D06）、ファイルの種類の見分け（FileKind・FileKinds・FileKindException）、GpsLogger の歩数（steps.csv の StepsCsv・meta.json の歩数の状態の StepsMeta・読んだ結果の StepsLoad・counter の区間の CounterSegments。20261124-D01・20261125-D01）、設定ファイルの JSON と設定ファイル名・識別名・コメントの決まり（SettingsFiles。SettingsFileJson・SettingsFileNames。20261209-D04。20261209-D05 から形式 2・識別名））
+- `core/io` ファイルの読み書き（WP リストの CSV・GPX、座標の貼り付け、track.csv、GpsLogger の zip、背景地図のファイル、最高標高のファイル（MaxElevFile。地上高に使う）、前回のファイルの覚えとクリア（LastFileMemory）、最近のファイル（RecentFiles。20261209-D06 から 10 件・zip のセッション・最初の点の時刻・コメント・WP の数）、軌跡と WP の組と選ぶ画面の決まり（TrackWpPicks。TrackWpPairs・WpChoice。20261209-D06）、選ぶ画面のフォルダの一覧とスキャンの結果（FolderScan。下の階層は見ない・新しい順に 100 行・前のスキャンの使い回し。20261209-D07）、zip の目次だけを読む（ZipIndex。SessionZip.peek で meta.json だけを読む。20261209-D07）、お気に入りの組と favorites.json・コピーの名前・元のファイルの組の覚え（Favorites。FavoritesJson・FavoriteSources。20261209-D07）、選ぶ画面のキャッシュ（PickerCache。cacheDir/picker に 200 件まで。20261209-D07）、選ぶ画面の覚え（PickerMemory。タブ・フォルダ / 履歴・フォルダ。20261209-D07）、ファイルの種類の見分け（FileKind・FileKinds・FileKindException）、GpsLogger の歩数（steps.csv の StepsCsv・meta.json の歩数の状態の StepsMeta・読んだ結果の StepsLoad・counter の区間の CounterSegments。20261124-D01・20261125-D01）、設定ファイルの JSON と設定ファイル名・識別名・コメントの決まり（SettingsFiles。SettingsFileJson・SettingsFileNames。20261209-D04。20261209-D05 から形式 2・識別名））
 - `core/model` データ型（Fix（海抜高度 mslAltM・経過時間 elapsedNs を含む）, Waypoint, 到達の理由, PositionSource）
 - `core/nav` ナビ計算（NavEngine、NavState、位置の状態（FixStatus。FIX / WEAK / NO FIX。見た目だけ。20261209-D06）、設定（NavSettings。方位の出し方の HeadingMethod・移動のプリセットの TravelMode とプリセットの値の ReachProfile も）、設定の保存の形（SettingsCodec。初期値から変えた所だけを書く形 2 と前の形の読み替え。20261209-D04 から設定ファイルの違い・読めなかった項目も）、設定ファイルの一覧と切り替え（SettingsLibrary。自端末の設定を書き換えない決まり。20261209-D04）、次の WP の ETA の分（EtaMinutes。20261209-D04）、移動のプリセットの決まり（Presets。比べる初期値・変えた所の数・初期値に戻す / コピー・確かめの枠）、背景地図の項目と縮尺（MapItems。線の MapItem・ランドマークの LandmarkItem）、表示言語の選択、V/S（VerticalSpeed）、GS・ETA の平均の速さ（RateTracker）、方位（HeadingSelector）・位置から求める向き（TrackHeading。向きを変えてよいかの TurnGate も）、予測の線（PredictLine。試験の表示。カルマンで位置と速度を推定し、曲がり方から先の線の点を出す。見た目だけ。20261208-D01。20261209-D01 から方位だけの予測。20261209-D02 から線は 4 つ目の距離環まで・先端に三角印・HDG が HLD の間は描かない。20261209-D03 から North Up は 3 つ目の距離環まで。20261122-D03 の平均した方位（AvgHeading）は外した）、予測の距離環（PredictRings。速さ × 時間 × 進み具合の係数の環。速さは ETA と同じ。見た目だけ。20261209-D01。20261209-D03 から枠は 10 本、設定した環が全部画面の外のとき自動の時間で 1 本残す環（KeepRing。20261209-D04 から画面の長い方向の縁まで）、次の WP の環（20261209-D04 から文字なし。分は次の WP の文字のいちばん上の行））、歩数の時刻合わせ（StepsTimeline）、縮尺と AUTO、WP、ETA、カウントダウン、到達判定、PAN、軌跡（Trail。間引き・なめらかさ・走った跡の LiveTrail）、NO FIX）
 - `core/replay` 再生の時間の進め方（LIVE / REPLAY の時計、Fix の送出、シーク、倍速）
 - `core/sensor` センサーの値の下ごしらえ（端末の位置から Fix を作る。コンパスは 20261121-D01 で外した）
-- `core/view` 画面に描くものの位置と文字の計算（HudScene、ARC / North Up、背景地図の線とランドマーク、距離環の数字、標高プロファイル、ピンチ・2 本指のタップの見分け方、文字の整形、数値の欄の並びと幅（NumberRows・NumberLayout）、上部バーの文字の倍率（TopBarFit）、メイン画面のボタンの置き場所（MainLayout。上部バーの並び（プリセット・識別名。20261209-D05）と位置の状態の右寄せ・縮める文字と縮めない幅（topBarWidths。⚙ は 1.5 倍。20261209-D06）・左の列の並びと左端（trackColumnLeft。20261209-D06）・スライダーの「戻る」を外す範囲（seekExclusion）・地図の操作を受け付ける所・知らせの幅）、戻るを 2 回で閉じる（BackExit。20261209-D06）、設定ファイルの一覧の行のボタンと違いの画面のボタン（SettingsFilesLayout。20261209-D06）、WP ボタン列（WpStripLayout）、読み込んだ結果のひとこと（LoadSummary）、設定画面の欄と項目の並び・閉じた欄の覚え・縮尺のマス・表のマス（SettingsOutline）、WP設定の一覧の行の折り返し（ItemWrap））
-- `source` 端末の機能とつなぐ所（GPS、位置のサービス、リプレイの送出、ファイルの選択と記憶、ファイルの権限と開けるかの確かめ（FileAccess）、設定の保存（閉じた欄・スクロール位置も）、表示言語の切り替え、権限の状態、背景地図のファイルを読む、最高標高のファイルを読む（MaxElevStore）、AltitudeConverter で海抜高度を求める（MslAltitude）、設定ファイルの置き場所（SettingsFileStore。アプリの領域の files/settings_files。20261209-D04。20261209-D05 から書き出しは ACTION_CREATE_DOCUMENT でファイルに保存するだけで、FileProvider と cache/exports はない）、前回のファイルの覚えを SharedPreferences に置く（PrefsKeyValueStore））
-- `ui` 画面（NavViewModel、メイン画面、HUD の Canvas、色、設定、WP設定、ファイルの画面（FileSheet。20261209-D06 から WP設定のインポート）、軌跡と WP を選ぶ画面（TrackPickerSheet。左の列の FILE。20261209-D06）、設定ファイルのまとまり・一覧・違いの画面（SettingsFilesUi。20261209-D04）、移動のプリセットの名前と色（PresetLabels）、開発用の画面）。`ui/theme` は配色
+- `core/view` 画面に描くものの位置と文字の計算（HudScene、ARC / North Up、背景地図の線とランドマーク、距離環の数字、標高プロファイル、ピンチ・2 本指のタップの見分け方、文字の整形、数値の欄の並びと幅（NumberRows・NumberLayout）、上部バーの文字の倍率（TopBarFit）、メイン画面のボタンの置き場所（MainLayout。上部バーの並び（プリセット・識別名。20261209-D05）と位置の状態の右寄せ・縮める文字と縮めない幅（topBarWidths。⚙ は 1.5 倍。20261209-D06）・左の列の並びと左端（trackColumnLeft。20261209-D06）・スライダーの「戻る」を外す範囲（seekExclusion）・地図の操作を受け付ける所・知らせの幅）、戻るを 2 回で閉じる（BackExit。20261209-D06）、選ぶ画面のプレビューの縮め方・間引き・縮尺の線（TrackPreview。見た目だけ。20261209-D07）、設定ファイルの一覧の行のボタンと違いの画面のボタン（SettingsFilesLayout。20261209-D06）、WP ボタン列（WpStripLayout）、読み込んだ結果のひとこと（LoadSummary）、設定画面の欄と項目の並び・閉じた欄の覚え・縮尺のマス・表のマス（SettingsOutline）、WP設定の一覧の行の折り返し（ItemWrap））
+- `source` 端末の機能とつなぐ所（GPS、位置のサービス、リプレイの送出、ファイルの選択と記憶、ファイルの権限と開けるかの確かめ（FileAccess）、設定の保存（閉じた欄・スクロール位置も）、表示言語の切り替え、権限の状態、背景地図のファイルを読む、最高標高のファイルを読む（MaxElevStore）、AltitudeConverter で海抜高度を求める（MslAltitude）、軌跡と WP を選ぶ画面のファイル（PickerFiles。フォルダの一覧とスキャン・サムネイル・お気に入りのフォルダ（Documents/NavHUD/Favorites）のコピーと favorites.json。20261209-D07）、設定ファイルの置き場所（SettingsFileStore。アプリの領域の files/settings_files。20261209-D04。20261209-D05 から書き出しは ACTION_CREATE_DOCUMENT でファイルに保存するだけで、FileProvider と cache/exports はない）、前回のファイルの覚えを SharedPreferences に置く（PrefsKeyValueStore））
+- `ui` 画面（NavViewModel、メイン画面、HUD の Canvas、色、設定、WP設定、ファイルの画面（FileSheet。20261209-D06 から WP設定のインポート）、軌跡と WP を選ぶ画面（TrackPickerSheet・PickerUi。左の列の FILE。20261209-D06。20261209-D07 からプレビュー・タブ（お気に入り・軌跡・WP）・フォルダ・お気に入り）、設定ファイルのまとまり・一覧・違いの画面（SettingsFilesUi。20261209-D04）、移動のプリセットの名前と色（PresetLabels）、開発用の画面）。`ui/theme` は配色
 - 画面は Jetpack Compose の Canvas で描く。画面は `NavState`（計算済みの値）だけを見る。
   - 例外: 背景地図のデータ（`BaseMap`。大きいので）は NavState に入れず、`source/BaseMapStore` で読んで HUD の Canvas に直接渡す。
 - リポジトリの一番上のフォルダ:
@@ -58,8 +58,8 @@
 - track.csv は**意図的に git 管理外**。`/sample` は `.gitignore` で除外したまま、コミットしない。
 - 開発機の置き場所: `sample/session_20260814_075234/track.csv`（車の記録）、`sample/walk/session_20261121_132427/track.csv`（歩きの記録。WalkSampleTest と tools/hdg_walk_study.py で使う）、`sample/walk/session_20261122_121430/`・`session_20261122_132237/`（歩きの記録。20261122-WALK3 から。調べの道具と StopHoldAndStepsReplayTest で使う）、`sample/walk/session_20261122_213356/`・`session_20261125_164455/`・`session_20261125_165705/`・`session_20261125_170108/`（歩数（steps.csv）入りの歩きの記録。20261125-D01 から。調べの道具で使う）。PredictSampleTest（20261208-D01）は sample/walk の全部の記録と車の記録を使う（20261209-D01 から、予測の線の始まりの向きと画面の HDG の差も app/build/predict_dump/hdg_diff.csv に書く）
 - track.csv を使うテストは、ファイルがなければ `Assume` でスキップする（失敗にしない）。
-- 実機のリプレイは、左の列の FILE で出す「軌跡と WP」の画面の「ファイルを選んで追加…」から、Download フォルダの track.csv を `ACTION_OPEN_DOCUMENT` で選び、
-  URI を永続化（`takePersistableUriPermission`）して次回から再利用する。
+- 実機のリプレイは、左の列の FILE で出す「軌跡と WP」の画面の「軌跡」のタブから選ぶ。「フォルダ」は `ACTION_OPEN_DOCUMENT_TREE` で選んだフォルダの中（スキャンは手動）、「ほかの場所から選ぶ…」は Download フォルダの track.csv を `ACTION_OPEN_DOCUMENT` で選ぶ。どちらも許可を永続化（`takePersistableUriPermission`）して次回から再利用する。
+- お気に入り（20261209-D07）は、軌跡と WP のファイルを Documents/NavHUD/Favorites にコピーし、組の一覧を同じフォルダの favorites.json に置く（元のファイルは動かさない）。エミュレータで試したファイルは、試したあと消す。
 
 ## 保留中
 - 画像の背景（SPEC §8.9 の保留の案）は使っていない（レポートの「次の作業」には挙げない）。
@@ -88,6 +88,9 @@
      - 署名に関することは書かない。
 - 画面のあるステップでは、エミュレータのスクリーンショット（`adb exec-out screencap -p`）を base64 で HTML に埋め込む。
 - チャットでの報告は、要点と HTML のパスだけでよい。
+- 文書の更新は止めている（20261209-D07 から。仕様や動きの変更が多い間）。SPEC・README・チートシート・formats（html と pdf）は直さない。再開はユーザーが指示する。
+  - CLAUDE.md だけは、作業の決まり・構成が変わったときに直す。
+  - レポートの「直す所の一覧」には、文書の古い所は数えない。
 
 ## 回答の形式（恒久ルール）
 - チャットでの回答はすべて日本語で書く。
@@ -98,10 +101,12 @@
 - 縮尺は「広域・詳細」で言う（「広い・狭い」「広げる・狭める」「拡大・縮小」は使わない。英語は Wide / Detail）。画面の文字・仕様書・README・チートシート・レポートとも同じ。
 
 ## チートシート（恒久ルール）
+- 20261209-D07 から文書の更新は止めている（結果レポートの決まりを見る）。再開したら、次の決まりに従う。
 - 画面や初期値が変わる作業のときは、同じ作業の中で `docs/cheatsheet.html` を直し、`docs/cheatsheet.pdf` も作り直す。
   PDF は Edge のヘッドレス印刷（`--headless --no-pdf-header-footer --print-to-pdf=...`）で作り、A4 縦・1ページであることを確かめる。
 
 ## ファイル形式の資料（恒久ルール）
+- 20261209-D07 から文書の更新は止めている（結果レポートの決まりを見る）。再開したら、次の決まりに従う。
 - ファイルの読み書き（WP リストの CSV・GPX、軌跡の track.csv・zip）を変えたときは、同じ作業の中で `docs/formats.html` を直し、`docs/formats.pdf` も作り直す。
   中身は今のコードで実際に読み書きしている内容に合わせる（推測で書かない）。PDF の作り方はチートシートと同じ（A4 縦。1ページに収まらなくてよい）。
 

@@ -1,5 +1,6 @@
 package io.github.eightbrows.navhud.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,50 +8,104 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.eightbrows.navhud.R
+import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.io.FavoriteKey
+import io.github.eightbrows.navhud.core.io.FolderRole
+import io.github.eightbrows.navhud.core.io.PickerSource
+import io.github.eightbrows.navhud.core.io.PickerTab
+import io.github.eightbrows.navhud.core.io.ScanItem
+import io.github.eightbrows.navhud.core.io.SessionZip
 import io.github.eightbrows.navhud.core.io.TrackKey
 import io.github.eightbrows.navhud.core.io.TrackWpPairs
 import io.github.eightbrows.navhud.core.io.WpChoice
+import io.github.eightbrows.navhud.core.view.HudFormat
 import io.github.eightbrows.navhud.core.view.LoadSummary
+import io.github.eightbrows.navhud.core.view.TrackPreview
 import java.time.ZoneId
 
 private val Title get() = TextStyle(fontSize = 18.sp, color = HudColors.Scale)
-private val Heading get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = HudColors.ScaleDim)
 private val Name get() = TextStyle(fontSize = 15.sp, color = HudColors.Scale)
 private val Small get() = TextStyle(fontSize = 12.sp, lineHeight = 15.sp, color = HudColors.ScaleDim)
+private val Mono get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = HudColors.ScaleDim)
+
+/** 軌跡と WP を選ぶ画面の操作（20261209-D07） */
+class PickerActions(
+    val onTab: (PickerTab) -> Unit,
+    val onSource: (PickerTab, PickerSource) -> Unit,
+    val onSelectTrack: (TrackKey, String) -> Unit,
+    val onRemoveTrack: (TrackKey) -> Unit,
+    val onOtherTrack: () -> Unit,
+    val onSelectWp: (WpChoice, String?) -> Unit,
+    val onRemoveWp: (String) -> Unit,
+    val onOtherWp: () -> Unit,
+    val onChooseFolder: (FolderRole) -> Unit,
+    val onScan: (FolderRole) -> Unit,
+    val onSelectFavorite: (FavoriteRow) -> Unit,
+    val onAskRemoveFavorite: (FavoriteKey) -> Unit,
+    val onAskFavoritesFolder: () -> Unit,
+    val onStar: () -> Unit,
+    val onChooseFavoritesFolder: () -> Unit,
+    val onRemoveFavorite: (FavoriteKey, Boolean) -> Unit,
+    val onDialogDismiss: () -> Unit,
+    val onLoad: () -> Unit,
+    val onClearTrack: () -> Unit,
+    val onDismiss: () -> Unit,
+)
 
 /**
- * 軌跡と WP を選ぶ画面（20261209-D06。FILE で開く。前のファイルの画面（軌跡）を置き換えた）: 下からせり上がる面に、
- * 上の一覧（軌跡ファイル: 履歴と「ファイルを選んで追加…」）、下の一覧（WP ファイル: 「WPを変えない」「WPなし」・履歴・「ファイルを選んで追加…」）、
- * いちばん下に「読み込む」。軌跡の行は 1 行目にファイル名と日時（軌跡の最初の点の時刻。分からない前の版の行は最後に開いた日時）、
- * 2 行目にセッションのコメント（長い分は「…」。なければ出さない）。WP の行は 1 行目にファイル名、2 行目に WP の数。
- * 開けない行はグレーで「開けません」（選べない。✕ では消せる）。見出しの下に、読み込み中の軌跡とクリア（今までのファイルの画面と同じ）
+ * 軌跡と WP を選ぶ画面（20261209-D06。FILE で開く。20261209-D07 に作り直した）: 上から
+ * 見出し（読み込み中の軌跡とクリア）、プレビュー（北が上。軌跡・始まり・終わり・WP・縮尺の線）、1 行の情報（距離・時間・WP の数）、
+ * 今の選択の 2 行（右に ☆ / ★）、タブ（お気に入り・軌跡・WP）、タブの中の一覧、「読み込む」
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,103 +115,419 @@ fun TrackPickerSheet(
     current: SheetCurrentFile?,
     currentWpName: String?,
     zone: ZoneId,
-    onSelectTrack: (TrackKey) -> Unit,
-    onRemoveTrack: (TrackKey) -> Unit,
-    onAddTrack: () -> Unit,
-    onSelectWp: (WpChoice) -> Unit,
-    onRemoveWp: (String) -> Unit,
-    onAddWp: () -> Unit,
-    onLoad: () -> Unit,
-    onClearTrack: () -> Unit,
-    onDismiss: () -> Unit,
+    actions: PickerActions,
 ) {
     ModalBottomSheet(
-        onDismissRequest = onDismiss,
+        onDismissRequest = actions.onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        // 一覧をなぞっても閉じない（閉じるのは「閉じる」と戻る）
+        sheetGesturesEnabled = false,
         containerColor = HudColors.Background,
         contentColor = HudColors.Scale,
         dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 4.dp).size(36.dp, 4.dp).background(HudColors.WpDisabled, RoundedCornerShape(2.dp))) },
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp).navigationBarsPadding()) {
+        Column(
+            Modifier.fillMaxWidth().fillMaxHeight(0.96f).padding(horizontal = 16.dp).padding(bottom = 12.dp).navigationBarsPadding(),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             // 見出し
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(14.dp).background(dot, CircleShape))
                 Text(stringResource(R.string.picker_title), style = Title, modifier = Modifier.weight(1f))
-                HudButton(stringResource(R.string.close), onDismiss, small = true)
+                HudButton(stringResource(R.string.close), actions.onDismiss, small = true)
             }
-            Column(
-                Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                // 読み込み中の軌跡（クリアはここ）
-                if (current != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            stringResource(R.string.picker_loaded, current.name), style = Small,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                        )
-                        HudButton(stringResource(R.string.sheet_clear), onClearTrack, small = true)
-                    }
-                }
-                // 上の一覧: 軌跡ファイル
-                Text(stringResource(R.string.picker_tracks), style = Heading, modifier = Modifier.padding(top = 4.dp))
-                for (r in picker.tracks) {
-                    val ok = r.openable != false
-                    PickRow(
-                        selected = picker.track == r.key,
-                        enabled = ok,
-                        line1 = r.name,
-                        line1Right = LoadSummary.openedAt(r.startMs ?: r.openedAtMs, zone),
-                        line2 = if (ok) TrackWpPairs.commentPreview(r.comment) else stringResource(R.string.sheet_cannot_open),
-                        onClick = { onSelectTrack(r.key) },
-                        onRemove = { onRemoveTrack(r.key) },
+            // 読み込み中の軌跡（クリアはここ）
+            if (current != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        stringResource(R.string.picker_loaded, current.name), style = Small,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     )
+                    HudButton(stringResource(R.string.sheet_clear), actions.onClearTrack, small = true)
                 }
-                AddRow(onAddTrack)
+            }
+            PreviewCanvas(picker.preview)
+            Text(previewInfo(picker), style = Mono, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            SelectionBox(picker, currentWpName, zone, actions.onStar)
+            Tabs(picker.tab, actions.onTab)
+            when (picker.tab) {
+                PickerTab.FAVORITES -> FavoritesList(picker, actions, Modifier.weight(1f))
+                PickerTab.TRACKS -> TrackList(picker, zone, actions, Modifier.weight(1f))
+                PickerTab.WPS -> WpList(picker, currentWpName, zone, actions, Modifier.weight(1f))
+            }
+            picker.message?.let { Text(it.asString(), style = Small.copy(color = HudColors.Caution)) }
+            HudButton(stringResource(R.string.picker_load), actions.onLoad, enabled = picker.track != null, fill = true)
+        }
+    }
+    when (val d = picker.dialog) {
+        PickerDialog.FavoritesFolder -> AlertDialog(
+            onDismissRequest = actions.onDialogDismiss,
+            title = { Text(stringResource(R.string.fav_folder_title)) },
+            text = { Text(stringResource(R.string.fav_folder_text), modifier = Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = { TextButton(onClick = actions.onChooseFavoritesFolder) { Text(stringResource(R.string.fav_folder_choose)) } },
+            dismissButton = { TextButton(onClick = actions.onDialogDismiss) { Text(stringResource(R.string.fav_remove_cancel)) } },
+        )
+        is PickerDialog.RemoveFavorite -> AlertDialog(
+            onDismissRequest = actions.onDialogDismiss,
+            title = { Text(stringResource(R.string.fav_remove_title)) },
+            text = { Text(stringResource(R.string.fav_remove_text, favoriteLabel(d.key))) },
+            confirmButton = { TextButton(onClick = { actions.onRemoveFavorite(d.key, true) }) { Text(stringResource(R.string.fav_remove_delete)) } },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = actions.onDialogDismiss) { Text(stringResource(R.string.fav_remove_cancel)) }
+                    TextButton(onClick = { actions.onRemoveFavorite(d.key, false) }) { Text(stringResource(R.string.fav_remove_keep)) }
+                }
+            },
+        )
+        null -> Unit
+    }
+}
 
-                // 下の一覧: WP ファイル
-                Text(stringResource(R.string.picker_wps), style = Heading, modifier = Modifier.padding(top = 8.dp))
-                PickRow(
-                    selected = picker.wp == WpChoice.Keep,
-                    enabled = true,
-                    line1 = stringResource(R.string.picker_keep),
-                    line1Right = stringResource(R.string.picker_keep_now, currentWpName ?: stringResource(R.string.sheet_none)),
-                    line2 = if (picker.wpMissing) stringResource(R.string.picker_wp_missing) else null,
-                    line2Color = HudColors.Caution,
-                    onClick = { onSelectWp(WpChoice.Keep) },
+/** 確かめに出す組の名前: 「軌跡 ＋ WP」 */
+@Composable
+private fun favoriteLabel(k: FavoriteKey): String =
+    k.track + "  " + (k.wp?.let { stringResource(R.string.picker_fav_wp, it) } ?: stringResource(R.string.picker_fav_nowp))
+
+/** 1 行の情報: 軌跡の距離・時間（最初と最後の点の差）・WP の数。軌跡がないときは WP の数だけ */
+@Composable
+private fun previewInfo(p: TrackPickerUi): String {
+    val pv = p.preview
+    if (pv.loading) return stringResource(R.string.picker_info_loading)
+    val parts = mutableListOf<String>()
+    pv.track?.let { t ->
+        parts += HudFormat.distance(t.distanceM)
+        t.durationMs?.let { parts += TrackPreview.duration(it) }
+    }
+    if (p.track != null && pv.track == null) {
+        parts += stringResource(if (pv.sessionUnknown) R.string.picker_info_session else R.string.picker_info_failed)
+    }
+    pv.wpCount?.takeIf { p.track != null || it > 0 }?.let { parts += stringResource(R.string.picker_info_wps, it.toString()) }
+    return parts.joinToString(" · ").ifEmpty { stringResource(R.string.picker_info_empty) }
+}
+
+/**
+ * プレビュー（20261209-D07。見た目だけ）: 黒い背景に北が上で、軌跡の線（白。始まりは緑の ●、終わりは赤の ■）、WP の点（マゼンタ・番号つき。
+ * 順に点線でつなぐ）、右下に縮尺の線。縦横の比を保って、軌跡と WP の全部が入るようにする
+ */
+@Composable
+private fun PreviewCanvas(pv: PreviewUi) {
+    val measurer = rememberTextMeasurer()
+    val label = TextStyle(fontSize = 9.sp, color = HudColors.PreviewWp, fontWeight = FontWeight.Bold)
+    val scaleLabel = TextStyle(fontSize = 9.sp, color = HudColors.PreviewTrack)
+    Canvas(
+        Modifier
+            .fillMaxWidth()
+            .height(Tuning.PREVIEW_HEIGHT_DP.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(HudColors.Background)
+            .border(1.dp, HudColors.WpDisabled, RoundedCornerShape(6.dp)),
+    ) {
+        val track = pv.track?.points.orEmpty()
+        val wps = pv.wps
+        val pad = 12.dp.toPx()
+        val frame = TrackPreview.fit(track + wps, size.width, size.height, pad) ?: return@Canvas
+        fun at(lat: Double, lon: Double) = Offset(frame.x(lat, lon), frame.y(lat, lon))
+        // WP を順に点線で
+        if (wps.size >= 2) {
+            val path = Path()
+            wps.forEachIndexed { i, w -> at(w.lat, w.lon).let { if (i == 0) path.moveTo(it.x, it.y) else path.lineTo(it.x, it.y) } }
+            drawPath(path, HudColors.PreviewWp, style = Stroke(1.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 3.dp.toPx()))))
+        }
+        // 軌跡
+        if (track.size >= 2) {
+            val path = Path()
+            track.forEachIndexed { i, q -> at(q.lat, q.lon).let { if (i == 0) path.moveTo(it.x, it.y) else path.lineTo(it.x, it.y) } }
+            drawPath(path, HudColors.PreviewTrack, style = Stroke(1.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        // WP の点と番号
+        wps.forEachIndexed { i, w ->
+            val c = at(w.lat, w.lon)
+            drawCircle(HudColors.PreviewWp, 3.dp.toPx(), c)
+            drawText(measurer, (i + 1).toString(), Offset(c.x + 4.dp.toPx(), c.y - 12.dp.toPx()), label)
+        }
+        // 始まり・終わり
+        if (track.isNotEmpty()) {
+            val s = at(track.first().lat, track.first().lon)
+            val e = at(track.last().lat, track.last().lon)
+            val h = 3.5.dp.toPx()
+            drawRect(HudColors.PreviewEnd, Offset(e.x - h, e.y - h), Size(2 * h, 2 * h))
+            drawCircle(HudColors.PreviewStart, 4.dp.toPx(), s)
+        }
+        // 縮尺の線（右下）
+        TrackPreview.scaleBar(frame.scale, size.width * 0.25f)?.let { bar ->
+            val right = size.width - 8.dp.toPx()
+            val y = size.height - 6.dp.toPx()
+            val tick = 3.dp.toPx()
+            val sw = 1.dp.toPx()
+            drawLine(HudColors.PreviewTrack, Offset(right - bar.px, y), Offset(right, y), sw)
+            drawLine(HudColors.PreviewTrack, Offset(right - bar.px, y), Offset(right - bar.px, y - tick), sw)
+            drawLine(HudColors.PreviewTrack, Offset(right, y), Offset(right, y - tick), sw)
+            val m = measurer.measure(bar.label, scaleLabel)
+            drawText(m, topLeft = Offset(right - m.size.width, y - tick - m.size.height))
+        }
+    }
+}
+
+/** 今の選択の 2 行（軌跡：… ／ WP：…）と、右に ☆ / ★ */
+@Composable
+private fun SelectionBox(p: TrackPickerUi, currentWpName: String?, zone: ZoneId, onStar: () -> Unit) {
+    val none = stringResource(R.string.picker_sel_none)
+    val wpText = when (val w = p.wp) {
+        WpChoice.Keep -> stringResource(R.string.picker_keep) + stringResource(R.string.picker_keep_now, currentWpName ?: stringResource(R.string.sheet_none))
+        WpChoice.None -> stringResource(R.string.picker_none)
+        is WpChoice.File -> p.wpName ?: w.uri.substringAfterLast("%2F").substringAfterLast('/')
+    }
+    Row(
+        Modifier.fillMaxWidth().border(1.dp, HudColors.WpDisabled, RoundedCornerShape(6.dp)).padding(start = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.picker_sel_track, p.trackName ?: none), style = Name,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                 )
-                PickRow(
-                    selected = picker.wp == WpChoice.None,
-                    enabled = true,
-                    line1 = stringResource(R.string.picker_none),
-                    onClick = { onSelectWp(WpChoice.None) },
+                p.preview.track?.startMs?.let { Text(LoadSummary.openedAt(it, zone), style = Small, maxLines = 1) }
+            }
+            Text(stringResource(R.string.picker_sel_wp, wpText), style = Name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (p.wpMissing) Text(stringResource(R.string.picker_wp_missing), style = Small.copy(color = HudColors.Caution), maxLines = 1)
+        }
+        val desc = stringResource(if (p.starred) R.string.picker_star_remove else R.string.picker_star_add)
+        val enabled = p.track != null && !p.favBusy
+        Box(
+            Modifier
+                .size(52.dp)
+                .clickable(enabled = enabled, onClick = onStar)
+                .semantics { contentDescription = desc },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                if (p.starred) "★" else "☆",
+                style = TextStyle(fontSize = 26.sp, color = if (!enabled) HudColors.WpReached else if (p.starred) HudColors.Caution else HudColors.Scale),
+            )
+        }
+    }
+}
+
+/** タブ「お気に入り」「軌跡」「WP」 */
+@Composable
+private fun Tabs(tab: PickerTab, onTab: (PickerTab) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for ((t, label) in listOf(
+            PickerTab.FAVORITES to R.string.picker_tab_favorites,
+            PickerTab.TRACKS to R.string.picker_tab_tracks,
+            PickerTab.WPS to R.string.picker_tab_wps,
+        )) {
+            val on = t == tab
+            Box(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = 40.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(if (on) HudColors.Scale else HudColors.Background)
+                    .border(1.dp, if (on) HudColors.Scale else HudColors.WpDisabled, RoundedCornerShape(6.dp))
+                    .clickable { onTab(t) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(label),
+                    style = Name.copy(color = if (on) HudColors.Background else HudColors.Scale, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
                 )
-                for (r in picker.wps) {
-                    val ok = r.openable != false
-                    PickRow(
-                        selected = picker.wp == WpChoice.File(r.uri),
-                        enabled = ok,
-                        line1 = r.name,
-                        line2 = when {
-                            !ok -> stringResource(R.string.sheet_cannot_open)
-                            r.count != null -> stringResource(R.string.sheet_wp_summary, r.count.toString())
-                            else -> null
-                        },
-                        onClick = { onSelectWp(WpChoice.File(r.uri)) },
-                        onRemove = { onRemoveWp(r.uri) },
+            }
+        }
+    }
+}
+
+/** タブの中の「フォルダ」「履歴」の切り替え。フォルダのときは右に「スキャン」（フォルダを選んであるとき） */
+@Composable
+private fun SourceSwitch(tab: PickerTab, source: PickerSource, folder: FolderUi, role: FolderRole, actions: PickerActions) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
+        for ((s, label) in listOf(PickerSource.FOLDER to R.string.picker_src_folder, PickerSource.HISTORY to R.string.picker_src_history)) {
+            val on = s == source
+            Text(
+                (if (on) "● " else "○ ") + stringResource(label),
+                style = Name.copy(color = if (on) HudColors.Scale else HudColors.ScaleDim, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
+                modifier = Modifier.clickable { actions.onSource(tab, s) }.padding(vertical = 6.dp, horizontal = 2.dp),
+            )
+        }
+        Box(Modifier.weight(1f))
+        if (source == PickerSource.FOLDER && folder.chosen) {
+            HudButton(stringResource(R.string.picker_scan), { actions.onScan(role) }, enabled = !folder.scanning, small = true)
+        }
+    }
+}
+
+/**
+ * フォルダの見出し: 「フォルダ名 ▸」（押すと選び直す）と「件数・スキャン 日時」（「スキャン」は「フォルダ」「履歴」の切り替えの右）。
+ * フォルダを選んでいなければ説明と「フォルダを選ぶ」だけ。読めなければその旨と「フォルダを選ぶ」
+ */
+private fun LazyListScope.folderHeader(f: FolderUi, role: FolderRole, zone: ZoneId, actions: PickerActions) {
+    item(key = "folder-head") {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (!f.chosen) {
+                Text(stringResource(if (role == FolderRole.WP) R.string.picker_folder_none_wp else R.string.picker_folder_none_track), style = Small)
+                HudButton(stringResource(R.string.picker_choose_folder), { actions.onChooseFolder(role) }, small = true)
+                return@Column
+            }
+            // 「フォルダ名 ▸」（押すと選び直す）と、右に「件数・スキャン 日時」
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "📁 " + (f.name ?: "…") + " ▸", style = Name.copy(fontWeight = FontWeight.Bold),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false).clickable { actions.onChooseFolder(role) }.padding(vertical = 4.dp),
+                )
+                if (!f.scanning && !f.lost && f.scan != null) {
+                    Text(
+                        stringResource(R.string.picker_scan_info, f.scan.fileCount.toString(), LoadSummary.openedAt(f.scan.scannedAtMs, zone)),
+                        style = Small, maxLines = 1,
                     )
                 }
-                AddRow(onAddWp)
             }
-            // 読み込む（軌跡を選んでいるときだけ押せる）
-            HudButton(stringResource(R.string.picker_load), onLoad, enabled = picker.track != null, fill = true)
+            when {
+                f.scanning -> Text(stringResource(R.string.picker_scanning), style = Small)
+                f.lost -> {
+                    Text(stringResource(R.string.picker_folder_lost), style = Small.copy(color = HudColors.Caution))
+                    HudButton(stringResource(R.string.picker_choose_folder), { actions.onChooseFolder(role) }, small = true)
+                }
+                f.scan == null -> Text(stringResource(R.string.picker_not_scanned), style = Small)
+                else -> Unit
+            }
+        }
+    }
+    if (f.chosen && !f.lost && !f.scanning && f.scan != null && f.scan.items.isEmpty()) {
+        item(key = "folder-empty") { Text(stringResource(R.string.picker_folder_empty), style = Small, modifier = Modifier.padding(vertical = 4.dp)) }
+    }
+}
+
+/** 軌跡の行の 2 行目: 日時とセッションのコメント（長い分は「…」） */
+private fun trackLine2(timeMs: Long?, comment: String?, zone: ZoneId): String? =
+    listOfNotNull(timeMs?.let { LoadSummary.openedAt(it, zone) }, TrackWpPairs.commentPreview(comment)).joinToString("  ").ifEmpty { null }
+
+@Composable
+private fun TrackList(p: TrackPickerUi, zone: ZoneId, actions: PickerActions, modifier: Modifier) {
+    val cannot = stringResource(R.string.sheet_cannot_open)
+    LazyColumn(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        item(key = "switch") { SourceSwitch(PickerTab.TRACKS, p.trackSource, p.trackFolder, FolderRole.TRACK, actions) }
+        if (p.trackSource == PickerSource.FOLDER) {
+            folderHeader(p.trackFolder, FolderRole.TRACK, zone, actions)
+            if (!p.trackFolder.lost) {
+                items(p.trackFolder.scan?.items.orEmpty(), key = { "f:" + it.uri + "|" + it.entry }) { r: ScanItem ->
+                    val key = TrackKey(r.uri, r.entry)
+                    PickRow(
+                        selected = p.track == key, enabled = true,
+                        line1 = r.name, line2 = trackLine2(r.timeMs ?: r.modifiedMs, r.comment, zone),
+                        onClick = { actions.onSelectTrack(key, r.name) },
+                    )
+                }
+            }
+        } else {
+            items(p.tracks, key = { "h:" + it.uri + "|" + it.entry }) { r ->
+                val ok = r.openable != false
+                PickRow(
+                    selected = p.track == r.key, enabled = ok,
+                    line1 = r.name,
+                    line2 = if (ok) trackLine2(r.startMs ?: r.openedAtMs, r.comment, zone) else cannot,
+                    onClick = { actions.onSelectTrack(r.key, r.name) },
+                    onRemove = { actions.onRemoveTrack(r.key) },
+                )
+            }
+        }
+        item(key = "other") { OtherRow(actions.onOtherTrack) }
+    }
+}
+
+@Composable
+private fun WpList(p: TrackPickerUi, currentWpName: String?, zone: ZoneId, actions: PickerActions, modifier: Modifier) {
+    val cannot = stringResource(R.string.sheet_cannot_open)
+    LazyColumn(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        item(key = "switch") { SourceSwitch(PickerTab.WPS, p.wpSource, p.wpFolder, FolderRole.WP, actions) }
+        // いちばん上はいつも「WPを変えない（今：…）」「WPなし」
+        item(key = "keep") {
+            PickRow(
+                selected = p.wp == WpChoice.Keep, enabled = true,
+                line1 = stringResource(R.string.picker_keep),
+                line1Right = stringResource(R.string.picker_keep_now, currentWpName ?: stringResource(R.string.sheet_none)),
+                line2 = if (p.wpMissing) stringResource(R.string.picker_wp_missing) else null,
+                line2Color = HudColors.Caution,
+                onClick = { actions.onSelectWp(WpChoice.Keep, null) },
+            )
+        }
+        item(key = "none") {
+            PickRow(selected = p.wp == WpChoice.None, enabled = true, line1 = stringResource(R.string.picker_none), onClick = { actions.onSelectWp(WpChoice.None, null) })
+        }
+        if (p.wpSource == PickerSource.FOLDER) {
+            folderHeader(p.wpFolder, FolderRole.WP, zone, actions)
+            if (!p.wpFolder.lost) {
+                items(p.wpFolder.scan?.items.orEmpty(), key = { "f:" + it.uri }) { r: ScanItem ->
+                    PickRow(
+                        selected = p.wp == WpChoice.File(r.uri), enabled = true,
+                        line1 = r.name, line2 = r.count?.let { stringResource(R.string.sheet_wp_summary, it.toString()) },
+                        onClick = { actions.onSelectWp(WpChoice.File(r.uri), r.name) },
+                    )
+                }
+            }
+        } else {
+            items(p.wps, key = { "h:" + it.uri }) { r ->
+                val ok = r.openable != false
+                PickRow(
+                    selected = p.wp == WpChoice.File(r.uri), enabled = ok,
+                    line1 = r.name,
+                    line2 = when {
+                        !ok -> cannot
+                        r.count != null -> stringResource(R.string.sheet_wp_summary, r.count.toString())
+                        else -> null
+                    },
+                    onClick = { actions.onSelectWp(WpChoice.File(r.uri), r.name) },
+                    onRemove = { actions.onRemoveWp(r.uri) },
+                )
+            }
+        }
+        item(key = "other") { OtherRow(actions.onOtherWp) }
+    }
+}
+
+@Composable
+private fun FavoritesList(p: TrackPickerUi, actions: PickerActions, modifier: Modifier) {
+    val f = p.favorites
+    LazyColumn(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        when {
+            !f.chosen -> item(key = "none") {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    Text(stringResource(R.string.picker_fav_no_folder), style = Small)
+                    Text(stringResource(R.string.picker_fav_empty), style = Small)
+                    HudButton(stringResource(R.string.picker_choose_folder), actions.onAskFavoritesFolder, small = true)
+                }
+            }
+            f.lost -> item(key = "lost") {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
+                    Text(stringResource(R.string.picker_fav_lost), style = Small.copy(color = HudColors.Caution))
+                    HudButton(stringResource(R.string.picker_choose_folder), actions.onAskFavoritesFolder, small = true)
+                }
+            }
+            f.bad -> item(key = "bad") { Text(stringResource(R.string.picker_fav_bad), style = Small.copy(color = HudColors.Caution)) }
+            f.loading -> item(key = "loading") { Text(stringResource(R.string.picker_info_loading), style = Small) }
+            f.rows.isEmpty() -> item(key = "empty") { Text(stringResource(R.string.picker_fav_empty), style = Small, modifier = Modifier.padding(top = 4.dp)) }
+        }
+        items(f.rows, key = { "v:" + it.fav.key.toString() }) { r ->
+            val t = r.trackUri
+            val selected = !r.missing && t != null && p.track == TrackKey(t, r.fav.session) &&
+                p.wp == (r.wpUri?.let(WpChoice::File) ?: WpChoice.None)
+            val wpLine = r.fav.wp?.let { stringResource(R.string.picker_fav_wp, it) } ?: stringResource(R.string.picker_fav_nowp)
+            PickRow(
+                selected = selected, enabled = !r.missing,
+                line1 = r.fav.track,
+                line1Right = SessionZip.sessionTimeLabel(r.fav.session),
+                line2 = if (r.missing) wpLine + "  " + stringResource(R.string.picker_fav_missing) else wpLine,
+                onClick = { actions.onSelectFavorite(r) },
+                menu = if (f.lost) null else ({ actions.onAskRemoveFavorite(r.fav.key) }),
+            )
         }
     }
 }
 
 /**
  * 選べる 1 行: 左に選んでいる印（● / ○）、1 行目（右に小さく line1Right）、2 行目（なければ出さない）。
- * 選んでいる行は太い枠。onRemove があれば右に ✕（履歴から消す）
+ * 選んでいる行は太い枠。onRemove があれば右に ✕（履歴から消す）、menu があれば右に ⋮（「削除」だけのメニュー）
  */
 @Composable
 private fun PickRow(
@@ -168,6 +539,7 @@ private fun PickRow(
     line2Color: Color = HudColors.ScaleDim,
     onClick: () -> Unit,
     onRemove: (() -> Unit)? = null,
+    menu: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(6.dp)
     val c = if (enabled) HudColors.Scale else HudColors.WpReached
@@ -193,28 +565,38 @@ private fun PickRow(
                     line1Right?.let { Text(it, style = Small.copy(color = if (enabled) HudColors.ScaleDim else HudColors.WpReached), maxLines = 1) }
                 }
                 line2?.let {
-                    Text(it, style = Small.copy(color = if (enabled) line2Color else HudColors.WpDisabled), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it, style = Small.copy(color = if (enabled) line2Color else HudColors.WpReached), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
         if (onRemove != null) {
             val desc = stringResource(R.string.sheet_remove)
             Box(
-                Modifier
-                    .size(44.dp)
-                    .clickable(onClick = onRemove)
-                    .semantics { contentDescription = desc },
+                Modifier.size(44.dp).clickable(onClick = onRemove).semantics { contentDescription = desc },
                 contentAlignment = Alignment.Center,
             ) {
                 Text("✕", style = Name.copy(color = HudColors.ScaleDim))
             }
         }
+        if (menu != null) {
+            var open by remember { mutableStateOf(false) }
+            val desc = stringResource(R.string.picker_fav_menu)
+            Box(
+                Modifier.size(44.dp).clickable { open = true }.semantics { contentDescription = desc },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("⋮", style = Name.copy(color = HudColors.ScaleDim, fontWeight = FontWeight.Bold))
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.picker_fav_delete)) }, onClick = { open = false; menu() })
+                }
+            }
+        }
     }
 }
 
-/** 「ファイルを選んで追加…」の行 */
+/** 一覧の最後の「ほかの場所から選ぶ…」（今までのファイルの選び方） */
 @Composable
-private fun AddRow(onClick: () -> Unit) {
+private fun OtherRow(onClick: () -> Unit) {
     Box(
         Modifier
             .fillMaxWidth()
@@ -224,6 +606,6 @@ private fun AddRow(onClick: () -> Unit) {
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(stringResource(R.string.picker_add), style = Name)
+        Text(stringResource(R.string.picker_other), style = Name)
     }
 }

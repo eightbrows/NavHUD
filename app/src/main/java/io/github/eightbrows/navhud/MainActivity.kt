@@ -45,6 +45,9 @@ import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.view.BackExit
 import io.github.eightbrows.navhud.ui.TrackPickerSheet
+import io.github.eightbrows.navhud.ui.PickerActions
+import io.github.eightbrows.navhud.core.io.FolderRole
+import io.github.eightbrows.navhud.source.PickerFiles
 import kotlinx.coroutines.delay
 import io.github.eightbrows.navhud.source.AppLanguage
 import io.github.eightbrows.navhud.source.AppPermissions
@@ -135,15 +138,20 @@ class MainActivity : ComponentActivity() {
                     vm.exportSettingsFile(it, exportId ?: SettingsLibrary.MINE, mineName, mineShort, appVersion)
                     exportId = null
                 }
-                // FILE（20261104-D03。20261209-D06 から軌跡と WP を選ぶ画面）: 上下 2 つの一覧と「読み込む」
+                // FILE（20261104-D03。20261209-D06 から軌跡と WP を選ぶ画面。20261209-D07 からプレビュー・タブ・フォルダ・お気に入り）
                 val fileSheet by vm.fileSheet.collectAsState()
                 val picker by vm.picker.collectAsState()
                 var confirmTrackClear by remember { mutableStateOf(false) }
                 var confirmWpClear by remember { mutableStateOf(false) }
                 val onFileButton = { vm.openTrackPicker() }
-                // 軌跡と WP を選ぶ画面の「ファイルを選んで追加…」（選んだファイルは一覧に入れて選ぶだけ。読み込むのは「読み込む」で）
+                // 軌跡と WP を選ぶ画面の「ほかの場所から選ぶ…」（選んだファイルは一覧に入れて選ぶだけ。読み込むのは「読み込む」で）
                 val addPickerTrack = rememberLauncherForActivityResult(TrackDocumentStore.OpenTrackDocument()) { vm.addPickerTrack(it) }
                 val addPickerWp = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { vm.addPickerWp(it) }
+                // 軌跡・WP のフォルダ（20261209-D07。ACTION_OPEN_DOCUMENT_TREE。選んだらその場で 1 回スキャンする）
+                var folderRole by rememberSaveable { mutableStateOf(FolderRole.TRACK) }
+                val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { vm.onFolderPicked(folderRole, it) }
+                // お気に入りのフォルダ（20261209-D07。初めは Documents の場所で出す）
+                val pickFavoritesFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { vm.onFavoritesFolderPicked(it) }
                 // ナビ画面の「戻る」（20261209-D06）: 1 回目は「もう一度戻ると閉じます」、2 秒のうちにもう一度で閉じる
                 val backExit = remember { BackExit() }
                 var backHintAt by remember { mutableStateOf<Long?>(null) }
@@ -385,19 +393,38 @@ class MainActivity : ComponentActivity() {
                         current = trackCurrent(replay, zone),
                         currentWpName = currentWpName(wpUi, state.waypoints),
                         zone = zone,
-                        onSelectTrack = vm::selectPickerTrack,
-                        onRemoveTrack = vm::removePickerTrack,
-                        onAddTrack = { addPickerTrack.launch(TrackDocumentStore.MIME_TYPES) },
-                        onSelectWp = vm::selectPickerWp,
-                        onRemoveWp = vm::removePickerWp,
-                        onAddWp = { addPickerWp.launch(WaypointDocumentStore.IMPORT_MIME_TYPES) },
-                        onLoad = vm::loadPicked,
-                        // クリアは今までと同じ確認を出す（画面は閉じる）
-                        onClearTrack = {
-                            vm.closeTrackPicker()
-                            confirmTrackClear = true
-                        },
-                        onDismiss = vm::closeTrackPicker,
+                        actions = PickerActions(
+                            onTab = vm::setPickerTab,
+                            onSource = vm::setPickerSource,
+                            onSelectTrack = vm::selectPickerTrack,
+                            onRemoveTrack = vm::removePickerTrack,
+                            onOtherTrack = { addPickerTrack.launch(TrackDocumentStore.MIME_TYPES) },
+                            onSelectWp = vm::selectPickerWp,
+                            onRemoveWp = vm::removePickerWp,
+                            onOtherWp = { addPickerWp.launch(WaypointDocumentStore.IMPORT_MIME_TYPES) },
+                            onChooseFolder = { role ->
+                                folderRole = role
+                                pickFolder.launch(PickerFiles.DOWNLOADS_URI)
+                            },
+                            onScan = vm::scanFolder,
+                            onSelectFavorite = vm::selectFavorite,
+                            onAskRemoveFavorite = vm::askRemoveFavorite,
+                            onAskFavoritesFolder = vm::askFavoritesFolder,
+                            onStar = vm::toggleFavorite,
+                            onChooseFavoritesFolder = {
+                                vm.closePickerDialogForFolder()
+                                pickFavoritesFolder.launch(PickerFiles.DOCUMENTS_URI)
+                            },
+                            onRemoveFavorite = vm::removeFavorite,
+                            onDialogDismiss = vm::dismissPickerDialog,
+                            onLoad = vm::loadPicked,
+                            // クリアは今までと同じ確認を出す（画面は閉じる）
+                            onClearTrack = {
+                                vm.closeTrackPicker()
+                                confirmTrackClear = true
+                            },
+                            onDismiss = vm::closeTrackPicker,
+                        ),
                     )
                     p.zip?.let { zip -> ZipSessionDialog(zip, zone, vm::addPickerZipSession, vm::dismissPickerZip) }
                 }

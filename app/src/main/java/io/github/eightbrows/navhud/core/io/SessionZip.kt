@@ -14,6 +14,12 @@ import java.util.zip.ZipInputStream
  */
 data class ZipSession(val entryName: String, val name: String, val summary: TrackSummary, val comment: String = "")
 
+/**
+ * track.csv を読まずに見たセッション（20261209-D07。フォルダの一覧）: track.csv の名前・セッションの名前・コメント・
+ * 始まりの時刻（meta.json の "start"。なければ null）
+ */
+data class SessionPeek(val entryName: String, val name: String, val comment: String, val startMs: Long?)
+
 /** zip を読めなかった理由。 */
 enum class SessionZipError {
     /** zip として読めない（壊れている・途中で切れている・zip ではない） */
@@ -103,6 +109,44 @@ object SessionZip {
     }
 
     /**
+     * 中のセッションを、track.csv を読まずに見る（20261209-D07。軌跡と WP を選ぶ画面のフォルダの一覧）: zip の目次（ZipIndex）から
+     * track.csv の名前を集め、同じフォルダの meta.json だけを読んでコメントと始まりの時刻を取る。並びは始まりの新しい順（分からないものは最後）。
+     * 目次の読めない zip は IOException（呼んだ側は peekStream に戻る）。track.csv がなければ空
+     */
+    fun peek(src: RandomAccessBytes): List<SessionPeek> {
+        val entries = ZipIndex.entries(src).filter { !it.isDirectory }
+        val metas = entries.filter { it.name.endsWith("/$META_FILE") }.associateBy { it.name.substringBeforeLast('/') }
+        val tracks = entries.filter { it.name == TRACK_FILE || it.name.endsWith("/$TRACK_FILE") }
+        return sortPeeks(tracks.map { t ->
+            val meta = metas[t.name.substringBeforeLast('/', "")]?.let { m -> runCatching { String(ZipIndex.read(src, m), Charsets.UTF_8) }.getOrNull() }
+            peekOf(t.name, meta)
+        })
+    }
+
+    /**
+     * peek と同じものを流し読みで（20261209-D07。目次が読めない zip・好きな位置から読めないファイル）。track.csv の中身は読み飛ばす
+     * @throws SessionZipException 壊れた zip（BROKEN）
+     */
+    fun peekStream(input: InputStream): List<SessionPeek> {
+        val names = mutableListOf<String>()
+        val metas = mutableMapOf<String, String>()
+        scan(input, extraMatch = { it.endsWith("/$META_FILE") }) { zip, name ->
+            if (name.endsWith("/$META_FILE")) metas[name.substringBeforeLast('/')] = text(zip) else names += name
+            false
+        }
+        return sortPeeks(names.map { peekOf(it, metas[it.substringBeforeLast('/', "")]) })
+    }
+
+    private fun peekOf(entryName: String, metaText: String?): SessionPeek {
+        val map = metaText?.let { runCatching { MiniJson.parse(it) }.getOrNull() as? Map<*, *> }
+        val start = (map?.get("start") as? String)?.let { s -> runCatching { java.time.OffsetDateTime.parse(s).toInstant().toEpochMilli() }.getOrNull() }
+        return SessionPeek(entryName, sessionName(entryName), metaText?.let(::metaComment).orEmpty(), start)
+    }
+
+    private fun sortPeeks(list: List<SessionPeek>): List<SessionPeek> =
+        list.sortedWith(compareBy<SessionPeek>({ it.startMs == null }, { -(it.startMs ?: 0L) }, { it.entryName }))
+
+    /**
      * meta.json の "comment"（20261209-D06。GpsLogger で記録したときにセッションに付けたコメント）。読めない・ない・文字でなければ空
      */
     fun metaComment(metaText: String): String =
@@ -114,6 +158,16 @@ object SessionZip {
      */
     fun stepsForFolder(folderName: String, stepsText: String?, metaText: String?, track: TrackParseResult): StepsLoad =
         if (STEPS_ENTRY.matches("$folderName/$STEPS_FILE")) StepsLoad.of(stepsText, metaText, track.fixes.map { it.elapsedNs }, track.resumeElapsedNs) else StepsLoad.NONE
+
+    /**
+     * セッションのフォルダの名前（session_yyyyMMdd_HHmmss）から「yyyy-MM-dd HH:mm」（20261209-D07。お気に入りの行に出す。記録した端末の時刻のまま）。
+     * 形が違えば null
+     */
+    fun sessionTimeLabel(entryName: String?): String? {
+        val m = Regex("""^session_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})\d{2}$""").matchEntire(sessionName(entryName ?: return null)) ?: return null
+        val (y, mo, d, h, mi) = m.destructured
+        return "$y-$mo-$d $h:$mi"
+    }
 
     /** track.csv のあるフォルダの名前（いちばん下のフォルダ）。 */
     fun sessionName(entryName: String): String =
