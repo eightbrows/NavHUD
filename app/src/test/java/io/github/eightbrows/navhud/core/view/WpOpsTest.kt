@@ -55,4 +55,11 @@ class WpOpsTest {
         // 左の列の FILE は LIVE・REPLAY とも
         for (k in SourceKind.entries) assertTrue("$k", MainLayout.TrackControl.FILE in MainLayout.trackControls(k))
     }
+
+    /** 20261212-D01: 「一覧・編集」から開いた WP設定の画面から戻ると FILE の画面の WP タブ。ほかの所から開いたときは今のまま地図 */
+    @Test
+    fun backFromTheList() {
+        assertEquals(WpOps.Back.PICKER_WPS, WpOps.backFrom(WpOps.ListFrom.PICKER))
+        assertEquals(WpOps.Back.MAP, WpOps.backFrom(WpOps.ListFrom.OTHER))
+    }
 }

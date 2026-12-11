@@ -11,7 +11,7 @@ import io.github.eightbrows.navhud.core.nav.SourceKind
  * （20261121-D01 でコンパスを外し、左の「HDG ○○」のボタンをなくした。20261121-D05 で左に今のプリセットの名前。
  * 20261209-D05 からプリセットは押すと一覧を出し、その右に設定ファイルのボタン（識別名。押すと設定ファイルの一覧））、
  * 左の列（軌跡の操作。数値の欄の下）= LIVE は ⇄ だけ、REPLAY は ⇄ / FILE / スライダー / ▶ / ＋ / ×N / −、
- * WP ボタン列 = いつも出す（左端に「WP」）。
+ * WP ボタン列 = いつも出す（20261211-D02 から左端の「WP」はない）。
  */
 object MainLayout {
 
@@ -109,19 +109,43 @@ object MainLayout {
     fun gearWidthDp(gearDp: Float, buttonPadDp: Float, gearScale: Float = Tuning.TOP_BAR_SETTINGS_WIDTH_SCALE): Float = (gearDp + buttonPadDp) * gearScale
 
     /**
-     * 右の操作列（− / 縮尺 / ＋・現在地）の矩形: 画面の右端から tapeShift [px] だけ左（高度の表示が ON のとき。AltTapeBuilder.columnShiftPx。
-     * OFF は 0 で右端。20261211-D01）。幅は sideW、上下は top..bottom
+     * 右の操作列（− / 縮尺 / ＋）の矩形: 画面の右端（20261212-D01 から高度の表示が ON でも右端。テープは操作列の上で止める。
+     * 20261211-D01〜D02 は ON なら中央の枠の左）。幅は sideW、上下は top..bottom。PAN 中の「現在地」（＋ の左）は入れない（sideButtons）
      */
-    fun sideColumn(width: Float, sideW: Float, top: Float, bottom: Float, tapeShift: Float = 0f): HudRect =
-        HudRect(width - tapeShift - sideW, top, width - tapeShift, bottom)
+    fun sideColumn(width: Float, sideW: Float, top: Float, bottom: Float): HudRect =
+        HudRect(width - sideW, top, width, bottom)
 
     /**
      * 右の操作列の上下 [px か dp]（20261211-D02 から右下）: 下の端は WP ボタン列の上端（stripTop。列の上下の余白の分だけボタンは離れる）。
-     * 上の端は − / 縮尺 / ＋ の組の高さ（groupH）の上、PAN 中は「現在地」（panExtra）の分さらに上（並びは − / 縮尺 / ＋ / 現在地のまま。
-     * PAN 中は − / 縮尺 / ＋ が 1 つ分上がる）。前（20261211-D01 まで）は回避枠の縦中央
+     * 上の端は 3 行（− / 縮尺 / 現在地と ＋）の高さ（groupH）の上。20261212-D01 から PAN でも変わらない（「現在地」は ＋ の左に並べる。
+     * D02 は ＋ の下に足して組が 1 つ分上がった）
      */
-    fun sideColumnSpan(stripTop: Float, groupH: Float, panExtra: Float, pan: Boolean): ClosedFloatingPointRange<Float> =
-        (stripTop - groupH - if (pan) panExtra else 0f)..stripTop
+    fun sideColumnSpan(stripTop: Float, groupH: Float): ClosedFloatingPointRange<Float> = (stripTop - groupH)..stripTop
+
+    /**
+     * 右の操作列のボタンの矩形（20261212-D01）: 上から −・縮尺、いちばん下の行に「現在地」と ＋（現在地は ＋ の左。PAN 中だけ。
+     * PAN でないときはその場所を空けておかず、地図にする）。− / 縮尺 / ＋ はどれも列の右寄せで、PAN でも動かない。
+     * @param column 右の操作列の矩形（sideColumn）
+     * @param button ボタンの一辺、gap ボタンのすき間、padV 列の上下の余白
+     */
+    data class SideButtons(val minus: HudRect, val range: HudRect, val plus: HudRect, val here: HudRect?) {
+        val all: List<HudRect> get() = listOfNotNull(minus, range, plus, here)
+
+        /** 列とボタンの全部を囲む矩形（PAN 中は「現在地」の分だけ左に伸びる）。margin はボタンの外の余白（列の左右の余白と同じ） */
+        fun bounds(column: HudRect, margin: Float): HudRect =
+            here?.let { column.copy(left = minOf(column.left, it.left - margin)) } ?: column
+    }
+
+    fun sideButtons(column: HudRect, button: Float, gap: Float, padV: Float, pan: Boolean): SideButtons {
+        val margin = (column.width - button) / 2
+        val right = column.right - margin
+        fun row(i: Int, r: Float = right): HudRect {
+            val top = column.top + padV + i * (button + gap)
+            return HudRect(r - button, top, r, top + button)
+        }
+        val plus = row(2)
+        return SideButtons(row(0), row(1), plus, if (pan) row(2, plus.left - gap) else null)
+    }
 
     /**
      * 左の列の左端 [px か dp]（20261209-D06）: ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の左の大きい方 + margin。
@@ -189,9 +213,10 @@ object MainLayout {
      * @param stripTop WP ボタン列の上端 [px]
      * @param trackColumn 左の列の矩形 [px]（LIVE は ⇄ だけの高さ、REPLAY は WP ボタン列の上まで）
      * @param sideColumn 右の操作列の矩形 [px]
+     * @param extra ほかに地図の操作を始めない所 [px]（20261212-D01: PAN 中の「現在地」。＋ の左）
      */
-    fun gestures(width: Float, top: Float, stripTop: Float, trackColumn: HudRect, sideColumn: HudRect): Gestures =
-        Gestures(HudRect(0f, top, width, stripTop), listOf(trackColumn, sideColumn))
+    fun gestures(width: Float, top: Float, stripTop: Float, trackColumn: HudRect, sideColumn: HudRect, extra: List<HudRect> = emptyList()): Gestures =
+        Gestures(HudRect(0f, top, width, stripTop), listOf(trackColumn, sideColumn) + extra)
 
     /**
      * 読み込みの知らせの右端 [px]: 知らせは WP ボタン列のすぐ上に、左の列の右から画面の右端までの幅で出す。

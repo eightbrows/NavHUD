@@ -104,6 +104,8 @@ fun HudCanvas(
     gestureBlocked: List<HudRect> = emptyList(),
     /** 左の列（軌跡の操作）の矩形 [px]（20261211-D01）。距離環に分の文字はここにかかるものを書かない */
     trackColumn: HudRect? = null,
+    /** 右の操作列のボタンの矩形 [px]（20261212-D01）。距離環の数字は、ここにかかるものを書かない */
+    sideButtons: List<HudRect> = emptyList(),
 ) {
     val density = LocalDensity.current.density
     val metrics = remember(density) { HudMetrics().scaled(density) }
@@ -116,27 +118,26 @@ fun HudCanvas(
     }
     // 次の WP の文字のいちばん上の行（ETA の残り時間の分。20261209-D04）:「16分」「16 min」
     val wpMinutesFmt = stringResource(R.string.wp_eta_minutes)
-    val scene = remember(state, size, metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt, trackColumn) {
+    val scene = remember(state, size, metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt, trackColumn, sideButtons) {
         if (size == IntSize.Zero) null
-        else HudSceneBuilder.build(state, HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt, trackColumn)
+        else HudSceneBuilder.build(state, HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt, trackColumn, sideButtons)
     }
     val textMeasurer = rememberTextMeasurer()
     // 予測の距離環の文字（20261209-D01）:「30分」「30 min」。20261209-D03 から 1 本残す環「約30分」（次の WP の環は 20261209-D04 から文字なし）
     val ringMinFmt = stringResource(R.string.predict_ring_label)
     val keepMinFmt = stringResource(R.string.predict_keep_ring_label)
-    // 高度の表示の端の文字（20261210-D03）:「▲ WP 410」「▼ WP 380」「▼ 地表 320」「AGL 930」「▼ 海面」
+    // 高度の表示の端の文字（20261210-D03）:「▲ WP 410」「▼ WP 380」。地表面と海面の印（20261212-D01）:「▶AGL 80」「▶MSL 20」
+    // （前の「▼ 地表 320」「AGL 930」「▼ 海面」はやめた）
     val edgeWpUp = stringResource(R.string.alt_tape_wp_up)
     val edgeWpDown = stringResource(R.string.alt_tape_wp_down)
-    val edgeGround = stringResource(R.string.alt_tape_ground)
-    val edgeAgl = stringResource(R.string.alt_tape_agl)
-    val edgeSea = stringResource(R.string.alt_tape_sea)
+    val markAgl = stringResource(R.string.alt_tape_agl_mark)
+    val markMsl = stringResource(R.string.alt_tape_msl_mark)
     val altEdgeText: (AltEdge) -> String = { e ->
         when (e.kind) {
             AltEdgeKind.WP_UP -> String.format(Locale.US, edgeWpUp, e.value)
             AltEdgeKind.WP_DOWN -> String.format(Locale.US, edgeWpDown, e.value)
-            AltEdgeKind.GROUND -> String.format(Locale.US, edgeGround, e.value)
-            AltEdgeKind.AGL -> String.format(Locale.US, edgeAgl, e.value)
-            AltEdgeKind.SEA -> edgeSea
+            AltEdgeKind.AGL -> String.format(Locale.US, markAgl, e.value)
+            AltEdgeKind.MSL -> String.format(Locale.US, markMsl, e.value)
         }
     }
     val panHandler by rememberUpdatedState(onPan)
@@ -662,7 +663,7 @@ internal fun DrawScope.drawLabel(tm: TextMeasurer, text: String, at: P, color: C
 
 /**
  * 高度の表示（試験。20261210-D03）: 地（半分透ける黒）→ 地表面の塗り（20261211-D02 から。前は斜線）→ 海面（青の塗りと線）→ 地表面の線 → 目盛り → 枠 →
- * WP の標高の印 → V/S のバー → 矢印 → 中央の枠 → 端の文字。NO FIX はテープを灰色で（目盛りの線と「---」だけ）
+ * WP の標高の印 → V/S のバー → 矢印 → 中央の枠 → 端の文字と AGL / MSL の印（20261212-D01）。NO FIX はテープを灰色で（目盛りの線と「---」だけ）
  */
 private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Float, edgeText: (AltEdge) -> String) {
     val f = t.frame
@@ -728,10 +729,11 @@ private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Flo
     for (e in t.edges) {
         val c = when (e.kind) {
             AltEdgeKind.WP_UP, AltEdgeKind.WP_DOWN -> HudColors.Active
-            AltEdgeKind.SEA -> HudColors.AltSea
-            AltEdgeKind.GROUND, AltEdgeKind.AGL -> groundColor(e.ink)
+            AltEdgeKind.MSL -> HudColors.AltSea
+            AltEdgeKind.AGL -> groundColor(e.ink)
         }
-        // 同じ高さに右の操作列のボタンがあれば、その右の端（minLeft）までに収まるよう文字を小さくする（20261211-D02）
+        // 同じ高さに右の操作列のボタンがあれば、その右の端（minLeft）までに収まるよう文字を小さくする（20261211-D02。
+        // 20261212-D01 からテープは操作列の上で止まるので、ふつうはかからない）。AGL / MSL の印は right がテープ（か中央の枠）の左
         val full = tm.measure(edgeText(e), AltEdgeStyle.copy(color = c))
         val avail = e.minLeft?.let { e.right - it }
         val layout = if (avail == null || full.size.width <= avail || avail <= 0f) full

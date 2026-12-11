@@ -213,7 +213,7 @@
     <!-- 高度の表示（試験。20261210-D03） -->
     <string name="alt_tape_box">高度の表示（試験）</string>
     <string name="alt_tape">高度の表示</string>
-    <string name="alt_tape_note">試験中の表示。画面の右（右の操作列のすぐ内側）に縦の高度テープを出す。高さは数値の欄の下から WP ボタン列の上まで、中央の枠が今の高度。高度・V/S・AGL は数値の欄と同じ値（過去の点だけ）。見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定は変えない。高度のない記録では出さない。OFF のときも下の項目は変えられる</string>
+    <string name="alt_tape_note">試験中の表示。画面の右端に縦の高度テープを出す。高さは数値の欄の下から右の操作列の上まで、中央の枠が今の高度。高度・V/S・AGL は数値の欄と同じ値（過去の点だけ）。見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定は変えない。高度のない記録では出さない。OFF のときも下の項目は変えられる</string>
     <string name="alt_tape_tape">テープ</string>
     <string name="alt_tape_tape_note">目盛りと中央の枠（今の高度。整数 m）。NO FIX は灰色で「---」</string>
     <string name="alt_tape_vs_bar">V/S のバー</string>
@@ -223,9 +223,9 @@
     <string name="alt_tape_wp">WP の標高の印</string>
     <string name="alt_tape_wp_note">次の WP の標高にマゼンタの三角。WP に標高がなければ、標高のデータのその地点の値。どちらもなければ出さない。テープの外なら上か下の端に「▲ WP 410」「▼ WP 380」</string>
     <string name="alt_tape_ground_part">地表面</string>
-    <string name="alt_tape_ground_note">足元の地面の標高（高度 − AGL。AGL と同じ標高のデータ）から下を茶色の斜線。標高のデータがなければ出さない。テープより下なら下の端に「▼ 地表 320」「AGL 930」。AGL がマイナスなら中央の枠の高さで止める</string>
+    <string name="alt_tape_ground_note">足元の地面の標高（高度 − AGL。AGL と同じ標高のデータ）から下を茶色の半透明の塗り。テープの左の「▶AGL 80」（地上高）でその高さを指す（テープの外なら上か下の端）。標高のデータがなければ出さない。AGL がマイナスなら中央の枠の高さで止める</string>
     <string name="alt_tape_sea_part">海面</string>
-    <string name="alt_tape_sea_note">標高 0 m から下を青。テープより下なら下の端に「▼ 海面」</string>
+    <string name="alt_tape_sea_note">標高 0 m から下を青。テープの左の「▶MSL 20」（海抜 = 今の高度）でその高さを指す（テープの外なら上か下の端）</string>
     <string name="alt_tape_warn">地面に近づいたときの色</string>
     <string name="alt_tape_warn_note">地表面の線を、矢印の先が地表面に届くと黄、AGL が警告の高さ未満で赤にする</string>
     <string name="alt_tape_scale">目盛り</string>
@@ -246,9 +246,8 @@
     <string name="alt_tape_warn_m_note">AGL がこれ未満で地表面の線を赤にする（地面に近づいたときの色が ON のとき）</string>
     <string name="alt_tape_wp_up">▲ WP %1$d</string>
     <string name="alt_tape_wp_down">▼ WP %1$d</string>
-    <string name="alt_tape_ground">▼ 地表 %1$d</string>
-    <string name="alt_tape_agl">AGL %1$d</string>
-    <string name="alt_tape_sea">▼ 海面</string>
+    <string name="alt_tape_agl_mark">▶AGL %1$d</string>
+    <string name="alt_tape_msl_mark">▶MSL %1$d</string>
     <string name="predict_ring_style">形</string>
     <string name="predict_ring_style_time">時間の環</string>
     <string name="predict_ring_style_on_range">距離環に分</string>

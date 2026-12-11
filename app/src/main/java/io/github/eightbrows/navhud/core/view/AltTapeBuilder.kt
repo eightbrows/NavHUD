@@ -14,9 +14,10 @@ import kotlin.math.roundToLong
 /**
  * 高度の表示（試験。20261210-D03）の画面の位置。Android に依存しない。見た目だけ。
  * テープは画面の右端（20261211-D01 から。幅 10dp（20261211-D02。D01 は 20dp）。前は右の操作列のすぐ内側で幅 50dp）。高さは数値の欄の下端から
- * 下の重ねた表示（WP ボタン列など）の上端まで。中央の高さが今の高度で、上が高い（px/m = テープの高さ ÷ 目盛りの幅）。
- * 高度の表示が ON のときは、右の操作列（− / 縮尺 / ＋・現在地）を中央の枠の左に置く（columnShiftPx。ON / OFF の設定だけで決める）。
+ * 右の操作列の上の端の少し上まで（20261212-D01 から。操作列はテープのすぐ下の右端。前は下の重ねた表示（WP ボタン列など）の上端まで）。
+ * 中央の高さが今の高度で、上が高い（px/m = テープの高さ ÷ 目盛りの幅）。
  * 目盛りのラベルはテープ（と V/S のバー）の左に右寄せで書き、操作列のボタン（avoid）にかかるラベルは書かない。
+ * 地表面と海面は「▶AGL 80」「▶MSL 20」の印でテープの左から指す（20261212-D01）。
  */
 object AltTapeBuilder {
 
@@ -47,7 +48,7 @@ object AltTapeBuilder {
             if (stale) "---" else Math.round(alt).toString(),
         )
         val labelRight = labelRight(frame, d)
-        val ticks = if (!c.tape) emptyList() else ticks(alt, ts.spanM, frame, ::y, if (stale) null else box, labelRight, avoid, m)
+        val ticks0 = if (!c.tape) emptyList() else ticks(alt, ts.spanM, frame, ::y, if (stale) null else box, labelRight, avoid, m)
 
         // V/S のバー: テープのすぐ左（目盛りのラベルとの間）。0 の線（中央の高さ）から、上りは上・下りは下へ（振れ幅で端まで）
         val vsBar = if (!c.vsBar || vsMps == null) null else {
@@ -66,59 +67,81 @@ object AltTapeBuilder {
             if (len < Tuning.ALT_TAPE_ARROW_MIN_DP * d) null else AltArrow(frame.left + Tuning.ALT_TAPE_ARROW_X_DP * d, fromY, toY)
         }
 
-        val top = mutableListOf<AltEdge>()
-        val bottom = mutableListOf<AltEdge>()
-        // 海面（標高 0 m から下を青）。テープより下なら下の端に「▼ 海面」
+        // 海面（標高 0 m から下を青の塗り）。テープより下なら塗らない
         val sea = if (!c.sea || stale) null else {
             val ys = y(0.0)
-            when {
-                ys > frame.bottom -> { bottom += AltEdge(AltEdgeKind.SEA, null, GroundInk.NORMAL); null }
-                else -> AltSurface(ys.takeIf { it >= frame.top }, ys.coerceAtLeast(frame.top), GroundInk.NORMAL)
-            }
+            if (ys > frame.bottom) null else AltSurface(ys.takeIf { it >= frame.top }, ys.coerceAtLeast(frame.top), GroundInk.NORMAL)
         }
-        // 地表面（足元の地面の標高 = 高度 − AGL から下を茶色の半透明の塗り。20261211-D02。前は斜線）。AGL がマイナスなら中央の高さで止める。テープより下なら「▼ 地表 320」「AGL 930」
+        // 地表面（足元の地面の標高 = 高度 − AGL から下を茶色の半透明の塗り。20261211-D02。前は斜線）。AGL がマイナスなら中央の高さで止める
         val agl = state.aglM
         val groundM = ts.groundM
-        val ground = if (!c.ground || stale || groundM == null || agl == null) null else {
-            val ink = AltTape.groundInk(c, alt, agl, vsMps)
-            val yg = if (agl < 0) cy else y(groundM)
-            if (yg > frame.bottom) {
-                bottom += AltEdge(AltEdgeKind.GROUND, Math.round(groundM).toInt(), ink)
-                bottom += AltEdge(AltEdgeKind.AGL, Math.round(agl).toInt(), ink)
-                null
-            } else AltSurface(yg.takeIf { it >= frame.top }, yg.coerceAtLeast(frame.top), ink)
+        val groundInk = if (groundM == null || agl == null) GroundInk.NORMAL else AltTape.groundInk(c, alt, agl, vsMps)
+        val groundY: Float? = if (!c.ground || stale || groundM == null || agl == null) null else if (agl < 0) cy else y(groundM)
+        val ground = groundY?.takeIf { it <= frame.bottom }?.let { AltSurface(it.takeIf { y -> y >= frame.top }, it.coerceAtLeast(frame.top), groundInk) }
+
+        // 地表面と海面の印（20261212-D01。前の「▼ 地表 320」「AGL 930」「▼ 海面」の代わり）:「▶AGL 80」（地上高。地表面の線の色）と
+        // 「▶MSL 20」（海抜 = 今の高度。海面の青）をテープの左に書き、▶ でその高さを指す。テープの外なら下の端（上の外なら上の端）に止める。
+        // 2 つが重なるときは MSL を下にずらす（下の端より下になるなら、MSL を下の端に置き AGL をその上に）
+        val lh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_EDGE_SP, m)
+        var aglY = if (agl == null) null else groundY?.coerceIn(frame.top, frame.bottom)
+        var mslY = if (!c.sea || stale) null else y(0.0).coerceIn(frame.top, frame.bottom)
+        if (aglY != null && mslY != null && abs(mslY - aglY) < lh) {
+            mslY = aglY + lh
+            if (mslY > frame.bottom) {
+                mslY = frame.bottom
+                aglY = frame.bottom - lh
+            }
         }
+        // 印の右の端: テープの左の縁。中央の枠の高さにかかるときは中央の枠の左の縁
+        fun markRight(yy: Float): Float = box?.rect?.takeIf { yy + lh / 2 > it.top && yy - lh / 2 < it.bottom }?.left ?: frame.left
+        val marks = listOfNotNull(
+            aglY?.let { AltEdge(AltEdgeKind.AGL, Math.round(agl!!).toInt(), groundInk, markRight(it), it) },
+            mslY?.let { AltEdge(AltEdgeKind.MSL, Math.round(alt).toInt(), GroundInk.NORMAL, markRight(it), it) },
+        )
+        fun hitsMark(yy: Float) = marks.any { abs(it.y - yy) < lh }
+
         // 次の WP の標高: テープの中ならマゼンタの三角（テープの右の縁から左向き）、外なら上か下の端に「▲ WP 410」「▼ WP 380」
+        // （端に止めた AGL / MSL の印と重なるなら、テープの中の方へずらす）
         val wpElev = ts.wpElevM
         var wpMark: Float? = null
+        val wpEdges = mutableListOf<AltEdge>()
+        val right = frame.right - Tuning.ALT_TAPE_ARROW_MIN_DP * d / 2  // 文字の右の端（テープの右の縁の少し内側。文字は左へ伸びる）
         if (c.wpMark && !stale && wpElev != null) {
             val yw = y(wpElev)
             val v = Math.round(wpElev).toInt()
             when {
-                yw < frame.top -> top += AltEdge(AltEdgeKind.WP_UP, v, GroundInk.NORMAL)
-                yw > frame.bottom -> bottom += AltEdge(AltEdgeKind.WP_DOWN, v, GroundInk.NORMAL)
+                yw < frame.top -> {
+                    var ye = frame.top + lh / 2
+                    while (hitsMark(ye) && ye < cy) ye += lh
+                    wpEdges += AltEdge(AltEdgeKind.WP_UP, v, GroundInk.NORMAL, right, ye)
+                }
+                yw > frame.bottom -> {
+                    var ye = frame.bottom - lh / 2
+                    while (hitsMark(ye) && ye > cy) ye -= lh
+                    wpEdges += AltEdge(AltEdgeKind.WP_DOWN, v, GroundInk.NORMAL, right, ye)
+                }
                 else -> wpMark = yw
             }
         }
-        // 端の文字: 上の端は上から、下の端は下から並べる（下は 海面・地表・AGL・WP の順に下から）
-        val lh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_EDGE_SP, m)
-        val right = frame.right - Tuning.ALT_TAPE_ARROW_MIN_DP * d / 2  // 文字の右の端（テープの右の縁の少し内側。文字は左へ伸びる）
-        // 20261211-D02: 右の操作列が下（WP ボタン列のすぐ上）に来たので、端の文字の左の端は、同じ高さにあるボタン（avoid）の右の端まで
-        // （minLeft。文字がそれより長いときは、画面の側が文字を小さくして収める）
-        fun minLeft(y: Float): Float? = avoid
-            .filter { it.top < y + lh / 2 && it.bottom > y - lh / 2 && it.right <= right && it.right > frame.left - Tuning.ALT_TAPE_BOX_WIDTH_DP * 2 * d }
+        // 20261211-D02: 端の文字の左の端は、同じ高さにあるボタン（avoid）の右の端まで（minLeft。文字がそれより長いときは、画面の側が
+        // 文字を小さくして収める）。20261212-D01 からテープは操作列の上で止まるので、ふつうはかからない
+        fun minLeft(e: AltEdge): Float? = avoid
+            .filter { it.top < e.y + lh / 2 && it.bottom > e.y - lh / 2 && it.right <= e.right && it.right > frame.left - Tuning.ALT_TAPE_BOX_WIDTH_DP * 2 * d }
             .maxOfOrNull { it.right + Tuning.ALT_TAPE_VS_BAR_GAP_DP * d }
-        val edges = top.mapIndexed { i, e -> (frame.top + lh / 2 + i * lh).let { y -> e.copy(right = right, y = y, minLeft = minLeft(y)) } } +
-            bottom.mapIndexed { i, e -> (frame.bottom - lh / 2 - i * lh).let { y -> e.copy(right = right, y = y, minLeft = minLeft(y)) } }
+        val edges = (wpEdges + marks).map { it.copy(minLeft = minLeft(it)) }
+        // 印と同じ高さの目盛りのラベルは書かない（印の文字と重ねない）
+        val labelHh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_LABEL_SP, m) / 2
+        val ticks = if (marks.isEmpty()) ticks0 else ticks0.map { k ->
+            if (k.label != null && marks.any { abs(it.y - k.labelY) < lh / 2 + labelHh }) k.copy(label = null) else k
+        }
         return AltTapeDraw(frame, stale, c.tape, ticks, box, vsBar, arrow, wpMark, ground, sea, edges, labelRight)
     }
 
-    /** 高度の表示の全体が ON か（ON なら右の操作列を中央の枠の左に置く。高度がまだない・高度のない記録でも動かさない。20261211-D01） */
-    fun movesColumn(state: NavState): Boolean = state.settings.altTape.on
-
-    /** 右の操作列を左へずらす幅 [px]: 画面の右端とのすき間 + 中央の枠の幅 + 操作列とのすき間（20261211-D01） */
-    fun columnShiftPx(density: Float): Float =
-        (Tuning.ALT_TAPE_EDGE_GAP_DP + Tuning.ALT_TAPE_BOX_WIDTH_DP + Tuning.ALT_TAPE_COLUMN_GAP_DP) * density
+    /**
+     * 高度の表示の全体が ON か（ON なら画面外の矢印・文字の枠の右の縁をテープの左にする）。20261212-D01 から右の操作列は ON でも右端
+     * （D01〜D02 はここで操作列を中央の枠の左へ動かした）
+     */
+    fun isOn(state: NavState): Boolean = state.settings.altTape.on
 
     /** 目盛りのラベルの右の端 [px]: V/S のバーの左（バーとすき間の分だけテープの左） */
     fun labelRight(frame: HudRect, density: Float): Float =
@@ -133,12 +156,16 @@ object AltTapeBuilder {
         t.box?.rect,
     )
 
-    /** テープの枠: 画面の右端（すき間 EDGE_GAP）、数値の欄の下端から下の重ねた表示の上まで。高さが足りなければ null */
+    /**
+     * テープの枠: 画面の右端（すき間 EDGE_GAP）、数値の欄の下端から、右の操作列の上の端（reserved.rightSpan の上。20261212-D01）の
+     * END_GAP 上まで。操作列がない（reserved.right が 0 か rightSpan がない）ときは下の重ねた表示の上まで。高さが足りなければ null
+     */
     fun frame(rect: HudRect, reserved: HudInsets, numberBands: List<ClosedFloatingPointRange<Float>>, density: Float): HudRect? {
         val right = rect.right - Tuning.ALT_TAPE_EDGE_GAP_DP * density
         val left = right - Tuning.ALT_TAPE_WIDTH_DP * density
         val top = maxOf(numberBands.maxOfOrNull { it.endInclusive } ?: rect.top, rect.top + reserved.top) + Tuning.ALT_TAPE_END_GAP_DP * density
-        val bottom = rect.bottom - reserved.bottom - Tuning.ALT_TAPE_END_GAP_DP * density
+        val columnTop = reserved.rightSpan?.start?.takeIf { reserved.right > 0f } ?: Float.MAX_VALUE
+        val bottom = minOf(rect.bottom - reserved.bottom, columnTop) - Tuning.ALT_TAPE_END_GAP_DP * density
         if (bottom - top < MIN_HEIGHT_DP * density || left < rect.left) return null
         return HudRect(left, top, right, bottom)
     }
@@ -232,8 +259,11 @@ data class AltArrow(val x: Float, val fromY: Float, val toY: Float)
 /** 地表面・海面: 境目の線の高さ（テープの上より上なら null）、塗る所の上の端（ここからテープの下まで）、地表面の線の色 */
 data class AltSurface(val lineY: Float?, val fillTop: Float, val ink: GroundInk)
 
-/** 端の文字の種類: ▲ WP・▼ WP・▼ 地表・AGL・▼ 海面 */
-enum class AltEdgeKind { WP_UP, WP_DOWN, GROUND, AGL, SEA }
+/** 端の文字と印の種類: ▲ WP・▼ WP（テープの上下の端）・▶AGL（地表面の高さ）・▶MSL（海面の高さ）。20261212-D01 から前の ▼ 地表・AGL・▼ 海面はない */
+enum class AltEdgeKind { WP_UP, WP_DOWN, AGL, MSL }
 
-/** 端の文字（right は文字の右の端、y は中心の高さ。value は m の整数。地表・AGL は地表面の線の色） */
+/**
+ * 端の文字・印（right は文字の右の端、y は中心の高さ（AGL / MSL の印は指す高さ）。value は m の整数（AGL は地上高、MSL は今の高度）。
+ * AGL は地表面の線の色）
+ */
 data class AltEdge(val kind: AltEdgeKind, val value: Int?, val ink: GroundInk, val right: Float = 0f, val y: Float = 0f, val minLeft: Float? = null)

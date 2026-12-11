@@ -83,7 +83,6 @@ import io.github.eightbrows.navhud.core.nav.ProfileSize
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.TravelMode
 import io.github.eightbrows.navhud.core.replay.ReplaySpeed
-import io.github.eightbrows.navhud.core.view.AltTapeBuilder
 import io.github.eightbrows.navhud.core.view.HudFormat
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudRect
@@ -170,11 +169,11 @@ fun MainScreen(
     val density = LocalDensity.current
     val topDp = with(density) { topPx.toDp() }
     val bottomDp = with(density) { bottomPx.toDp() }
-    // 右の操作列（− / 縮尺 / ＋）は 20261211-D02 から右下（WP ボタン列のすぐ上。前は回避枠の縦中央）。
-    // PAN 中の「現在地」は ＋ のすぐ下に足し、組を 1 つ分上げる（core の MainLayout.sideColumnSpan）
+    // 右の操作列は 20261211-D02 から右下（WP ボタン列のすぐ上。前は回避枠の縦中央）。20261212-D01 から上から − / 縮尺、
+    // いちばん下の行に「現在地」と ＋（現在地は PAN 中だけ ＋ の左）。PAN でも − / 縮尺 / ＋ は動かない（core の MainLayout.sideButtons）
     val sidePx = with(density) { SideColumnWidth.toPx() }
     val groupPx = with(density) { SideGroupHeight.toPx() }
-    val sideSpan = MainLayout.sideColumnSpan((boxPx - bottomPx).toFloat(), groupPx, with(density) { SidePanExtra.toPx() }, state.pan != null)
+    val sideSpan = MainLayout.sideColumnSpan((boxPx - bottomPx).toFloat(), groupPx)
     val sideTop = sideSpan.start
     val sideBottom = sideSpan.endInclusive
     // 左の列（軌跡の操作）: 20261209-D06 から、ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の左の大きい方から
@@ -190,26 +189,31 @@ fun MainScreen(
     val w = boxW.toFloat()
     val stripTop = (boxPx - bottomPx).toFloat()
     val trackRect = HudRect(trackLeftPx, topPx.toFloat(), trackRightPx, if (trackFills) stripTop else (topPx + trackPx).toFloat())
-    // 高度の表示が ON（20261211-D01）なら、右の操作列はテープの中央の枠の左（ボタンの大きさは同じ）。OFF なら右端
-    val sideShift = if (AltTapeBuilder.movesColumn(state)) AltTapeBuilder.columnShiftPx(density.density) else 0f
-    val sideRect = MainLayout.sideColumn(w, sidePx, sideTop, sideBottom, sideShift)
+    // 高度の表示が ON でも右の操作列は右端（20261212-D01。テープは操作列の上で止める。D01〜D02 は中央の枠の左）
+    val sideRect = MainLayout.sideColumn(w, sidePx, sideTop, sideBottom)
+    val sideButtons = MainLayout.sideButtons(
+        sideRect, with(density) { SideButtonSize.toPx() }, with(density) { SideButtonGap.toPx() }, with(density) { SidePaddingV.toPx() }, state.pan != null,
+    )
+    // PAN 中は「現在地」の分だけ左に伸びた矩形（画面外の矢印・AUTO の判定の切り欠き、知らせの幅）
+    val sideBounds = sideButtons.bounds(sideRect, (sidePx - with(density) { SideButtonSize.toPx() }) / 2)
     // 地図は描画の枠（この画面の全体）に描く。回避枠 = 上（上部バー・数値）と下（WP ボタン列から下）を除き、
     // 右は操作列のある高さの範囲だけ欠いた部分。左は REPLAY のとき左の列の右から（LIVE の ⇄ は数値のすぐ下の 1 つだけなので欠かない）
-    val reserved = HudInsets(left = if (trackFills) trackRightPx else 0f, top = topPx.toFloat(), right = sidePx, bottom = bottomPx.toFloat(), rightSpan = sideTop..sideBottom)
+    val reserved = HudInsets(left = if (trackFills) trackRightPx else 0f, top = topPx.toFloat(), right = w - sideBounds.left, bottom = bottomPx.toFloat(), rightSpan = sideTop..sideBottom)
     // WP の名前・矢印の文字を重ねない所: 数値の表示（上下の範囲）と、ボタン類（上部バー・右の操作列・WP ボタン列・左の列）
     val numberBands = listOf(topBarPx.toFloat()..topPx.toFloat())
-    val buttonBoxes = listOf(
+    val buttonBoxes = listOfNotNull(
         HudRect(0f, 0f, w, topBarPx.toFloat()),
         sideRect,
+        sideButtons.here,
         HudRect(0f, stripTop, w, stripTop + stripPx),
         trackRect,
     )
     // 地図の操作（PAN・ピンチ・ダブルタップ・2 本指のタップ）を受け付ける所: 上部バーと数値の欄（4 行）より下、WP ボタン列より上。
     // 左の列と右の操作列の所では、地図の操作を始めない（20261108-D02。core の MainLayout）
-    val gestures = MainLayout.gestures(w, topPx.toFloat(), stripTop, trackRect, sideRect)
+    val gestures = MainLayout.gestures(w, topPx.toFloat(), stripTop, trackRect, sideRect, listOfNotNull(sideButtons.here))
 
     Box(modifier.fillMaxSize().background(HudColors.Background).onSizeChanged { boxW = it.width; boxPx = it.height }) {
-        HudCanvas(state, Modifier.fillMaxSize(), reserved, onViewport, onPan, onPinch, numberBands, buttonBoxes, baseMap, onDoubleTap = onDoubleTap, onTwoFingerTap = onTwoFingerTap, gestureArea = gestures.area, gestureBlocked = gestures.blocked, trackColumn = trackRect)
+        HudCanvas(state, Modifier.fillMaxSize(), reserved, onViewport, onPan, onPinch, numberBands, buttonBoxes, baseMap, onDoubleTap = onDoubleTap, onTwoFingerTap = onTwoFingerTap, gestureArea = gestures.area, gestureBlocked = gestures.blocked, trackColumn = trackRect, sideButtons = sideButtons.all)
         // 上: 上部バーと数値（4行）
         Column(Modifier.align(Alignment.TopStart).fillMaxWidth().onSizeChanged { topPx = it.height }) {
             Box(Modifier.onSizeChanged { topBarPx = it.height }) {
@@ -225,10 +229,10 @@ fun MainScreen(
             }
             Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
-        // 右の操作列: − / 縮尺 / ＋（PAN 中は「現在地」も）。20261211-D02 から右下（WP ボタン列のすぐ上）
+        // 右の操作列: − / 縮尺 / ＋（PAN 中は ＋ の左に「現在地」）。20261211-D02 から右下（WP ボタン列のすぐ上）
         SideColumn(
             state, onZoomIn, onZoomOut, onToggleAutoRange, onEndPan,
-            Modifier.align(Alignment.TopEnd).offset { IntOffset(-sideShift.roundToInt(), sideTop.roundToInt()) },
+            Modifier.align(Alignment.TopEnd).offset { IntOffset(0, sideTop.roundToInt()) },
         )
         // 左の列（軌跡の操作）: 数値の下から。REPLAY は WP ボタン列の上まで
         TrackColumn(
@@ -265,7 +269,7 @@ fun MainScreen(
             noticeTexts.takeIf { it.isNotEmpty() }?.let { it.joinToString("\n") to HudColors.Scale },
         )
         if (boxes.isNotEmpty() && boxW > 0) {
-            NoticeArea(boxes, left = trackRightPx, width = w, bottom = stripTop, sideRect = sideRect)
+            NoticeArea(boxes, left = trackRightPx, width = w, bottom = stripTop, sideRect = sideBounds)
         }
     }
 }
@@ -309,9 +313,8 @@ private val SideButtonSize = Tuning.SIDE_BUTTON_DP.dp
 private val SideButtonGap = Tuning.SIDE_BUTTON_GAP_DP.dp
 private val SidePaddingV = Tuning.SIDE_COLUMN_PADDING_V_DP.dp
 
-/** 操作列の ＋ / RNG / − の組の高さ（上下の余白を含む）と、PAN 中に足す「現在地」の分 */
+/** 操作列の 3 行（− / 縮尺 / 現在地と ＋）の高さ（上下の余白を含む。20261212-D01 から PAN でも同じ） */
 private val SideGroupHeight = SideButtonSize * 3 + SideButtonGap * 2 + SidePaddingV * 2
-private val SidePanExtra = SideButtonGap + SideButtonSize
 
 /** 横並びの WP ボタン列の高さ */
 private val WpStripHeight = Tuning.WP_STRIP_HEIGHT_DP.dp
@@ -462,7 +465,8 @@ private fun VerticalSeekBar(
 
 /**
  * 右の操作列（20261211-D02 から右下の WP ボタン列のすぐ上。前は回避枠の縦中央）。頻繁に押すので大きめ（52dp 角）。ボタンの地は少し透ける黒（Tuning.SIDE_BUTTON_BG_ALPHA）。上から −（広域へ）/ 縮尺の表示（自機から1つ目の距離環の距離。
- * タップで AUTO の ON / OFF）/ ＋（詳細へ）。PAN 中は縮尺の表示が「PAN」になり、一番下（＋ のすぐ下）に「現在地」（現在地の表示に戻る）。
+ * タップで AUTO の ON / OFF）/ ＋（詳細へ）。PAN 中は縮尺の表示が「PAN」になり、＋ の左に「現在地」（現在地の表示に戻る。20261212-D01。
+ * D02 は ＋ の下）。ボタンは列の右寄せで、「現在地」が出ても − / 縮尺 / ＋ は動かない（core の MainLayout.sideButtons と同じ置き方）。
  */
 @Composable
 private fun SideColumn(
@@ -474,15 +478,17 @@ private fun SideColumn(
     modifier: Modifier = Modifier,
 ) {
     Column(
-        modifier.width(SideColumnWidth).padding(vertical = SidePaddingV),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier.padding(vertical = SidePaddingV, horizontal = (SideColumnWidth - SideButtonSize) / 2),
+        horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(SideButtonGap),
     ) {
         val a = state.settings.buttonOpacityPct / 100f
         SideButton("−", onZoomOut, fontSize = 22.sp, alpha = a, backdrop = true)
         RangeButton(state, onToggleAutoRange, alpha = a)
-        SideButton("＋", onZoomIn, fontSize = 22.sp, alpha = a, backdrop = true)
-        if (state.pan != null) SideButton(stringResource(R.string.side_here), onEndPan, color = HudColors.Caution, inverted = true, alpha = a, backdrop = true)
+        Row(horizontalArrangement = Arrangement.spacedBy(SideButtonGap)) {
+            if (state.pan != null) SideButton(stringResource(R.string.side_here), onEndPan, color = HudColors.Caution, inverted = true, alpha = a, backdrop = true)
+            SideButton("＋", onZoomIn, fontSize = 22.sp, alpha = a, backdrop = true)
+        }
     }
 }
 

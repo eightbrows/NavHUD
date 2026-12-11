@@ -698,4 +698,31 @@ class HudSceneBuilderTest {
         // 長い破線のすき間は、無効 WP の破線より長い
         assertTrue(Tuning.ACTIVE_DASH_OFF_DP > Tuning.DASH_OFF_DP && Tuning.ACTIVE_DASH_ON_DP > Tuning.DASH_ON_DP)
     }
+
+    /**
+     * 20261212-D01: 右の操作列のボタン（− / 縮尺 / ＋・PAN 中の現在地）にかかる距離環の数字は書かない。かからない数字・ほかの文字はそのまま。
+     * ボタンを渡さなければ前と同じ
+     */
+    @Test
+    fun ringLabelsUnderTheSideButtonsAreNotWritten() {
+        for (mode in listOf(DisplayMode.ARC, DisplayMode.NORTH_UP)) {
+            val s = state(mode = mode)
+            val all = build(s).labels
+            val rings = all.filter { it.ink == Ink.RING_LABEL }
+            assertTrue(rings.size >= 2)
+            // 1 つの数字の真ん中に 52 px のボタン
+            val target = rings.first()
+            val button = HudRect(target.at.x - 26f, target.at.y - 26f, target.at.x + 26f, target.at.y + 26f)
+            val hidden = HudSceneBuilder.build(s, rect, m, sideButtons = listOf(button)).labels
+            assertFalse(hidden.any { it.ink == Ink.RING_LABEL && it.at == target.at && it.text == target.text })
+            // ボタンにかからない数字・方位の文字は残る
+            val box = { l: Label -> HudSceneBuilder.textBlockBox(listOf(l.text), l.at, Tuning.RING_LABEL_SP * s.settings.ringLabelScalePct / 100f, m) }
+            val kept = rings.filter { l -> box(l).let { b -> b.c.x + b.hw <= button.left || b.c.x - b.hw >= button.right || b.c.y + b.hh <= button.top || b.c.y - b.hh >= button.bottom } }
+            assertEquals(kept, hidden.filter { it.ink == Ink.RING_LABEL })
+            assertEquals(all.filter { it.ink != Ink.RING_LABEL }, hidden.filter { it.ink != Ink.RING_LABEL })
+            // どの数字にもかからないボタン・ボタンなしは前と同じ
+            assertEquals(all, HudSceneBuilder.build(s, rect, m, sideButtons = listOf(HudRect(-100f, -100f, -50f, -50f))).labels)
+            assertEquals(all, HudSceneBuilder.build(s, rect, m, sideButtons = emptyList()).labels)
+        }
+    }
 }

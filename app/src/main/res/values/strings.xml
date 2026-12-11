@@ -215,7 +215,7 @@ The speed is multiplied by the “Progress factor” in the Display section</str
     <!-- 高度の表示（試験。20261210-D03） -->
     <string name="alt_tape_box">Altitude display (trial)</string>
     <string name="alt_tape">Altitude display</string>
-    <string name="alt_tape_note">Trial display. A vertical altitude tape on the right, just inside the right control column, from below the number panel to above the WP buttons; the center box is the current altitude. Altitude, V/S and AGL are the same values as the number panel (past points only). Display only: HDG, GS, ETA, AUTO range and arrival are not changed. Not shown for records without altitude. The items below can be changed while this is off</string>
+    <string name="alt_tape_note">Trial display. A vertical altitude tape at the right edge, from below the number panel to above the right control column; the center box is the current altitude. Altitude, V/S and AGL are the same values as the number panel (past points only). Display only: HDG, GS, ETA, AUTO range and arrival are not changed. Not shown for records without altitude. The items below can be changed while this is off</string>
     <string name="alt_tape_tape">Tape</string>
     <string name="alt_tape_tape_note">Ticks and the center box (current altitude in whole m). Gray with \"---\" at NO FIX</string>
     <string name="alt_tape_vs_bar">V/S bar</string>
@@ -225,9 +225,9 @@ The speed is multiplied by the “Progress factor” in the Display section</str
     <string name="alt_tape_wp">WP elevation mark</string>
     <string name="alt_tape_wp_note">A magenta triangle at the next WP elevation. Without a WP elevation, the elevation data at that point; with neither, not shown. Outside the tape: \"▲ WP 410\" / \"▼ WP 380\" at the end</string>
     <string name="alt_tape_ground_part">Ground</string>
-    <string name="alt_tape_ground_note">Brown hatching below the ground elevation (altitude − AGL, the same elevation data as AGL). Not shown without elevation data. Below the tape: \"▼ GND 320\" and \"AGL 930\" at the bottom. Negative AGL stops at the center box</string>
+    <string name="alt_tape_ground_note">Translucent brown below the ground elevation (altitude − AGL, the same elevation data as AGL), pointed at by \"▶AGL 80\" (height above ground) left of the tape (at the top or bottom end when outside the tape). Not shown without elevation data. Negative AGL stops at the center box</string>
     <string name="alt_tape_sea_part">Sea</string>
-    <string name="alt_tape_sea_note">Blue below 0 m. Below the tape: \"▼ SEA\" at the bottom</string>
+    <string name="alt_tape_sea_note">Blue below 0 m, pointed at by \"▶MSL 20\" (altitude above sea level) left of the tape (at the top or bottom end when outside the tape)</string>
     <string name="alt_tape_warn">Ground proximity colors</string>
     <string name="alt_tape_warn_note">The ground line turns yellow when the arrow tip reaches the ground, and red when AGL is below the warning height</string>
     <string name="alt_tape_scale">Scale</string>
@@ -248,9 +248,8 @@ The speed is multiplied by the “Progress factor” in the Display section</str
     <string name="alt_tape_warn_m_note">The ground line turns red when AGL is below this (with ground proximity colors on)</string>
     <string name="alt_tape_wp_up">▲ WP %1$d</string>
     <string name="alt_tape_wp_down">▼ WP %1$d</string>
-    <string name="alt_tape_ground">▼ GND %1$d</string>
-    <string name="alt_tape_agl">AGL %1$d</string>
-    <string name="alt_tape_sea">▼ SEA</string>
+    <string name="alt_tape_agl_mark">▶AGL %1$d</string>
+    <string name="alt_tape_msl_mark">▶MSL %1$d</string>
     <string name="predict_ring_style">Style</string>
     <string name="predict_ring_style_time">Time rings</string>
     <string name="predict_ring_style_on_range">Minutes on range rings</string>

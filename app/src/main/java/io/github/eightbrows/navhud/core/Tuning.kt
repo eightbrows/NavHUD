@@ -566,9 +566,6 @@ object Tuning {
     const val ALT_TAPE_BOX_PAD_DP = 3f
     const val ALT_TAPE_BOX_TEXT_PAD_DP = 4f
 
-    /** 高度の表示が ON のとき、右の操作列を中央の枠の左に置くすき間 [dp]（20261211-D01） */
-    const val ALT_TAPE_COLUMN_GAP_DP = 4f
-
     /** 矢印: テープの左端からの位置 [dp]（20261211-D02 からテープの真ん中）・矢じりの大きさ [dp]（同じく 6 から 5）。これより短い矢印は描かない [dp] */
     const val ALT_TAPE_ARROW_X_DP = 5f
     const val ALT_TAPE_ARROW_HEAD_DP = 5f

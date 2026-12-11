@@ -52,11 +52,16 @@ object HudSceneBuilder {
          * 左の列（軌跡の操作）の矩形 [px]（20261211-D01）。距離環に分の文字は、ここにかかるものを書かない。null なら見ない
          */
         trackColumn: HudRect? = null,
+        /**
+         * 右の操作列のボタンの矩形 [px]（20261212-D01。− / 縮尺 / ＋ と PAN 中の「現在地」）。距離環の数字は、ここにかかるものを書かない。
+         * 空なら見ない
+         */
+        sideButtons: List<HudRect> = emptyList(),
     ): HudScene {
         val avoid = avoidFrame(rect, reserved)
-        // 高度の表示が ON（20261211-D01）: 右の操作列は中央の枠の左にあり、画面の右端にはテープがある。画面外の矢印と文字の枠だけを
-        // それに合わせる（AUTO の判定の枠 targetFrame は reserved のまま。高度の表示は AUTO 縮尺を変えない）
-        val tapeOn = AltTapeBuilder.movesColumn(state)
+        // 高度の表示が ON（20261211-D01）: 画面の右端にはテープがある。画面外の矢印と文字の枠だけをそれに合わせる
+        // （AUTO の判定の枠 targetFrame は reserved のまま。高度の表示は AUTO 縮尺を変えない）。20261212-D01 から操作列は ON でも右端
+        val tapeOn = AltTapeBuilder.isOn(state)
         val arrowFrame = tapeAware(arrowFrame(rect, reserved, m), tapeOn, m)
         val s = state.settings
         val headingDeg = state.heading.deg?.toDouble()
@@ -106,7 +111,16 @@ object HudSceneBuilder {
             labels.removeAll { l -> !l.small && keepOut.any { it.overlaps(labelBox(l, m)) } }
         }
 
-        // 距離環の数字は、数値・ボタン・WP の文字・方位の文字と重なっても消さない（§6.1）
+        // 距離環の数字は、数値・ボタン・WP の文字・方位の文字と重なっても消さない（§6.1）。
+        // ただし右の操作列のボタンにかかるものは書かない（20261212-D01。ボタンの裏に隠れて読めないので）
+        if (sideButtons.isNotEmpty()) {
+            val sp = ringSp(s)
+            labels.removeAll { l ->
+                l.ink == Ink.RING_LABEL && textBlockBox(listOf(l.text), l.at, sp, m).let { b ->
+                    sideButtons.any { r -> b.c.x + b.hw > r.left && b.c.x - b.hw < r.right && b.c.y + b.hh > r.top && b.c.y - b.hh < r.bottom }
+                }
+            }
+        }
 
         // 上部の三角（機首方位の印）も文字を置かない所にする
         val pointerBoxes = pointers.map { Box(P(it.tip.x, it.tip.y + it.sizePx / 2), it.sizePx * 0.7f, it.sizePx * 0.7f) }
@@ -418,14 +432,14 @@ object HudSceneBuilder {
      * 左右は描画の枠（左に重ねた操作があればその右）、操作列のある高さの範囲は操作列の左。次の WP の文字はここに必ず入れる（§6.1）。
      */
     /**
-     * 高度の表示が ON のとき（20261211-D01）の画面外の矢印・文字の枠: 右の縁をテープ（と V/S のバー）の左に、操作列の切り欠きを
-     * 左へずらした操作列の左に。OFF ならそのまま
+     * 高度の表示が ON のとき（20261211-D01）の画面外の矢印・文字の枠: 右の縁をテープ（と V/S のバー）の左に。OFF ならそのまま。
+     * 操作列の切り欠きはそのまま（20261212-D01 から操作列は ON でも右端で、テープはその上で止まる。D01〜D02 は切り欠きを左へずらした）
      */
     private fun tapeAware(f: TargetFrame, tapeOn: Boolean, m: HudMetrics): TargetFrame {
         if (!tapeOn) return f
         val d = m.density
         val strip = (Tuning.ALT_TAPE_EDGE_GAP_DP + Tuning.ALT_TAPE_WIDTH_DP + Tuning.ALT_TAPE_VS_BAR_GAP_DP + Tuning.ALT_TAPE_VS_BAR_DP) * d
-        return TargetFrame(f.outer.copy(right = f.outer.right - strip), f.notch?.let { it.copy(left = it.left - AltTapeBuilder.columnShiftPx(d)) })
+        return TargetFrame(f.outer.copy(right = f.outer.right - strip), f.notch)
     }
 
     fun textFrame(rect: HudRect, reserved: HudInsets): TargetFrame {

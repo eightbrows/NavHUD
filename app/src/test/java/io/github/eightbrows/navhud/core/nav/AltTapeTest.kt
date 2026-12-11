@@ -148,8 +148,9 @@ class AltTapeTest {
                 for (t in d.ticks) assertTrue(t.y >= d.frame.top && t.y <= d.frame.bottom)
             }
         }
-        // 高度 500・幅 100: 450・500・550 のラベル（500 は中央の枠に重なるので文字なし。450・550 はテープの端なので中へずらす）
-        val d = draw()!!
+        // 高度 500・幅 100: 450・500・550 のラベル（500 は中央の枠に重なるので文字なし。450・550 はテープの端なので中へずらす）。
+        // 海面の印（20261212-D01。テープの下の外なので下の端）と同じ高さのラベルは書かないので、ここでは海面を OFF にして見る
+        val d = draw(c = cfg { it.copy(sea = false) })!!
         val majors = d.ticks.filter { it.major }.sortedBy { it.y }
         assertEquals(listOf("550", null, "450"), majors.map { it.label })
         assertEquals(frameTop, majors[0].y, 0.01f)
@@ -215,11 +216,11 @@ class AltTapeTest {
         // テープより上・下: 端に「▲ WP 410」「▼ WP 380」（値は四捨五入）
         val up = draw(alt = 300.0, wpElev = 410.4)!!
         assertNull(up.wpMark)
-        val e = up.edges.single { it.kind != AltEdgeKind.SEA }
+        val e = up.edges.single { it.kind == AltEdgeKind.WP_UP || it.kind == AltEdgeKind.WP_DOWN }
         assertEquals(AltEdgeKind.WP_UP, e.kind)
         assertEquals(410, e.value)
         assertTrue(e.y < cy)
-        val down = draw(alt = 500.0, wpElev = 379.6)!!.edges.single { it.kind != AltEdgeKind.SEA }
+        val down = draw(alt = 500.0, wpElev = 379.6)!!.edges.single { it.kind == AltEdgeKind.WP_UP || it.kind == AltEdgeKind.WP_DOWN }
         assertEquals(AltEdgeKind.WP_DOWN, down.kind)
         assertEquals(380, down.value)
         assertTrue(down.y > cy)
@@ -254,18 +255,13 @@ class AltTapeTest {
         // AGL がマイナス（地面の下）: 中央の高さで止める
         val neg = draw(agl = -15.0)!!.ground!!
         assertEquals(cy, neg.lineY!!, 0.01f)
-        // テープより下: 下の端に「▼ 地表 320」「AGL 930」（地表がいちばん下、その上に AGL）
-        val high = draw(alt = 1250.0, agl = 930.0)!!
-        assertNull(high.ground)
-        val edges = high.edges.associateBy { it.kind }
-        assertEquals(320, edges.getValue(AltEdgeKind.GROUND).value)
-        assertEquals(930, edges.getValue(AltEdgeKind.AGL).value)
-        assertTrue(edges.getValue(AltEdgeKind.GROUND).y > edges.getValue(AltEdgeKind.AGL).y)
+        // テープより下: 塗らない（印は aglAndMslMarks）
+        assertNull(draw(alt = 1250.0, agl = 930.0)!!.ground)
         // 地面がテープより上（とても低い所を飛ぶのではなく、データの最高標高が高度より上 = AGL マイナス）でも中央で止まる
         assertEquals(cy, draw(alt = 500.0, agl = -400.0)!!.ground!!.lineY!!, 0.01f)
         // 標高のデータがない（AGL がない）・OFF は出さない
         assertNull(draw(agl = null)!!.ground)
-        assertTrue(draw(agl = null)!!.edges.none { it.kind == AltEdgeKind.GROUND || it.kind == AltEdgeKind.AGL })
+        assertTrue(draw(agl = null)!!.edges.none { it.kind == AltEdgeKind.AGL })
         assertNull(draw(c = cfg { it.copy(ground = false) }, agl = 20.0)!!.ground)
     }
 
@@ -291,11 +287,11 @@ class AltTapeTest {
         val under = draw(alt = -80.0)!!.sea!!
         assertNull(under.lineY)
         assertEquals(frameTop, under.fillTop, 0.01f)
-        // テープより下: 下の端に「▼ 海面」だけ
+        // テープより下: 塗らず、下の端に「▶MSL 500」の印だけ（20261212-D01。前は「▼ 海面」）
         val high = draw(alt = 500.0)!!
         assertNull(high.sea)
-        assertEquals(listOf(AltEdgeKind.SEA), high.edges.map { it.kind })
-        assertNull(high.edges.single().value)
+        assertEquals(listOf(AltEdgeKind.MSL), high.edges.map { it.kind })
+        assertEquals(500, high.edges.single().value)
         // OFF は出さない
         assertTrue(draw(c = cfg { it.copy(sea = false) })!!.edges.isEmpty())
     }
@@ -312,9 +308,9 @@ class AltTapeTest {
         // AGL が警告の高さ未満 → 赤（上りでも）
         assertEquals(GroundInk.WARNING, ink(29.0, 2.0))
         assertEquals(GroundInk.NORMAL, ink(30.0))
-        // テープの外の「▼ 地表」「AGL」も同じ色
+        // テープの外の「▶AGL」の印も同じ色（20261212-D01。前は「▼ 地表」「AGL」）
         val far = draw(c = warn.copy(spanM = 20, auto = false), span = 20, agl = 100.0, vsMps = -10.0)!!
-        assertTrue(far.edges.filter { it.kind == AltEdgeKind.GROUND || it.kind == AltEdgeKind.AGL }.all { it.ink == GroundInk.CAUTION })
+        assertEquals(GroundInk.CAUTION, far.edges.single { it.kind == AltEdgeKind.AGL }.ink)
         // 地面に近づいたときの色が OFF（初期値）なら、いつも茶色
         assertEquals(GroundInk.NORMAL, ink(10.0, -10.0, cfg()))
     }
@@ -389,7 +385,8 @@ class AltTapeTest {
     @Test
     fun labelsAvoidTheColumnButtons() {
         // 目盛りのラベルはテープの左。操作列のボタン（avoid）にかかるラベルは書かない（かからないラベルは書く）
-        val st = NavState(fix = f, noFix = false, settings = settings(), altM = 500.0, verticalSpeedMpm = 0.0, altTape = AltTapeState(100, null, null))
+        // 海面の印（20261212-D01。下の端）のラベルの間引きを除くため、海面は OFF
+        val st = NavState(fix = f, noFix = false, settings = settings(cfg { it.copy(sea = false) }), altM = 500.0, verticalSpeedMpm = 0.0, altTape = AltTapeState(100, null, null))
         val free = AltTapeBuilder.build(st, rect, HudInsets(), emptyList(), m)!!
         val labels = free.ticks.filter { it.label != null }
         assertTrue(labels.size >= 2)
@@ -403,18 +400,16 @@ class AltTapeTest {
     }
 
     @Test
-    fun columnMovesLeftOfTheBoxOnlyWhenOn() {
-        // 高度の表示が ON なら、右の操作列は中央の枠の左（すき間 4dp）。OFF は右端。高度がまだなくても ON なら動かす
-        val on = NavState(settings = settings())
-        val off = NavState(settings = settings(cfg { it.copy(on = false) }))
-        assertTrue(AltTapeBuilder.movesColumn(on))
-        assertFalse(AltTapeBuilder.movesColumn(off))
-        assertEquals(Tuning.ALT_TAPE_EDGE_GAP_DP + Tuning.ALT_TAPE_BOX_WIDTH_DP + Tuning.ALT_TAPE_COLUMN_GAP_DP, AltTapeBuilder.columnShiftPx(1f), 0.01f)
-        val d = draw()!!
-        val col = io.github.eightbrows.navhud.core.view.MainLayout.sideColumn(720f, 60f, 500f, 780f, AltTapeBuilder.columnShiftPx(1f))
-        assertEquals(d.box!!.rect.left - Tuning.ALT_TAPE_COLUMN_GAP_DP, col.right, 0.01f)
-        assertEquals(60f, col.width, 0.01f)
-        assertEquals(HudRect(660f, 500f, 720f, 780f), io.github.eightbrows.navhud.core.view.MainLayout.sideColumn(720f, 60f, 500f, 780f))
+    fun columnStaysAtTheRightEdgeAndTheTapeStopsAboveIt() {
+        // 20261212-D01: 高度の表示が ON でも右の操作列は右端（D01〜D02 は中央の枠の左）。テープは操作列の上の端の END_GAP 上で止める
+        assertTrue(AltTapeBuilder.isOn(NavState(settings = settings())))
+        assertFalse(AltTapeBuilder.isOn(NavState(settings = settings(cfg { it.copy(on = false) }))))
+        assertEquals(HudRect(660f, 900f, 720f, 1080f), io.github.eightbrows.navhud.core.view.MainLayout.sideColumn(720f, 60f, 900f, 1080f))
+        val d = draw(reserved = HudInsets(top = 300f, right = 60f, bottom = 200f, rightSpan = 900f..1080f))!!
+        assertEquals(900f - Tuning.ALT_TAPE_END_GAP_DP, d.frame.bottom, 0.01f)
+        assertEquals(300f + Tuning.ALT_TAPE_END_GAP_DP, d.frame.top, 0.01f)
+        // 操作列がない（right が 0）なら前と同じく下の重ねた表示の上まで
+        assertEquals(1080f - Tuning.ALT_TAPE_END_GAP_DP, draw(reserved = HudInsets(top = 300f, bottom = 200f, rightSpan = 900f..1080f))!!.frame.bottom, 0.01f)
     }
 
     @Test
@@ -477,8 +472,8 @@ class AltTapeTest {
         assertEquals(1, on.size)
         val strip = 720f - (Tuning.ALT_TAPE_EDGE_GAP_DP + Tuning.ALT_TAPE_WIDTH_DP + Tuning.ALT_TAPE_VS_BAR_GAP_DP + Tuning.ALT_TAPE_VS_BAR_DP)
         assertTrue(on.single().at.x < strip - Tuning.HUD_EDGE_INSET_DP + 0.5f)
-        // この WP の矢印は操作列の切り欠きに当たる: ON は左へずらした操作列の左
-        assertEquals(off.single().at.x - AltTapeBuilder.columnShiftPx(1f), on.single().at.x, 1f)
+        // この WP の矢印は操作列の切り欠きに当たる: 20261212-D01 から操作列は ON でも右端なので、ON / OFF とも同じ所
+        assertEquals(off.single().at.x, on.single().at.x, 1f)
     }
 
     @Test
@@ -601,26 +596,92 @@ class AltTapeTest {
     }
 
     /**
-     * 20261211-D02: 右の操作列が右下に来たので、テープの下の端の文字（「▼ 地表 320」など）は、同じ高さの操作列のボタンの右までに収める
-     * （minLeft。画面の側が文字を小さくする）。ボタンがない高さは決めない（null）
+     * 20261212-D01: テープは右の操作列の上で止まるので、テープの端の文字と AGL / MSL の印は操作列のボタンにかからない（minLeft は決めない）。
+     * 同じ高さにボタンがあれば、前と同じくボタンの右まで（minLeft）
      */
     @Test
-    fun edgeTextsStopAtTheColumn() {
+    fun edgeTextsDoNotReachTheColumn() {
         val st = NavState(
             fix = f, noFix = false, settings = settings(), rangeM = 1000.0, altM = 500.0, aglM = 400.0,
-            verticalSpeedMpm = 0.0, altTape = AltTapeState(100, 100.0, null),
+            verticalSpeedMpm = 0.0, altTape = AltTapeState(100, 100.0, 300.0),
         )
-        val reserved = HudInsets(top = 300f, bottom = 200f)
-        val shift = AltTapeBuilder.columnShiftPx(1f)
-        val side = HudRect(720f - shift - Tuning.SIDE_COLUMN_WIDTH_DP, 1080f - 180f, 720f - shift, 1080f)
-        val withColumn = AltTapeBuilder.build(st, rect, reserved, emptyList(), m, avoid = listOf(side))!!
-        val bottom = withColumn.edges.filter { it.kind == AltEdgeKind.GROUND || it.kind == AltEdgeKind.AGL }
-        assertEquals(2, bottom.size)
-        for (e in bottom) assertEquals(side.right + Tuning.ALT_TAPE_VS_BAR_GAP_DP, e.minLeft!!, 0.01f)
-        // 操作列がない（上の方にある）ときは決めない
-        val high = HudRect(side.left, 320f, side.right, 500f)
-        assertTrue(AltTapeBuilder.build(st, rect, reserved, emptyList(), m, avoid = listOf(high))!!.edges.all { it.minLeft == null })
+        val reserved = HudInsets(top = 300f, right = 60f, bottom = 200f, rightSpan = 900f..1080f)
+        val col = io.github.eightbrows.navhud.core.view.MainLayout.sideColumn(720f, 60f, 900f, 1080f)
+        val buttons = io.github.eightbrows.navhud.core.view.MainLayout.sideButtons(col, 52f, 6f, 6f, pan = true)
+        val d = AltTapeBuilder.build(st, rect, reserved, emptyList(), m, avoid = listOf(col) + buttons.all)!!
+        val bottom = d.edges.filter { it.y > d.frame.centerY }
+        assertEquals(setOf(AltEdgeKind.AGL, AltEdgeKind.MSL, AltEdgeKind.WP_DOWN), bottom.map { it.kind }.toSet())
+        val lh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_EDGE_SP, m)
+        for (e in bottom) {
+            assertNull(e.minLeft)
+            assertTrue(e.y + lh / 2 <= buttons.minus.top)
+        }
+        // 操作列がテープの横にある（前の置き方）なら、前と同じくボタンの右まで
+        val side = HudRect(600f, 800f, 660f, 1080f)
+        val beside = AltTapeBuilder.build(st, rect, HudInsets(top = 300f, bottom = 200f), emptyList(), m, avoid = listOf(side))!!
+        assertTrue(beside.edges.filter { it.y > 800f }.all { it.minLeft == side.right + Tuning.ALT_TAPE_VS_BAR_GAP_DP })
     }
+
+    /**
+     * 20261212-D01: 地表面と海面の印「▶AGL 80」「▶MSL 20」。テープの左（right がテープの左の縁）から、その高さを指す。
+     * テープの外なら下の端（上の外なら上の端）。重なるときは MSL を下に。標高のデータがなければ AGL は出さない
+     */
+    @Test
+    fun aglAndMslMarks() {
+        val lh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_EDGE_SP, m)
+        fun marks(d: AltTapeDraw) = d.edges.filter { it.kind == AltEdgeKind.AGL || it.kind == AltEdgeKind.MSL }.associateBy { it.kind }
+        // テープの中: 高度 30・AGL 20（地面 10 m）・幅 100 → AGL は中央から 20 m 下、MSL（0 m）は 30 m 下。値は地上高と海抜
+        val inside = marks(draw(alt = 30.0, agl = 20.0)!!)
+        val agl = inside.getValue(AltEdgeKind.AGL)
+        val msl = inside.getValue(AltEdgeKind.MSL)
+        assertEquals(cy + 20 * h / 100, agl.y, 0.01f)
+        assertEquals(cy + 30 * h / 100, msl.y, 0.01f)
+        assertEquals(20, agl.value)
+        assertEquals(30, msl.value)
+        assertEquals(GroundInk.NORMAL, agl.ink)
+        // 右の端はテープの左の縁（中央の枠の高さでなければ）
+        val frameLeft = 720f - Tuning.ALT_TAPE_EDGE_GAP_DP - Tuning.ALT_TAPE_WIDTH_DP
+        assertEquals(frameLeft, agl.right, 0.01f)
+        assertEquals(frameLeft, msl.right, 0.01f)
+        // テープの外（下）: 下の端に止める。高度 1250・AGL 930 → どちらも下の外。重なるので MSL を下の端、AGL をその上に
+        val below = marks(draw(alt = 1250.4, agl = 930.0)!!)
+        assertEquals(frameBottom, below.getValue(AltEdgeKind.MSL).y, 0.01f)
+        assertEquals(frameBottom - lh, below.getValue(AltEdgeKind.AGL).y, 0.01f)
+        assertEquals(1250, below.getValue(AltEdgeKind.MSL).value)
+        assertEquals(930, below.getValue(AltEdgeKind.AGL).value)
+        // AGL はテープの中・MSL は下の外: AGL はその高さ、MSL は下の端
+        val mixed = marks(draw(alt = 500.0, agl = 20.0)!!)
+        assertEquals(cy + 20 * h / 100, mixed.getValue(AltEdgeKind.AGL).y, 0.01f)
+        assertEquals(frameBottom, mixed.getValue(AltEdgeKind.MSL).y, 0.01f)
+        // 同じ高さで重なる（テープの中）: MSL を 1 行下に
+        val same = marks(draw(alt = 30.0, agl = 30.0)!!)
+        assertEquals(cy + 30 * h / 100, same.getValue(AltEdgeKind.AGL).y, 0.01f)
+        assertEquals(same.getValue(AltEdgeKind.AGL).y + lh, same.getValue(AltEdgeKind.MSL).y, 0.01f)
+        // テープの外（上）: 海面より下を飛ぶ（高度 −200）→ MSL は上の端
+        assertEquals(frameTop, marks(draw(alt = -200.0)!!).getValue(AltEdgeKind.MSL).y, 0.01f)
+        // 中央の枠の高さ（AGL がマイナスで中央に止まる）: 右の端は中央の枠の左の縁
+        val d = draw(alt = 500.0, agl = -5.0)!!
+        assertEquals(cy, marks(d).getValue(AltEdgeKind.AGL).y, 0.01f)
+        assertEquals(d.box!!.rect.left, marks(d).getValue(AltEdgeKind.AGL).right, 0.01f)
+        assertEquals(-5, marks(d).getValue(AltEdgeKind.AGL).value)
+        // 標高のデータがない: AGL は出さない（MSL は出す）
+        assertEquals(setOf(AltEdgeKind.MSL), marks(draw(alt = 30.0, agl = null)!!).keys)
+        // 地表面・海面が OFF なら、その印も出さない。NO FIX は出さない
+        assertEquals(setOf(AltEdgeKind.MSL), marks(draw(c = cfg { it.copy(ground = false) }, alt = 30.0, agl = 20.0)!!).keys)
+        assertEquals(setOf(AltEdgeKind.AGL), marks(draw(c = cfg { it.copy(sea = false) }, alt = 30.0, agl = 20.0)!!).keys)
+        assertTrue(marks(draw(alt = 30.0, agl = 20.0, noFix = true)!!).isEmpty())
+        // 印と同じ高さの目盛りのラベルは書かない（印と重ねない）
+        // 高度 70・AGL 20 → 地面 50 m（ラベルのある目盛り）に AGL の印
+        val withLabels = draw(alt = 70.0, agl = 20.0)!!
+        val markY = marks(withLabels).values.map { it.y }
+        val aglY = marks(withLabels).getValue(AltEdgeKind.AGL).y
+        val labelHh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_LABEL_SP, m) / 2
+        assertTrue(withLabels.ticks.filter { it.label != null }.none { k -> markY.any { kotlin.math.abs(it - k.labelY) < lh / 2 + labelHh } })
+        assertTrue(withLabels.ticks.any { it.label == null && it.major && kotlin.math.abs(it.labelY - aglY) < 1f })
+        // 印がなければ、その目盛りのラベルは書く
+        assertTrue(draw(c = cfg { it.copy(ground = false) }, alt = 70.0, agl = 20.0)!!.ticks.any { it.label == "50" })
+    }
+
 }
 
 /** 標高のデータの代わり（テスト用） */

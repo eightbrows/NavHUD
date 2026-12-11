@@ -44,4 +44,21 @@ object WpOps {
         Former.CLEAR -> Op.CLEAR
         else -> Op.LIST
     }
+
+    /** WP設定の画面をどこから開いたか（20261212-D01）: FILE の「WP の操作」の「一覧・編集」（PICKER）か、ほかの所（OTHER） */
+    enum class ListFrom { PICKER, OTHER }
+
+    /** WP設定の画面から戻る先 */
+    enum class Back {
+        /** 地図（メイン画面） */
+        MAP,
+        /** FILE の画面（軌跡と WP を選ぶ画面）の WP タブ */
+        PICKER_WPS,
+    }
+
+    /**
+     * WP設定の画面から戻る先（20261212-D01）: 「一覧・編集」から開いたなら FILE の画面の WP タブ（D02 は地図）。
+     * ほかの所から開いたなら今のまま地図
+     */
+    fun backFrom(from: ListFrom): Back = if (from == ListFrom.PICKER) Back.PICKER_WPS else Back.MAP
 }

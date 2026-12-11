@@ -2,6 +2,7 @@ package io.github.eightbrows.navhud
 
 import io.github.eightbrows.navhud.ui.WpOpsUi
 import io.github.eightbrows.navhud.core.view.WpOps
+import io.github.eightbrows.navhud.core.io.PickerTab
 import android.Manifest
 import android.content.ClipboardManager
 import android.content.Context
@@ -110,6 +111,8 @@ class MainActivity : ComponentActivity() {
                 val baseMap by vm.baseMap.collectAsState()
                 val notices by vm.notices.collectAsState()
                 var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
+                // WP設定の画面をどこから開いたか（20261212-D01）。「一覧・編集」から開いたら、戻ると FILE の画面の WP タブ
+                var wpListFrom by rememberSaveable { mutableStateOf(WpOps.ListFrom.OTHER) }
                 val context = LocalContext.current
 
                 val pickTrack = rememberLauncherForActivityResult(TrackDocumentStore.OpenTrackDocument()) {
@@ -209,7 +212,17 @@ class MainActivity : ComponentActivity() {
                 // WP設定のインポート（20261104-D03）: ファイルの画面（WP リスト）を開く
                 val onImportSheet = { vm.openFileSheet(FileSheetKind.WAYPOINTS) }
 
-                BackHandler(enabled = screen != Screen.MAIN) { screen = Screen.MAIN }
+                // WP設定の画面から戻る（20261212-D01）: 「一覧・編集」から開いたなら FILE の画面（WP タブ）を開き直す。ほかは地図
+                val backFromWaypoints = {
+                    screen = Screen.MAIN
+                    if (WpOps.backFrom(wpListFrom) == WpOps.Back.PICKER_WPS) {
+                        vm.clearWaypointMessage()
+                        vm.openTrackPicker()
+                        vm.setPickerTab(PickerTab.WPS)
+                    }
+                    wpListFrom = WpOps.ListFrom.OTHER
+                }
+                BackHandler(enabled = screen != Screen.MAIN) { if (screen == Screen.WAYPOINTS) backFromWaypoints() else screen = Screen.MAIN }
                 BackHandler(enabled = screen == Screen.MAIN) {
                     val now = SystemClock.uptimeMillis()
                     if (backExit.onBack(now)) finish() else backHintAt = now
@@ -258,7 +271,7 @@ class MainActivity : ComponentActivity() {
                             state = state,
                             wpUi = wpUi,
                             defaultName = vm::defaultWaypointName,
-                            onBack = { screen = Screen.MAIN },
+                            onBack = backFromWaypoints,
                             onAdd = vm::addWaypoint,
                             onUpdate = vm::updateWaypoint,
                             onDelete = vm::deleteWaypoint,
@@ -434,6 +447,7 @@ class MainActivity : ComponentActivity() {
                                     WpOps.Op.LIST -> {
                                         vm.closeTrackPicker()
                                         vm.clearWaypointMessage()
+                                        wpListFrom = WpOps.ListFrom.PICKER
                                         screen = Screen.WAYPOINTS
                                     }
                                     WpOps.Op.PASTE -> vm.pasteCoordinates(clipboardText(context))
