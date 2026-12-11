@@ -395,6 +395,7 @@ class MainActivity : ComponentActivity() {
                         zone = zone,
                         actions = PickerActions(
                             onTab = vm::setPickerTab,
+                            onPreviewShow = vm::nextPreviewShow,
                             onSource = vm::setPickerSource,
                             onSelectTrack = vm::selectPickerTrack,
                             onRemoveTrack = vm::removePickerTrack,

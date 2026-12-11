@@ -1,5 +1,7 @@
 package io.github.eightbrows.navhud.core.io
 
+import io.github.eightbrows.navhud.core.view.PreviewShow
+
 /** 軌跡と WP を選ぶ画面のタブ（20261209-D07） */
 enum class PickerTab { FAVORITES, TRACKS, WPS }
 
@@ -53,6 +55,11 @@ class PickerMemory(private val kv: KeyValueStore) {
         get() = kv.get(K_APP_TREE)
         set(v) = if (v == null) kv.remove(K_APP_TREE) else kv.put(K_APP_TREE, v)
 
+    /** プレビューに出すもの（20261211-D01。最後に選んだもの。初めは軌跡＋WP） */
+    var previewShow: PreviewShow
+        get() = kv.get(K_PREVIEW_SHOW)?.let { v -> PreviewShow.entries.firstOrNull { it.name == v } } ?: PreviewShow.BOTH
+        set(v) = kv.put(K_PREVIEW_SHOW, v.name)
+
     /** お気に入りのフォルダを NavHUD に選び直してもらうか（20261210-D01） */
     fun favoritesNeedMove(): Boolean = AppFolder.needsMove(chosenFolder(FolderRole.FAVORITES), appTree)
 
@@ -66,6 +73,7 @@ class PickerMemory(private val kv: KeyValueStore) {
         private const val K_FAV_DOC = "picker_fav_doc"
         private const val K_FAV_LAST = "picker_fav_last"
         private const val K_APP_TREE = "picker_app_tree"
+        private const val K_PREVIEW_SHOW = "picker_preview_show"
 
         /**
          * フォルダを選び直したときに、前のツリーの権限を返してよいか: ほかの役目でまだ使っていなければ返す

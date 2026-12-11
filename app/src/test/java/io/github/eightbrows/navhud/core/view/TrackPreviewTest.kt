@@ -95,4 +95,77 @@ class TrackPreviewTest {
         assertEquals(emptyList<LatLon>(), TrackPreview.decodePoints(TrackPreview.encodePoints(emptyList())))
         assertNull(TrackPreview.decode("x"))
     }
+
+    // ---- 出すものの切り替え（20261211-D01） ----
+
+    @Test
+    fun previewShowCyclesThroughThree() {
+        assertEquals(PreviewShow.TRACK, PreviewShow.BOTH.next())
+        assertEquals(PreviewShow.WP, PreviewShow.TRACK.next())
+        assertEquals(PreviewShow.BOTH, PreviewShow.WP.next())
+    }
+
+    @Test
+    fun shownPointsAndFitFollowTheChoice() {
+        // 軌跡は西、WP は東に離れている。出している方だけが全部入るように縮める
+        val track = listOf(LatLon(34.70, 135.40), LatLon(34.71, 135.41))
+        val wps = listOf(LatLon(34.70, 135.60), LatLon(34.71, 135.61))
+        val (t1, w1) = TrackPreview.shown(PreviewShow.BOTH, track, wps)
+        assertEquals(track to wps, t1 to w1)
+        val (t2, w2) = TrackPreview.shown(PreviewShow.TRACK, track, wps)
+        assertEquals(track, t2)
+        assertTrue(w2.isEmpty())
+        val (t3, w3) = TrackPreview.shown(PreviewShow.WP, track, wps)
+        assertTrue(t3.isEmpty())
+        assertEquals(wps, w3)
+        val both = TrackPreview.fit(t1 + w1, w, h, pad)!!
+        val onlyTrack = TrackPreview.fit(t2 + w2, w, h, pad)!!
+        val onlyWp = TrackPreview.fit(t3 + w3, w, h, pad)!!
+        assertTrue(inside(both, track + wps))
+        assertTrue(inside(onlyTrack, track))
+        assertTrue(inside(onlyWp, wps))
+        // 片方だけのほうが詳細（px/m が大きい）
+        assertTrue(onlyTrack.scale > both.scale * 2)
+        assertTrue(onlyWp.scale > both.scale * 2)
+        // 出さない方（軌跡のみの WP）は枠の外に出る
+        assertTrue(!inside(onlyTrack, wps))
+    }
+
+    @Test
+    fun infoLineFollowsTheChoice() {
+        val t = TrackThumb(listOf(LatLon(34.7, 135.4)), 12_300.0, 1_000L, 3_601_000L)
+        // 軌跡＋WP: 前と同じ（距離・時間・WP の数）
+        assertEquals(PreviewLine(12_300.0, 3_600_000L, false, 5), TrackPreview.line(PreviewShow.BOTH, t, true, 5))
+        // 軌跡のみ: 距離・時間
+        assertEquals(PreviewLine(12_300.0, 3_600_000L, false, null), TrackPreview.line(PreviewShow.TRACK, t, true, 5))
+        // WP のみ: WP の数（0 個も出す）
+        assertEquals(PreviewLine(null, null, false, 5), TrackPreview.line(PreviewShow.WP, t, true, 5))
+        assertEquals(PreviewLine(null, null, false, 0), TrackPreview.line(PreviewShow.WP, null, false, 0))
+        // 軌跡＋WP で軌跡を選んでいない・WP 0 個なら前と同じく出さない（空）
+        assertTrue(TrackPreview.line(PreviewShow.BOTH, null, false, 0).empty)
+        // 軌跡を選んだのに読めない: 軌跡を出すときだけ
+        assertTrue(TrackPreview.line(PreviewShow.BOTH, null, true, null).trackMissing)
+        assertTrue(TrackPreview.line(PreviewShow.TRACK, null, true, null).trackMissing)
+        assertTrue(!TrackPreview.line(PreviewShow.WP, null, true, null).trackMissing)
+        // WP を描かない（wpCount が null）なら WP のみでも出さない
+        assertTrue(TrackPreview.line(PreviewShow.WP, t, true, null).empty)
+    }
+
+    @Test
+    fun lastChoiceIsRemembered() {
+        val kv = object : io.github.eightbrows.navhud.core.io.KeyValueStore {
+            val map = HashMap<String, String>()
+            override fun get(key: String) = map[key]
+            override fun put(key: String, value: String) { map[key] = value }
+            override fun remove(vararg keys: String) { keys.forEach { map.remove(it) } }
+        }
+        val mem = io.github.eightbrows.navhud.core.io.PickerMemory(kv)
+        // 初めは軌跡＋WP
+        assertEquals(PreviewShow.BOTH, mem.previewShow)
+        mem.previewShow = PreviewShow.WP
+        assertEquals(PreviewShow.WP, io.github.eightbrows.navhud.core.io.PickerMemory(kv).previewShow)
+        // 読めない値は初めの値
+        kv.map["picker_preview_show"] = "XYZ"
+        assertEquals(PreviewShow.BOTH, io.github.eightbrows.navhud.core.io.PickerMemory(kv).previewShow)
+    }
 }

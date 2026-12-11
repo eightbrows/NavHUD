@@ -13,8 +13,10 @@ import kotlin.math.roundToLong
 
 /**
  * 高度の表示（試験。20261210-D03）の画面の位置。Android に依存しない。見た目だけ。
- * テープは画面の右、右の操作列のすぐ内側（操作列の幅だけ内側。上下ともまっすぐなので操作列とは重ならない）。高さは数値の欄の下端から
+ * テープは画面の右端（20261211-D01 から。幅 20dp。前は右の操作列のすぐ内側で幅 50dp）。高さは数値の欄の下端から
  * 下の重ねた表示（WP ボタン列など）の上端まで。中央の高さが今の高度で、上が高い（px/m = テープの高さ ÷ 目盛りの幅）。
+ * 高度の表示が ON のときは、右の操作列（− / 縮尺 / ＋・現在地）を中央の枠の左に置く（columnShiftPx。ON / OFF の設定だけで決める）。
+ * 目盛りのラベルはテープ（と V/S のバー）の左に右寄せで書き、操作列のボタン（avoid）にかかるラベルは書かない。
  */
 object AltTapeBuilder {
 
@@ -22,7 +24,10 @@ object AltTapeBuilder {
      * 描くもの。全体が OFF・高度がない（高度がない記録・まだ位置がない）・テープを置く高さがないときは null。
      * NO FIX（stale）は、テープ（目盛りの線と中央の枠「---」）だけを灰色で描く（目盛りのラベル・V/S のバー・矢印・印・地表面・海面は出さない）
      */
-    fun build(state: NavState, rect: HudRect, reserved: HudInsets, numberBands: List<ClosedFloatingPointRange<Float>>, m: HudMetrics): AltTapeDraw? {
+    fun build(
+        state: NavState, rect: HudRect, reserved: HudInsets, numberBands: List<ClosedFloatingPointRange<Float>>, m: HudMetrics,
+        avoid: List<HudRect> = emptyList(),
+    ): AltTapeDraw? {
         val c = state.settings.altTape
         val ts = state.altTape ?: return null
         if (!c.on) return null
@@ -35,15 +40,16 @@ object AltTapeBuilder {
         fun y(v: Double) = (cy - (v - alt) * k).toFloat()
         val vsMps = if (stale) null else state.verticalSpeedMpm?.let { it / 60.0 }
 
-        // 中央の枠（テープが ON のとき）: 今の高度（整数 m。四捨五入）、NO FIX は「---」
+        // 中央の枠（テープが ON のとき）: 今の高度（整数 m。四捨五入）、NO FIX は「---」。幅は BOX_WIDTH（テープより左は地図の上に張り出す）
         val valueHh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_VALUE_SP, m) / 2 + Tuning.ALT_TAPE_BOX_PAD_DP * d
         val box = if (!c.tape) null else AltBox(
-            HudRect(frame.left - Tuning.ALT_TAPE_BOX_EXTRA_DP * d, cy - valueHh, frame.right, cy + valueHh),
+            HudRect(frame.right - Tuning.ALT_TAPE_BOX_WIDTH_DP * d, cy - valueHh, frame.right, cy + valueHh),
             if (stale) "---" else Math.round(alt).toString(),
         )
-        val ticks = if (!c.tape) emptyList() else ticks(alt, ts.spanM, frame, ::y, if (stale) null else box, m)
+        val labelRight = labelRight(frame, d)
+        val ticks = if (!c.tape) emptyList() else ticks(alt, ts.spanM, frame, ::y, if (stale) null else box, labelRight, avoid, m)
 
-        // V/S のバー: テープの左。0 の線（中央の高さ）から、上りは上・下りは下へ（振れ幅で端まで）
+        // V/S のバー: テープのすぐ左（目盛りのラベルとの間）。0 の線（中央の高さ）から、上りは上・下りは下へ（振れ幅で端まで）
         val vsBar = if (!c.vsBar || vsMps == null) null else {
             val r = Tuning.ALT_TAPE_VS_BAR_GAP_DP * d
             val ratio = AltTape.vsBarRatio(vsMps, c.vsFullMps)
@@ -82,7 +88,7 @@ object AltTapeBuilder {
                 null
             } else AltSurface(yg.takeIf { it >= frame.top }, yg.coerceAtLeast(frame.top), ink)
         }
-        // 次の WP の標高: テープの中ならマゼンタの三角（テープの右の縁）、外なら上か下の端に「▲ WP 410」「▼ WP 380」
+        // 次の WP の標高: テープの中ならマゼンタの三角（テープの右の縁から左向き）、外なら上か下の端に「▲ WP 410」「▼ WP 380」
         val wpElev = ts.wpElevM
         var wpMark: Float? = null
         if (c.wpMark && !stale && wpElev != null) {
@@ -96,15 +102,35 @@ object AltTapeBuilder {
         }
         // 端の文字: 上の端は上から、下の端は下から並べる（下は 海面・地表・AGL・WP の順に下から）
         val lh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_EDGE_SP, m)
-        val right = frame.right - Tuning.ALT_TAPE_ARROW_MIN_DP * d / 2
+        val right = frame.right - Tuning.ALT_TAPE_ARROW_MIN_DP * d / 2  // 文字の右の端（テープの右の縁の少し内側。文字は左へ伸びる）
         val edges = top.mapIndexed { i, e -> e.copy(right = right, y = frame.top + lh / 2 + i * lh) } +
             bottom.mapIndexed { i, e -> e.copy(right = right, y = frame.bottom - lh / 2 - i * lh) }
-        return AltTapeDraw(frame, stale, c.tape, ticks, box, vsBar, arrow, wpMark, ground, sea, edges)
+        return AltTapeDraw(frame, stale, c.tape, ticks, box, vsBar, arrow, wpMark, ground, sea, edges, labelRight)
     }
 
-    /** テープの枠: 右の操作列（reserved.right）のすぐ内側、数値の欄の下端から下の重ねた表示の上まで。高さが足りなければ null */
+    /** 高度の表示の全体が ON か（ON なら右の操作列を中央の枠の左に置く。高度がまだない・高度のない記録でも動かさない。20261211-D01） */
+    fun movesColumn(state: NavState): Boolean = state.settings.altTape.on
+
+    /** 右の操作列を左へずらす幅 [px]: 画面の右端とのすき間 + 中央の枠の幅 + 操作列とのすき間（20261211-D01） */
+    fun columnShiftPx(density: Float): Float =
+        (Tuning.ALT_TAPE_EDGE_GAP_DP + Tuning.ALT_TAPE_BOX_WIDTH_DP + Tuning.ALT_TAPE_COLUMN_GAP_DP) * density
+
+    /** 目盛りのラベルの右の端 [px]: V/S のバーの左（バーとすき間の分だけテープの左） */
+    fun labelRight(frame: HudRect, density: Float): Float =
+        frame.left - (Tuning.ALT_TAPE_VS_BAR_GAP_DP + Tuning.ALT_TAPE_VS_BAR_DP + Tuning.ALT_TAPE_LABEL_GAP_DP) * density
+
+    /**
+     * WP の名前・矢印の文字・予測の距離環の文字を置かない所: テープと V/S のバー（上から下まで）、中央の枠。
+     * 目盛りのラベル・端の文字は入れない（地図の上の文字と重なってよい）
+     */
+    fun keepOut(t: AltTapeDraw, density: Float): List<HudRect> = listOfNotNull(
+        HudRect(t.frame.left - (Tuning.ALT_TAPE_VS_BAR_GAP_DP + Tuning.ALT_TAPE_VS_BAR_DP) * density, t.frame.top, t.frame.right, t.frame.bottom),
+        t.box?.rect,
+    )
+
+    /** テープの枠: 画面の右端（すき間 EDGE_GAP）、数値の欄の下端から下の重ねた表示の上まで。高さが足りなければ null */
     fun frame(rect: HudRect, reserved: HudInsets, numberBands: List<ClosedFloatingPointRange<Float>>, density: Float): HudRect? {
-        val right = rect.right - reserved.right - Tuning.ALT_TAPE_SIDE_GAP_DP * density
+        val right = rect.right - Tuning.ALT_TAPE_EDGE_GAP_DP * density
         val left = right - Tuning.ALT_TAPE_WIDTH_DP * density
         val top = maxOf(numberBands.maxOfOrNull { it.endInclusive } ?: rect.top, rect.top + reserved.top) + Tuning.ALT_TAPE_END_GAP_DP * density
         val bottom = rect.bottom - reserved.bottom - Tuning.ALT_TAPE_END_GAP_DP * density
@@ -132,7 +158,9 @@ object AltTapeBuilder {
         return (if (lead == 2L) labelStep / 4 else labelStep / 5).coerceAtLeast(1)
     }
 
-    private fun ticks(alt: Double, span: Int, frame: HudRect, y: (Double) -> Float, box: AltBox?, m: HudMetrics): List<AltTick> {
+    private fun ticks(
+        alt: Double, span: Int, frame: HudRect, y: (Double) -> Float, box: AltBox?, labelRight: Float, avoid: List<HudRect>, m: HudMetrics,
+    ): List<AltTick> {
         val step = labelStepM(span)
         val minor = minorStepM(step)
         val lo = ceil((alt - span / 2.0) / minor).toLong()
@@ -144,10 +172,17 @@ object AltTapeBuilder {
             val yy = y(v.toDouble())
             if (yy < frame.top - 0.5f || yy > frame.bottom + 0.5f) continue
             val major = v % step == 0L
-            // ラベルは中央の枠（NO FIX は出さない = box が null）と重ならない所だけ。テープの上下の端の目盛りのラベルは、テープの中へずらして書く
+            // ラベルは中央の枠（NO FIX は出さない = box が null）と重ならない所だけ。テープの上下の端の目盛りのラベルは、テープの中へずらして書く。
+            // ラベルはテープの左に右寄せ。操作列のボタン（avoid）にかかるラベルは書かない（20261211-D01）
             val ly = yy.coerceIn(frame.top + labelHh, frame.bottom - labelHh)
+            val text = v.toString()
+            val hw = HudSceneBuilder.textBlockBox(listOf(text), P(0f, 0f), Tuning.ALT_TAPE_LABEL_SP, m).hw
+            val lr = HudRect(labelRight - 2 * hw, ly - labelHh, labelRight, ly + labelHh)
             val label = if (!major || box == null) null
-            else v.toString().takeIf { abs(ly - (box.rect.top + box.rect.bottom) / 2) > (box.rect.bottom - box.rect.top) / 2 + labelHh }
+            else text.takeIf {
+                abs(ly - (box.rect.top + box.rect.bottom) / 2) > (box.rect.bottom - box.rect.top) / 2 + labelHh &&
+                    avoid.none { a -> a.left < lr.right && lr.left < a.right && a.top < lr.bottom && lr.top < a.bottom }
+            }
             out += AltTick(yy.coerceIn(frame.top, frame.bottom), major, label, ly)
         }
         return out
@@ -159,7 +194,8 @@ object AltTapeBuilder {
 
 /**
  * 高度の表示（20261210-D03）の描くもの [px]。frame はテープの枠。tape はテープの部品（背景・枠・目盛り・中央の枠）を描くか。
- * stale は NO FIX（テープを灰色に）。wpMark は次の WP の標高の三角の高さ（テープの中のときだけ）。edges は端の文字（文字は描く側で作る）
+ * stale は NO FIX（テープを灰色に）。wpMark は次の WP の標高の三角の高さ（テープの中のときだけ）。edges は端の文字（文字は描く側で作る）。
+ * labelRight は目盛りのラベルの右の端（20261211-D01 からテープの左に書く）
  */
 data class AltTapeDraw(
     val frame: HudRect,
@@ -173,6 +209,7 @@ data class AltTapeDraw(
     val ground: AltSurface?,
     val sea: AltSurface?,
     val edges: List<AltEdge>,
+    val labelRight: Float = frame.left,
 )
 
 /** 目盛り 1 本: 高さ・ラベルのある目盛りか・ラベル（中央の枠に重なる・NO FIX は null）・ラベルの中心の高さ（テープの端ではテープの中へずらす） */

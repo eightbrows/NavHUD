@@ -102,6 +102,8 @@ fun HudCanvas(
     gestureArea: HudRect? = null,
     /** gestureArea の中でも、地図の操作を始めない所 [px]（右の操作列。ボタンの間のすき間で地図が動かないように） */
     gestureBlocked: List<HudRect> = emptyList(),
+    /** 左の列（軌跡の操作）の矩形 [px]（20261211-D01）。距離環に分の文字はここにかかるものを書かない */
+    trackColumn: HudRect? = null,
 ) {
     val density = LocalDensity.current.density
     val metrics = remember(density) { HudMetrics().scaled(density) }
@@ -114,9 +116,9 @@ fun HudCanvas(
     }
     // 次の WP の文字のいちばん上の行（ETA の残り時間の分。20261209-D04）:「16分」「16 min」
     val wpMinutesFmt = stringResource(R.string.wp_eta_minutes)
-    val scene = remember(state, size, metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt) {
+    val scene = remember(state, size, metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt, trackColumn) {
         if (size == IntSize.Zero) null
-        else HudSceneBuilder.build(state, HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt)
+        else HudSceneBuilder.build(state, HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt, trackColumn)
     }
     val textMeasurer = rememberTextMeasurer()
     // 予測の距離環の文字（20261209-D01）:「30分」「30 min」。20261209-D03 から 1 本残す環「約30分」（次の WP の環は 20261209-D04 から文字なし）
@@ -694,18 +696,22 @@ private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Flo
             sea.lineY?.let { drawLine(HudColors.AltSea, Offset(f.left, it), Offset(f.right, it), edgeLine) }
         }
         t.ground?.let { g -> g.lineY?.let { drawLine(groundColor(g.ink), Offset(f.left, it), Offset(f.right, it), edgeLine) } }
+        // 目盛りの線: テープの左の縁から右へ（20261211-D01。ラベルはテープの左）
         if (t.tape) {
             for (k in t.ticks) {
                 val len = (if (k.major) Tuning.ALT_TAPE_TICK_MAJOR_DP else Tuning.ALT_TAPE_TICK_MINOR_DP) * density
-                drawLine(ink, Offset(f.right - len, k.y), Offset(f.right, k.y), line)
-                k.label?.let { text ->
-                    val layout = tm.measure(text, AltLabelStyle.copy(color = ink))
-                    drawText(layout, topLeft = Offset(f.right - Tuning.ALT_TAPE_TICK_MAJOR_DP * density - 2 * density - layout.size.width, k.labelY - layout.size.height / 2f))
-                }
+                drawLine(ink, Offset(f.left, k.y), Offset(f.left + len, k.y), line)
             }
         }
     }
-    if (t.tape) drawRect(ink, topLeft = Offset(f.left, f.top), size = Size(f.width, f.height), style = Stroke(line))
+    if (t.tape) {
+        drawRect(ink, topLeft = Offset(f.left, f.top), size = Size(f.width, f.height), style = Stroke(line))
+        // 目盛りのラベル: テープ（と V/S のバー）の左に右寄せ（20261211-D01）
+        for (k in t.ticks) k.label?.let { text ->
+            val layout = tm.measure(text, AltLabelStyle.copy(color = ink))
+            drawText(layout, topLeft = Offset(t.labelRight - layout.size.width, k.labelY - layout.size.height / 2f))
+        }
+    }
     t.wpMark?.let { y ->
         // 右の縁から左を向くマゼンタの三角
         val s = Tuning.ALT_TAPE_WP_MARK_DP * density
@@ -729,7 +735,7 @@ private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Flo
         drawRect(HudColors.Background, topLeft = Offset(r.left, r.top), size = Size(r.width, r.height))
         drawRect(ink, topLeft = Offset(r.left, r.top), size = Size(r.width, r.height), style = Stroke(Tuning.LINE_BOLD_DP * density))
         val layout = tm.measure(b.text, AltValueStyle.copy(color = ink))
-        drawText(layout, topLeft = Offset(r.right - 4 * density - layout.size.width, r.centerY - layout.size.height / 2f))
+        drawText(layout, topLeft = Offset(r.right - Tuning.ALT_TAPE_BOX_TEXT_PAD_DP * density - layout.size.width, r.centerY - layout.size.height / 2f))
     }
     for (e in t.edges) {
         val c = when (e.kind) {

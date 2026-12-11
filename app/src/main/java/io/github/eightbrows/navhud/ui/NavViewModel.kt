@@ -375,6 +375,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                 wpFolder = FolderUi(chosen = pickerMemory.folder(FolderRole.WP) != null),
                 favorites = FavoritesUi(chosen = pickerMemory.folder(FolderRole.FAVORITES) != null, loading = true),
                 track = track, trackName = trackRow?.name,
+                previewShow = pickerMemory.previewShow,
             ),
         )
         checkPicker()
@@ -391,6 +392,13 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     fun setPickerTab(tab: PickerTab) {
         pickerMemory.tab = tab
         updatePicker { it.copy(tab = tab, message = null) }
+    }
+
+    /** プレビューの左のボタン（20261211-D01）: 軌跡＋WP → 軌跡のみ → WP のみ → 軌跡＋WP。描き方だけで、読み込む組は変えない。最後のものを覚える */
+    fun nextPreviewShow() {
+        val next = (_picker.value?.previewShow ?: pickerMemory.previewShow).next()
+        pickerMemory.previewShow = next
+        updatePicker { it.copy(previewShow = next) }
     }
 
     fun setPickerSource(tab: PickerTab, source: PickerSource) {

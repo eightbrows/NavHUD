@@ -83,6 +83,7 @@ import io.github.eightbrows.navhud.core.nav.ProfileSize
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.TravelMode
 import io.github.eightbrows.navhud.core.replay.ReplaySpeed
+import io.github.eightbrows.navhud.core.view.AltTapeBuilder
 import io.github.eightbrows.navhud.core.view.HudFormat
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudRect
@@ -188,7 +189,9 @@ fun MainScreen(
     val w = boxW.toFloat()
     val stripTop = (boxPx - bottomPx).toFloat()
     val trackRect = HudRect(trackLeftPx, topPx.toFloat(), trackRightPx, if (trackFills) stripTop else (topPx + trackPx).toFloat())
-    val sideRect = HudRect(w - sidePx, sideTop, w, sideBottom)
+    // 高度の表示が ON（20261211-D01）なら、右の操作列はテープの中央の枠の左（ボタンの大きさは同じ）。OFF なら右端
+    val sideShift = if (AltTapeBuilder.movesColumn(state)) AltTapeBuilder.columnShiftPx(density.density) else 0f
+    val sideRect = MainLayout.sideColumn(w, sidePx, sideTop, sideBottom, sideShift)
     // 地図は描画の枠（この画面の全体）に描く。回避枠 = 上（上部バー・数値）と下（WP ボタン列から下）を除き、
     // 右は操作列のある高さの範囲だけ欠いた部分。左は REPLAY のとき左の列の右から（LIVE の ⇄ は数値のすぐ下の 1 つだけなので欠かない）
     val reserved = HudInsets(left = if (trackFills) trackRightPx else 0f, top = topPx.toFloat(), right = sidePx, bottom = bottomPx.toFloat(), rightSpan = sideTop..sideBottom)
@@ -205,7 +208,7 @@ fun MainScreen(
     val gestures = MainLayout.gestures(w, topPx.toFloat(), stripTop, trackRect, sideRect)
 
     Box(modifier.fillMaxSize().background(HudColors.Background).onSizeChanged { boxW = it.width; boxPx = it.height }) {
-        HudCanvas(state, Modifier.fillMaxSize(), reserved, onViewport, onPan, onPinch, numberBands, buttonBoxes, baseMap, onDoubleTap = onDoubleTap, onTwoFingerTap = onTwoFingerTap, gestureArea = gestures.area, gestureBlocked = gestures.blocked)
+        HudCanvas(state, Modifier.fillMaxSize(), reserved, onViewport, onPan, onPinch, numberBands, buttonBoxes, baseMap, onDoubleTap = onDoubleTap, onTwoFingerTap = onTwoFingerTap, gestureArea = gestures.area, gestureBlocked = gestures.blocked, trackColumn = trackRect)
         // 上: 上部バーと数値（4行）
         Column(Modifier.align(Alignment.TopStart).fillMaxWidth().onSizeChanged { topPx = it.height }) {
             Box(Modifier.onSizeChanged { topBarPx = it.height }) {
@@ -224,7 +227,7 @@ fun MainScreen(
         // 右の操作列: ＋ / RNG / −（PAN 中は「現在地」も）。回避枠の縦中央
         SideColumn(
             state, onZoomIn, onZoomOut, onToggleAutoRange, onEndPan,
-            Modifier.align(Alignment.TopEnd).offset { IntOffset(0, sideTop.roundToInt()) },
+            Modifier.align(Alignment.TopEnd).offset { IntOffset(-sideShift.roundToInt(), sideTop.roundToInt()) },
         )
         // 左の列（軌跡の操作）: 数値の下から。REPLAY は WP ボタン列の上まで
         TrackColumn(

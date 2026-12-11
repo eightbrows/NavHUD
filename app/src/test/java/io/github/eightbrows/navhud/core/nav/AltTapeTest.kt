@@ -350,41 +350,135 @@ class AltTapeTest {
     }
 
     @Test
-    fun placementInsideTheRightColumn() {
-        // 右の操作列の幅（reserved.right）のすぐ内側、数値の欄の下端から下の重ねた表示の上まで
-        val d = draw(reserved = HudInsets(top = 300f, right = 96f, bottom = 200f), bands = listOf(120f..300f))!!
-        assertEquals(720f - 96f - Tuning.ALT_TAPE_SIDE_GAP_DP, d.frame.right, 0.01f)
-        assertEquals(Tuning.ALT_TAPE_WIDTH_DP, d.frame.width, 0.01f)
+    fun placementAtTheRightEdge() {
+        // 20261211-D01: 画面の右端（すき間 3dp）、幅 20dp。数値の欄の下端から下の重ねた表示の上まで（右の操作列の幅 reserved.right には寄らない）
+        val d = draw(reserved = HudInsets(top = 300f, right = 96f, bottom = 200f), bands = listOf(120f..300f), vsMps = 1.0)!!
+        assertEquals(720f - Tuning.ALT_TAPE_EDGE_GAP_DP, d.frame.right, 0.01f)
+        assertEquals(20f, d.frame.width, 0.01f)
         assertEquals(300f + Tuning.ALT_TAPE_END_GAP_DP, d.frame.top, 0.01f)
         assertEquals(1280f - 200f - Tuning.ALT_TAPE_END_GAP_DP, d.frame.bottom, 0.01f)
+        // 中央の枠はテープの右の縁から左へ 60dp（左は地図の上に張り出す）
+        val box = d.box!!.rect
+        assertEquals(d.frame.right, box.right, 0.01f)
+        assertEquals(Tuning.ALT_TAPE_BOX_WIDTH_DP, box.width, 0.01f)
+        // V/S のバーはテープのすぐ左、ラベルはその左に右寄せ、矢印はテープの中
+        val bar = d.vsBar!!
+        assertEquals(d.frame.left - Tuning.ALT_TAPE_VS_BAR_GAP_DP, bar.right, 0.01f)
+        assertTrue(d.labelRight < bar.left)
+        val a = d.arrow!!
+        assertTrue(a.x - Tuning.ALT_TAPE_ARROW_HEAD_DP * 0.6f > d.frame.left && a.x + Tuning.ALT_TAPE_ARROW_HEAD_DP * 0.6f < d.frame.right)
+        // 文字を置かない所: テープと V/S のバー（上から下まで）、中央の枠
+        val keep = AltTapeBuilder.keepOut(d, 1f)
+        assertEquals(listOf(bar.left, box.left), keep.map { it.left })
+        assertEquals(d.frame.height, keep[0].height, 0.01f)
         // 高さが足りなければ出さない
         assertNull(draw(reserved = HudInsets(top = 600f, bottom = 620f)))
     }
 
     @Test
-    fun rangeMinutesMoveLeftOfOwnShipWithTheTape() {
-        // 距離環に分: テープを出すときは R1 の左の縦の線に書く（テープにかからない）。出さないときは右（前と同じ）
-        fun minutes(on: Boolean): List<io.github.eightbrows.navhud.core.view.RangeMinuteDraw> {
+    fun boxFitsLongValues() {
+        // 中央の枠に「-999」「12345」が入る（文字の幅の見積もり + 右の余白 ≤ 枠の幅）
+        for (v in listOf(-999.0, 12345.0, -12.0, 4321.0)) {
+            val d = draw(alt = v, span = 100)!!
+            assertEquals(Math.round(v).toString(), d.box!!.text)
+            val hw = HudSceneBuilder.textBlockBox(listOf(d.box!!.text), io.github.eightbrows.navhud.core.view.P(0f, 0f), Tuning.ALT_TAPE_VALUE_SP, m).hw
+            assertTrue(v.toString(), 2 * hw + Tuning.ALT_TAPE_BOX_TEXT_PAD_DP * 2 <= d.box!!.rect.width)
+        }
+    }
+
+    @Test
+    fun labelsAvoidTheColumnButtons() {
+        // 目盛りのラベルはテープの左。操作列のボタン（avoid）にかかるラベルは書かない（かからないラベルは書く）
+        val st = NavState(fix = f, noFix = false, settings = settings(), altM = 500.0, verticalSpeedMpm = 0.0, altTape = AltTapeState(100, null, null))
+        val free = AltTapeBuilder.build(st, rect, HudInsets(), emptyList(), m)!!
+        val labels = free.ticks.filter { it.label != null }
+        assertTrue(labels.size >= 2)
+        // 上のラベルの高さに、ラベルの所までかかるボタン
+        val upper = labels.minBy { it.labelY }
+        val button = HudRect(free.labelRight - 10f, upper.labelY - 5f, free.labelRight + 0f, upper.labelY + 5f)
+        val avoided = AltTapeBuilder.build(st, rect, HudInsets(), emptyList(), m, avoid = listOf(button))!!
+        assertEquals(free.ticks.map { it.y }, avoided.ticks.map { it.y })
+        assertNull(avoided.ticks.first { it.y == upper.y }.label)
+        assertEquals(labels.size - 1, avoided.ticks.count { it.label != null })
+    }
+
+    @Test
+    fun columnMovesLeftOfTheBoxOnlyWhenOn() {
+        // 高度の表示が ON なら、右の操作列は中央の枠の左（すき間 4dp）。OFF は右端。高度がまだなくても ON なら動かす
+        val on = NavState(settings = settings())
+        val off = NavState(settings = settings(cfg { it.copy(on = false) }))
+        assertTrue(AltTapeBuilder.movesColumn(on))
+        assertFalse(AltTapeBuilder.movesColumn(off))
+        assertEquals(Tuning.ALT_TAPE_EDGE_GAP_DP + Tuning.ALT_TAPE_BOX_WIDTH_DP + Tuning.ALT_TAPE_COLUMN_GAP_DP, AltTapeBuilder.columnShiftPx(1f), 0.01f)
+        val d = draw()!!
+        val col = io.github.eightbrows.navhud.core.view.MainLayout.sideColumn(720f, 60f, 500f, 780f, AltTapeBuilder.columnShiftPx(1f))
+        assertEquals(d.box!!.rect.left - Tuning.ALT_TAPE_COLUMN_GAP_DP, col.right, 0.01f)
+        assertEquals(60f, col.width, 0.01f)
+        assertEquals(HudRect(660f, 500f, 720f, 780f), io.github.eightbrows.navhud.core.view.MainLayout.sideColumn(720f, 60f, 500f, 780f))
+    }
+
+    @Test
+    fun rangeMinutesStayRightOfOwnShipWithTheTape() {
+        // 20261211-D01: テープを出しても距離環に分は R1 の右の縦の線（D03 の「左に書く」はやめた）。テープ・中央の枠にかかる文字だけ省く
+        fun minutes(on: Boolean): Pair<List<io.github.eightbrows.navhud.core.view.RangeMinuteDraw>, List<HudRect>> {
             val s = NavSettings(displayMode = DisplayMode.NORTH_UP)
                 .editReach { it.copy(predictRings = true, predictRingStyle = PredictRingStyle.ON_RANGE, altTape = cfg { c -> c.copy(on = on) }) }
             val st = NavState(
                 fix = f, settings = s, rangeM = 1000.0, altM = 500.0, verticalSpeedMpm = 0.0,
                 predictRings = PredictRingsState(3.0, emptyList()), altTape = if (on) AltTapeState(100, null, null) else null,
             )
-            val sc = HudSceneBuilder.build(st, rect, m, HudInsets(top = 300f, right = 96f, bottom = 140f), listOf(60f..300f))
-            if (on) {
-                val t = sc.altTape!!
-                for (d in sc.rangeMinutes) assertTrue(d.at.x < t.frame.left - Tuning.ALT_TAPE_BOX_EXTRA_DP)
-            }
-            return sc.rangeMinutes
+            val sc = HudSceneBuilder.build(st, rect, m, HudInsets(top = 300f, right = 60f, bottom = 140f), listOf(60f..300f))
+            return sc.rangeMinutes to (sc.altTape?.let { AltTapeBuilder.keepOut(it, 1f) } ?: emptyList())
         }
         val own = rect.centerX
-        val off = minutes(false)
-        val on = minutes(true)
+        val (off, _) = minutes(false)
+        val (on, keep) = minutes(true)
         assertTrue(off.isNotEmpty() && off.all { it.point.x > own })
-        assertEquals(off.size, on.size)
-        assertTrue(on.all { it.point.x < own && it.at.x < it.point.x })
-        assertEquals(off.map { it.text to it.point.y }, on.map { it.text to it.point.y })
+        assertTrue(on.isNotEmpty() && on.all { it.point.x > own && it.at.x > it.point.x })
+        // ON の文字は OFF の文字のうち、テープ・中央の枠にかからないもの（同じ位置）
+        assertTrue(on.all { d -> off.any { it.text == d.text && it.at == d.at } })
+        // テープは上から下まであるので、ON の文字の中心はどれもテープ（と V/S のバー）より左
+        assertTrue(on.all { it.at.x < keep[0].left })
+    }
+
+    @Test
+    fun rangeMinutesSkipTheTrackColumn() {
+        // 20261211-D01: 左の列（軌跡の操作）にかかる分の文字は書かない（ほかは同じ）
+        val s = NavSettings(displayMode = DisplayMode.NORTH_UP)
+            .editReach { it.copy(predictRings = true, predictRingStyle = PredictRingStyle.ON_RANGE) }
+        val st = NavState(fix = f, settings = s, rangeM = 1000.0, predictRings = PredictRingsState(3.0, emptyList()))
+        val res = HudInsets(top = 300f, bottom = 140f)
+        val all = HudSceneBuilder.build(st, rect, m, res, listOf(60f..300f)).rangeMinutes
+        assertTrue(all.size >= 2)
+        val hit = all.first()
+        val column = HudRect(hit.at.x - 5f, hit.at.y - 5f, hit.at.x + 5f, hit.at.y + 5f)
+        val skipped = HudSceneBuilder.build(st, rect, m, res, listOf(60f..300f), trackColumn = column).rangeMinutes
+        assertEquals(all.filter { it != hit }.map { it.text to it.at }, skipped.filter { it.at != hit.at }.map { it.text to it.at })
+        assertTrue(skipped.none { it.at == hit.at })
+        // 左の列にかからなければ同じ
+        assertEquals(all, HudSceneBuilder.build(st, rect, m, res, listOf(60f..300f), trackColumn = HudRect(0f, 300f, 60f, 1140f)).rangeMinutes)
+    }
+
+    @Test
+    fun arrowsAvoidTheTapeAndTheMovedColumn() {
+        // 高度の表示が ON なら、画面外の矢印はテープ（と V/S のバー）より左。OFF は前と同じ（画面の右の縁まで）
+        fun arrows(on: Boolean): List<io.github.eightbrows.navhud.core.view.EdgeArrow> {
+            val s = NavSettings(displayMode = DisplayMode.NORTH_UP).editReach { it.copy(altTape = cfg { c -> c.copy(on = on) }) }
+            val wp = Waypoint("E", TestGeo.lat(3000.0), TestGeo.lon(5000.0))
+            val st = NavState(
+                fix = f, noFix = false, settings = s, rangeM = 1000.0, altM = 500.0, verticalSpeedMpm = 0.0, waypoints = listOf(wp), nextWpIndex = 0,
+                altTape = if (on) AltTapeState(100, null, null) else null,
+            )
+            return HudSceneBuilder.build(st, rect, m, HudInsets(top = 300f, right = 60f, bottom = 140f, rightSpan = 500f..780f), listOf(60f..300f)).arrows
+        }
+        val off = arrows(false)
+        val on = arrows(true)
+        assertEquals(1, off.size)
+        assertEquals(1, on.size)
+        val strip = 720f - (Tuning.ALT_TAPE_EDGE_GAP_DP + Tuning.ALT_TAPE_WIDTH_DP + Tuning.ALT_TAPE_VS_BAR_GAP_DP + Tuning.ALT_TAPE_VS_BAR_DP)
+        assertTrue(on.single().at.x < strip - Tuning.HUD_EDGE_INSET_DP + 0.5f)
+        // この WP の矢印は操作列の切り欠きに当たる: ON は左へずらした操作列の左
+        assertEquals(off.single().at.x - AltTapeBuilder.columnShiftPx(1f), on.single().at.x, 1f)
     }
 
     @Test

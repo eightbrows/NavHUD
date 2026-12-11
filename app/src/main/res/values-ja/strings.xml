@@ -575,6 +575,9 @@
     <string name="picker_info_session">セッションは読み込むときに選びます</string>
     <string name="picker_info_loading">読み込み中…</string>
     <string name="picker_info_failed">軌跡を読めません</string>
+    <string name="picker_show_both">軌跡\n＋\nWP</string>
+    <string name="picker_show_track">軌跡</string>
+    <string name="picker_show_wp">WP</string>
     <string name="picker_info_empty">軌跡か WP を選ぶと、ここに図を出します</string>
     <string name="fav_folder_title">お気に入りのフォルダ</string>
     <string name="fav_folder_text">お気に入りの組（軌跡と WP）は、ファイルのコピーと一緒に、アプリの保存フォルダ Documents/NavHUD の中の Favorites に置きます。元のファイルは動かしません。読み書きの許可は NavHUD だけに付けます。\n\n1. 次の画面は「NavHUD」（Documents の中。アプリが作りました）を開いた状態で出ます。\n2. そのまま下の「このフォルダを使用」を押し、「許可」を押してください。\n3. アプリが NavHUD の中に Favorites を作ります（もうあれば、それを使います）。\n\nアプリを入れ直したとき・機種を替えたときも、同じように NavHUD を選ぶと、前のお気に入りが戻ります。</string>

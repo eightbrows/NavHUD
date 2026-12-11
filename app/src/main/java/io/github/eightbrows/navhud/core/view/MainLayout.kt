@@ -109,6 +109,13 @@ object MainLayout {
     fun gearWidthDp(gearDp: Float, buttonPadDp: Float, gearScale: Float = Tuning.TOP_BAR_SETTINGS_WIDTH_SCALE): Float = (gearDp + buttonPadDp) * gearScale
 
     /**
+     * 右の操作列（− / 縮尺 / ＋・現在地）の矩形: 画面の右端から tapeShift [px] だけ左（高度の表示が ON のとき。AltTapeBuilder.columnShiftPx。
+     * OFF は 0 で右端。20261211-D01）。幅は sideW、上下は top..bottom
+     */
+    fun sideColumn(width: Float, sideW: Float, top: Float, bottom: Float, tapeShift: Float = 0f): HudRect =
+        HudRect(width - tapeShift - sideW, top, width - tapeShift, bottom)
+
+    /**
      * 左の列の左端 [px か dp]（20261209-D06）: ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の左の大きい方 + margin。
      * 「戻る」ジェスチャーの範囲（systemGestures）は使わない（ジェスチャーの端末でも 3 ボタンの端末と同じく左端から margin）
      */

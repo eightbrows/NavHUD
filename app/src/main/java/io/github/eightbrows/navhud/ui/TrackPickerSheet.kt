@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -54,6 +55,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -70,6 +72,7 @@ import io.github.eightbrows.navhud.core.io.TrackWpPairs
 import io.github.eightbrows.navhud.core.io.WpChoice
 import io.github.eightbrows.navhud.core.view.HudFormat
 import io.github.eightbrows.navhud.core.view.LoadSummary
+import io.github.eightbrows.navhud.core.view.PreviewShow
 import io.github.eightbrows.navhud.core.view.TrackPreview
 import java.time.ZoneId
 
@@ -81,6 +84,8 @@ private val Mono get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize =
 /** 軌跡と WP を選ぶ画面の操作（20261209-D07） */
 class PickerActions(
     val onTab: (PickerTab) -> Unit,
+    /** プレビューの左のボタン（20261211-D01）: 出すものを 軌跡＋WP → 軌跡のみ → WP のみ に替える */
+    val onPreviewShow: () -> Unit = {},
     val onSource: (PickerTab, PickerSource) -> Unit,
     val onSelectTrack: (TrackKey, String) -> Unit,
     val onRemoveTrack: (TrackKey) -> Unit,
@@ -147,7 +152,11 @@ fun TrackPickerSheet(
                     HudButton(stringResource(R.string.sheet_clear), actions.onClearTrack, small = true)
                 }
             }
-            PreviewCanvas(picker.preview)
+            // 20261211-D01: プレビューの左に、出すもの（軌跡＋WP・軌跡のみ・WP のみ）を替える縦長のボタン（プレビューと同じ高さ）
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                PreviewShowButton(picker.previewShow, actions.onPreviewShow)
+                Box(Modifier.weight(1f)) { PreviewCanvas(picker.preview, picker.previewShow) }
+            }
             Text(previewInfo(picker), style = Mono, maxLines = 1, overflow = TextOverflow.Ellipsis)
             SelectionBox(picker, currentWpName, zone, actions.onStar)
             Tabs(picker.tab, actions.onTab)
@@ -194,21 +203,45 @@ fun TrackPickerSheet(
 private fun favoriteLabel(k: FavoriteKey): String =
     k.track + "  " + (k.wp?.let { stringResource(R.string.picker_fav_wp, it) } ?: stringResource(R.string.picker_fav_nowp))
 
-/** 1 行の情報: 軌跡の距離・時間（最初と最後の点の差）・WP の数。軌跡がないときは WP の数だけ */
+/**
+ * 1 行の情報: 軌跡の距離・時間（最初と最後の点の差）・WP の数。軌跡がないときは WP の数だけ。
+ * 20261211-D01 から出している方だけ（軌跡のみ: 距離・時間、WP のみ: WP の数。core の TrackPreview.line）
+ */
 @Composable
 private fun previewInfo(p: TrackPickerUi): String {
     val pv = p.preview
     if (pv.loading) return stringResource(R.string.picker_info_loading)
+    val line = TrackPreview.line(p.previewShow, pv.track, p.track != null, pv.wpCount)
     val parts = mutableListOf<String>()
-    pv.track?.let { t ->
-        parts += HudFormat.distance(t.distanceM)
-        t.durationMs?.let { parts += TrackPreview.duration(it) }
-    }
-    if (p.track != null && pv.track == null) {
-        parts += stringResource(if (pv.sessionUnknown) R.string.picker_info_session else R.string.picker_info_failed)
-    }
-    pv.wpCount?.takeIf { p.track != null || it > 0 }?.let { parts += stringResource(R.string.picker_info_wps, it.toString()) }
+    line.distanceM?.let { parts += HudFormat.distance(it) }
+    line.durationMs?.let { parts += TrackPreview.duration(it) }
+    if (line.trackMissing) parts += stringResource(if (pv.sessionUnknown) R.string.picker_info_session else R.string.picker_info_failed)
+    line.wpCount?.let { parts += stringResource(R.string.picker_info_wps, it.toString()) }
     return parts.joinToString(" · ").ifEmpty { stringResource(R.string.picker_info_empty) }
+}
+
+/** プレビューに出すものを替える縦長のボタン（20261211-D01）: 今出しているもの（「軌跡＋WP」「軌跡」「WP」）を書く */
+@Composable
+private fun PreviewShowButton(show: PreviewShow, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(6.dp)
+    Box(
+        Modifier
+            .width(Tuning.PREVIEW_SHOW_BUTTON_WIDTH_DP.dp)
+            .height(Tuning.PREVIEW_HEIGHT_DP.dp)
+            .clip(shape)
+            .border(1.dp, HudColors.Scale, shape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        val text = stringResource(
+            when (show) {
+                PreviewShow.BOTH -> R.string.picker_show_both
+                PreviewShow.TRACK -> R.string.picker_show_track
+                PreviewShow.WP -> R.string.picker_show_wp
+            },
+        )
+        Text(text, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp, color = HudColors.Scale, fontWeight = FontWeight.Bold), textAlign = TextAlign.Center)
+    }
 }
 
 /**
@@ -216,7 +249,7 @@ private fun previewInfo(p: TrackPickerUi): String {
  * 順に点線でつなぐ）、右下に縮尺の線。縦横の比を保って、軌跡と WP の全部が入るようにする
  */
 @Composable
-private fun PreviewCanvas(pv: PreviewUi) {
+private fun PreviewCanvas(pv: PreviewUi, show: PreviewShow) {
     val measurer = rememberTextMeasurer()
     val label = TextStyle(fontSize = 9.sp, color = HudColors.PreviewWp, fontWeight = FontWeight.Bold)
     val scaleLabel = TextStyle(fontSize = 9.sp, color = HudColors.PreviewTrack)
@@ -228,8 +261,8 @@ private fun PreviewCanvas(pv: PreviewUi) {
             .background(HudColors.Background)
             .border(1.dp, HudColors.WpDisabled, RoundedCornerShape(6.dp)),
     ) {
-        val track = pv.track?.points.orEmpty()
-        val wps = pv.wps
+        // 20261211-D01: 出しているものだけを描き、それが全部入るように縮める
+        val (track, wps) = TrackPreview.shown(show, pv.track?.points.orEmpty(), pv.wps)
         val pad = 12.dp.toPx()
         val frame = TrackPreview.fit(track + wps, size.width, size.height, pad) ?: return@Canvas
         fun at(lat: Double, lon: Double) = Offset(frame.x(lat, lon), frame.y(lat, lon))

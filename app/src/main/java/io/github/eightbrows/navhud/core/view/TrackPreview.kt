@@ -30,6 +30,26 @@ data class PreviewFrame(val originLat: Double, val originLon: Double, val scale:
 }
 
 /**
+ * プレビューに出すもの（20261211-D01）: 軌跡＋WP・軌跡のみ・WP のみ。プレビューの左のボタンを押すたびにこの順に替わる（読み込む中身は変えない）
+ */
+enum class PreviewShow {
+    BOTH, TRACK, WP;
+
+    val track: Boolean get() = this != WP
+    val wps: Boolean get() = this != TRACK
+
+    fun next(): PreviewShow = entries[(ordinal + 1) % entries.size]
+}
+
+/**
+ * プレビューの下の 1 行の中身（20261211-D01 から出している方だけ）: 距離 [m]・時間 [ms]（軌跡を出すとき）、
+ * 軌跡を選んだのに読めない（trackMissing。出すとき）、WP の数（WP を出すとき）。どれもなければ空
+ */
+data class PreviewLine(val distanceM: Double? = null, val durationMs: Long? = null, val trackMissing: Boolean = false, val wpCount: Int? = null) {
+    val empty: Boolean get() = distanceM == null && durationMs == null && !trackMissing && wpCount == null
+}
+
+/**
  * 軌跡と WP を選ぶ画面のプレビューの計算（20261209-D07。見た目だけ。HUD の計算には使わない）。Android に依存しない
  */
 object TrackPreview {
@@ -73,6 +93,26 @@ object TrackPreview {
         val cy = heightPx / 2 + ((minN + maxN) / 2 * scale).toFloat()
         return PreviewFrame(oLat, oLon, scale, cx, cy)
     }
+
+    /** 出しているものの点（20261211-D01）: 軌跡の点・WP の点。出さない方は空。縮め方（fit）はこの 2 つを合わせたもので決める */
+    fun shown(show: PreviewShow, track: List<LatLon>, wps: List<LatLon>): Pair<List<LatLon>, List<LatLon>> =
+        (if (show.track) track else emptyList()) to (if (show.wps) wps else emptyList())
+
+    /**
+     * プレビューの下の 1 行（20261211-D01）: 軌跡＋WP は前と同じ（距離・時間・WP の数。WP の数は軌跡を選んでいるか 1 個以上のとき）、
+     * 軌跡のみは距離・時間、WP のみは WP の数（0 個も出す。WP を描かない = wpCount が null なら出さない）。
+     * trackChosen は軌跡を選んでいるか（選んだのにサムネイルがなければ trackMissing）
+     */
+    fun line(show: PreviewShow, track: TrackThumb?, trackChosen: Boolean, wpCount: Int?): PreviewLine = PreviewLine(
+        distanceM = track?.distanceM?.takeIf { show.track },
+        durationMs = track?.durationMs?.takeIf { show.track },
+        trackMissing = show.track && trackChosen && track == null,
+        wpCount = when (show) {
+            PreviewShow.BOTH -> wpCount?.takeIf { trackChosen || it > 0 }
+            PreviewShow.WP -> wpCount
+            PreviewShow.TRACK -> null
+        },
+    )
 
     /** 縮尺の線: maxPx [px] に入る、いちばん長い 1・2・5 × 10ⁿ [m] */
     fun scaleBar(pxPerM: Double, maxPx: Float): PreviewScaleBar? {

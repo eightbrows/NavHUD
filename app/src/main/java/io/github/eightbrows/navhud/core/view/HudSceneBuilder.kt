@@ -47,9 +47,16 @@ object HudSceneBuilder {
          * 画面は日本語・英語とも「%1${'$'}d min」を渡す（20261209-D06。前の日本語は「%1${'$'}d分」）。分は 999 まで（EtaMinutes.label）
          */
         wpMinutesFormat: String = "%d min",
+        /**
+         * 左の列（軌跡の操作）の矩形 [px]（20261211-D01）。距離環に分の文字は、ここにかかるものを書かない。null なら見ない
+         */
+        trackColumn: HudRect? = null,
     ): HudScene {
         val avoid = avoidFrame(rect, reserved)
-        val arrowFrame = arrowFrame(rect, reserved, m)
+        // 高度の表示が ON（20261211-D01）: 右の操作列は中央の枠の左にあり、画面の右端にはテープがある。画面外の矢印と文字の枠だけを
+        // それに合わせる（AUTO の判定の枠 targetFrame は reserved のまま。高度の表示は AUTO 縮尺を変えない）
+        val tapeOn = AltTapeBuilder.movesColumn(state)
+        val arrowFrame = tapeAware(arrowFrame(rect, reserved, m), tapeOn, m)
         val s = state.settings
         val headingDeg = state.heading.deg?.toDouble()
         val noFix = state.noFix
@@ -87,14 +94,12 @@ object HudSceneBuilder {
         }
 
         // 高度の表示（試験。20261210-D03）: 出すときは、テープ（V/S のバー・中央の枠も）の所に WP の名前・矢印の文字・予測の距離環の文字を置かない
-        val altTape = AltTapeBuilder.build(state, rect, reserved, numberBands, m)
-        val tapeBox = altTape?.let { t ->
-            val l = minOf(t.frame.left - (Tuning.ALT_TAPE_VS_BAR_GAP_DP + Tuning.ALT_TAPE_VS_BAR_DP) * m.density, t.box?.rect?.left ?: t.frame.left)
-            Box(P((l + t.frame.right) / 2, t.frame.centerY), (t.frame.right - l) / 2, t.frame.height / 2)
-        }
+        // 20261211-D01 から、テープ（と V/S のバー）と中央の枠は別の箱（テープは細く画面の右端、中央の枠は左へ張り出す）。目盛りのラベルは操作列のボタンにかけない
+        val altTape = AltTapeBuilder.build(state, rect, reserved, numberBands, m, avoid = buttonBoxes)
+        val tapeBoxes = altTape?.let { t -> AltTapeBuilder.keepOut(t, m.density).map { Box(P(it.centerX, it.centerY), it.width / 2, it.height / 2) } }.orEmpty()
         // 数値の表示・ボタン類の範囲（WP の名前・矢印の文字も重ねない）
         val keepOut = numberBands.map { Box(P(rect.centerX, (it.start + it.endInclusive) / 2), rect.width / 2, (it.endInclusive - it.start) / 2) } +
-            buttonBoxes.map { Box(P(it.centerX, it.centerY), it.width / 2, it.height / 2) } + listOfNotNull(tapeBox)
+            buttonBoxes.map { Box(P(it.centerX, it.centerY), it.width / 2, it.height / 2) } + tapeBoxes
         // North Up: 方位サークルの文字が数値・ボタン類に重なるなら出さない（目盛りの線は描く）
         if (pan == null && s.displayMode == DisplayMode.NORTH_UP) {
             labels.removeAll { l -> !l.small && keepOut.any { it.overlaps(labelBox(l, m)) } }
@@ -106,7 +111,7 @@ object HudSceneBuilder {
         val pointerBoxes = pointers.map { Box(P(it.tip.x, it.tip.y + it.sizePx / 2), it.sizePx * 0.7f, it.sizePx * 0.7f) }
         val (wpMarks, arrows) = buildWaypoints(
             state, proj, ref, ownAt, arrowFrame, targetFrame(rect, reserved), rect, m, segments, labels, pointerBoxes,
-            keepOut, textFrame(rect, reserved), wpMinutesFormat,
+            keepOut, tapeAware(textFrame(rect, reserved), tapeOn, m), wpMinutesFormat,
         )
 
         // 背景地図: 今の R1（縮尺の 1/2）に合う、間引いた段を使う
@@ -139,8 +144,9 @@ object HudSceneBuilder {
             // 距離環に分の文字を書ける上下: 数値の欄（TIME〜AGL）の下端（20261210-D02 から。前は上部バーの下 = 数値の欄の上端）から、
             // 下の重ねた表示（WP ボタン列など）の上まで
             top = numberBands.maxOfOrNull { it.endInclusive } ?: rect.top, bottom = rect.bottom - reserved.bottom,
-            // 高度の表示（20261210-D03）のテープの所には文字を置かない。距離環に分はテープを出すとき R1 の左の縦の線に書く
-            tape = tapeBox,
+            // 高度の表示（20261210-D03）のテープ・中央の枠の所には文字を置かない。20261211-D01 から距離環に分はいつも R1 の右の縦の線
+            // （テープが画面の右端で細くなったので、D03 の「テープを出すときは R1 の左」はやめた）。左の列にかかる分の文字は書かない
+            tape = tapeBoxes, trackColumn = trackColumn,
         )
         val scene = scene0.copy(predictRings = rings, rangeMinutes = rangeMin, wpCenterRing = wpCenterRing(state, proj, ref, rect), altTape = altTape)
         return if (noFix) scene.stale() else scene
@@ -180,7 +186,7 @@ object HudSceneBuilder {
      */
     private fun predictRings(
         state: NavState, proj: HudProjection, ownAt: P?, rect: HudRect, m: HudMetrics, ringSp: Float,
-        ringIntervalM: Double, top: Float, bottom: Float, tape: Box? = null,
+        ringIntervalM: Double, top: Float, bottom: Float, tape: List<Box> = emptyList(), trackColumn: HudRect? = null,
     ): Pair<List<PredictRingDraw>, List<RangeMinuteDraw>> {
         val none = emptyList<PredictRingDraw>() to emptyList<RangeMinuteDraw>()
         val pr = state.predictRings ?: return none
@@ -195,7 +201,7 @@ object HudSceneBuilder {
         // 画面の外: 枠と交わらない（枠がまるごと環の外か、環の中）
         fun onScreen(r: Float) = r > 0f && r >= nearest && r <= corner
         // 高度のテープ（20261210-D03。出すときだけ）を先に置いておく: テープにかかる文字は省く
-        val placed = listOfNotNull(tape).toMutableList()
+        val placed = tape.toMutableList()
         // 文字の中心。left = 環のいちばん上の点の左上（次の WP の環）、そうでなければ右上。先に置いた文字と重なれば null（省く）
         // belowNumbers（1 本残す環の文字。20261210-D03）: 数値の欄の下端（top）より下の枠だけで環に沿って探し、置けなければ省く
         fun label(r: Float, text: String, left: Boolean, belowNumbers: Boolean = false): P? {
@@ -233,7 +239,7 @@ object HudSceneBuilder {
             out += PredictRingDraw(c, r, ring.minutes, label(r, "${ring.minutes} min", left = false))
         }
         val minutes = if (onRange) {
-            rangeMinutes(c, pr.speedMps, s.etaFactor, ringIntervalM * proj.pxPerM, ringIntervalM, s.displayMode == DisplayMode.NORTH_UP, rect, top, bottom, m, ringSp, gap, placed, left = tape != null)
+            rangeMinutes(c, pr.speedMps, s.etaFactor, ringIntervalM * proj.pxPerM, ringIntervalM, s.displayMode == DisplayMode.NORTH_UP, rect, top, bottom, m, ringSp, gap, placed, trackColumn)
         } else emptyList()
         return out to minutes
     }
@@ -246,15 +252,16 @@ object HudSceneBuilder {
      * 文字どうし・1 本残す環の文字と重なるときは、時間の環の文字と同じく短い時間を省く（長い順に置く）。
      * 方位線・ラバーライン・予測の線とは重なってもよい（動かさない。描く順は時間の環の文字と同じで、方位線・ラバーラインの上、予測の線の下）
      * @param placed 先に置いた文字（1 本残す環の文字）。ここで置いた文字も足す
-     * @param left 20261210-D03: 高度の表示のテープを出すときは、R1 の画面の左の点を通る縦の線に書く（文字は交わりの点のすぐ左。画面の左からはみ出す文字は書かない）
+     * @param trackColumn 左の列（軌跡の操作。20261211-D01）: ここにかかる文字は書かない（PAN で自機が左に寄ったときなど）。
+     *   20261210-D03 の「高度のテープを出すときは R1 の左の縦の線に書く」は 20261211-D01 でやめた（テープが画面の右端で細くなった）
      */
     private fun rangeMinutes(
         c: P, speedMps: Double, factor: Double, r1Px: Double, intervalM: Double, northUp: Boolean,
         rect: HudRect, top: Float, bottom: Float, m: HudMetrics, sp: Float, gap: Float, placed: MutableList<Box>,
-        left: Boolean = false,
+        trackColumn: HudRect? = null,
     ): List<RangeMinuteDraw> {
         if (!(r1Px > 0.0) || !(intervalM > 0.0)) return emptyList()
-        val x = (if (left) c.x - r1Px else c.x + r1Px).toFloat()
+        val x = (c.x + r1Px).toFloat()
         if (x < rect.left || x > rect.right) return emptyList()
         val maxPx = farthestCornerPx(c, rect)
         val cand = mutableListOf<RangeMinuteDraw>()
@@ -272,7 +279,7 @@ object HudSceneBuilder {
             }
             for (y in ys) {
                 val box = textBlockBox(listOf(text), P(0f, 0f), sp, m)
-                cand += RangeMinuteDraw(text, P(if (left) x - gap - box.hw else x + gap + box.hw, y), P(x, y), k)
+                cand += RangeMinuteDraw(text, P(x + gap + box.hw, y), P(x, y), k)
             }
             k++
         }
@@ -282,6 +289,9 @@ object HudSceneBuilder {
             val b = Box(d.at, box.hw, box.hh)
             if (d.at.y - box.hh < top || d.at.y + box.hh > bottom || d.at.x + box.hw > rect.right || d.at.x - box.hw < rect.left) continue
             if (placed.any { it.overlaps(b) }) continue
+            if (trackColumn != null && trackColumn.left < b.c.x + b.hw && b.c.x - b.hw < trackColumn.right &&
+                trackColumn.top < b.c.y + b.hh && b.c.y - b.hh < trackColumn.bottom
+            ) continue
             placed += b
             out += d
         }
@@ -395,6 +405,17 @@ object HudSceneBuilder {
      * 文字が見える範囲: targetFrame の下端だけを WP ボタン列の上端（下に重ねた表示の上端）にしたもの。上は数値の下端、
      * 左右は描画の枠（左に重ねた操作があればその右）、操作列のある高さの範囲は操作列の左。次の WP の文字はここに必ず入れる（§6.1）。
      */
+    /**
+     * 高度の表示が ON のとき（20261211-D01）の画面外の矢印・文字の枠: 右の縁をテープ（と V/S のバー）の左に、操作列の切り欠きを
+     * 左へずらした操作列の左に。OFF ならそのまま
+     */
+    private fun tapeAware(f: TargetFrame, tapeOn: Boolean, m: HudMetrics): TargetFrame {
+        if (!tapeOn) return f
+        val d = m.density
+        val strip = (Tuning.ALT_TAPE_EDGE_GAP_DP + Tuning.ALT_TAPE_WIDTH_DP + Tuning.ALT_TAPE_VS_BAR_GAP_DP + Tuning.ALT_TAPE_VS_BAR_DP) * d
+        return TargetFrame(f.outer.copy(right = f.outer.right - strip), f.notch?.let { it.copy(left = it.left - AltTapeBuilder.columnShiftPx(d)) })
+    }
+
     fun textFrame(rect: HudRect, reserved: HudInsets): TargetFrame {
         val t = targetFrame(rect, reserved)
         return TargetFrame(t.outer.copy(bottom = rect.bottom - reserved.bottom), t.notch)

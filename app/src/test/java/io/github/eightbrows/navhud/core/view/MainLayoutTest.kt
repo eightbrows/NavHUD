@@ -6,6 +6,7 @@ import io.github.eightbrows.navhud.core.view.MainLayout.TrackControl
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import io.github.eightbrows.navhud.core.Tuning
 import org.junit.Test
 
 /** メイン画面のボタンの置き場所（20261108-D02）: 上部バー・左の列・地図の操作を受け付けない所・WP ボタン列。 */
@@ -220,5 +221,48 @@ class MainLayoutTest {
         assertEquals(154f, MainLayout.statusStart(150f, 208f, 50f, 4f), 0f)
         // 入らない: 間のまん中
         assertEquals((154f + 146f) / 2, MainLayout.statusStart(150f, 200f, 50f, 4f), 0f)
+    }
+
+    // ---- 高度の表示と右の操作列（20261211-D01） ----
+
+    @Test
+    fun altTapeAndSideColumnOn360dpPortrait() {
+        // 360dp × 740dp の縦の画面（px = dp）: 上部バー 0〜36、数値の欄 36〜200、WP ボタン列から下 600〜740、左の列は左端から 8dp
+        val w = 360f
+        val rect = HudRect(0f, 0f, w, 740f)
+        val reserved = HudInsets(top = 200f, right = Tuning.SIDE_COLUMN_WIDTH_DP, bottom = 140f)
+        val bands = listOf(36f..200f)
+        val group = Tuning.SIDE_BUTTON_DP * 3 + Tuning.SIDE_BUTTON_GAP_DP * 2 + Tuning.SIDE_COLUMN_PADDING_V_DP * 2
+        val sideTop = 200f + ((600f - 200f) - group) / 2
+        // PAN 中の「現在地」の分も入れて見る
+        val sideBottom = sideTop + group + Tuning.SIDE_BUTTON_DP + Tuning.SIDE_BUTTON_GAP_DP
+        val trackLeft = MainLayout.trackColumnLeft(0f, 0f, Tuning.REPLAY_COLUMN_EDGE_MARGIN_DP)
+        val track = HudRect(trackLeft, 200f, trackLeft + Tuning.SIDE_COLUMN_WIDTH_DP, 600f)
+        val topBar = HudRect(0f, 0f, w, 36f)
+        val numbers = HudRect(0f, 36f, w, 200f)
+        val strip = HudRect(0f, 600f, w, 740f)
+        fun overlaps(a: HudRect, b: HudRect) = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+        // OFF: 操作列は右端（前と同じ）
+        val off = MainLayout.sideColumn(w, Tuning.SIDE_COLUMN_WIDTH_DP, sideTop, sideBottom)
+        assertEquals(w, off.right, 0f)
+
+        // ON: テープは画面の右端、操作列は中央の枠の左（ボタンの大きさは同じ）
+        val frame = AltTapeBuilder.frame(rect, reserved, bands, 1f)!!
+        val on = MainLayout.sideColumn(w, Tuning.SIDE_COLUMN_WIDTH_DP, sideTop, sideBottom, AltTapeBuilder.columnShiftPx(1f))
+        assertEquals(Tuning.SIDE_COLUMN_WIDTH_DP, on.width, 0f)
+        assertEquals(w - Tuning.ALT_TAPE_EDGE_GAP_DP, frame.right, 0.01f)
+        val box = HudRect(frame.right - Tuning.ALT_TAPE_BOX_WIDTH_DP, frame.centerY - 15f, frame.right, frame.centerY + 15f)
+        val vsLeft = frame.left - Tuning.ALT_TAPE_VS_BAR_GAP_DP - Tuning.ALT_TAPE_VS_BAR_DP
+        val tapeStrip = HudRect(vsLeft, frame.top, frame.right, frame.bottom)
+        for (r in listOf(tapeStrip, box, on)) {
+            for (other in listOf(topBar, numbers, strip, track)) assertFalse("$r $other", overlaps(r, other))
+        }
+        assertFalse(overlaps(on, box))
+        assertFalse(overlaps(on, tapeStrip))
+        assertTrue(on.left > track.right)
+        // 4 桁までの目盛りのラベル（12sp の見積もり）は、操作列の高さでも操作列にかからない
+        val hw = HudSceneBuilder.textBlockBox(listOf("1000"), P(0f, 0f), Tuning.ALT_TAPE_LABEL_SP, HudMetrics()).hw
+        assertTrue(AltTapeBuilder.labelRight(frame, 1f) - 2 * hw > on.right)
     }
 }

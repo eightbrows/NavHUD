@@ -577,6 +577,9 @@ The speed is multiplied by the “Progress factor” in the Display section</str
     <string name="picker_info_session">The session is chosen when loading</string>
     <string name="picker_info_loading">Loading…</string>
     <string name="picker_info_failed">Can\'t read the track</string>
+    <string name="picker_show_both">Track\n+\nWP</string>
+    <string name="picker_show_track">Track</string>
+    <string name="picker_show_wp">WP</string>
     <string name="picker_info_empty">Choose a track or WP to see it here</string>
     <string name="fav_folder_title">Favorites folder</string>
     <string name="fav_folder_text">Favorites (track and WP) are kept, together with copies of the files, in Favorites inside the app folder Documents/NavHUD. The original files are not moved. Read/write permission is given to NavHUD only.\n\n1. The next screen opens at “NavHUD” (inside Documents; the app created it).\n2. Tap “Use this folder” at the bottom, then “Allow”.\n3. The app creates Favorites inside NavHUD (or uses it if it already exists).\n\nAfter reinstalling the app or moving to a new phone, choose NavHUD the same way to get your favorites back.</string>

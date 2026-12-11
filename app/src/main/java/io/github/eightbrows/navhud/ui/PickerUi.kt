@@ -6,6 +6,7 @@ import io.github.eightbrows.navhud.core.io.FolderScanResult
 import io.github.eightbrows.navhud.core.io.LatLon
 import io.github.eightbrows.navhud.core.io.PickerSource
 import io.github.eightbrows.navhud.core.io.PickerTab
+import io.github.eightbrows.navhud.core.view.PreviewShow
 import io.github.eightbrows.navhud.core.io.TrackKey
 import io.github.eightbrows.navhud.core.io.WpChoice
 import io.github.eightbrows.navhud.core.view.TrackThumb
@@ -92,6 +93,8 @@ data class TrackPickerUi(
     val wpTouched: Boolean = false,
     val zip: ZipSessions? = null,
     val preview: PreviewUi = PreviewUi(),
+    /** プレビューに出すもの（20261211-D01。軌跡＋WP・軌跡のみ・WP のみ） */
+    val previewShow: PreviewShow = PreviewShow.BOTH,
     val starKey: FavoriteKey? = null,
     val favBusy: Boolean = false,
     val dialog: PickerDialog? = null,

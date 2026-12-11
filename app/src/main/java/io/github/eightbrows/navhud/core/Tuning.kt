@@ -108,6 +108,9 @@ object Tuning {
     /** プレビュー（20261209-D07）: 高さ [dp] */
     const val PREVIEW_HEIGHT_DP = 90
 
+    /** プレビューの左の、出すものを替えるボタンの幅 [dp]（20261211-D01。高さはプレビューと同じ） */
+    const val PREVIEW_SHOW_BUTTON_WIDTH_DP = 48
+
     /** WP のフォルダのスキャン（20261209-D07）: WP の数を数えるファイルの大きさの上限 [バイト]（大きいものは一覧に出さない） */
     const val PICKER_WP_MAX_BYTES = 4 * 1024 * 1024
 
@@ -536,33 +539,44 @@ object Tuning {
     /** 目盛りの自動: 幅を小さくするのは、小さい幅で足りる状態がこの秒数続いたときだけ（大きくするのはすぐ） */
     const val ALT_TAPE_SHRINK_HOLD_SEC = 10
 
-    /** テープの寸法 [dp]: 幅・右の操作列とのすき間・上下のすき間・V/S のバーの幅とテープとのすき間 */
-    const val ALT_TAPE_WIDTH_DP = 50f
-    const val ALT_TAPE_SIDE_GAP_DP = 4f
+    /**
+     * テープの寸法 [dp]（20261211-D01 から画面の右端。前は右の操作列のすぐ内側で幅 50dp）: 幅・画面の右端とのすき間・上下のすき間・
+     * V/S のバー（テープのすぐ左）の幅とテープとのすき間・目盛りのラベルとテープのすき間（ラベルはテープの左に右寄せ）
+     */
+    const val ALT_TAPE_WIDTH_DP = 20f
+    const val ALT_TAPE_EDGE_GAP_DP = 3f
     const val ALT_TAPE_END_GAP_DP = 6f
-    const val ALT_TAPE_VS_BAR_DP = 6f
-    const val ALT_TAPE_VS_BAR_GAP_DP = 3f
+    const val ALT_TAPE_VS_BAR_DP = 4f
+    const val ALT_TAPE_VS_BAR_GAP_DP = 2f
+    const val ALT_TAPE_LABEL_GAP_DP = 2f
 
-    /** 目盛りの線の長さ [dp]（ラベルのある目盛り・ない目盛り） */
-    const val ALT_TAPE_TICK_MAJOR_DP = 10f
-    const val ALT_TAPE_TICK_MINOR_DP = 5f
+    /** 目盛りの線の長さ [dp]（ラベルのある目盛り・ない目盛り）。テープの左の縁から右へ */
+    const val ALT_TAPE_TICK_MAJOR_DP = 8f
+    const val ALT_TAPE_TICK_MINOR_DP = 4f
 
     /** 文字の大きさ [sp]: 目盛りのラベル・中央の枠の高度・端の印（「▼ 地表 320」など） */
     const val ALT_TAPE_LABEL_SP = 12f
     const val ALT_TAPE_VALUE_SP = 16f
     const val ALT_TAPE_EDGE_SP = 12f
 
-    /** 中央の枠: テープより左へはみ出す幅 [dp]（5 桁の高度が入るように）・上下の余白 [dp] */
-    const val ALT_TAPE_BOX_EXTRA_DP = 10f
+    /**
+     * 中央の枠: 幅 [dp]（テープの右の縁から左へ。「-999」「12345」が入る幅。テープより左は地図の上に張り出す）・上下の余白 [dp]・
+     * 文字と枠の右の縁のすき間 [dp]
+     */
+    const val ALT_TAPE_BOX_WIDTH_DP = 60f
     const val ALT_TAPE_BOX_PAD_DP = 3f
+    const val ALT_TAPE_BOX_TEXT_PAD_DP = 4f
+
+    /** 高度の表示が ON のとき、右の操作列を中央の枠の左に置くすき間 [dp]（20261211-D01） */
+    const val ALT_TAPE_COLUMN_GAP_DP = 4f
 
     /** 矢印: テープの左端からの位置 [dp]・矢じりの大きさ [dp]。これより短い矢印は描かない [dp] */
-    const val ALT_TAPE_ARROW_X_DP = 14f
+    const val ALT_TAPE_ARROW_X_DP = 13f
     const val ALT_TAPE_ARROW_HEAD_DP = 6f
     const val ALT_TAPE_ARROW_MIN_DP = 4f
 
     /** WP の標高の印（マゼンタの三角）の大きさ [dp] */
-    const val ALT_TAPE_WP_MARK_DP = 10f
+    const val ALT_TAPE_WP_MARK_DP = 8f
 
     /** 地表面の斜線の間隔 [dp]・線の太さ [dp]。境目の線の太さ [dp] */
     const val ALT_TAPE_HATCH_GAP_DP = 6f
