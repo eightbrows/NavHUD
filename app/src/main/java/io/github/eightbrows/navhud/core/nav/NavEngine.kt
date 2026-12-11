@@ -42,6 +42,8 @@ class NavEngine(
 
     /** 画面に 1 本残す環の時間（20261209-D03。ヒステリシスのために今の値を覚える） */
     private val keepRing = KeepRing()
+    /** 高度の表示の目盛りの自動の幅（20261210-D03） */
+    private val altTapeSpan = AltTapeSpan()
 
     /** 画面の GS の平均に使う、直前の Fix（20261121-D01。GS の平均の選べる値のいちばん長い秒数まで持つ） */
     private val gsHistory = ArrayDeque<Fix>()
@@ -611,6 +613,7 @@ class NavEngine(
         trackHeading.reset()
         predictLine.reset()
         keepRing.reset()
+        altTapeSpan.reset()
         gsHistory.clear()
         passDetector.reset()
         sidePassDetector.reset()
@@ -671,6 +674,7 @@ class NavEngine(
             altM = fix?.let(::seaLevelM),
             aglM = if (noFix || fix == null) null else aboveGroundM(fix),
             verticalSpeedMpm = vs,
+            altTape = altTapeState(noFix, fix, vs, wp, now),
             waypoints = waypoints,
             nextWpIndex = next,
             nextWpBearingDeg = bearing,
@@ -721,6 +725,26 @@ class NavEngine(
         } else null
         val wp = if (settings.predictWpRing) PredictRings.wpRing(dist, eta, now) else null
         return base.copy(keep = keep, wp = wp)
+    }
+
+    /**
+     * 高度の表示（試験。20261210-D03）: 全体が OFF なら null。目盛りの幅は手動ならその幅、自動なら AltTapeSpan（要る幅は V/S から。
+     * NO FIX・V/S がまだないときは V/S 0 として数える。時刻は今の時刻（REPLAY はトラックの時計））。
+     * 足元の地面の標高 = 高度 − AGL（数値の欄と同じ値。AGL がなければ null）。次の WP の標高は WP の値、なければ標高のデータ（最高標高のファイル）のその地点の値
+     */
+    private fun altTapeState(noFix: Boolean, fix: Fix?, vsMpm: Double?, wp: Waypoint?, now: Long?): AltTapeState? {
+        val c = settings.altTape
+        if (!c.on) {
+            altTapeSpan.reset()
+            return null
+        }
+        val span = if (!c.auto) c.spanM
+        else altTapeSpan.update(AltTape.neededSpanM(c.minSpanM, c.autoSec, vsMpm?.let { it / 60.0 }), now ?: fix?.timeMs ?: 0L)
+        val alt = fix?.let(::seaLevelM)
+        val agl = if (noFix || fix == null) null else aboveGroundM(fix)
+        val ground = if (alt != null && agl != null) alt - agl else null
+        val wpElev = wp?.let { it.eleM ?: terrain?.maxElevationM(it.lat, it.lon)?.toDouble() }
+        return AltTapeState(span, ground, wpElev)
     }
 
     /** 今の時刻（REPLAY のトラックの時計）までの歩数。REPLAY で歩数があるときだけ */

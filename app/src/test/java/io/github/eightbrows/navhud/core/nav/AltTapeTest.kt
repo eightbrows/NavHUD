@@ -1,0 +1,478 @@
+package io.github.eightbrows.navhud.core.nav
+
+import io.github.eightbrows.navhud.core.TestGeo
+import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.view.AltEdgeKind
+import io.github.eightbrows.navhud.core.view.AltTapeBuilder
+import io.github.eightbrows.navhud.core.view.AltTapeDraw
+import io.github.eightbrows.navhud.core.view.HudInsets
+import io.github.eightbrows.navhud.core.view.HudMetrics
+import io.github.eightbrows.navhud.core.view.HudRect
+import io.github.eightbrows.navhud.core.view.HudSceneBuilder
+import io.github.eightbrows.navhud.core.view.SettingKey
+import io.github.eightbrows.navhud.core.view.SettingsOutline
+import io.github.eightbrows.navhud.core.view.SettingsSectionId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.ZoneId
+
+/**
+ * 20261210-D03: 高度の表示（試験）。目盛りの自動（選び方・すぐ大きく・10 秒で小さく）と手動、矢印の長さ、V/S のバーの振れ幅と端で止める、
+ * WP の標高（WP の値・標高のデータ・テープの外の印）、地表面（AGL から・データなし・マイナスで止める・テープの外の印）、海面（中・外）、
+ * 地面に近づいたときの色（黄・赤）、出さないとき（全体 OFF・NO FIX・高度なし）、置き場所、設定の保存と初期値、見た目だけ
+ */
+class AltTapeTest {
+
+    private val t0 = 1_800_000_000_000L
+    private val zone = ZoneId.of("Asia/Tokyo")
+    private val rect = HudRect(0f, 0f, 720f, 1280f)
+    private val m = HudMetrics()
+    private val f = Fix(timeMs = t0, lat = TestGeo.lat(0.0), lon = TestGeo.lon(0.0), speedMps = 10f, bearingDeg = 90f, horizAccM = 4f, bearingAccDeg = 5f, mslAltM = 500.0)
+
+    // 数値の欄・下の重ねた表示がないとき: 枠は上下 6 px あけて 1268 px、中央 640 px
+    private val frameTop = Tuning.ALT_TAPE_END_GAP_DP
+    private val frameBottom = 1280f - Tuning.ALT_TAPE_END_GAP_DP
+    private val cy = (frameTop + frameBottom) / 2
+    private val h = frameBottom - frameTop
+
+    private fun cfg(f: (AltTapeConfig) -> AltTapeConfig = { it }) = f(AltTapeConfig.CAR.copy(on = true))
+    private fun settings(c: AltTapeConfig = cfg()) = NavSettings().editReach { it.copy(altTape = c) }
+
+    /** 高度 alt・V/S [m/s]・AGL・幅 span・WP の標高で描くもの */
+    private fun draw(
+        c: AltTapeConfig = cfg(),
+        alt: Double? = 500.0,
+        vsMps: Double? = 0.0,
+        agl: Double? = null,
+        span: Int = 100,
+        wpElev: Double? = null,
+        noFix: Boolean = false,
+        reserved: HudInsets = HudInsets(),
+        bands: List<ClosedFloatingPointRange<Float>> = emptyList(),
+    ): AltTapeDraw? {
+        val ground = if (alt != null && agl != null) alt - agl else null
+        val st = NavState(
+            fix = f, noFix = noFix, settings = settings(c), rangeM = 1000.0, altM = alt, aglM = agl,
+            verticalSpeedMpm = vsMps?.let { it * 60 }, altTape = AltTapeState(span, ground, wpElev),
+        )
+        return HudSceneBuilder.build(st, rect, m, reserved, bands).altTape
+    }
+
+    @Test
+    fun autoSpanChoice() {
+        // 半分の幅 ≥ max(最小の幅 ÷ 2、|V/S| × 秒数) のいちばん小さい選べる幅
+        assertEquals(50, AltTape.neededSpanM(50, 30, 0.0))
+        assertEquals(50, AltTape.neededSpanM(50, 30, null))
+        // 2 m/s × 30 秒 = 60 m → 半分 100 m の 200 m（100 m は半分 50 m で足りない）
+        assertEquals(200, AltTape.neededSpanM(50, 30, 2.0))
+        assertEquals(200, AltTape.neededSpanM(50, 30, -2.0))
+        // ちょうど: 1 m/s × 50 秒 = 50 m → 100 m
+        assertEquals(100, AltTape.neededSpanM(20, 50, 1.0))
+        // 歩行: 最小 20 m・60 秒。0.3 m/s → 18 m → 50 m。0 なら 20 m
+        assertEquals(20, AltTape.neededSpanM(20, 60, 0.0))
+        assertEquals(50, AltTape.neededSpanM(20, 60, 0.3))
+        // いちばん大きい幅でも足りなければ 5000 m
+        assertEquals(5000, AltTape.neededSpanM(50, 120, 100.0))
+        // 最小の幅がいちばん大きい値なら、V/S によらずその値
+        assertEquals(5000, AltTape.neededSpanM(5000, 10, 3.0))
+    }
+
+    @Test
+    fun autoSpanGrowsAtOnceAndShrinksAfterTenSeconds() {
+        val s = AltTapeSpan()
+        assertEquals(50, s.update(50, 0))
+        // 大きくするのはすぐ
+        assertEquals(200, s.update(200, 1000))
+        // 小さくて足りる状態が 10 秒続くまでは 200 のまま
+        assertEquals(200, s.update(50, 2000))
+        assertEquals(200, s.update(100, 5000))
+        assertEquals(200, s.update(50, 11_999))
+        // 10 秒たったら、その間に要ったいちばん大きい幅（100）に
+        assertEquals(100, s.update(50, 12_000))
+        // 途中で大きい幅が要れば、待つのをやめる（もう一度 10 秒）
+        assertEquals(100, s.update(50, 13_000))
+        assertEquals(100, s.update(100, 15_000))
+        assertEquals(100, s.update(50, 16_000))
+        assertEquals(100, s.update(50, 25_999))
+        assertEquals(50, s.update(50, 26_000))
+        // reset のあとは、次の値をそのまま
+        s.reset()
+        assertNull(s.spanM)
+        assertEquals(20, s.update(20, 30_000))
+    }
+
+    @Test
+    fun engineUsesAutoOrManualSpan() {
+        // 自動: 上りの V/S が大きくなると、すぐ幅が大きくなる。手動: いつも手動の幅
+        fun run(c: AltTapeConfig): List<Int> {
+            val e = NavEngine(settings(c), zone, SourceKind.REPLAY)
+            val out = mutableListOf<Int>()
+            for (i in 0..60) {
+                // 30 秒までは平ら、そのあとは 5 m/s で上る
+                val alt = 500.0 + if (i > 30) (i - 30) * 5.0 else 0.0
+                val fx = f.copy(timeMs = t0 + i * 1000L, lon = TestGeo.lon(10.0 * i), mslAltM = alt)
+                out += e.onFix(fx, fx.timeMs).altTape!!.spanM
+            }
+            return out
+        }
+        val auto = run(cfg())
+        assertEquals(50, auto.first())
+        assertTrue(auto.last() >= 200)
+        // 一度大きくなったら、上りが続く間は小さくならない
+        val firstBig = auto.indexOfFirst { it >= 200 }
+        assertTrue(auto.drop(firstBig).all { it >= 200 })
+        val manual = run(cfg { it.copy(auto = false, spanM = 1000) })
+        assertTrue(manual.all { it == 1000 })
+    }
+
+    @Test
+    fun scaleTicksAndLabelSteps() {
+        // ラベルの刻み = 幅 ÷ 3 以上の 1・2・5 の値。テープの中のラベルは 2〜3 個
+        val steps = AltTape.SPAN_CHOICES_M.associateWith { AltTapeBuilder.labelStepM(it) }
+        assertEquals(mapOf(20 to 10, 50 to 20, 100 to 50, 200 to 100, 500 to 200, 1000 to 500, 2000 to 1000, 5000 to 2000), steps)
+        assertEquals(2, AltTapeBuilder.minorStepM(10))
+        assertEquals(5, AltTapeBuilder.minorStepM(20))
+        assertEquals(10, AltTapeBuilder.minorStepM(50))
+        for (span in AltTape.SPAN_CHOICES_M) {
+            for (alt in listOf(0.0, 3.0, 123.4, 777.0, 1999.0)) {
+                val d = draw(alt = alt, span = span)!!
+                val majors = d.ticks.filter { it.major }
+                assertTrue("span $span alt $alt", majors.size in 2..3)
+                // 目盛りは高度の位置（上が高い）
+                for (t in d.ticks) assertTrue(t.y >= d.frame.top && t.y <= d.frame.bottom)
+            }
+        }
+        // 高度 500・幅 100: 450・500・550 のラベル（500 は中央の枠に重なるので文字なし。450・550 はテープの端なので中へずらす）
+        val d = draw()!!
+        val majors = d.ticks.filter { it.major }.sortedBy { it.y }
+        assertEquals(listOf("550", null, "450"), majors.map { it.label })
+        assertEquals(frameTop, majors[0].y, 0.01f)
+        assertTrue(majors[0].labelY > frameTop)
+        assertTrue(majors[2].labelY < frameBottom)
+        // 高度 523: 500・550 のラベル（どちらも書く）
+        assertEquals(listOf("550", "500"), draw(alt = 523.0)!!.ticks.filter { it.major }.sortedBy { it.y }.map { it.label })
+        assertEquals("500", d.box!!.text)
+        // 中央の枠は四捨五入した整数 m
+        assertEquals("1235", draw(alt = 1234.5)!!.box!!.text)
+        assertEquals("-3", draw(alt = -3.4)!!.box!!.text)
+    }
+
+    @Test
+    fun arrowLength() {
+        // 1 m/s × 10 秒 = 10 m 上 → 幅 100 m で 10 × 1268 / 100 px 上
+        val up = draw(vsMps = 1.0)!!.arrow!!
+        assertEquals(cy - 10 * h / 100, up.toY, 0.01f)
+        assertTrue(up.fromY > up.toY)
+        // 下りは下へ。矢印の秒数 20 秒なら 2 倍
+        val down = draw(c = cfg { it.copy(arrowSec = 20) }, vsMps = -1.0)!!.arrow!!
+        assertEquals(cy + 20 * h / 100, down.toY, 0.01f)
+        // テープの端で止める
+        assertEquals(frameTop, draw(vsMps = 30.0)!!.arrow!!.toY, 0.01f)
+        assertEquals(frameBottom, draw(vsMps = -30.0)!!.arrow!!.toY, 0.01f)
+        // 短すぎる（中央の枠の中に収まる）・V/S がない・矢印が OFF なら描かない
+        assertNull(draw(vsMps = 0.0)!!.arrow)
+        assertNull(draw(vsMps = null)!!.arrow)
+        assertNull(draw(c = cfg { it.copy(arrow = false) }, vsMps = 1.0)!!.arrow)
+        assertEquals(510.0, AltTape.arrowTipM(500.0, 1.0, 10)!!, 1e-9)
+        assertNull(AltTape.arrowTipM(500.0, null, 10))
+    }
+
+    @Test
+    fun vsBarFullScaleAndClamp() {
+        assertEquals(0.5, AltTape.vsBarRatio(1.0, 2.0), 1e-9)
+        assertEquals(1.0, AltTape.vsBarRatio(5.0, 2.0), 1e-9)
+        assertEquals(-1.0, AltTape.vsBarRatio(-5.0, 2.0), 1e-9)
+        // 自動車の振れ幅 2 m/s: 1 m/s でテープの半分の高さの半分
+        val bar = draw(vsMps = 1.0)!!.vsBar!!
+        assertTrue(bar.up)
+        assertEquals(cy, bar.zeroY, 0.01f)
+        assertEquals(cy - h / 4, bar.endY, 0.01f)
+        // 端で止める（上り・下り）
+        assertEquals(frameTop, draw(vsMps = 9.0)!!.vsBar!!.endY, 0.01f)
+        val down = draw(vsMps = -9.0)!!.vsBar!!
+        assertFalse(down.up)
+        assertEquals(frameBottom, down.endY, 0.01f)
+        // バーはテープの左
+        val d = draw(vsMps = 1.0)!!
+        assertTrue(d.vsBar!!.right < d.frame.left)
+        // 歩行の振れ幅 0.5 m/s: 0.25 m/s で半分
+        assertEquals(cy - h / 4, draw(c = cfg { it.copy(vsFullMps = 0.5) }, vsMps = 0.25)!!.vsBar!!.endY, 0.01f)
+        // V/S がない・OFF は出さない
+        assertNull(draw(vsMps = null)!!.vsBar)
+        assertNull(draw(c = cfg { it.copy(vsBar = false) }, vsMps = 1.0)!!.vsBar)
+    }
+
+    @Test
+    fun wpElevationMarkAndEdges() {
+        // テープの中: 高度 500・幅 100 で WP 530 → 中央から 30 m 上
+        assertEquals(cy - 30 * h / 100, draw(wpElev = 530.0)!!.wpMark!!, 0.01f)
+        // テープより上・下: 端に「▲ WP 410」「▼ WP 380」（値は四捨五入）
+        val up = draw(alt = 300.0, wpElev = 410.4)!!
+        assertNull(up.wpMark)
+        val e = up.edges.single { it.kind != AltEdgeKind.SEA }
+        assertEquals(AltEdgeKind.WP_UP, e.kind)
+        assertEquals(410, e.value)
+        assertTrue(e.y < cy)
+        val down = draw(alt = 500.0, wpElev = 379.6)!!.edges.single { it.kind != AltEdgeKind.SEA }
+        assertEquals(AltEdgeKind.WP_DOWN, down.kind)
+        assertEquals(380, down.value)
+        assertTrue(down.y > cy)
+        // 標高がない・OFF は出さない
+        assertNull(draw(wpElev = null)!!.wpMark)
+        assertNull(draw(c = cfg { it.copy(wpMark = false) }, wpElev = 530.0)!!.wpMark)
+    }
+
+    @Test
+    fun wpElevationFromWaypointOrTerrain() {
+        // エンジン: WP の値があればそれ、なければ標高のデータ（最高標高のファイル）のその地点の値、どちらもなければ null
+        fun wpElev(wp: Waypoint, terrain: TerrainLookupFn?): Double? {
+            val e = NavEngine(settings(), zone, SourceKind.REPLAY)
+            e.setTerrain(terrain?.let { t -> io.github.eightbrows.navhud.core.io.TerrainLookup { lat, lon -> t(lat, lon) } })
+            e.setWaypoints(listOf(wp))
+            return e.onFix(f, t0).altTape!!.wpElevM
+        }
+        val wp = Waypoint("A", TestGeo.lat(1000.0), TestGeo.lon(0.0))
+        assertEquals(410.0, wpElev(wp.copy(eleM = 410.0), { _, _ -> 999 })!!, 1e-9)
+        assertEquals(999.0, wpElev(wp, { _, _ -> 999 })!!, 1e-9)
+        assertNull(wpElev(wp, { _, _ -> null }))
+        assertNull(wpElev(wp, null))
+    }
+
+    @Test
+    fun groundFromAglAndEdges() {
+        // 足元の地面 = 高度 − AGL。高度 500・AGL 20 → 480（中央から 20 m 下）
+        val g = draw(agl = 20.0)!!.ground!!
+        assertEquals(cy + 20 * h / 100, g.lineY!!, 0.01f)
+        assertEquals(g.lineY!!, g.fillTop, 0.01f)
+        assertEquals(GroundInk.NORMAL, g.ink)
+        // AGL がマイナス（地面の下）: 中央の高さで止める
+        val neg = draw(agl = -15.0)!!.ground!!
+        assertEquals(cy, neg.lineY!!, 0.01f)
+        // テープより下: 下の端に「▼ 地表 320」「AGL 930」（地表がいちばん下、その上に AGL）
+        val high = draw(alt = 1250.0, agl = 930.0)!!
+        assertNull(high.ground)
+        val edges = high.edges.associateBy { it.kind }
+        assertEquals(320, edges.getValue(AltEdgeKind.GROUND).value)
+        assertEquals(930, edges.getValue(AltEdgeKind.AGL).value)
+        assertTrue(edges.getValue(AltEdgeKind.GROUND).y > edges.getValue(AltEdgeKind.AGL).y)
+        // 地面がテープより上（とても低い所を飛ぶのではなく、データの最高標高が高度より上 = AGL マイナス）でも中央で止まる
+        assertEquals(cy, draw(alt = 500.0, agl = -400.0)!!.ground!!.lineY!!, 0.01f)
+        // 標高のデータがない（AGL がない）・OFF は出さない
+        assertNull(draw(agl = null)!!.ground)
+        assertTrue(draw(agl = null)!!.edges.none { it.kind == AltEdgeKind.GROUND || it.kind == AltEdgeKind.AGL })
+        assertNull(draw(c = cfg { it.copy(ground = false) }, agl = 20.0)!!.ground)
+    }
+
+    @Test
+    fun engineGroundIsAltitudeMinusAgl() {
+        val e = NavEngine(settings(), zone, SourceKind.REPLAY)
+        e.setTerrain(io.github.eightbrows.navhud.core.io.TerrainLookup { _, _ -> 320 })
+        val st = e.onFix(f, t0)
+        assertEquals(180.0, st.aglM!!, 1e-9)
+        assertEquals(320.0, st.altTape!!.groundM!!, 1e-9)
+        // 標高のデータがなければ null
+        val e2 = NavEngine(settings(), zone, SourceKind.REPLAY)
+        assertNull(e2.onFix(f, t0).altTape!!.groundM)
+    }
+
+    @Test
+    fun seaInsideAndOutside() {
+        // 高度 30・幅 100: 0 m は中央から 30 m 下に青の線、そこから下を塗る
+        val s = draw(alt = 30.0)!!.sea!!
+        assertEquals(cy + 30 * h / 100, s.lineY!!, 0.01f)
+        assertEquals(frameBottom, frameBottom)
+        // 高度がマイナス（海面より下）: 線はテープより上なら null、テープ全体を塗る
+        val under = draw(alt = -80.0)!!.sea!!
+        assertNull(under.lineY)
+        assertEquals(frameTop, under.fillTop, 0.01f)
+        // テープより下: 下の端に「▼ 海面」だけ
+        val high = draw(alt = 500.0)!!
+        assertNull(high.sea)
+        assertEquals(listOf(AltEdgeKind.SEA), high.edges.map { it.kind })
+        assertNull(high.edges.single().value)
+        // OFF は出さない
+        assertTrue(draw(c = cfg { it.copy(sea = false) })!!.edges.isEmpty())
+    }
+
+    @Test
+    fun groundProximityColors() {
+        val warn = cfg { it.copy(warn = true, warnM = 30) }
+        fun ink(agl: Double, vs: Double = 0.0, c: AltTapeConfig = warn) = draw(c = c, span = 500, agl = agl, vsMps = vs)!!.ground!!.ink
+        // AGL 100・V/S 0 → 茶色
+        assertEquals(GroundInk.NORMAL, ink(100.0))
+        // 矢印の先（−10 m/s × 10 秒 = 100 m 下）が地表面に届く → 黄
+        assertEquals(GroundInk.CAUTION, ink(100.0, -10.0))
+        assertEquals(GroundInk.NORMAL, ink(100.0, -9.9))
+        // AGL が警告の高さ未満 → 赤（上りでも）
+        assertEquals(GroundInk.WARNING, ink(29.0, 2.0))
+        assertEquals(GroundInk.NORMAL, ink(30.0))
+        // テープの外の「▼ 地表」「AGL」も同じ色
+        val far = draw(c = warn.copy(spanM = 20, auto = false), span = 20, agl = 100.0, vsMps = -10.0)!!
+        assertTrue(far.edges.filter { it.kind == AltEdgeKind.GROUND || it.kind == AltEdgeKind.AGL }.all { it.ink == GroundInk.CAUTION })
+        // 地面に近づいたときの色が OFF（初期値）なら、いつも茶色
+        assertEquals(GroundInk.NORMAL, ink(10.0, -10.0, cfg()))
+    }
+
+    @Test
+    fun notShown() {
+        // 全体 OFF
+        assertNull(draw(c = cfg { it.copy(on = false) }))
+        // 高度がない（高度のない記録）
+        assertNull(draw(alt = null))
+        // エンジン: 全体 OFF なら状態も null
+        val e = NavEngine(settings(cfg { it.copy(on = false) }), zone, SourceKind.REPLAY)
+        assertNull(e.onFix(f, t0).altTape)
+        // NO FIX: 灰色のテープと「---」だけ（ラベル・V/S のバー・矢印・印・地表面・海面は出さない）
+        val stale = draw(noFix = true, vsMps = 2.0, agl = 20.0, wpElev = 530.0, alt = 30.0)!!
+        assertTrue(stale.stale)
+        assertEquals("---", stale.box!!.text)
+        assertTrue(stale.ticks.isNotEmpty())
+        assertTrue(stale.ticks.all { it.label == null })
+        assertNull(stale.vsBar)
+        assertNull(stale.arrow)
+        assertNull(stale.wpMark)
+        assertNull(stale.ground)
+        assertNull(stale.sea)
+        assertTrue(stale.edges.isEmpty())
+        // テープが OFF なら目盛り・中央の枠は描かない（ほかの部品は描く）
+        val noTape = draw(c = cfg { it.copy(tape = false) }, vsMps = 1.0)!!
+        assertFalse(noTape.tape)
+        assertNull(noTape.box)
+        assertTrue(noTape.ticks.isEmpty())
+        assertNotNull(noTape.vsBar)
+        assertNotNull(noTape.arrow)
+    }
+
+    @Test
+    fun placementInsideTheRightColumn() {
+        // 右の操作列の幅（reserved.right）のすぐ内側、数値の欄の下端から下の重ねた表示の上まで
+        val d = draw(reserved = HudInsets(top = 300f, right = 96f, bottom = 200f), bands = listOf(120f..300f))!!
+        assertEquals(720f - 96f - Tuning.ALT_TAPE_SIDE_GAP_DP, d.frame.right, 0.01f)
+        assertEquals(Tuning.ALT_TAPE_WIDTH_DP, d.frame.width, 0.01f)
+        assertEquals(300f + Tuning.ALT_TAPE_END_GAP_DP, d.frame.top, 0.01f)
+        assertEquals(1280f - 200f - Tuning.ALT_TAPE_END_GAP_DP, d.frame.bottom, 0.01f)
+        // 高さが足りなければ出さない
+        assertNull(draw(reserved = HudInsets(top = 600f, bottom = 620f)))
+    }
+
+    @Test
+    fun rangeMinutesMoveLeftOfOwnShipWithTheTape() {
+        // 距離環に分: テープを出すときは R1 の左の縦の線に書く（テープにかからない）。出さないときは右（前と同じ）
+        fun minutes(on: Boolean): List<io.github.eightbrows.navhud.core.view.RangeMinuteDraw> {
+            val s = NavSettings(displayMode = DisplayMode.NORTH_UP)
+                .editReach { it.copy(predictRings = true, predictRingStyle = PredictRingStyle.ON_RANGE, altTape = cfg { c -> c.copy(on = on) }) }
+            val st = NavState(
+                fix = f, settings = s, rangeM = 1000.0, altM = 500.0, verticalSpeedMpm = 0.0,
+                predictRings = PredictRingsState(3.0, emptyList()), altTape = if (on) AltTapeState(100, null, null) else null,
+            )
+            val sc = HudSceneBuilder.build(st, rect, m, HudInsets(top = 300f, right = 96f, bottom = 140f), listOf(60f..300f))
+            if (on) {
+                val t = sc.altTape!!
+                for (d in sc.rangeMinutes) assertTrue(d.at.x < t.frame.left - Tuning.ALT_TAPE_BOX_EXTRA_DP)
+            }
+            return sc.rangeMinutes
+        }
+        val own = rect.centerX
+        val off = minutes(false)
+        val on = minutes(true)
+        assertTrue(off.isNotEmpty() && off.all { it.point.x > own })
+        assertEquals(off.size, on.size)
+        assertTrue(on.all { it.point.x < own && it.at.x < it.point.x })
+        assertEquals(off.map { it.text to it.point.y }, on.map { it.text to it.point.y })
+    }
+
+    @Test
+    fun displayOnly() {
+        // 全体を ON にしても、HDG・GS・ETA・縮尺・到達・次の WP は同じ
+        fun run(c: AltTapeConfig): List<NavState> {
+            val e = NavEngine(settings(c), zone, SourceKind.REPLAY)
+            e.setTerrain(io.github.eightbrows.navhud.core.io.TerrainLookup { _, _ -> 100 })
+            e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(300.0)), Waypoint("B", TestGeo.lat(0.0), TestGeo.lon(900.0), eleM = 650.0)))
+            return (0..80).map { i ->
+                val fx = f.copy(timeMs = t0 + i * 1000L, lon = TestGeo.lon(12.0 * i), mslAltM = 500.0 + i * 2.0)
+                e.onFix(fx, fx.timeMs)
+            }
+        }
+        val off = run(cfg { it.copy(on = false) })
+        val on = run(cfg { it.copy(warn = true) })
+        for ((a, b) in off.zip(on)) {
+            assertNull(a.altTape)
+            assertNotNull(b.altTape)
+            assertEquals(a.copy(settings = b.settings), b.copy(altTape = null))
+        }
+    }
+
+    @Test
+    fun defaultsAndSaving() {
+        // 初期値: 全体 OFF、部品は ON（地面に近づいたときの色だけ OFF）、目盛り 自動
+        for (c in listOf(ReachProfile.CAR.altTape, ReachProfile.WALK.altTape, NavSettings().altTape)) {
+            assertFalse(c.on)
+            assertTrue(c.tape && c.vsBar && c.arrow && c.wpMark && c.ground && c.sea && c.auto)
+            assertFalse(c.warn)
+            assertEquals(10, c.arrowSec)
+            assertEquals(30, c.warnM)
+        }
+        val car = ReachProfile.CAR.altTape
+        assertEquals(listOf(50, 30, 100), listOf(car.minSpanM, car.autoSec, car.spanM))
+        assertEquals(2.0, car.vsFullMps, 1e-9)
+        val walk = ReachProfile.WALK.altTape
+        assertEquals(listOf(20, 60, 50), listOf(walk.minSpanM, walk.autoSec, walk.spanM))
+        assertEquals(0.5, walk.vsFullMps, 1e-9)
+        assertEquals(walk, NavSettings().selectTravelMode(TravelMode.WALK).altTape)
+        // 範囲: 最小の幅は手動の幅と同じ選べる値、自動の秒数 10〜120、矢印 5〜30、振れ幅 0.2〜20、警告 10〜500
+        assertEquals(listOf(20, 50, 100, 200, 500, 1000, 2000, 5000), AltTape.SPAN_CHOICES_M)
+        assertEquals(10, AltTape.AUTO_SEC_CHOICES.first()); assertEquals(120, AltTape.AUTO_SEC_CHOICES.last())
+        assertEquals(5, AltTape.ARROW_SEC_CHOICES.first()); assertEquals(30, AltTape.ARROW_SEC_CHOICES.last())
+        assertEquals(0.2, AltTape.VS_FULL_CHOICES_MPS.first(), 1e-9); assertEquals(20.0, AltTape.VS_FULL_CHOICES_MPS.last(), 1e-9)
+        assertEquals(10, AltTape.WARN_CHOICES_M.first()); assertEquals(500, AltTape.WARN_CHOICES_M.last())
+        // 初期値のままなら何も書かない
+        assertTrue(SettingsCodec.encode(NavSettings()).keys.none { it.contains("altTape") })
+        // 機体向けのおすすめの値（カスタム）が保存・読み込みで戻る
+        val plane = AltTapeConfig(
+            on = true, warn = true, minSpanM = 200, autoSec = 30, spanM = 1000, arrowSec = 10, vsFullMps = 10.0, warnM = 150,
+        )
+        val s = NavSettings().selectTravelMode(TravelMode.CUSTOM1).editReach { it.copy(altTape = plane) }
+        assertEquals(plane, SettingsCodec.decode(SettingsCodec.encode(s)).altTape)
+        // 選べない値・読めない値はそのプリセットの初期値
+        val enc = SettingsCodec.encode(NavSettings().editReach { it.copy(altTape = it.altTape.copy(on = true)) })
+        val bad = SettingsCodec.decode(enc + mapOf("car.altTapeMinSpanM" to "30", "car.altTapeVsFullMps" to "x", "car.altTapeWarnM" to "999"))
+        assertTrue(bad.altTape.on)
+        assertEquals(50, bad.altTape.minSpanM)
+        assertEquals(2.0, bad.altTape.vsFullMps, 1e-9)
+        assertEquals(30, bad.altTape.warnM)
+    }
+
+    @Test
+    fun settingsBox() {
+        // 「画面」の欄のプリセットの値のいちばん下に囲み。囲みの中は全体・部品 7 つ・目盛り・幅と秒数・矢印の秒数・振れ幅・警告の高さ
+        val display = SettingsOutline.SECTIONS.single { it.id == SettingsSectionId.DISPLAY }
+        assertEquals(SettingKey.ALT_TAPE_GROUP, display.preset.last())
+        assertEquals(SettingKey.ALT_TAPE, SettingsOutline.ALT_TAPE_ITEMS.first())
+        assertEquals(15, SettingsOutline.ALT_TAPE_ITEMS.size)
+        assertTrue(display.presetItems.containsAll(SettingsOutline.ALT_TAPE_ITEMS))
+        // 全体 OFF: 全体のスイッチのほかは薄い（押せる）
+        val off = AltTapeConfig.CAR
+        assertFalse(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE, off))
+        assertTrue(SettingsOutline.ALT_TAPE_ITEMS.drop(1).all { SettingsOutline.altTapeDimmed(it, off) })
+        // 全体 ON: 部品は薄くしない。使っていない値は薄い（自動なら手動の幅、地面に近づいたときの色が OFF なら警告の高さ）
+        val on = off.copy(on = true)
+        assertFalse(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE_WARN, on))
+        assertFalse(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE_MIN_SPAN, on))
+        assertTrue(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE_SPAN, on))
+        assertTrue(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE_WARN_M, on))
+        val manual = on.copy(auto = false, warn = true)
+        assertTrue(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE_MIN_SPAN, manual))
+        assertTrue(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE_AUTO_SEC, manual))
+        assertFalse(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE_SPAN, manual))
+        assertFalse(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE_WARN_M, manual))
+    }
+}
+
+/** 標高のデータの代わり（テスト用） */
+private typealias TerrainLookupFn = (Double, Double) -> Int?

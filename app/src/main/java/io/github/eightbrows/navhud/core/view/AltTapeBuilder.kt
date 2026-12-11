@@ -1,0 +1,197 @@
+package io.github.eightbrows.navhud.core.view
+
+import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.nav.AltTape
+import io.github.eightbrows.navhud.core.nav.GroundInk
+import io.github.eightbrows.navhud.core.nav.NavState
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
+import kotlin.math.roundToLong
+
+/**
+ * 高度の表示（試験。20261210-D03）の画面の位置。Android に依存しない。見た目だけ。
+ * テープは画面の右、右の操作列のすぐ内側（操作列の幅だけ内側。上下ともまっすぐなので操作列とは重ならない）。高さは数値の欄の下端から
+ * 下の重ねた表示（WP ボタン列など）の上端まで。中央の高さが今の高度で、上が高い（px/m = テープの高さ ÷ 目盛りの幅）。
+ */
+object AltTapeBuilder {
+
+    /**
+     * 描くもの。全体が OFF・高度がない（高度がない記録・まだ位置がない）・テープを置く高さがないときは null。
+     * NO FIX（stale）は、テープ（目盛りの線と中央の枠「---」）だけを灰色で描く（目盛りのラベル・V/S のバー・矢印・印・地表面・海面は出さない）
+     */
+    fun build(state: NavState, rect: HudRect, reserved: HudInsets, numberBands: List<ClosedFloatingPointRange<Float>>, m: HudMetrics): AltTapeDraw? {
+        val c = state.settings.altTape
+        val ts = state.altTape ?: return null
+        if (!c.on) return null
+        val alt = state.altM ?: return null
+        val d = m.density
+        val frame = frame(rect, reserved, numberBands, d) ?: return null
+        val stale = state.noFix
+        val cy = (frame.top + frame.bottom) / 2
+        val k = frame.height / ts.spanM
+        fun y(v: Double) = (cy - (v - alt) * k).toFloat()
+        val vsMps = if (stale) null else state.verticalSpeedMpm?.let { it / 60.0 }
+
+        // 中央の枠（テープが ON のとき）: 今の高度（整数 m。四捨五入）、NO FIX は「---」
+        val valueHh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_VALUE_SP, m) / 2 + Tuning.ALT_TAPE_BOX_PAD_DP * d
+        val box = if (!c.tape) null else AltBox(
+            HudRect(frame.left - Tuning.ALT_TAPE_BOX_EXTRA_DP * d, cy - valueHh, frame.right, cy + valueHh),
+            if (stale) "---" else Math.round(alt).toString(),
+        )
+        val ticks = if (!c.tape) emptyList() else ticks(alt, ts.spanM, frame, ::y, if (stale) null else box, m)
+
+        // V/S のバー: テープの左。0 の線（中央の高さ）から、上りは上・下りは下へ（振れ幅で端まで）
+        val vsBar = if (!c.vsBar || vsMps == null) null else {
+            val r = Tuning.ALT_TAPE_VS_BAR_GAP_DP * d
+            val ratio = AltTape.vsBarRatio(vsMps, c.vsFullMps)
+            AltVsBar(frame.left - r - Tuning.ALT_TAPE_VS_BAR_DP * d, frame.left - r, cy, (cy - ratio * frame.height / 2).toFloat(), vsMps >= 0)
+        }
+
+        // 矢印: 中央の枠（テープが OFF なら中央の高さ）から、矢印の秒数後の高度まで（テープの端で止める）。短すぎれば描かない
+        val arrow = if (!c.arrow || vsMps == null) null else {
+            val tip = AltTape.arrowTipM(alt, vsMps, c.arrowSec)!!
+            val toY = y(tip).coerceIn(frame.top, frame.bottom)
+            val edge = box?.let { (it.rect.bottom - it.rect.top) / 2 } ?: 0f
+            val fromY = if (toY < cy) cy - edge else cy + edge
+            val len = if (toY < cy) fromY - toY else toY - fromY
+            if (len < Tuning.ALT_TAPE_ARROW_MIN_DP * d) null else AltArrow(frame.left + Tuning.ALT_TAPE_ARROW_X_DP * d, fromY, toY)
+        }
+
+        val top = mutableListOf<AltEdge>()
+        val bottom = mutableListOf<AltEdge>()
+        // 海面（標高 0 m から下を青）。テープより下なら下の端に「▼ 海面」
+        val sea = if (!c.sea || stale) null else {
+            val ys = y(0.0)
+            when {
+                ys > frame.bottom -> { bottom += AltEdge(AltEdgeKind.SEA, null, GroundInk.NORMAL); null }
+                else -> AltSurface(ys.takeIf { it >= frame.top }, ys.coerceAtLeast(frame.top), GroundInk.NORMAL)
+            }
+        }
+        // 地表面（足元の地面の標高 = 高度 − AGL から下を茶色の斜線）。AGL がマイナスなら中央の高さで止める。テープより下なら「▼ 地表 320」「AGL 930」
+        val agl = state.aglM
+        val groundM = ts.groundM
+        val ground = if (!c.ground || stale || groundM == null || agl == null) null else {
+            val ink = AltTape.groundInk(c, alt, agl, vsMps)
+            val yg = if (agl < 0) cy else y(groundM)
+            if (yg > frame.bottom) {
+                bottom += AltEdge(AltEdgeKind.GROUND, Math.round(groundM).toInt(), ink)
+                bottom += AltEdge(AltEdgeKind.AGL, Math.round(agl).toInt(), ink)
+                null
+            } else AltSurface(yg.takeIf { it >= frame.top }, yg.coerceAtLeast(frame.top), ink)
+        }
+        // 次の WP の標高: テープの中ならマゼンタの三角（テープの右の縁）、外なら上か下の端に「▲ WP 410」「▼ WP 380」
+        val wpElev = ts.wpElevM
+        var wpMark: Float? = null
+        if (c.wpMark && !stale && wpElev != null) {
+            val yw = y(wpElev)
+            val v = Math.round(wpElev).toInt()
+            when {
+                yw < frame.top -> top += AltEdge(AltEdgeKind.WP_UP, v, GroundInk.NORMAL)
+                yw > frame.bottom -> bottom += AltEdge(AltEdgeKind.WP_DOWN, v, GroundInk.NORMAL)
+                else -> wpMark = yw
+            }
+        }
+        // 端の文字: 上の端は上から、下の端は下から並べる（下は 海面・地表・AGL・WP の順に下から）
+        val lh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_EDGE_SP, m)
+        val right = frame.right - Tuning.ALT_TAPE_ARROW_MIN_DP * d / 2
+        val edges = top.mapIndexed { i, e -> e.copy(right = right, y = frame.top + lh / 2 + i * lh) } +
+            bottom.mapIndexed { i, e -> e.copy(right = right, y = frame.bottom - lh / 2 - i * lh) }
+        return AltTapeDraw(frame, stale, c.tape, ticks, box, vsBar, arrow, wpMark, ground, sea, edges)
+    }
+
+    /** テープの枠: 右の操作列（reserved.right）のすぐ内側、数値の欄の下端から下の重ねた表示の上まで。高さが足りなければ null */
+    fun frame(rect: HudRect, reserved: HudInsets, numberBands: List<ClosedFloatingPointRange<Float>>, density: Float): HudRect? {
+        val right = rect.right - reserved.right - Tuning.ALT_TAPE_SIDE_GAP_DP * density
+        val left = right - Tuning.ALT_TAPE_WIDTH_DP * density
+        val top = maxOf(numberBands.maxOfOrNull { it.endInclusive } ?: rect.top, rect.top + reserved.top) + Tuning.ALT_TAPE_END_GAP_DP * density
+        val bottom = rect.bottom - reserved.bottom - Tuning.ALT_TAPE_END_GAP_DP * density
+        if (bottom - top < MIN_HEIGHT_DP * density || left < rect.left) return null
+        return HudRect(left, top, right, bottom)
+    }
+
+    /**
+     * ラベルの刻み [m]: 目盛りの幅 ÷ 3 以上の、いちばん小さい切りのいい値（1・2・5 × 10 の累乗）。テープの中のラベルのある目盛りは 2〜3 本になる
+     * （中央の枠に重なるラベルは書かないので、ラベルの文字は中央の枠と合わせて 2〜3 個）
+     * （幅 20 m → 10 m、50 → 20、100 → 50、200 → 100、500 → 200、1000 → 500、2000 → 1000、5000 → 2000）
+     */
+    fun labelStepM(spanM: Int): Int {
+        val want = spanM / 3.0
+        var p = 10.0.pow(floor(log10(want)))
+        while (true) {
+            for (f in intArrayOf(1, 2, 5)) if (f * p >= want - 1e-9) return (f * p).roundToLong().toInt().coerceAtLeast(1)
+            p *= 10
+        }
+    }
+
+    /** 細かい目盛りの刻み [m]: ラベルの刻みの 1/5（刻みが 2 の付く値なら 1/4） */
+    fun minorStepM(labelStep: Int): Int {
+        val lead = labelStep / 10.0.pow(floor(log10(labelStep.toDouble()))).roundToLong()
+        return (if (lead == 2L) labelStep / 4 else labelStep / 5).coerceAtLeast(1)
+    }
+
+    private fun ticks(alt: Double, span: Int, frame: HudRect, y: (Double) -> Float, box: AltBox?, m: HudMetrics): List<AltTick> {
+        val step = labelStepM(span)
+        val minor = minorStepM(step)
+        val lo = ceil((alt - span / 2.0) / minor).toLong()
+        val hi = floor((alt + span / 2.0) / minor).toLong()
+        val labelHh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_LABEL_SP, m) / 2
+        val out = mutableListOf<AltTick>()
+        for (i in lo..hi) {
+            val v = i * minor
+            val yy = y(v.toDouble())
+            if (yy < frame.top - 0.5f || yy > frame.bottom + 0.5f) continue
+            val major = v % step == 0L
+            // ラベルは中央の枠（NO FIX は出さない = box が null）と重ならない所だけ。テープの上下の端の目盛りのラベルは、テープの中へずらして書く
+            val ly = yy.coerceIn(frame.top + labelHh, frame.bottom - labelHh)
+            val label = if (!major || box == null) null
+            else v.toString().takeIf { abs(ly - (box.rect.top + box.rect.bottom) / 2) > (box.rect.bottom - box.rect.top) / 2 + labelHh }
+            out += AltTick(yy.coerceIn(frame.top, frame.bottom), major, label, ly)
+        }
+        return out
+    }
+
+    /** テープを置く高さの下限 [dp]（これより低い画面では出さない） */
+    private const val MIN_HEIGHT_DP = 80f
+}
+
+/**
+ * 高度の表示（20261210-D03）の描くもの [px]。frame はテープの枠。tape はテープの部品（背景・枠・目盛り・中央の枠）を描くか。
+ * stale は NO FIX（テープを灰色に）。wpMark は次の WP の標高の三角の高さ（テープの中のときだけ）。edges は端の文字（文字は描く側で作る）
+ */
+data class AltTapeDraw(
+    val frame: HudRect,
+    val stale: Boolean,
+    val tape: Boolean,
+    val ticks: List<AltTick>,
+    val box: AltBox?,
+    val vsBar: AltVsBar?,
+    val arrow: AltArrow?,
+    val wpMark: Float?,
+    val ground: AltSurface?,
+    val sea: AltSurface?,
+    val edges: List<AltEdge>,
+)
+
+/** 目盛り 1 本: 高さ・ラベルのある目盛りか・ラベル（中央の枠に重なる・NO FIX は null）・ラベルの中心の高さ（テープの端ではテープの中へずらす） */
+data class AltTick(val y: Float, val major: Boolean, val label: String?, val labelY: Float = y)
+
+/** 中央の枠と、その中の文字（今の高度。NO FIX は「---」） */
+data class AltBox(val rect: HudRect, val text: String)
+
+/** V/S のバー: 左右・0 の線の高さ・先の高さ。up は上り（緑）か、下り（黄） */
+data class AltVsBar(val left: Float, val right: Float, val zeroY: Float, val endY: Float, val up: Boolean)
+
+/** 矢印（シアン）: x・始まり（中央の枠の縁）・先 */
+data class AltArrow(val x: Float, val fromY: Float, val toY: Float)
+
+/** 地表面・海面: 境目の線の高さ（テープの上より上なら null）、塗る所の上の端（ここからテープの下まで）、地表面の線の色 */
+data class AltSurface(val lineY: Float?, val fillTop: Float, val ink: GroundInk)
+
+/** 端の文字の種類: ▲ WP・▼ WP・▼ 地表・AGL・▼ 海面 */
+enum class AltEdgeKind { WP_UP, WP_DOWN, GROUND, AGL, SEA }
+
+/** 端の文字（right は文字の右の端、y は中心の高さ。value は m の整数。地表・AGL は地表面の線の色） */
+data class AltEdge(val kind: AltEdgeKind, val value: Int?, val ink: GroundInk, val right: Float = 0f, val y: Float = 0f)

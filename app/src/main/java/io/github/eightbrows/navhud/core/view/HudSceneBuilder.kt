@@ -86,9 +86,15 @@ object HudSceneBuilder {
             else -> buildCompassCard(proj, rect, range, ringInterval, headingDeg, m, ringSp(s), arcs, segments, labels, pointers)
         }
 
+        // 高度の表示（試験。20261210-D03）: 出すときは、テープ（V/S のバー・中央の枠も）の所に WP の名前・矢印の文字・予測の距離環の文字を置かない
+        val altTape = AltTapeBuilder.build(state, rect, reserved, numberBands, m)
+        val tapeBox = altTape?.let { t ->
+            val l = minOf(t.frame.left - (Tuning.ALT_TAPE_VS_BAR_GAP_DP + Tuning.ALT_TAPE_VS_BAR_DP) * m.density, t.box?.rect?.left ?: t.frame.left)
+            Box(P((l + t.frame.right) / 2, t.frame.centerY), (t.frame.right - l) / 2, t.frame.height / 2)
+        }
         // 数値の表示・ボタン類の範囲（WP の名前・矢印の文字も重ねない）
         val keepOut = numberBands.map { Box(P(rect.centerX, (it.start + it.endInclusive) / 2), rect.width / 2, (it.endInclusive - it.start) / 2) } +
-            buttonBoxes.map { Box(P(it.centerX, it.centerY), it.width / 2, it.height / 2) }
+            buttonBoxes.map { Box(P(it.centerX, it.centerY), it.width / 2, it.height / 2) } + listOfNotNull(tapeBox)
         // North Up: 方位サークルの文字が数値・ボタン類に重なるなら出さない（目盛りの線は描く）
         if (pan == null && s.displayMode == DisplayMode.NORTH_UP) {
             labels.removeAll { l -> !l.small && keepOut.any { it.overlaps(labelBox(l, m)) } }
@@ -133,8 +139,10 @@ object HudSceneBuilder {
             // 距離環に分の文字を書ける上下: 数値の欄（TIME〜AGL）の下端（20261210-D02 から。前は上部バーの下 = 数値の欄の上端）から、
             // 下の重ねた表示（WP ボタン列など）の上まで
             top = numberBands.maxOfOrNull { it.endInclusive } ?: rect.top, bottom = rect.bottom - reserved.bottom,
+            // 高度の表示（20261210-D03）のテープの所には文字を置かない。距離環に分はテープを出すとき R1 の左の縦の線に書く
+            tape = tapeBox,
         )
-        val scene = scene0.copy(predictRings = rings, rangeMinutes = rangeMin, wpCenterRing = wpCenterRing(state, proj, ref, rect))
+        val scene = scene0.copy(predictRings = rings, rangeMinutes = rangeMin, wpCenterRing = wpCenterRing(state, proj, ref, rect), altTape = altTape)
         return if (noFix) scene.stale() else scene
     }
 
@@ -165,13 +173,14 @@ object HudSceneBuilder {
      * 文字の大きさは距離環の数字と同じ（ringSp）。幅は英語の「30 min」で見積もる（日本語の「30分」より広い）。
      * 20261209-D03:
      * - 画面に 1 本残す環（NavState の keep）は、設定した環が 1 本も画面に入らないとき（全部が画面の外）だけ描く（20261210-D02 から、距離環に分のときはいつも）。
+     * - 20261210-D03 から、1 本残す環の文字は数値の欄の下端より下で環に沿って置き、置けなければ省く（環は描く）。
      * - 次の WP の環（wp）は 20261209-D04 から環だけ（文字はない。分は次の WP の文字のいちばん上の行）。
      * - 文字が重なるときは、短い時間の文字を省く（環は描く）。置く順は 1 本残す環 → 設定した環の長い順で、
      *   先に置いた文字と重なる文字を省く
      */
     private fun predictRings(
         state: NavState, proj: HudProjection, ownAt: P?, rect: HudRect, m: HudMetrics, ringSp: Float,
-        ringIntervalM: Double, top: Float, bottom: Float,
+        ringIntervalM: Double, top: Float, bottom: Float, tape: Box? = null,
     ): Pair<List<PredictRingDraw>, List<RangeMinuteDraw>> {
         val none = emptyList<PredictRingDraw>() to emptyList<RangeMinuteDraw>()
         val pr = state.predictRings ?: return none
@@ -185,17 +194,22 @@ object HudSceneBuilder {
         fun px(radiusM: Double) = (radiusM * proj.pxPerM).toFloat()
         // 画面の外: 枠と交わらない（枠がまるごと環の外か、環の中）
         fun onScreen(r: Float) = r > 0f && r >= nearest && r <= corner
-        val placed = mutableListOf<Box>()
+        // 高度のテープ（20261210-D03。出すときだけ）を先に置いておく: テープにかかる文字は省く
+        val placed = listOfNotNull(tape).toMutableList()
         // 文字の中心。left = 環のいちばん上の点の左上（次の WP の環）、そうでなければ右上。先に置いた文字と重なれば null（省く）
-        fun label(r: Float, text: String, left: Boolean): P? {
+        // belowNumbers（1 本残す環の文字。20261210-D03）: 数値の欄の下端（top）より下の枠だけで環に沿って探し、置けなければ省く
+        fun label(r: Float, text: String, left: Boolean, belowNumbers: Boolean = false): P? {
             val box = textBlockBox(listOf(text), P(0f, 0f), ringSp, m)
+            val upper = if (belowNumbers) maxOf(top, rect.top) else rect.top
             // 文字の下の角を環の上の点に合わせる。画面からはみ出さないよう、文字の大きさだけ内側の枠で探す
-            val frame = if (left) HudRect(rect.left + box.hw * 2 + gap, rect.top + box.hh * 2 + gap, rect.right, rect.bottom)
-            else HudRect(rect.left, rect.top + box.hh * 2 + gap, rect.right - box.hw * 2 - gap, rect.bottom)
-            val at = RingLabelPlacement.anchor(c, r, 0.0, frame) ?: RingLabelPlacement.anchor(c, r, 0.0, rect) ?: return null
+            val frame = if (left) HudRect(rect.left + box.hw * 2 + gap, upper + box.hh * 2 + gap, rect.right, rect.bottom)
+            else HudRect(rect.left, upper + box.hh * 2 + gap, rect.right - box.hw * 2 - gap, rect.bottom)
+            if (frame.top >= frame.bottom) return null
+            val at = RingLabelPlacement.anchor(c, r, 0.0, frame)
+                ?: (if (belowNumbers) null else RingLabelPlacement.anchor(c, r, 0.0, rect)) ?: return null
             val p = P(
                 (if (left) at.x - gap - box.hw else at.x + gap + box.hw).coerceIn(rect.left + box.hw, rect.right - box.hw),
-                (at.y - gap - box.hh).coerceIn(rect.top + box.hh, rect.bottom - box.hh),
+                (at.y - gap - box.hh).coerceIn(upper + box.hh, maxOf(upper + box.hh, rect.bottom - box.hh)),
             )
             val b = Box(p, box.hw, box.hh)
             if (placed.any { it.overlaps(b) }) return null
@@ -212,14 +226,14 @@ object HudSceneBuilder {
         val set = if (onRange) emptyList() else pr.rings.map { it to px(it.radiusM) }.filter { onScreen(it.second) }
         pr.keep?.takeIf { set.isEmpty() }?.let { k ->
             val r = px(k.radiusM)
-            if (onScreen(r)) out += PredictRingDraw(c, r, k.minutes, label(r, "≈${k.minutes} min", left = false), PredictRingKind.KEEP)
+            if (onScreen(r)) out += PredictRingDraw(c, r, k.minutes, label(r, "≈${k.minutes} min", left = false, belowNumbers = true), PredictRingKind.KEEP)
         }
         // 距離環に分（20261210-D01）のときは時間の環を描かない（set は空）
         for ((ring, r) in set.sortedByDescending { it.first.minutes }) {
             out += PredictRingDraw(c, r, ring.minutes, label(r, "${ring.minutes} min", left = false))
         }
         val minutes = if (onRange) {
-            rangeMinutes(c, pr.speedMps, s.etaFactor, ringIntervalM * proj.pxPerM, ringIntervalM, s.displayMode == DisplayMode.NORTH_UP, rect, top, bottom, m, ringSp, gap, placed)
+            rangeMinutes(c, pr.speedMps, s.etaFactor, ringIntervalM * proj.pxPerM, ringIntervalM, s.displayMode == DisplayMode.NORTH_UP, rect, top, bottom, m, ringSp, gap, placed, left = tape != null)
         } else emptyList()
         return out to minutes
     }
@@ -232,13 +246,15 @@ object HudSceneBuilder {
      * 文字どうし・1 本残す環の文字と重なるときは、時間の環の文字と同じく短い時間を省く（長い順に置く）。
      * 方位線・ラバーライン・予測の線とは重なってもよい（動かさない。描く順は時間の環の文字と同じで、方位線・ラバーラインの上、予測の線の下）
      * @param placed 先に置いた文字（1 本残す環の文字）。ここで置いた文字も足す
+     * @param left 20261210-D03: 高度の表示のテープを出すときは、R1 の画面の左の点を通る縦の線に書く（文字は交わりの点のすぐ左。画面の左からはみ出す文字は書かない）
      */
     private fun rangeMinutes(
         c: P, speedMps: Double, factor: Double, r1Px: Double, intervalM: Double, northUp: Boolean,
         rect: HudRect, top: Float, bottom: Float, m: HudMetrics, sp: Float, gap: Float, placed: MutableList<Box>,
+        left: Boolean = false,
     ): List<RangeMinuteDraw> {
         if (!(r1Px > 0.0) || !(intervalM > 0.0)) return emptyList()
-        val x = (c.x + r1Px).toFloat()
+        val x = (if (left) c.x - r1Px else c.x + r1Px).toFloat()
         if (x < rect.left || x > rect.right) return emptyList()
         val maxPx = farthestCornerPx(c, rect)
         val cand = mutableListOf<RangeMinuteDraw>()
@@ -256,7 +272,7 @@ object HudSceneBuilder {
             }
             for (y in ys) {
                 val box = textBlockBox(listOf(text), P(0f, 0f), sp, m)
-                cand += RangeMinuteDraw(text, P(x + gap + box.hw, y), P(x, y), k)
+                cand += RangeMinuteDraw(text, P(if (left) x - gap - box.hw else x + gap + box.hw, y), P(x, y), k)
             }
             k++
         }
@@ -264,7 +280,7 @@ object HudSceneBuilder {
         for (d in cand.sortedByDescending { it.ring }) {
             val box = textBlockBox(listOf(d.text), P(0f, 0f), sp, m)
             val b = Box(d.at, box.hw, box.hh)
-            if (d.at.y - box.hh < top || d.at.y + box.hh > bottom || d.at.x + box.hw > rect.right) continue
+            if (d.at.y - box.hh < top || d.at.y + box.hh > bottom || d.at.x + box.hw > rect.right || d.at.x - box.hw < rect.left) continue
             if (placed.any { it.overlaps(b) }) continue
             placed += b
             out += d

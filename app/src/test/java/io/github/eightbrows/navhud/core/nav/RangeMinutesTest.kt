@@ -206,6 +206,35 @@ class RangeMinutesTest {
     }
 
     @Test
+    fun keepLabelIsBelowTheNumberPanel() {
+        // 20261210-D03: 1 本残す環の文字（「≈20 min」）は、数値の欄の下端より下で環に沿って置く（距離環に分・時間の環のどちらも）
+        val keep = PredictRingsState(10.0, emptyList(), keep = PredictRingM(1, 600.0))
+        for (style in PredictRingStyle.values()) for (display in DisplayMode.values()) {
+            val free = scene(settings(display = display, style = style), rings = keep)
+            val own = free.ownShip!!.at
+            val r = free.predictRings.single { it.kind == PredictRingKind.KEEP }.radiusPx
+            // 環のいちばん上の点を数値の欄に入れる
+            val bandBottom = own.y - r + 60f
+            val sc = scene(settings(display = display, style = style), rings = keep, numberBands = listOf(50f..bandBottom))
+            val ring = sc.predictRings.single { it.kind == PredictRingKind.KEEP }
+            val at = assertNotNull(ring.labelAt).let { ring.labelAt!! }
+            val hh = HudSceneBuilder.lineHeight(HudSceneBuilder.predictSp(sc.let { settings(display = display, style = style) }), HudMetrics()) / 2
+            assertTrue("$style $display ${at.y}", at.y - hh >= bandBottom - 0.01f)
+            // 文字の下の角は環の上（環に沿って回した点の近く）
+            val d = sqrt(((at.x - own.x) * (at.x - own.x) + (at.y - own.y) * (at.y - own.y)).toDouble())
+            assertTrue(d > r * 0.8)
+            // 置けない（数値の欄が画面のほとんど）なら文字を省く（環は描く）
+            val full = scene(settings(display = display, style = style), rings = keep, numberBands = listOf(0f..1279f))
+            assertNull(full.predictRings.single { it.kind == PredictRingKind.KEEP }.labelAt)
+        }
+        // 設定した環（時間の環の文字）は前と同じ（数値の欄にかかっても置く。20261210-D02 と同じ）
+        val set = PredictRingsState(10.0, listOf(PredictRingM(1, 600.0)))
+        val a = scene(settings(style = PredictRingStyle.TIME), rings = set).predictRings.single().labelAt
+        val b = scene(settings(style = PredictRingStyle.TIME), rings = set, numberBands = listOf(0f..1279f)).predictRings.single().labelAt
+        assertEquals(a, b)
+    }
+
+    @Test
     fun keepRingAlwaysWithMinutesOnRange() {
         // 20261210-D02: 距離環に分のときは、時間の環（1〜10 本目）がないものとして 1 本残す環を決める: 設定した環が画面にあっても出る
         val onScreenSet = PredictRingsState(10.0, listOf(PredictRingM(1, 300.0), PredictRingM(2, 600.0)), keep = PredictRingM(1, 600.0))

@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
@@ -46,6 +47,10 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.nav.GroundInk
+import io.github.eightbrows.navhud.core.view.AltEdge
+import io.github.eightbrows.navhud.core.view.AltEdgeKind
+import io.github.eightbrows.navhud.core.view.AltTapeDraw
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudMetrics
@@ -117,6 +122,21 @@ fun HudCanvas(
     // 予測の距離環の文字（20261209-D01）:「30分」「30 min」。20261209-D03 から 1 本残す環「約30分」（次の WP の環は 20261209-D04 から文字なし）
     val ringMinFmt = stringResource(R.string.predict_ring_label)
     val keepMinFmt = stringResource(R.string.predict_keep_ring_label)
+    // 高度の表示の端の文字（20261210-D03）:「▲ WP 410」「▼ WP 380」「▼ 地表 320」「AGL 930」「▼ 海面」
+    val edgeWpUp = stringResource(R.string.alt_tape_wp_up)
+    val edgeWpDown = stringResource(R.string.alt_tape_wp_down)
+    val edgeGround = stringResource(R.string.alt_tape_ground)
+    val edgeAgl = stringResource(R.string.alt_tape_agl)
+    val edgeSea = stringResource(R.string.alt_tape_sea)
+    val altEdgeText: (AltEdge) -> String = { e ->
+        when (e.kind) {
+            AltEdgeKind.WP_UP -> String.format(Locale.US, edgeWpUp, e.value)
+            AltEdgeKind.WP_DOWN -> String.format(Locale.US, edgeWpDown, e.value)
+            AltEdgeKind.GROUND -> String.format(Locale.US, edgeGround, e.value)
+            AltEdgeKind.AGL -> String.format(Locale.US, edgeAgl, e.value)
+            AltEdgeKind.SEA -> edgeSea
+        }
+    }
     val panHandler by rememberUpdatedState(onPan)
     val pinchHandler by rememberUpdatedState(onPinch)
     val doubleTapHandler by rememberUpdatedState(onDoubleTap)
@@ -140,6 +160,8 @@ fun HudCanvas(
                         m,
                     )
                 }
+                // 高度の表示（試験。20261210-D03）: 地図のものより上（いちばん上）
+                it.altTape?.let { t -> drawAltTape(t, textMeasurer, density, altEdgeText) }
             }
         }
         // 地図の操作を受け付ける所（20261024-D01）: 描画の枠の全体ではなく、この枠だけに指の操作を付ける。
@@ -239,6 +261,11 @@ private fun ringLabelStyle(scalePct: Int) = TextStyle(fontFamily = FontFamily.Mo
 
 /** 予測の距離環の文字の形（20261210-D01）: 大きさは HudSceneBuilder.predictSp [sp]（文字の位置の見積もりと同じ値） */
 private fun predictLabelStyle(sp: Float) = TextStyle(fontFamily = FontFamily.Monospace, fontSize = sp.sp)
+
+/** 高度の表示の文字（20261210-D03）: 目盛りのラベル・中央の枠の高度（太字）・端の文字 */
+private val AltLabelStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = Tuning.ALT_TAPE_LABEL_SP.sp)
+private val AltValueStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = Tuning.ALT_TAPE_VALUE_SP.sp, fontWeight = FontWeight.Bold)
+private val AltEdgeStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = Tuning.ALT_TAPE_EDGE_SP.sp, fontWeight = FontWeight.Bold)
 
 private fun P.o() = Offset(x, y)
 
@@ -631,4 +658,88 @@ private fun DrawScope.drawLines(tm: TextMeasurer, lines: List<String>, at: P, li
 internal fun DrawScope.drawLabel(tm: TextMeasurer, text: String, at: P, color: Color, style: TextStyle) {
     val layout = tm.measure(text, style.copy(color = color))
     drawText(layout, topLeft = Offset(at.x - layout.size.width / 2f, at.y - layout.size.height / 2f))
+}
+
+/**
+ * 高度の表示（試験。20261210-D03）: 地（半分透ける黒）→ 地表面の斜線 → 海面（青の塗りと線）→ 地表面の線 → 目盛り → 枠 →
+ * WP の標高の印 → V/S のバー → 矢印 → 中央の枠 → 端の文字。NO FIX はテープを灰色で（目盛りの線と「---」だけ）
+ */
+private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Float, edgeText: (AltEdge) -> String) {
+    val f = t.frame
+    val ink = if (t.stale) HudColors.Stale else HudColors.AltTape
+    val line = Tuning.LINE_THIN_DP * density
+    val edgeLine = Tuning.ALT_TAPE_EDGE_LINE_DP * density
+    fun groundColor(g: GroundInk) = when (g) {
+        GroundInk.NORMAL -> HudColors.AltGround
+        GroundInk.CAUTION -> HudColors.Caution
+        GroundInk.WARNING -> HudColors.Warning
+    }
+    if (t.tape) drawRect(HudColors.AltTapeBg, topLeft = Offset(f.left, f.top), size = Size(f.width, f.height))
+    clipRect(f.left, f.top, f.right, f.bottom) {
+        // 地表面の斜線 → 海面（青の塗りは斜線の上。0 m より下の地面は海の色で見せる）→ 海面の線 → 地表面の線（いちばん上。黄・赤が見えるように）
+        t.ground?.let { g ->
+            // 斜線（右上がり 45°）: 地表面から下だけ
+            clipRect(f.left, g.fillTop, f.right, f.bottom) {
+                val gap = Tuning.ALT_TAPE_HATCH_GAP_DP * density
+                val h = f.bottom - g.fillTop
+                var x = f.left - h
+                while (x < f.right) {
+                    drawLine(HudColors.AltGroundHatch, Offset(x, f.bottom), Offset(x + h, g.fillTop), Tuning.ALT_TAPE_HATCH_LINE_DP * density)
+                    x += gap
+                }
+            }
+        }
+        t.sea?.let { sea ->
+            drawRect(HudColors.AltSeaFill, topLeft = Offset(f.left, sea.fillTop), size = Size(f.width, f.bottom - sea.fillTop))
+            sea.lineY?.let { drawLine(HudColors.AltSea, Offset(f.left, it), Offset(f.right, it), edgeLine) }
+        }
+        t.ground?.let { g -> g.lineY?.let { drawLine(groundColor(g.ink), Offset(f.left, it), Offset(f.right, it), edgeLine) } }
+        if (t.tape) {
+            for (k in t.ticks) {
+                val len = (if (k.major) Tuning.ALT_TAPE_TICK_MAJOR_DP else Tuning.ALT_TAPE_TICK_MINOR_DP) * density
+                drawLine(ink, Offset(f.right - len, k.y), Offset(f.right, k.y), line)
+                k.label?.let { text ->
+                    val layout = tm.measure(text, AltLabelStyle.copy(color = ink))
+                    drawText(layout, topLeft = Offset(f.right - Tuning.ALT_TAPE_TICK_MAJOR_DP * density - 2 * density - layout.size.width, k.labelY - layout.size.height / 2f))
+                }
+            }
+        }
+    }
+    if (t.tape) drawRect(ink, topLeft = Offset(f.left, f.top), size = Size(f.width, f.height), style = Stroke(line))
+    t.wpMark?.let { y ->
+        // 右の縁から左を向くマゼンタの三角
+        val s = Tuning.ALT_TAPE_WP_MARK_DP * density
+        val path = Path().apply { moveTo(f.right - s, y); lineTo(f.right, y - s * 0.6f); lineTo(f.right, y + s * 0.6f); close() }
+        drawPath(path, HudColors.Active)
+    }
+    t.vsBar?.let { b ->
+        val top = minOf(b.zeroY, b.endY)
+        drawRect(if (b.up) HudColors.AltTape else HudColors.Caution, topLeft = Offset(b.left, top), size = Size(b.right - b.left, kotlin.math.abs(b.endY - b.zeroY)))
+        drawLine(HudColors.AltTape, Offset(b.left - 2 * density, b.zeroY), Offset(b.right + 2 * density, b.zeroY), line)
+    }
+    t.arrow?.let { a ->
+        val head = Tuning.ALT_TAPE_ARROW_HEAD_DP * density
+        val dir = if (a.toY < a.fromY) 1f else -1f
+        drawLine(HudColors.Predict, Offset(a.x, a.fromY), Offset(a.x, a.toY + dir * head * 0.5f), Tuning.LINE_BOLD_DP * density)
+        val path = Path().apply { moveTo(a.x, a.toY); lineTo(a.x - head * 0.6f, a.toY + dir * head); lineTo(a.x + head * 0.6f, a.toY + dir * head); close() }
+        drawPath(path, HudColors.Predict)
+    }
+    t.box?.let { b ->
+        val r = b.rect
+        drawRect(HudColors.Background, topLeft = Offset(r.left, r.top), size = Size(r.width, r.height))
+        drawRect(ink, topLeft = Offset(r.left, r.top), size = Size(r.width, r.height), style = Stroke(Tuning.LINE_BOLD_DP * density))
+        val layout = tm.measure(b.text, AltValueStyle.copy(color = ink))
+        drawText(layout, topLeft = Offset(r.right - 4 * density - layout.size.width, r.centerY - layout.size.height / 2f))
+    }
+    for (e in t.edges) {
+        val c = when (e.kind) {
+            AltEdgeKind.WP_UP, AltEdgeKind.WP_DOWN -> HudColors.Active
+            AltEdgeKind.SEA -> HudColors.AltSea
+            AltEdgeKind.GROUND, AltEdgeKind.AGL -> groundColor(e.ink)
+        }
+        val layout = tm.measure(edgeText(e), AltEdgeStyle.copy(color = c))
+        val x = e.right - layout.size.width
+        drawRect(HudColors.Background, topLeft = Offset(x - 2 * density, e.y - layout.size.height / 2f), size = Size(layout.size.width + 4 * density, layout.size.height.toFloat()))
+        drawText(layout, topLeft = Offset(x, e.y - layout.size.height / 2f))
+    }
 }

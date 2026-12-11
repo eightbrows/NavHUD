@@ -84,7 +84,8 @@ class SettingsOutlineTest {
         }
         with(sec(SettingsSectionId.DISPLAY)) {
             // 標高プロファイル・GS の平均・ETA の平均速度はプリセットの値（20261121-D03。前は WP・画面の細かい調整）
-            assertEquals(listOf(SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR), preset)
+            // 20261210-D03: 高度の表示（試験）の囲みはいちばん下
+            assertEquals(listOf(SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR, SettingKey.ALT_TAPE_GROUP), preset)
             // 20261105-D01: 表示モードはなくした（上部バーだけ）
             assertEquals(listOf(SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY, SettingKey.OWNSHIP_POSITION), common)
         }
@@ -149,7 +150,7 @@ class SettingsOutlineTest {
                 SettingKey.PREDICT_RINGS, SettingKey.PREDICT_RING_STYLE, SettingKey.PREDICT_TEXT_SIZE, SettingKey.PREDICT_KEEP_RING, SettingKey.PREDICT_WP_RING, SettingKey.PREDICT_WP_CENTER_RING,
                 SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5,
                 SettingKey.PREDICT_RING_6, SettingKey.PREDICT_RING_7, SettingKey.PREDICT_RING_8, SettingKey.PREDICT_RING_9, SettingKey.PREDICT_RING_10,
-            ),
+            ) + SettingsOutline.ALT_TAPE_ITEMS,
             items,
         )
         // 数え方: 表の行（11 + 11）を 1 つずつ、ほかは 1 項目 1 つ（止める / 戻す速度は 2 つ、予測の距離環の枠は ON / OFF と分の 2 つ × 10 本）

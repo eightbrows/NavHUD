@@ -506,6 +506,69 @@ object Tuning {
     const val PREDICT_WP_CENTER_RING_LINE_DP = 1f
     val PREDICT_WP_CENTER_RING_DASH_DP = floatArrayOf(5f, 4f)
 
+    // ---- 高度の表示（試験。20261210-D03。AltTape・AltTapeBuilder）----
+
+    /** テープ全体の幅の選べる値 [m]（手動の幅・自動の最小の幅・自動で選ぶ幅） */
+    val ALT_TAPE_SPAN_CHOICES_M = listOf(20, 50, 100, 200, 500, 1000, 2000, 5000)
+
+    /** 自動車の初期値: 最小の幅 50 m・自動の秒数 30 秒・手動の幅 100 m・V/S の振れ幅 2 m/s */
+    const val CAR_ALT_TAPE_MIN_SPAN_M = 50
+    const val CAR_ALT_TAPE_AUTO_SEC = 30
+    const val CAR_ALT_TAPE_SPAN_M = 100
+    const val CAR_ALT_TAPE_VS_FULL_MPS = 2.0
+
+    /** 歩行の初期値: 最小の幅 20 m・自動の秒数 60 秒・手動の幅 50 m・V/S の振れ幅 0.5 m/s */
+    const val WALK_ALT_TAPE_MIN_SPAN_M = 20
+    const val WALK_ALT_TAPE_AUTO_SEC = 60
+    const val WALK_ALT_TAPE_SPAN_M = 50
+    const val WALK_ALT_TAPE_VS_FULL_MPS = 0.5
+
+    /** 矢印の秒数の初期値 [秒]・警告の高さの初期値 [m]（どのプリセットも） */
+    const val ALT_TAPE_ARROW_SEC = 10
+    const val ALT_TAPE_WARN_M = 30
+
+    /** V/S の振れ幅の選べる値 [m/s]（0.2〜20） */
+    val ALT_TAPE_VS_FULL_CHOICES_MPS = listOf(0.2, 0.3, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 15.0, 20.0)
+
+    /** 警告の高さの選べる値 [m]（10〜500） */
+    val ALT_TAPE_WARN_CHOICES_M = listOf(10, 20, 30, 50, 100, 150, 200, 300, 500)
+
+    /** 目盛りの自動: 幅を小さくするのは、小さい幅で足りる状態がこの秒数続いたときだけ（大きくするのはすぐ） */
+    const val ALT_TAPE_SHRINK_HOLD_SEC = 10
+
+    /** テープの寸法 [dp]: 幅・右の操作列とのすき間・上下のすき間・V/S のバーの幅とテープとのすき間 */
+    const val ALT_TAPE_WIDTH_DP = 50f
+    const val ALT_TAPE_SIDE_GAP_DP = 4f
+    const val ALT_TAPE_END_GAP_DP = 6f
+    const val ALT_TAPE_VS_BAR_DP = 6f
+    const val ALT_TAPE_VS_BAR_GAP_DP = 3f
+
+    /** 目盛りの線の長さ [dp]（ラベルのある目盛り・ない目盛り） */
+    const val ALT_TAPE_TICK_MAJOR_DP = 10f
+    const val ALT_TAPE_TICK_MINOR_DP = 5f
+
+    /** 文字の大きさ [sp]: 目盛りのラベル・中央の枠の高度・端の印（「▼ 地表 320」など） */
+    const val ALT_TAPE_LABEL_SP = 12f
+    const val ALT_TAPE_VALUE_SP = 16f
+    const val ALT_TAPE_EDGE_SP = 12f
+
+    /** 中央の枠: テープより左へはみ出す幅 [dp]（5 桁の高度が入るように）・上下の余白 [dp] */
+    const val ALT_TAPE_BOX_EXTRA_DP = 10f
+    const val ALT_TAPE_BOX_PAD_DP = 3f
+
+    /** 矢印: テープの左端からの位置 [dp]・矢じりの大きさ [dp]。これより短い矢印は描かない [dp] */
+    const val ALT_TAPE_ARROW_X_DP = 14f
+    const val ALT_TAPE_ARROW_HEAD_DP = 6f
+    const val ALT_TAPE_ARROW_MIN_DP = 4f
+
+    /** WP の標高の印（マゼンタの三角）の大きさ [dp] */
+    const val ALT_TAPE_WP_MARK_DP = 10f
+
+    /** 地表面の斜線の間隔 [dp]・線の太さ [dp]。境目の線の太さ [dp] */
+    const val ALT_TAPE_HATCH_GAP_DP = 6f
+    const val ALT_TAPE_HATCH_LINE_DP = 1f
+    const val ALT_TAPE_EDGE_LINE_DP = 2f
+
     /** LIVE の軌跡: 前の点からこれ以上動いたら点を足す [m] */
     const val LIVE_TRAIL_MIN_STEP_M = 5.0
 

@@ -120,6 +120,22 @@ object SettingsCodec {
         "predictTextPct" to p.predictTextPct.toString(),
         // WP 中心の環（20261210-D02）
         "predictWpCenterRing" to p.predictWpCenterRing.toString(),
+        // 高度の表示（試験。20261210-D03）
+        "altTape" to p.altTape.on.toString(),
+        "altTapeTape" to p.altTape.tape.toString(),
+        "altTapeVsBar" to p.altTape.vsBar.toString(),
+        "altTapeArrow" to p.altTape.arrow.toString(),
+        "altTapeWp" to p.altTape.wpMark.toString(),
+        "altTapeGround" to p.altTape.ground.toString(),
+        "altTapeSea" to p.altTape.sea.toString(),
+        "altTapeWarn" to p.altTape.warn.toString(),
+        "altTapeAuto" to p.altTape.auto.toString(),
+        "altTapeMinSpanM" to p.altTape.minSpanM.toString(),
+        "altTapeAutoSec" to p.altTape.autoSec.toString(),
+        "altTapeSpanM" to p.altTape.spanM.toString(),
+        "altTapeArrowSec" to p.altTape.arrowSec.toString(),
+        "altTapeVsFullMps" to p.altTape.vsFullMps.toString(),
+        "altTapeWarnM" to p.altTape.warnM.toString(),
     ) + (1..PredictRings.SLOTS).flatMap { i ->
         val r = p.predictRingSlots.getOrNull(i - 1)
         listOf("predictRing${i}On" to r?.on.toString(), "predictRing${i}Min" to r?.min.toString())
@@ -374,6 +390,28 @@ object SettingsCodec {
             predictTextPct = v("predictTextPct", { r.int("${pre}predictTextPct", base.predictTextPct).takeIf { it in NavSettings.PREDICT_TEXT_CHOICES_PCT } ?: base.predictTextPct }, base.predictTextPct),
             // WP 中心の環（20261210-D02）
             predictWpCenterRing = v("predictWpCenterRing", { r.bool("${pre}predictWpCenterRing", base.predictWpCenterRing) }, base.predictWpCenterRing),
+            // 高度の表示（試験。20261210-D03）: 読めない・選べない値はそのプリセットの初期値
+            altTape = base.altTape.let { b ->
+                fun bool(k: String, d: Boolean) = v(k, { r.bool("$pre$k", d) }, d)
+                fun int(k: String, d: Int, ok: (Int) -> Boolean) = v(k, { r.int("$pre$k", d).takeIf(ok) ?: d }, d)
+                AltTapeConfig(
+                    on = bool("altTape", b.on),
+                    tape = bool("altTapeTape", b.tape),
+                    vsBar = bool("altTapeVsBar", b.vsBar),
+                    arrow = bool("altTapeArrow", b.arrow),
+                    wpMark = bool("altTapeWp", b.wpMark),
+                    ground = bool("altTapeGround", b.ground),
+                    sea = bool("altTapeSea", b.sea),
+                    warn = bool("altTapeWarn", b.warn),
+                    auto = bool("altTapeAuto", b.auto),
+                    minSpanM = int("altTapeMinSpanM", b.minSpanM) { it in AltTape.SPAN_CHOICES_M },
+                    autoSec = int("altTapeAutoSec", b.autoSec) { it in AltTape.AUTO_SEC_CHOICES },
+                    spanM = int("altTapeSpanM", b.spanM) { it in AltTape.SPAN_CHOICES_M },
+                    arrowSec = int("altTapeArrowSec", b.arrowSec) { it in AltTape.ARROW_SEC_CHOICES },
+                    vsFullMps = v("altTapeVsFullMps", { r.dbl("${pre}altTapeVsFullMps", b.vsFullMps).takeIf { it in AltTape.VS_FULL_CHOICES_MPS } ?: b.vsFullMps }, b.vsFullMps),
+                    warnM = int("altTapeWarnM", b.warnM) { it in AltTape.WARN_CHOICES_M },
+                )
+            },
             predictRingSlots = base.predictRingSlots.mapIndexed { k, b ->
                 val i = k + 1
                 PredictRing(

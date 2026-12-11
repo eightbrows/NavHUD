@@ -44,6 +44,11 @@ data class NavState(
      * NO FIX・測り始め（測り直し）から τ 秒たっていないときは null（表示 "---"）
      */
     val verticalSpeedMpm: Double? = null,
+    /**
+     * 高度の表示（試験。20261210-D03。AltTapeState）: 目盛りの幅・足元の地面の標高・次の WP の標高。全体が OFF なら null。
+     * 高度・V/S・AGL は上の altM・verticalSpeedMpm・aglM（数値の欄と同じ値）を使う。見た目だけ
+     */
+    val altTape: AltTapeState? = null,
     val waypoints: List<Waypoint> = emptyList(),
     val nextWpIndex: Int? = null,
     /** 次WPへの方位（真北, 0..360） */

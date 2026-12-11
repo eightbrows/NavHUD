@@ -77,6 +77,8 @@ import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.LanguageMode
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
+import io.github.eightbrows.navhud.core.nav.AltTape
+import io.github.eightbrows.navhud.core.nav.AltTapeConfig
 import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.PredictRing
 import io.github.eightbrows.navhud.core.nav.PredictRings
@@ -219,7 +221,7 @@ fun SettingsScreen(
                 note = stringResource(R.string.track_distance_note, Tuning.TRACK_HEADING_ACC_MAX_M.toInt()),
                 defaultText = "${def.trackDistanceM} m", changed = s.trackDistanceM != def.trackDistanceM,
             ) { d -> judge { it.copy(trackDistanceM = (it.trackDistanceM + d).coerceIn(NavSettings.TRACK_DISTANCE_M_RANGE)) } }
-            SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP, SettingKey.PREDICT_RINGS_GROUP -> Unit // 囲み・まとまりはセクションの描き方で（renderKey）
+            SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP, SettingKey.PREDICT_RINGS_GROUP, SettingKey.ALT_TAPE_GROUP -> Unit // 囲み・まとまりはセクションの描き方で（renderKey）
             // 予測の線（試験の表示。20261208-D01）: オン / オフ（初期値はどのプリセットもオフ）。オフのときも下の 4 つは変えられる（薄く出す）
             SettingKey.PREDICT_LINE -> Toggle(
                 stringResource(R.string.predict_line), s.predictLine, note = stringResource(R.string.predict_line_note),
@@ -281,6 +283,62 @@ fun SettingsScreen(
                 stringResource(R.string.predict_wp_center_ring), s.predictWpCenterRing, note = stringResource(R.string.predict_wp_center_ring_note),
                 default = def.predictWpCenterRing, changed = s.predictWpCenterRing != def.predictWpCenterRing,
             ) { v -> judge { it.copy(predictWpCenterRing = v) } }
+            // ---- 高度の表示（試験。20261210-D03。移動のプリセットの値）----
+            SettingKey.ALT_TAPE, SettingKey.ALT_TAPE_TAPE, SettingKey.ALT_TAPE_VS_BAR, SettingKey.ALT_TAPE_ARROW, SettingKey.ALT_TAPE_WP,
+            SettingKey.ALT_TAPE_GROUND, SettingKey.ALT_TAPE_SEA, SettingKey.ALT_TAPE_WARN -> {
+                val c = s.altTape
+                val d0 = def.altTape
+                val (label, note, get, set) = when (key) {
+                    SettingKey.ALT_TAPE -> AltToggle(R.string.alt_tape, R.string.alt_tape_note, { it.on }) { t, v -> t.copy(on = v) }
+                    SettingKey.ALT_TAPE_TAPE -> AltToggle(R.string.alt_tape_tape, R.string.alt_tape_tape_note, { it.tape }) { t, v -> t.copy(tape = v) }
+                    SettingKey.ALT_TAPE_VS_BAR -> AltToggle(R.string.alt_tape_vs_bar, R.string.alt_tape_vs_bar_note, { it.vsBar }) { t, v -> t.copy(vsBar = v) }
+                    SettingKey.ALT_TAPE_ARROW -> AltToggle(R.string.alt_tape_arrow, R.string.alt_tape_arrow_note, { it.arrow }) { t, v -> t.copy(arrow = v) }
+                    SettingKey.ALT_TAPE_WP -> AltToggle(R.string.alt_tape_wp, R.string.alt_tape_wp_note, { it.wpMark }) { t, v -> t.copy(wpMark = v) }
+                    SettingKey.ALT_TAPE_GROUND -> AltToggle(R.string.alt_tape_ground_part, R.string.alt_tape_ground_note, { it.ground }) { t, v -> t.copy(ground = v) }
+                    SettingKey.ALT_TAPE_SEA -> AltToggle(R.string.alt_tape_sea_part, R.string.alt_tape_sea_note, { it.sea }) { t, v -> t.copy(sea = v) }
+                    else -> AltToggle(R.string.alt_tape_warn, R.string.alt_tape_warn_note, { it.warn }) { t, v -> t.copy(warn = v) }
+                }
+                Toggle(stringResource(label), get(c), note = stringResource(note), default = get(d0), changed = get(c) != get(d0)) { v ->
+                    judge { it.copy(altTape = set(it.altTape, v)) }
+                }
+            }
+            // 目盛り: 自動（初期値）/ 手動
+            SettingKey.ALT_TAPE_SCALE -> Choice(
+                stringResource(R.string.alt_tape_scale),
+                listOf(stringResource(R.string.alt_tape_scale_auto) to true, stringResource(R.string.alt_tape_scale_manual) to false),
+                s.altTape.auto,
+                note = stringResource(R.string.alt_tape_scale_note, Tuning.ALT_TAPE_SHRINK_HOLD_SEC),
+                default = def.altTape.auto,
+                changed = s.altTape.auto != def.altTape.auto,
+            ) { v -> judge { it.copy(altTape = it.altTape.copy(auto = v)) } }
+            // 最小の幅・手動の幅: 20・50・100・200・500・1000・2000・5000 m（テープ全体の幅）
+            SettingKey.ALT_TAPE_MIN_SPAN -> Stepper(
+                stringResource(R.string.alt_tape_min_span), "${s.altTape.minSpanM} m", note = stringResource(R.string.alt_tape_min_span_note),
+                defaultText = "${def.altTape.minSpanM} m", changed = s.altTape.minSpanM != def.altTape.minSpanM,
+            ) { d -> judge { it.copy(altTape = it.altTape.copy(minSpanM = stepChoice(AltTape.SPAN_CHOICES_M, it.altTape.minSpanM, d))) } }
+            SettingKey.ALT_TAPE_AUTO_SEC -> Stepper(
+                stringResource(R.string.alt_tape_auto_sec), seconds(s.altTape.autoSec), note = stringResource(R.string.alt_tape_auto_sec_note),
+                defaultText = seconds(def.altTape.autoSec), changed = s.altTape.autoSec != def.altTape.autoSec,
+            ) { d -> judge { it.copy(altTape = it.altTape.copy(autoSec = stepChoice(AltTape.AUTO_SEC_CHOICES, it.altTape.autoSec, d))) } }
+            SettingKey.ALT_TAPE_SPAN -> Stepper(
+                stringResource(R.string.alt_tape_span), "${s.altTape.spanM} m", note = stringResource(R.string.alt_tape_span_note),
+                defaultText = "${def.altTape.spanM} m", changed = s.altTape.spanM != def.altTape.spanM,
+            ) { d -> judge { it.copy(altTape = it.altTape.copy(spanM = stepChoice(AltTape.SPAN_CHOICES_M, it.altTape.spanM, d))) } }
+            // 矢印の秒数: 5〜30 秒、5 秒刻み
+            SettingKey.ALT_TAPE_ARROW_SEC -> Stepper(
+                stringResource(R.string.alt_tape_arrow_sec), seconds(s.altTape.arrowSec), note = stringResource(R.string.alt_tape_arrow_sec_note),
+                defaultText = seconds(def.altTape.arrowSec), changed = s.altTape.arrowSec != def.altTape.arrowSec,
+            ) { d -> judge { it.copy(altTape = it.altTape.copy(arrowSec = stepChoice(AltTape.ARROW_SEC_CHOICES, it.altTape.arrowSec, d))) } }
+            // V/S の振れ幅: 0.2〜20 m/s
+            SettingKey.ALT_TAPE_VS_FULL -> Stepper(
+                stringResource(R.string.alt_tape_vs_full), mps(s.altTape.vsFullMps), note = stringResource(R.string.alt_tape_vs_full_note),
+                defaultText = mps(def.altTape.vsFullMps), changed = s.altTape.vsFullMps != def.altTape.vsFullMps,
+            ) { d -> judge { it.copy(altTape = it.altTape.copy(vsFullMps = stepChoice(AltTape.VS_FULL_CHOICES_MPS, it.altTape.vsFullMps, d))) } }
+            // 警告の高さ: 10〜500 m
+            SettingKey.ALT_TAPE_WARN_M -> Stepper(
+                stringResource(R.string.alt_tape_warn_m), "${s.altTape.warnM} m", note = stringResource(R.string.alt_tape_warn_m_note),
+                defaultText = "${def.altTape.warnM} m", changed = s.altTape.warnM != def.altTape.warnM,
+            ) { d -> judge { it.copy(altTape = it.altTape.copy(warnM = stepChoice(AltTape.WARN_CHOICES_M, it.altTape.warnM, d))) } }
             // 予測の距離環の 1〜10 本目（20261209-D03 に 5 本から 10 本にした）: ON / OFF と何分後か（PredictRings.MIN_CHOICES）
             SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5,
             SettingKey.PREDICT_RING_6, SettingKey.PREDICT_RING_7, SettingKey.PREDICT_RING_8, SettingKey.PREDICT_RING_9, SettingKey.PREDICT_RING_10 -> {
@@ -694,6 +752,11 @@ fun SettingsScreen(
                 stringResource(R.string.predict_rings_box), SettingsOutline.PREDICT_RINGS_ITEMS,
                 dimmed = { SettingsOutline.predictRingsDimmed(it, s.predictRings, s.predictRingStyle == PredictRingStyle.ON_RANGE) },
             ) { inner -> item(inner) }
+            // 高度の表示（試験。20261210-D03）: HUD の緑の線の囲み。全体が OFF なら中の項目を薄くする（押せる）。使っていない値も薄くする
+            SettingKey.ALT_TAPE_GROUP -> PredictRingsBox(
+                stringResource(R.string.alt_tape_box), SettingsOutline.ALT_TAPE_ITEMS,
+                dimmed = { SettingsOutline.altTapeDimmed(it, s.altTape) }, color = HudColors.AltTape,
+            ) { inner -> item(inner) }
             else -> item(k)
         }
     }
@@ -1093,12 +1156,12 @@ private fun PredictBox(title: String, on: Boolean, content: @Composable (detail:
  */
 @Composable
 private fun PredictRingsBox(
-    title: String, items: List<SettingKey>, dimmed: (SettingKey) -> Boolean, item: @Composable (SettingKey) -> Unit,
+    title: String, items: List<SettingKey>, dimmed: (SettingKey) -> Boolean, color: Color = HudColors.Predict, item: @Composable (SettingKey) -> Unit,
 ) {
     Column(
         Modifier
             .fillMaxWidth()
-            .drawBehind { drawRect(HudColors.Predict, size = Size(3.dp.toPx(), size.height)) }
+            .drawBehind { drawRect(color, size = Size(3.dp.toPx(), size.height)) }
             .padding(start = 10.dp, top = 2.dp, bottom = 2.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -1211,6 +1274,9 @@ private fun <T : Comparable<T>> stepChoice(choices: List<T>, current: T, d: Int)
 private fun kmh(kmh: Int) = "$kmh km/h"
 
 private fun deg(d: Float) = "%.0f°".format(Locale.US, d)
+
+/** m/s（高度の表示の V/S の振れ幅。0.2 → 「0.2 m/s」、2.0 → 「2 m/s」。20261210-D03） */
+private fun mps(v: Double) = (if (v % 1.0 == 0.0) v.toInt().toString() else v.toString()) + " m/s"
 
 @Composable
 private fun seconds(sec: Int) = stringResource(R.string.value_seconds, sec.toString())
@@ -1791,3 +1857,11 @@ private fun Toggle(
         SettingsSwitch(on, enabled, changed, onChange)
     }
 }
+
+/** 高度の表示の ON / OFF の項目（20261210-D03）: 名前・説明・値の読み方・書き方 */
+private data class AltToggle(
+    val label: Int,
+    val note: Int,
+    val get: (AltTapeConfig) -> Boolean,
+    val set: (AltTapeConfig, Boolean) -> AltTapeConfig,
+)

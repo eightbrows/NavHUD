@@ -114,6 +114,8 @@ data class ReachProfile(
      * 予測の距離環の全体の ON / OFF・形・速さによらず、この値だけで描くかを決める（次の WP があって、NO FIX でないとき）
      */
     val predictWpCenterRing: Boolean = false,
+    /** 高度の表示（試験。20261210-D03。AltTapeConfig。全体の初期値は OFF。歩行は目盛りの幅・秒数・振れ幅が自動車と違う） */
+    val altTape: AltTapeConfig = AltTapeConfig.CAR,
     /** 軌跡の点の間隔 [m]（20261122-D03。読み込んだ軌跡はこの間隔に間引き、LIVE の軌跡はその半分ずつ足す） */
     val trackStepM: Int = Tuning.TRACK_DECIMATE_M.toInt(),
     /** 軌跡のなめらかさ σ [m]（20261122-D04。0 = なし。画面に描く線だけ） */
@@ -182,6 +184,8 @@ data class ReachProfile(
             etaAverageSec = Tuning.WALK_ETA_AVERAGE_SEC,
             // 20261209-D02: 進み具合の係数 0.8
             etaFactor = Tuning.WALK_ETA_FACTOR,
+            // 20261210-D03: 高度の表示（試験。全体はオフ）。目盛りの最小の幅 20 m・自動の秒数 60 秒・手動の幅 50 m・振れ幅 0.5 m/s
+            altTape = AltTapeConfig.WALK,
         )
     }
 }
@@ -233,6 +237,8 @@ data class NavSettings(
     val predictTextPct: Int = Tuning.PREDICT_TEXT_DEFAULT_PCT,
     /** WP 中心の環（20261210-D02。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
     val predictWpCenterRing: Boolean = false,
+    /** 高度の表示（試験。20261210-D03。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
+    val altTape: AltTapeConfig = AltTapeConfig.CAR,
     /** 軌跡の点の間隔（20261122-D03。移動のプリセットの値） */
     val trackStepM: Int = Tuning.TRACK_DECIMATE_M.toInt(),
     /** 軌跡のなめらかさ σ [m]（20261122-D04。移動のプリセットの値。0 = なし） */
@@ -534,6 +540,7 @@ val NavSettings.reachProfile: ReachProfile
         predictTurnDecaySec = predictTurnDecaySec, predictAheadSec = predictAheadSec,
         predictRings = predictRings, predictRingSlots = predictRingSlots, predictKeepRing = predictKeepRing, predictWpRing = predictWpRing,
         predictRingStyle = predictRingStyle, predictTextPct = predictTextPct, predictWpCenterRing = predictWpCenterRing,
+        altTape = altTape,
         trackStepM = trackStepM, trackSmoothM = trackSmoothM,
         rangeStepsKm = rangeStepsKm, initialRangeKm = initialRangeKm, autoRange = autoRange, autoMinRangeKm = autoMinRangeKm, autoMaxRangeKm = autoMaxRangeKm,
         autoRangeZoomInDelaySec = autoRangeZoomInDelaySec, autoHoldAfterWpSec = autoHoldAfterWpSec, autoZoomInDistRatio = autoZoomInDistRatio,
@@ -571,6 +578,7 @@ fun NavSettings.withReachValues(p: ReachProfile): NavSettings = copy(
     predictRingStyle = p.predictRingStyle,
     predictTextPct = p.predictTextPct,
     predictWpCenterRing = p.predictWpCenterRing,
+    altTape = p.altTape,
     trackStepM = p.trackStepM,
     trackSmoothM = p.trackSmoothM,
     rangeStepsKm = p.rangeStepsKm,

@@ -1,5 +1,6 @@
 package io.github.eightbrows.navhud.core.view
 
+import io.github.eightbrows.navhud.core.nav.AltTapeConfig
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
@@ -65,6 +66,9 @@ enum class SettingKey {
     RING_BRIGHTNESS, RING_LABEL_SIZE, TRACK_COLOR, TRACK_BRIGHTNESS,
     // 予測の距離環（20261209-D01。プリセットの値。距離環と軌跡の欄の、シアンの線の囲み「予測の距離環」）: 全体の ON / OFF と 5 本の枠
     PREDICT_RINGS_GROUP, PREDICT_RINGS, PREDICT_RING_STYLE, PREDICT_TEXT_SIZE, PREDICT_KEEP_RING, PREDICT_WP_RING, PREDICT_WP_CENTER_RING,
+    // 高度の表示（試験。20261210-D03）: 囲み・全体・部品 7 つ・目盛り（自動 / 手動）・最小の幅・自動の秒数・手動の幅・矢印の秒数・振れ幅・警告の高さ
+    ALT_TAPE_GROUP, ALT_TAPE, ALT_TAPE_TAPE, ALT_TAPE_VS_BAR, ALT_TAPE_ARROW, ALT_TAPE_WP, ALT_TAPE_GROUND, ALT_TAPE_SEA, ALT_TAPE_WARN,
+    ALT_TAPE_SCALE, ALT_TAPE_MIN_SPAN, ALT_TAPE_AUTO_SEC, ALT_TAPE_SPAN, ALT_TAPE_ARROW_SEC, ALT_TAPE_VS_FULL, ALT_TAPE_WARN_M,
     PREDICT_RING_1, PREDICT_RING_2, PREDICT_RING_3, PREDICT_RING_4, PREDICT_RING_5,
     PREDICT_RING_6, PREDICT_RING_7, PREDICT_RING_8, PREDICT_RING_9, PREDICT_RING_10,
     // 軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）。プリセットの値
@@ -135,7 +139,34 @@ object SettingsOutline {
         else -> !ringsOn
     }
 
-    val BOXES = setOf(SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP, SettingKey.PREDICT_RINGS_GROUP)
+    /**
+     * 高度の表示の囲み（試験。20261210-D03）: 全体の ON / OFF、部品の ON / OFF 7 つ、目盛り（自動 / 手動）と幅・秒数、矢印の秒数・振れ幅・警告の高さ
+     */
+    val ALT_TAPE_ITEMS = listOf(
+        SettingKey.ALT_TAPE, SettingKey.ALT_TAPE_TAPE, SettingKey.ALT_TAPE_VS_BAR, SettingKey.ALT_TAPE_ARROW, SettingKey.ALT_TAPE_WP,
+        SettingKey.ALT_TAPE_GROUND, SettingKey.ALT_TAPE_SEA, SettingKey.ALT_TAPE_WARN,
+        SettingKey.ALT_TAPE_SCALE, SettingKey.ALT_TAPE_MIN_SPAN, SettingKey.ALT_TAPE_AUTO_SEC, SettingKey.ALT_TAPE_SPAN,
+        SettingKey.ALT_TAPE_ARROW_SEC, SettingKey.ALT_TAPE_VS_FULL, SettingKey.ALT_TAPE_WARN_M,
+    )
+
+    /**
+     * 高度の表示の囲みの中で薄く出す項目か（変えることはできる）: 全体が OFF なら全体のスイッチのほかを薄くする。
+     * 全体が ON でも、使っていない値を薄くする: 目盛りが手動なら最小の幅・自動の秒数、自動なら手動の幅、矢印も地面に近づいたときの色も OFF なら矢印の秒数、
+     * V/S のバーが OFF なら振れ幅、地面に近づいたときの色が OFF なら警告の高さ
+     */
+    fun altTapeDimmed(k: SettingKey, c: AltTapeConfig): Boolean = when (k) {
+        SettingKey.ALT_TAPE -> false
+        else -> !c.on || when (k) {
+            SettingKey.ALT_TAPE_MIN_SPAN, SettingKey.ALT_TAPE_AUTO_SEC -> !c.auto
+            SettingKey.ALT_TAPE_SPAN -> c.auto
+            SettingKey.ALT_TAPE_ARROW_SEC -> !c.arrow && !c.warn
+            SettingKey.ALT_TAPE_VS_FULL -> !c.vsBar
+            SettingKey.ALT_TAPE_WARN_M -> !c.warn
+            else -> false
+        }
+    }
+
+    val BOXES = setOf(SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP, SettingKey.PREDICT_RINGS_GROUP, SettingKey.ALT_TAPE_GROUP)
 
     /** 囲みの中の項目（囲みでなければ空） */
     fun boxItems(k: SettingKey): List<SettingKey> = when (k) {
@@ -143,6 +174,7 @@ object SettingsOutline {
         SettingKey.TRK_BOX -> TRK_BOX_ITEMS
         SettingKey.PREDICT_GROUP -> PREDICT_ITEMS
         SettingKey.PREDICT_RINGS_GROUP -> PREDICT_RINGS_ITEMS
+        SettingKey.ALT_TAPE_GROUP -> ALT_TAPE_ITEMS
         else -> emptyList()
     }
 
@@ -177,7 +209,8 @@ object SettingsOutline {
         SettingsSectionDef(SettingsSectionId.LANDMARKS, preset = listOf(SettingKey.LANDMARK_TABLE), common = listOf(SettingKey.LANDMARK_BRIGHTNESS)),
         SettingsSectionDef(
             SettingsSectionId.DISPLAY,
-            preset = listOf(SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR),
+            // 高度の表示（試験。20261210-D03）の囲みはプリセットの値のいちばん下
+            preset = listOf(SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR, SettingKey.ALT_TAPE_GROUP),
             common = listOf(SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY, SettingKey.OWNSHIP_POSITION),
         ),
         SettingsSectionDef(SettingsSectionId.WP, common = listOf(SettingKey.AUTO_OPEN_LAST, SettingKey.WP_BUTTONS, SettingKey.HUD_WP_COUNT)),

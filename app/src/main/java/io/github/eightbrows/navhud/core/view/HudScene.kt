@@ -205,6 +205,11 @@ data class HudScene(
      * 予測の距離環（次の WP の環）のすぐ下に描く
      */
     val wpCenterRing: List<List<P>> = emptyList(),
+    /**
+     * 高度の表示（試験。20261210-D03。AltTapeBuilder）: 画面の右の縦の高度テープ。全体が OFF・高度がないときは null。
+     * 地図のものより上（いちばん上）に描く。見た目だけ
+     */
+    val altTape: AltTapeDraw? = null,
 ) {
     // 描く順番（§6.1。下から）: 背景地図（線 → 点）→ 距離環 → 軌跡 → baseSegments → labels（方位目盛りの文字・距離環の数字）→ otherWpMarks
     // → pointers（方位の三角）→ nextWpSegments → nextWpMarks → arrows（画面外の次の WP の文字）→ 自機。
