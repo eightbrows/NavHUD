@@ -83,6 +83,7 @@ import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.PredictRing
 import io.github.eightbrows.navhud.core.nav.PredictRings
 import io.github.eightbrows.navhud.core.nav.PredictRingStyle
+import io.github.eightbrows.navhud.core.nav.WpRingMode
 import io.github.eightbrows.navhud.core.nav.OwnshipPosition
 import io.github.eightbrows.navhud.core.nav.ProfileSize
 import io.github.eightbrows.navhud.core.nav.RangeAuto
@@ -269,20 +270,25 @@ fun SettingsScreen(
                 stringResource(R.string.predict_text_size), pct(s.predictTextPct), note = stringResource(R.string.predict_text_size_note),
                 defaultText = pct(def.predictTextPct), changed = s.predictTextPct != def.predictTextPct,
             ) { d -> judge { it.copy(predictTextPct = stepChoice(NavSettings.PREDICT_TEXT_CHOICES_PCT, it.predictTextPct, d)) } }
-            // 画面に 1 本残す環（20261209-D03。初期値 ON）・次の WP の環（初期値 OFF）
+            // 画面に 1 本残す環（20261209-D03。初期値 ON）
             SettingKey.PREDICT_KEEP_RING -> Toggle(
                 stringResource(R.string.predict_keep_ring), s.predictKeepRing, note = stringResource(R.string.predict_keep_ring_note),
                 default = def.predictKeepRing, changed = s.predictKeepRing != def.predictKeepRing,
             ) { v -> judge { it.copy(predictKeepRing = v) } }
-            SettingKey.PREDICT_WP_RING -> Toggle(
-                stringResource(R.string.predict_wp_ring), s.predictWpRing, note = stringResource(R.string.predict_wp_ring_note),
-                default = def.predictWpRing, changed = s.predictWpRing != def.predictWpRing,
-            ) { v -> judge { it.copy(predictWpRing = v) } }
-            // WP 中心の環（20261210-D02。初期値 OFF）: 次の WP を中心に自機を通る環。予測の距離環の全体によらず効く（薄くしない）
-            SettingKey.PREDICT_WP_CENTER_RING -> Toggle(
-                stringResource(R.string.predict_wp_center_ring), s.predictWpCenterRing, note = stringResource(R.string.predict_wp_center_ring_note),
-                default = def.predictWpCenterRing, changed = s.predictWpCenterRing != def.predictWpCenterRing,
-            ) { v -> judge { it.copy(predictWpCenterRing = v) } }
+            // WP の環（20261211-D02。初期値 OFF）: OFF / 自機中心 / WP 中心 / 中点中心。予測の距離環の囲みの外（全体によらず効く）
+            SettingKey.WP_RING -> Choice(
+                stringResource(R.string.wp_ring),
+                listOf(
+                    stringResource(R.string.wp_ring_off) to WpRingMode.OFF,
+                    stringResource(R.string.wp_ring_own) to WpRingMode.OWN,
+                    stringResource(R.string.wp_ring_wp) to WpRingMode.WP,
+                    stringResource(R.string.wp_ring_mid) to WpRingMode.MID,
+                ),
+                s.wpRing,
+                note = stringResource(R.string.wp_ring_note),
+                default = def.wpRing,
+                changed = s.wpRing != def.wpRing,
+            ) { v -> judge { it.copy(wpRing = v) } }
             // ---- 高度の表示（試験。20261210-D03。移動のプリセットの値）----
             SettingKey.ALT_TAPE, SettingKey.ALT_TAPE_TAPE, SettingKey.ALT_TAPE_VS_BAR, SettingKey.ALT_TAPE_ARROW, SettingKey.ALT_TAPE_WP,
             SettingKey.ALT_TAPE_GROUND, SettingKey.ALT_TAPE_SEA, SettingKey.ALT_TAPE_WARN -> {

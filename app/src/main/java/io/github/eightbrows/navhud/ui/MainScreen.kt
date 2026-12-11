@@ -118,7 +118,6 @@ fun MainScreen(
     onTogglePlay: () -> Unit,
     onToggleDisplay: () -> Unit,
     onOpenDebug: () -> Unit,
-    onOpenWpSettings: () -> Unit,
     onToggleReached: (Int) -> Unit,
     onPanToWaypoint: (Int) -> Unit,
     live: LiveUiState,
@@ -171,11 +170,13 @@ fun MainScreen(
     val density = LocalDensity.current
     val topDp = with(density) { topPx.toDp() }
     val bottomDp = with(density) { bottomPx.toDp() }
-    // 右の操作列（＋ / RNG / −）は回避枠の縦中央。PAN 中の「現在地」は − のすぐ下に足す（＋ / RNG / − は動かさない）
+    // 右の操作列（− / 縮尺 / ＋）は 20261211-D02 から右下（WP ボタン列のすぐ上。前は回避枠の縦中央）。
+    // PAN 中の「現在地」は ＋ のすぐ下に足し、組を 1 つ分上げる（core の MainLayout.sideColumnSpan）
     val sidePx = with(density) { SideColumnWidth.toPx() }
     val groupPx = with(density) { SideGroupHeight.toPx() }
-    val sideTop = topPx + ((boxPx - bottomPx - topPx) - groupPx) / 2
-    val sideBottom = sideTop + groupPx + if (state.pan != null) with(density) { SidePanExtra.toPx() } else 0f
+    val sideSpan = MainLayout.sideColumnSpan((boxPx - bottomPx).toFloat(), groupPx, with(density) { SidePanExtra.toPx() }, state.pan != null)
+    val sideTop = sideSpan.start
+    val sideBottom = sideSpan.endInclusive
     // 左の列（軌跡の操作）: 20261209-D06 から、ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の左の大きい方から
     // さらに内側（「戻る」ジェスチャーの範囲は使わない。ジェスチャーの端末でも 3 ボタンの端末と同じく左端から 8dp。core の MainLayout.trackColumnLeft）。
     // 幅は右の操作列と同じ。REPLAY では地図は左の列の右から（矢印の文字・AUTO の判定の枠の左端）
@@ -218,13 +219,13 @@ fun MainScreen(
         }
         // 下: WP ボタン列（いつも出す。20261108-D02）・標高プロファイル・ナビゲーションバー
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().onSizeChanged { bottomPx = it.height }) {
-            Box(Modifier.onSizeChanged { stripPx = it.height }) { WpStrip(state, onOpenWpSettings, onToggleReached, onPanToWaypoint) }
+            Box(Modifier.onSizeChanged { stripPx = it.height }) { WpStrip(state, onToggleReached, onPanToWaypoint) }
             profileHeight(state.settings.profileSize)?.let { h ->
                 ProfileView(state, Modifier.fillMaxWidth().height(h))
             }
             Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
-        // 右の操作列: ＋ / RNG / −（PAN 中は「現在地」も）。回避枠の縦中央
+        // 右の操作列: − / 縮尺 / ＋（PAN 中は「現在地」も）。20261211-D02 から右下（WP ボタン列のすぐ上）
         SideColumn(
             state, onZoomIn, onZoomOut, onToggleAutoRange, onEndPan,
             Modifier.align(Alignment.TopEnd).offset { IntOffset(-sideShift.roundToInt(), sideTop.roundToInt()) },
@@ -314,7 +315,6 @@ private val SidePanExtra = SideButtonGap + SideButtonSize
 
 /** 横並びの WP ボタン列の高さ */
 private val WpStripHeight = Tuning.WP_STRIP_HEIGHT_DP.dp
-private val WpSettingsWidth = Tuning.WP_SETTINGS_WIDTH_DP.dp
 private val WpButtonGap = Tuning.WP_BUTTON_GAP_DP.dp
 
 /** 標高プロファイルの高さ（OFF なら null） */
@@ -461,7 +461,7 @@ private fun VerticalSeekBar(
 }
 
 /**
- * 右の操作列（回避枠の縦中央）。頻繁に押すので大きめ（52dp 角）。上から −（広域へ）/ 縮尺の表示（自機から1つ目の距離環の距離。
+ * 右の操作列（20261211-D02 から右下の WP ボタン列のすぐ上。前は回避枠の縦中央）。頻繁に押すので大きめ（52dp 角）。ボタンの地は少し透ける黒（Tuning.SIDE_BUTTON_BG_ALPHA）。上から −（広域へ）/ 縮尺の表示（自機から1つ目の距離環の距離。
  * タップで AUTO の ON / OFF）/ ＋（詳細へ）。PAN 中は縮尺の表示が「PAN」になり、一番下（＋ のすぐ下）に「現在地」（現在地の表示に戻る）。
  */
 @Composable
@@ -479,10 +479,10 @@ private fun SideColumn(
         verticalArrangement = Arrangement.spacedBy(SideButtonGap),
     ) {
         val a = state.settings.buttonOpacityPct / 100f
-        SideButton("−", onZoomOut, fontSize = 22.sp, alpha = a)
+        SideButton("−", onZoomOut, fontSize = 22.sp, alpha = a, backdrop = true)
         RangeButton(state, onToggleAutoRange, alpha = a)
-        SideButton("＋", onZoomIn, fontSize = 22.sp, alpha = a)
-        if (state.pan != null) SideButton(stringResource(R.string.side_here), onEndPan, color = HudColors.Caution, inverted = true, alpha = a)
+        SideButton("＋", onZoomIn, fontSize = 22.sp, alpha = a, backdrop = true)
+        if (state.pan != null) SideButton(stringResource(R.string.side_here), onEndPan, color = HudColors.Caution, inverted = true, alpha = a, backdrop = true)
     }
 }
 
@@ -496,7 +496,7 @@ private fun SideColumn(
 private fun RangeButton(state: NavState, onClick: () -> Unit, alpha: Float) {
     val face = RangeButtonFace.of(state.rangeM, state.rangeAuto, state.pan != null)
     if (face.pan) {
-        SideButton(face.text, onClick, color = HudColors.Caution, alpha = alpha)
+        SideButton(face.text, onClick, color = HudColors.Caution, alpha = alpha, backdrop = true)
         return
     }
     val label = face.text
@@ -516,6 +516,7 @@ private fun RangeButton(state: NavState, onClick: () -> Unit, alpha: Float) {
         Modifier
             .width(SideButtonSize)
             .height(SideButtonSize)
+            .sideBackdrop(alpha, shape)
             .border(1.dp, c.copy(alpha = c.alpha * alpha), shape)
             .then(if (auto) Modifier.background(c.copy(alpha = c.alpha * alpha), shape) else Modifier)
             .clickable(onClick = onClick),
@@ -537,6 +538,8 @@ private fun SideButton(
     fontSize: TextUnit = 12.sp,
     /** ボタンの不透明度（設定）。押せないとき（グレー）も同じ */
     alpha: Float = 1f,
+    /** 地を少し透ける黒で塗る（右の操作列。20261211-D02） */
+    backdrop: Boolean = false,
 ) {
     val c = if (enabled) color else HudColors.WpReached
     val shape = RoundedCornerShape(6.dp)
@@ -544,6 +547,7 @@ private fun SideButton(
         Modifier
             .width(width)
             .height(height)
+            .then(if (backdrop) Modifier.sideBackdrop(alpha, shape) else Modifier)
             .overlayButton(c, inverted, alpha, shape)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -557,6 +561,9 @@ private fun SideButton(
  * 地図に重ねるボタンの枠と塗り（§6.1）。背景は塗らず枠だけ。ON（反転）は塗るが、塗りの不透明度は
  * ボタンの不透明度 × Tuning.BUTTON_ON_FILL_ALPHA（裏の地図の線が透けて見える）。枠もボタンの不透明度で薄くする。
  */
+private fun Modifier.sideBackdrop(alpha: Float, shape: Shape): Modifier =
+    background(HudColors.Background.copy(alpha = alpha * Tuning.SIDE_BUTTON_BG_ALPHA), shape)
+
 private fun Modifier.overlayButton(color: Color, inverted: Boolean, alpha: Float, shape: Shape): Modifier =
     border(1.dp, color.copy(alpha = color.alpha * alpha), shape)
         .then(if (inverted) Modifier.background(color.copy(alpha = color.alpha * alpha * Tuning.BUTTON_ON_FILL_ALPHA), shape) else Modifier)
@@ -587,15 +594,14 @@ private fun OverlayButtonText(
 }
 
 /**
- * 横並びの WP ボタン列（§6.4。20261108-D02 からいつも出す）。左端に固定の「WP」（WP設定の画面を開く）、その右は左から WP1, WP2…
- * （左右にスクロール。WP リストがないときは「WP」だけ。core の WpStripLayout.items）。
+ * 横並びの WP ボタン列（§6.4。20261108-D02 からいつも出す）。左から WP1, WP2…（左右にスクロール。core の WpStripLayout.items）。
+ * 20261211-D02 から左端の「WP」（WP設定の画面を開く）はない（WP の操作は FILE の WP タブ）。WP リストがないときは空の列（高さは同じ）。
  * ボタンの幅は「見せる数」で決まる。次の WP が変わったら、それが中央に来るよう自動でスクロールする。
  * タップ = 到達済みの切替（到達済みは色反転、無効 WP はグレーで押せない）。長押し = その WP を地図の中心に（PAN）。
  */
 @Composable
 private fun WpStrip(
     state: NavState,
-    onOpenSettings: () -> Unit,
     onToggleReached: (Int) -> Unit,
     onPanTo: (Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -607,7 +613,7 @@ private fun WpStrip(
             .padding(horizontal = 6.dp, vertical = Tuning.WP_STRIP_PADDING_V_DP.dp),
     ) {
         val visible = state.settings.wpButtonsMax.coerceAtLeast(1)
-        val listWidth = maxWidth - WpSettingsWidth - WpButtonGap
+        val listWidth = maxWidth
         val itemWidth = (listWidth - WpButtonGap * (visible - 1)) / visible
         val scroll = rememberScrollState()
         val density = LocalDensity.current
@@ -622,14 +628,12 @@ private fun WpStrip(
         val a = state.settings.buttonOpacityPct / 100f
         val items = WpStripLayout.items(state.waypoints.size)
         Row(horizontalArrangement = Arrangement.spacedBy(WpButtonGap)) {
-            WpStripButton(stringResource(R.string.wp_settings_button), WpSettingsWidth, HudColors.Scale, inverted = false, enabled = true, alpha = a, onTap = onOpenSettings)
-            // WP リストがなければ「WP」だけ
-            if (items.size > 1) Row(
+            // WP リストがなければ空の列
+            if (items.isNotEmpty()) Row(
                 Modifier.width(listWidth).horizontalScroll(scroll),
                 horizontalArrangement = Arrangement.spacedBy(WpButtonGap),
             ) {
                 for (item in items) {
-                    if (item !is WpStripLayout.Item.Wp) continue
                     val i = item.index
                     val wp = state.waypoints[i]
                     val color = when {

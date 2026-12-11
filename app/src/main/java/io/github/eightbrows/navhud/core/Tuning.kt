@@ -501,13 +501,12 @@ object Tuning {
     const val PREDICT_KEEP_RING_LINE_DP = 2f
     const val PREDICT_KEEP_RING_DOT_GAP_DP = 5f
 
-    /** 次の WP の環（20261209-D03）の見た目: WP の色（マゼンタ）の一点鎖線（太さ 1.5dp。線 10・すき間 4・点 1.5・すき間 4 [dp]） */
-    const val PREDICT_WP_RING_LINE_DP = 1.5f
-    val PREDICT_WP_RING_DASH_DP = floatArrayOf(10f, 4f, 1.5f, 4f)
-
-    /** WP 中心の環（20261210-D02）の見た目: WP の色（マゼンタ）の細い破線（太さ 1dp。線 5・すき間 4 [dp]）。次の WP の環の一点鎖線（1.5dp）と分かれる */
-    const val PREDICT_WP_CENTER_RING_LINE_DP = 1f
-    val PREDICT_WP_CENTER_RING_DASH_DP = floatArrayOf(5f, 4f)
+    /**
+     * WP の環（20261211-D02。前の WP 中心の環 20261210-D02 の線）の見た目: WP の色（マゼンタ）の細い破線（太さ 1dp。線 5・すき間 4 [dp]）。
+     * 自機中心・WP 中心・中点中心とも同じ（前の次の WP の環の一点鎖線はやめた）
+     */
+    const val WP_RING_LINE_DP = 1f
+    val WP_RING_DASH_DP = floatArrayOf(5f, 4f)
 
     // ---- 高度の表示（試験。20261210-D03。AltTape・AltTapeBuilder）----
 
@@ -540,19 +539,19 @@ object Tuning {
     const val ALT_TAPE_SHRINK_HOLD_SEC = 10
 
     /**
-     * テープの寸法 [dp]（20261211-D01 から画面の右端。前は右の操作列のすぐ内側で幅 50dp）: 幅・画面の右端とのすき間・上下のすき間・
+     * テープの寸法 [dp]（20261211-D01 から画面の右端。前は右の操作列のすぐ内側で幅 50dp。20261211-D02 に幅を 20 から 10dp にした）: 幅・画面の右端とのすき間・上下のすき間・
      * V/S のバー（テープのすぐ左）の幅とテープとのすき間・目盛りのラベルとテープのすき間（ラベルはテープの左に右寄せ）
      */
-    const val ALT_TAPE_WIDTH_DP = 20f
+    const val ALT_TAPE_WIDTH_DP = 10f
     const val ALT_TAPE_EDGE_GAP_DP = 3f
     const val ALT_TAPE_END_GAP_DP = 6f
     const val ALT_TAPE_VS_BAR_DP = 4f
     const val ALT_TAPE_VS_BAR_GAP_DP = 2f
     const val ALT_TAPE_LABEL_GAP_DP = 2f
 
-    /** 目盛りの線の長さ [dp]（ラベルのある目盛り・ない目盛り）。テープの左の縁から右へ */
-    const val ALT_TAPE_TICK_MAJOR_DP = 8f
-    const val ALT_TAPE_TICK_MINOR_DP = 4f
+    /** 目盛りの線の長さ [dp]（ラベルのある目盛り・ない目盛り）。テープの左の縁から右へ（20261211-D02 に 8 / 4 から 6 / 3。テープの幅 10dp に合わせた） */
+    const val ALT_TAPE_TICK_MAJOR_DP = 6f
+    const val ALT_TAPE_TICK_MINOR_DP = 3f
 
     /** 文字の大きさ [sp]: 目盛りのラベル・中央の枠の高度・端の印（「▼ 地表 320」など） */
     const val ALT_TAPE_LABEL_SP = 12f
@@ -570,17 +569,15 @@ object Tuning {
     /** 高度の表示が ON のとき、右の操作列を中央の枠の左に置くすき間 [dp]（20261211-D01） */
     const val ALT_TAPE_COLUMN_GAP_DP = 4f
 
-    /** 矢印: テープの左端からの位置 [dp]・矢じりの大きさ [dp]。これより短い矢印は描かない [dp] */
-    const val ALT_TAPE_ARROW_X_DP = 13f
-    const val ALT_TAPE_ARROW_HEAD_DP = 6f
+    /** 矢印: テープの左端からの位置 [dp]（20261211-D02 からテープの真ん中）・矢じりの大きさ [dp]（同じく 6 から 5）。これより短い矢印は描かない [dp] */
+    const val ALT_TAPE_ARROW_X_DP = 5f
+    const val ALT_TAPE_ARROW_HEAD_DP = 5f
     const val ALT_TAPE_ARROW_MIN_DP = 4f
 
-    /** WP の標高の印（マゼンタの三角）の大きさ [dp] */
-    const val ALT_TAPE_WP_MARK_DP = 8f
+    /** WP の標高の印（マゼンタの三角）の大きさ [dp]（20261211-D02 に 8 から 6。テープの幅に収める） */
+    const val ALT_TAPE_WP_MARK_DP = 6f
 
-    /** 地表面の斜線の間隔 [dp]・線の太さ [dp]。境目の線の太さ [dp] */
-    const val ALT_TAPE_HATCH_GAP_DP = 6f
-    const val ALT_TAPE_HATCH_LINE_DP = 1f
+    /** 地表面・海面の境目の線の太さ [dp]（地表面の斜線は 20261211-D02 から茶色の半透明の塗り。HudColors.AltGroundFill） */
     const val ALT_TAPE_EDGE_LINE_DP = 2f
 
     /** LIVE の軌跡: 前の点からこれ以上動いたら点を足す [m] */
@@ -708,11 +705,19 @@ object Tuning {
 
     // ---- 画面の配置（§6.1・§6.4・§6.7。dp） ----
 
-    /** 右の操作列（＋ / RNG / −。回避枠の縦中央）: 幅、ボタンの大きさ、ボタンの間隔、上下の余白 */
+    /**
+     * 右の操作列（− / 縮尺 / ＋。20261211-D02 から右下の WP ボタン列のすぐ上。前は回避枠の縦中央）: 幅、ボタンの大きさ、ボタンの間隔、上下の余白
+     */
     const val SIDE_COLUMN_WIDTH_DP = 60f
     const val SIDE_BUTTON_DP = 52f
     const val SIDE_BUTTON_GAP_DP = 6f
     const val SIDE_COLUMN_PADDING_V_DP = 6f
+
+    /**
+     * 右の操作列のボタンの地（20261211-D02）: 地の色（黒）の不透明度 = ボタンの不透明度 × これ。前は地を塗らず枠だけ（裏の地図の線がそのまま見えた）。
+     * 地図の線を少し沈めて、ボタンの文字を読みやすくする（裏はまだ透けて見える）
+     */
+    const val SIDE_BUTTON_BG_ALPHA = 0.45f
 
     /**
      * 左の列（軌跡の操作。20261108-D02 から。数値の欄の下。LIVE は ⇄ だけ、REPLAY は WP ボタン列の上まで）:
@@ -732,9 +737,8 @@ object Tuning {
      */
     const val SEEK_GESTURE_EXCLUSION_MAX_DP = 200f
 
-    /** 横並びの WP ボタン列（20261108-D02 からいつも出す）: 高さ、左端の「WP」の幅、ボタンの間隔 */
+    /** 横並びの WP ボタン列（20261108-D02 からいつも出す）: 高さ、ボタンの間隔（左端の「WP」は 20261211-D02 でなくした） */
     const val WP_STRIP_HEIGHT_DP = 40f
-    const val WP_SETTINGS_WIDTH_DP = 64f
     const val WP_BUTTON_GAP_DP = 6f
 
     /** WP ボタン列の上下の余白（ボタンの高さ = 列の高さ − 2 × これ） */

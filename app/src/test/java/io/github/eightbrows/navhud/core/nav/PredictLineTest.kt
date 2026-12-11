@@ -436,9 +436,11 @@ class PredictLineTest {
         assertTrue(PresetFields.ALL.none { it.first.startsWith("avgHeading") })
         // 予測の線の 5 つと、予測の距離環の 21（全体 1・枠 10 × 2）（20261209-D01。20261209-D03 に枠を 10 本にした）、
         // 画面に 1 本残す・次の WP の環の 2 つ（20261209-D03）
-        // 予測の距離環の形と文字の大きさの 2 つ（20261210-D01）、WP 中心の環（20261210-D02）
-        val ringFields = setOf("predictKeepRing", "predictWpRing", "predictRingStyle", "predictTextPct", "predictWpCenterRing")
+        // 予測の距離環の形と文字の大きさの 2 つ（20261210-D01）。次の WP の環・WP 中心の環は 20261211-D02 に WP の環（wpRing）1 つにした
+        val ringFields = setOf("predictKeepRing", "predictRingStyle", "predictTextPct")
         assertEquals(5, PresetFields.ALL.count { it.first.startsWith("predict") && !it.first.startsWith("predictRing") && it.first !in ringFields })
+        assertEquals(1, PresetFields.ALL.count { it.first == "wpRing" })
+        assertTrue(PresetFields.ALL.none { it.first == "predictWpRing" || it.first == "predictWpCenterRing" })
         assertEquals(21, PresetFields.ALL.count { it.first.startsWith("predictRing") && it.first !in ringFields })
         assertEquals(ringFields, PresetFields.ALL.map { it.first }.filter { it in ringFields }.toSet())
     }

@@ -179,31 +179,16 @@ class PredictKeepWpRingTest {
             e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(3000.0))))
             return goEast(e, 30, 15.0)
         }
-        // 初期値は OFF
-        assertNull(run { it }.predictRings!!.wp)
-        val st = run { it.copy(predictWpRing = true) }
-        val wp = st.predictRings!!.wp!!
-        // 半径は次の WP までの直線距離、文字は WP の ETA の残り時間（画面の ETA と同じ値。四捨五入した分）
-        assertEquals(st.nextWpDistanceM!!, wp.radiusM, 1e-9)
-        assertEquals(((st.etaMs!! - st.nowMs!!) / 60_000.0).roundToInt(), wp.minutes)
+        // 20261211-D02: 次の WP の環は WP の環（WpRingTest）に移した。予測の距離環の中に WP の色の環はない（自機中心にしても）
+        val st = run { it.copy(predictRings = true, wpRing = WpRingMode.OWN) }
+        assertTrue(HudSceneBuilder.build(st, rect).predictRings.none { it.kind != PredictRingKind.SET && it.kind != PredictRingKind.KEEP })
+        // 次の WP の文字のいちばん上の行の分（WP の ETA の残り時間。四捨五入）は、環の設定によらず出る
         // 残り 2550 m ÷（15 × 0.6）= 283 秒 → 5 分
-        assertEquals(5, wp.minutes)
-        // 画面: WP の色の環（20261209-D04 から文字なし。分は次の WP の文字のいちばん上の行）
-        val sc = HudSceneBuilder.build(st, rect)
-        val w = sc.predictRings.single { it.kind == PredictRingKind.WP }
-        val own = sc.ownShip!!.at
-        assertEquals(own, w.center)
-        assertNull(w.labelAt)
-        val nextLines = (sc.wpMarks.firstOrNull { it.next }?.lines ?: sc.arrows.single().lines)
-        assertEquals("5 min", nextLines.first())
-        // 環の設定が OFF でも、次の WP の文字の分は出る
-        val off = HudSceneBuilder.build(run { it }, rect)
-        assertEquals("5 min", (off.wpMarks.firstOrNull { it.next }?.lines ?: off.arrows.single().lines).first())
-        // 次の WP がない・ETA が出ていないときは出さない
-        assertNull(PredictRings.wpRing(null, 1L, 0L))
-        assertNull(PredictRings.wpRing(100.0, null, 0L))
-        // 次の WP の環はラベルの残り時間が 0 より小さくならない
-        assertEquals(0, PredictRings.wpRing(10.0, 1_000L, 5_000L)!!.minutes)
+        assertEquals(5, ((st.etaMs!! - st.nowMs!!) / 60_000.0).roundToInt())
+        for (s in listOf(st, run { it })) {
+            val sc = HudSceneBuilder.build(s, rect)
+            assertEquals("5 min", (sc.wpMarks.firstOrNull { it.next }?.lines ?: sc.arrows.single().lines).first())
+        }
     }
 
     @Test
@@ -238,15 +223,15 @@ class PredictKeepWpRingTest {
         assertEquals(PredictRing(false, 600), car.predictRingSlots[4])
         assertEquals(PredictRings.CAR.drop(5), car.predictRingSlots.drop(5))
         assertTrue(car.predictKeepRing)
-        assertFalse(car.predictWpRing)
+        assertEquals(WpRingMode.OFF, car.wpRing)
         // 1 本残す（初期値 ON）・次の WP の環（初期値 OFF）・6〜10 本目を変えると保存する。変えた所は 1 つずつ
         val c = NavSettings().editReach { p ->
-            p.copy(predictKeepRing = false, predictWpRing = true, predictRingSlots = p.predictRingSlots.mapIndexed { i, r -> if (i == 9) PredictRing(true, 180) else r })
+            p.copy(predictKeepRing = false, wpRing = WpRingMode.OWN, predictRingSlots = p.predictRingSlots.mapIndexed { i, r -> if (i == 9) PredictRing(true, 180) else r })
         }
         assertEquals(3, c.changedCount(TravelMode.CAR))
         val enc = SettingsCodec.encode(c)
         assertEquals("false", enc["car.predictKeepRing"])
-        assertEquals("true", enc["car.predictWpRing"])
+        assertEquals("OWN", enc["car.wpRing"])
         assertEquals("true", enc["car.predictRing10On"])
         assertNull(enc["car.predictRing10Min"])
         assertEquals(c, SettingsCodec.decode(enc))

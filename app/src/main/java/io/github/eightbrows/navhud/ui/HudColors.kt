@@ -205,13 +205,13 @@ object HudColors {
 
     /**
      * 高度の表示（試験。20261210-D03）: テープと目盛りは HUD の緑（緑のテーマの文字の色。テーマによらない）、テープの地は半分透ける黒、
-     * 地表面は茶色（斜線と境目の線）、海面は青（塗りと線）。V/S のバーは上りが緑・下りが黄（Caution）、矢印はシアン（Predict）、
+     * 地表面は茶色（20261211-D02 から半透明の塗りと境目の線。前は斜線）、海面は青（塗りと線）。V/S のバーは上りが緑・下りが黄（Caution）、矢印はシアン（Predict）、
      * WP の標高の印はマゼンタ（Active）。地表面の線は、地面に近づいたときの色が ON なら黄（Caution）・赤（Warning）になる
      */
     val AltTape = Color(0xFF3DF27A)
     val AltTapeBg = Color(0xA6000000)
     val AltGround = Color(0xFFA0703C)
-    val AltGroundHatch = Color(0xB3A0703C)
+    val AltGroundFill = Color(0x80A0703C)
     val AltSea = Color(0xFF3A8EE6)
     val AltSeaFill = Color(0x663A8EE6)
 

@@ -26,7 +26,6 @@
 
     <!-- メイン画面 -->
     <string name="side_here">Here</string>
-    <string name="wp_settings_button">WP</string>
     <string name="hint_waiting_permission">Waiting for location permission</string>
     <string name="hint_gps_off">Device location (GPS) is off. Turn it on in Settings.</string>
     <string name="hint_acquiring_gps">Acquiring GPS…</string>
@@ -207,10 +206,12 @@ The speed is multiplied by the “Progress factor” in the Display section</str
     <string name="wp_eta_minutes">%1$d min</string>
     <string name="predict_keep_ring">Keep one ring on screen</string>
     <string name="predict_keep_ring_note">When all of your rings are off screen (always with “Minutes on range rings”), draws one dotted cyan ring for the longest round time (1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180–600 min) that fits before the screen edge (“≈30 min”)</string>
-    <string name="predict_wp_ring">Next WP ring</string>
-    <string name="predict_wp_ring_note">Draws a dash-dot ring in the WP color around you, through the next WP. No label (the ETA time remaining is shown on the top line of the next WP text). Only while an ETA is shown</string>
-    <string name="predict_wp_center_ring">Ring around the WP</string>
-    <string name="predict_wp_center_ring_note">Draws a thin dashed ring in the WP color around the next WP, through your position (radius = current distance to the next WP; no label). Drawn where it crosses the screen, even when the WP is off screen. Works on its own, even when the predicted range rings are off (while there is a next WP and not NO FIX). Display only</string>
+    <string name="wp_ring">WP ring</string>
+    <string name="wp_ring_off">OFF</string>
+    <string name="wp_ring_own">Own ship</string>
+    <string name="wp_ring_wp">WP</string>
+    <string name="wp_ring_mid">Midpoint</string>
+    <string name="wp_ring_note">Draws one thin dashed ring in the WP color (no label). Own ship: around you, through the next WP. WP: around the next WP, through you. Midpoint: around the middle of you and the next WP, through both. Drawn where it crosses the screen, even when the WP is off screen. Works on its own, even when the predicted range rings are off (while there is a next WP and not NO FIX). Display only</string>
     <!-- 高度の表示（試験。20261210-D03） -->
     <string name="alt_tape_box">Altitude display (trial)</string>
     <string name="alt_tape">Altitude display</string>
@@ -546,6 +547,10 @@ The speed is multiplied by the “Progress factor” in the Display section</str
     <string name="picker_tab_favorites">Favorites</string>
     <string name="picker_tab_tracks">Tracks</string>
     <string name="picker_tab_wps">WP</string>
+    <string name="wp_ops_title">WP actions</string>
+    <string name="wp_ops_list">List / edit</string>
+    <string name="wp_ops_import">Import…</string>
+    <string name="wp_ops_export">Export…</string>
     <string name="picker_src_folder">Folder</string>
     <string name="picker_src_history">History</string>
     <string name="picker_other">Choose from elsewhere…</string>

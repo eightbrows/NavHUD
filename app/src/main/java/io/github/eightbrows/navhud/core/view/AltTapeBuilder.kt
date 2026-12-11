@@ -13,7 +13,7 @@ import kotlin.math.roundToLong
 
 /**
  * 高度の表示（試験。20261210-D03）の画面の位置。Android に依存しない。見た目だけ。
- * テープは画面の右端（20261211-D01 から。幅 20dp。前は右の操作列のすぐ内側で幅 50dp）。高さは数値の欄の下端から
+ * テープは画面の右端（20261211-D01 から。幅 10dp（20261211-D02。D01 は 20dp）。前は右の操作列のすぐ内側で幅 50dp）。高さは数値の欄の下端から
  * 下の重ねた表示（WP ボタン列など）の上端まで。中央の高さが今の高度で、上が高い（px/m = テープの高さ ÷ 目盛りの幅）。
  * 高度の表示が ON のときは、右の操作列（− / 縮尺 / ＋・現在地）を中央の枠の左に置く（columnShiftPx。ON / OFF の設定だけで決める）。
  * 目盛りのラベルはテープ（と V/S のバー）の左に右寄せで書き、操作列のボタン（avoid）にかかるラベルは書かない。
@@ -76,7 +76,7 @@ object AltTapeBuilder {
                 else -> AltSurface(ys.takeIf { it >= frame.top }, ys.coerceAtLeast(frame.top), GroundInk.NORMAL)
             }
         }
-        // 地表面（足元の地面の標高 = 高度 − AGL から下を茶色の斜線）。AGL がマイナスなら中央の高さで止める。テープより下なら「▼ 地表 320」「AGL 930」
+        // 地表面（足元の地面の標高 = 高度 − AGL から下を茶色の半透明の塗り。20261211-D02。前は斜線）。AGL がマイナスなら中央の高さで止める。テープより下なら「▼ 地表 320」「AGL 930」
         val agl = state.aglM
         val groundM = ts.groundM
         val ground = if (!c.ground || stale || groundM == null || agl == null) null else {
@@ -103,8 +103,13 @@ object AltTapeBuilder {
         // 端の文字: 上の端は上から、下の端は下から並べる（下は 海面・地表・AGL・WP の順に下から）
         val lh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_EDGE_SP, m)
         val right = frame.right - Tuning.ALT_TAPE_ARROW_MIN_DP * d / 2  // 文字の右の端（テープの右の縁の少し内側。文字は左へ伸びる）
-        val edges = top.mapIndexed { i, e -> e.copy(right = right, y = frame.top + lh / 2 + i * lh) } +
-            bottom.mapIndexed { i, e -> e.copy(right = right, y = frame.bottom - lh / 2 - i * lh) }
+        // 20261211-D02: 右の操作列が下（WP ボタン列のすぐ上）に来たので、端の文字の左の端は、同じ高さにあるボタン（avoid）の右の端まで
+        // （minLeft。文字がそれより長いときは、画面の側が文字を小さくして収める）
+        fun minLeft(y: Float): Float? = avoid
+            .filter { it.top < y + lh / 2 && it.bottom > y - lh / 2 && it.right <= right && it.right > frame.left - Tuning.ALT_TAPE_BOX_WIDTH_DP * 2 * d }
+            .maxOfOrNull { it.right + Tuning.ALT_TAPE_VS_BAR_GAP_DP * d }
+        val edges = top.mapIndexed { i, e -> (frame.top + lh / 2 + i * lh).let { y -> e.copy(right = right, y = y, minLeft = minLeft(y)) } } +
+            bottom.mapIndexed { i, e -> (frame.bottom - lh / 2 - i * lh).let { y -> e.copy(right = right, y = y, minLeft = minLeft(y)) } }
         return AltTapeDraw(frame, stale, c.tape, ticks, box, vsBar, arrow, wpMark, ground, sea, edges, labelRight)
     }
 
@@ -231,4 +236,4 @@ data class AltSurface(val lineY: Float?, val fillTop: Float, val ink: GroundInk)
 enum class AltEdgeKind { WP_UP, WP_DOWN, GROUND, AGL, SEA }
 
 /** 端の文字（right は文字の右の端、y は中心の高さ。value は m の整数。地表・AGL は地表面の線の色） */
-data class AltEdge(val kind: AltEdgeKind, val value: Int?, val ink: GroundInk, val right: Float = 0f, val y: Float = 0f)
+data class AltEdge(val kind: AltEdgeKind, val value: Int?, val ink: GroundInk, val right: Float = 0f, val y: Float = 0f, val minLeft: Float? = null)

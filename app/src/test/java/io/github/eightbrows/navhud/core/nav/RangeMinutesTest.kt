@@ -171,18 +171,18 @@ class RangeMinutesTest {
 
     @Test
     fun styleSwitchKeepsKeepAndWpRings() {
-        // 時間の環（設定した環）は描かない。1 本残す環・次の WP の環はどちらの形でも描く
+        // 時間の環（設定した環）は描かない。1 本残す環はどちらの形でも描く（次の WP の環は 20261211-D02 から WP の環。WpRingTest）
         val rings = listOf(PredictRingM(30, 18_000.0), PredictRingM(60, 36_000.0))
-        val st = PredictRingsState(10.0, rings, keep = PredictRingM(1, 600.0), wp = WpRingM(800.0, 2))
+        val st = PredictRingsState(10.0, rings, keep = PredictRingM(1, 600.0))
         val time = scene(settings(style = PredictRingStyle.TIME), rings = st).predictRings.map { it.kind }.toSet()
         val onRange = scene(settings(), rings = st).predictRings.map { it.kind }.toSet()
-        assertEquals(setOf(PredictRingKind.KEEP, PredictRingKind.WP), time)
-        assertEquals(setOf(PredictRingKind.KEEP, PredictRingKind.WP), onRange)
+        assertEquals(setOf(PredictRingKind.KEEP), time)
+        assertEquals(setOf(PredictRingKind.KEEP), onRange)
         // 設定した環が画面にあるとき: 時間の環は SET を描き（1 本残す環は出ない）、距離環に分は SET を描かない。
         // 距離環に分の 1 本残す環は、20261210-D02 から時間の環がないものとして決める（出る。前は出なかった）
-        val near = PredictRingsState(10.0, listOf(PredictRingM(5, 900.0)), keep = PredictRingM(1, 600.0), wp = WpRingM(800.0, 2))
-        assertEquals(setOf(PredictRingKind.SET, PredictRingKind.WP), scene(settings(style = PredictRingStyle.TIME), rings = near).predictRings.map { it.kind }.toSet())
-        assertEquals(setOf(PredictRingKind.KEEP, PredictRingKind.WP), scene(settings(), rings = near).predictRings.map { it.kind }.toSet())
+        val near = PredictRingsState(10.0, listOf(PredictRingM(5, 900.0)), keep = PredictRingM(1, 600.0))
+        assertEquals(setOf(PredictRingKind.SET), scene(settings(style = PredictRingStyle.TIME), rings = near).predictRings.map { it.kind }.toSet())
+        assertEquals(setOf(PredictRingKind.KEEP), scene(settings(), rings = near).predictRings.map { it.kind }.toSet())
     }
 
     @Test

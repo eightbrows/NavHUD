@@ -156,7 +156,7 @@ fun HudCanvas(
                     String.format(
                         Locale.US,
                         when (kind) {
-                            PredictRingKind.SET, PredictRingKind.WP -> ringMinFmt
+                            PredictRingKind.SET -> ringMinFmt
                             PredictRingKind.KEEP -> keepMinFmt
                         },
                         m,
@@ -529,11 +529,11 @@ private fun DrawScope.drawScene(
 
     // 線: 方位目盛り・方位線・ラバーライン・WP を結ぶ線（次の WP への線は、あとで上に描く）
     for (s in scene.baseSegments) segment(s)
-    // WP 中心の環（20261210-D02）: WP の色（マゼンタ）の細い破線（1dp）。画面にかかる弧だけ（core が折れ線にした）。予測の距離環のすぐ下
-    if (scene.wpCenterRing.isNotEmpty()) {
-        val centerDash = PathEffect.dashPathEffect(Tuning.PREDICT_WP_CENTER_RING_DASH_DP.map { it * density }.toFloatArray())
-        val stroke = Stroke(Tuning.PREDICT_WP_CENTER_RING_LINE_DP * density, pathEffect = centerDash)
-        for (arc in scene.wpCenterRing) {
+    // WP の環（20261211-D02。前の WP 中心の環 20261210-D02 と同じ線）: WP の色（マゼンタ）の細い破線（1dp）。画面にかかる弧だけ（core が折れ線にした）。予測の距離環のすぐ下
+    if (scene.wpRing.isNotEmpty()) {
+        val centerDash = PathEffect.dashPathEffect(Tuning.WP_RING_DASH_DP.map { it * density }.toFloatArray())
+        val stroke = Stroke(Tuning.WP_RING_LINE_DP * density, pathEffect = centerDash)
+        for (arc in scene.wpRing) {
             if (arc.size < 2) continue
             val path = Path().apply {
                 moveTo(arc[0].x, arc[0].y)
@@ -543,22 +543,20 @@ private fun DrawScope.drawScene(
         }
     }
     // 予測の距離環（20261209-D01）: シアンの短い破線の円（1.5dp）と、「何分後」の文字（距離環の数字と同じ大きさ・シアン）。ラバーラインの上、予測の線の下
-    // 20261209-D03: 画面に 1 本残す環はシアンの丸い点線（2dp）、次の WP の環は WP の色（マゼンタ）の一点鎖線（1.5dp）と、その色の文字
+    // 20261209-D03: 画面に 1 本残す環はシアンの丸い点線（2dp）（次の WP の環は 20261211-D02 から WP の環）
     if (scene.predictRings.isNotEmpty()) {
         val ringDash = PathEffect.dashPathEffect(floatArrayOf(Tuning.PREDICT_RING_DASH_ON_DP * density, Tuning.PREDICT_RING_DASH_OFF_DP * density))
         val keepDots = PathEffect.dashPathEffect(floatArrayOf(0.01f, (Tuning.PREDICT_KEEP_RING_LINE_DP + Tuning.PREDICT_KEEP_RING_DOT_GAP_DP) * density))
-        val wpDash = PathEffect.dashPathEffect(Tuning.PREDICT_WP_RING_DASH_DP.map { it * density }.toFloatArray())
         for (r in scene.predictRings) {
             val (color, stroke) = when (r.kind) {
                 PredictRingKind.SET -> HudColors.Predict to Stroke(Tuning.PREDICT_RING_LINE_DP * density, pathEffect = ringDash)
                 PredictRingKind.KEEP -> HudColors.Predict to Stroke(Tuning.PREDICT_KEEP_RING_LINE_DP * density, cap = StrokeCap.Round, pathEffect = keepDots)
-                PredictRingKind.WP -> HudColors.Active to Stroke(Tuning.PREDICT_WP_RING_LINE_DP * density, pathEffect = wpDash)
             }
             drawCircle(color, radius = r.radiusPx, center = r.center.o(), style = stroke)
         }
         for (r in scene.predictRings) {
             val at = r.labelAt ?: continue
-            drawLabel(tm, ringMinLabel(r.kind, r.minutes), at, if (r.kind == PredictRingKind.WP) HudColors.Active else HudColors.Predict, predictStyle)
+            drawLabel(tm, ringMinLabel(r.kind, r.minutes), at, HudColors.Predict, predictStyle)
         }
     }
     // 距離環に分（20261210-D01）: 距離環と縦の線の交わりのすぐ右に、シアンの「2 min」
@@ -663,7 +661,7 @@ internal fun DrawScope.drawLabel(tm: TextMeasurer, text: String, at: P, color: C
 }
 
 /**
- * 高度の表示（試験。20261210-D03）: 地（半分透ける黒）→ 地表面の斜線 → 海面（青の塗りと線）→ 地表面の線 → 目盛り → 枠 →
+ * 高度の表示（試験。20261210-D03）: 地（半分透ける黒）→ 地表面の塗り（20261211-D02 から。前は斜線）→ 海面（青の塗りと線）→ 地表面の線 → 目盛り → 枠 →
  * WP の標高の印 → V/S のバー → 矢印 → 中央の枠 → 端の文字。NO FIX はテープを灰色で（目盛りの線と「---」だけ）
  */
 private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Float, edgeText: (AltEdge) -> String) {
@@ -678,19 +676,9 @@ private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Flo
     }
     if (t.tape) drawRect(HudColors.AltTapeBg, topLeft = Offset(f.left, f.top), size = Size(f.width, f.height))
     clipRect(f.left, f.top, f.right, f.bottom) {
-        // 地表面の斜線 → 海面（青の塗りは斜線の上。0 m より下の地面は海の色で見せる）→ 海面の線 → 地表面の線（いちばん上。黄・赤が見えるように）
-        t.ground?.let { g ->
-            // 斜線（右上がり 45°）: 地表面から下だけ
-            clipRect(f.left, g.fillTop, f.right, f.bottom) {
-                val gap = Tuning.ALT_TAPE_HATCH_GAP_DP * density
-                val h = f.bottom - g.fillTop
-                var x = f.left - h
-                while (x < f.right) {
-                    drawLine(HudColors.AltGroundHatch, Offset(x, f.bottom), Offset(x + h, g.fillTop), Tuning.ALT_TAPE_HATCH_LINE_DP * density)
-                    x += gap
-                }
-            }
-        }
+        // 地表面の塗り → 海面（青の塗りは地表面の塗りの上。0 m より下の地面は海の色で見せる）→ 海面の線 → 地表面の線（いちばん上。黄・赤が見えるように）
+        // 20261211-D02: 地表面から下は茶色の半透明の塗り（前は斜線）
+        t.ground?.let { g -> drawRect(HudColors.AltGroundFill, topLeft = Offset(f.left, g.fillTop), size = Size(f.width, f.bottom - g.fillTop)) }
         t.sea?.let { sea ->
             drawRect(HudColors.AltSeaFill, topLeft = Offset(f.left, sea.fillTop), size = Size(f.width, f.bottom - sea.fillTop))
             sea.lineY?.let { drawLine(HudColors.AltSea, Offset(f.left, it), Offset(f.right, it), edgeLine) }
@@ -743,7 +731,11 @@ private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Flo
             AltEdgeKind.SEA -> HudColors.AltSea
             AltEdgeKind.GROUND, AltEdgeKind.AGL -> groundColor(e.ink)
         }
-        val layout = tm.measure(edgeText(e), AltEdgeStyle.copy(color = c))
+        // 同じ高さに右の操作列のボタンがあれば、その右の端（minLeft）までに収まるよう文字を小さくする（20261211-D02）
+        val full = tm.measure(edgeText(e), AltEdgeStyle.copy(color = c))
+        val avail = e.minLeft?.let { e.right - it }
+        val layout = if (avail == null || full.size.width <= avail || avail <= 0f) full
+        else tm.measure(edgeText(e), AltEdgeStyle.copy(color = c, fontSize = AltEdgeStyle.fontSize * (avail / full.size.width)))
         val x = e.right - layout.size.width
         drawRect(HudColors.Background, topLeft = Offset(x - 2 * density, e.y - layout.size.height / 2f), size = Size(layout.size.width + 4 * density, layout.size.height.toFloat()))
         drawText(layout, topLeft = Offset(x, e.y - layout.size.height / 2f))

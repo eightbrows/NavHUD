@@ -70,14 +70,13 @@ object PresetFields {
         "predictLengthSec" to { it.predictAheadSec },
         // 予測の距離環（20261209-D01）: 全体の ON / OFF と、10 本の枠（20261209-D03 から。前は 5 本）の ON / OFF・分（枠ごとに 2 つ）
         "predictRings" to { it.predictRings },
-        // 画面に 1 本残す環・次の WP の環（20261209-D03）
+        // 画面に 1 本残す環（20261209-D03）
         "predictKeepRing" to { it.predictKeepRing },
-        "predictWpRing" to { it.predictWpRing },
         // 予測の距離環の形と文字の大きさ（20261210-D01）
         "predictRingStyle" to { it.predictRingStyle },
         "predictTextPct" to { it.predictTextPct },
-        // WP 中心の環（20261210-D02）
-        "predictWpCenterRing" to { it.predictWpCenterRing },
+        // WP の環（20261211-D02。前の次の WP の環・WP 中心の環をまとめた）
+        "wpRing" to { it.wpRing },
         // 高度の表示（試験。20261210-D03）: 全体・部品 7 つ・目盛り（自動 / 手動・最小の幅・自動の秒数・手動の幅）・矢印の秒数・振れ幅・警告の高さ
         "altTape" to { it.altTape.on },
         "altTapeTape" to { it.altTape.tape },

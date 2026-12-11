@@ -200,11 +200,11 @@ data class HudScene(
      */
     val rangeMinutes: List<RangeMinuteDraw> = emptyList(),
     /**
-     * WP 中心の環（20261210-D02。見た目だけ）: 次の WP を中心に自機を通る円の、画面にかかる弧の折れ線（WP の色の細い破線）。
-     * 設定が OFF・次の WP がない・NO FIX・画面と交わらないときは空。予測の距離環の全体・形・速さによらない。PAN 中も描く。
-     * 予測の距離環（次の WP の環）のすぐ下に描く
+     * WP の環（20261211-D02。前の WP 中心の環 20261210-D02 を広げて、自機中心・WP 中心・中点中心のどれか 1 つ。見た目だけ）: 円の、画面にかかる弧の
+     * 折れ線（WP の色の細い破線。文字なし）。設定が OFF・次の WP がない・NO FIX・画面と交わらないときは空。予測の距離環の全体・形・速さによらない。
+     * PAN 中も描く。予測の距離環のすぐ下に描く
      */
-    val wpCenterRing: List<List<P>> = emptyList(),
+    val wpRing: List<List<P>> = emptyList(),
     /**
      * 高度の表示（試験。20261210-D03。AltTapeBuilder）: 画面の右の縦の高度テープ。全体が OFF・高度がないときは null。
      * 地図のものより上（いちばん上）に描く。見た目だけ
@@ -250,7 +250,7 @@ data class RangeMinuteDraw(val text: String, val at: P, val point: P, val ring: 
  * 予測の距離環の種類（20261209-D03）: SET 設定した環（シアンの短い破線・「30分」）、KEEP 画面に 1 本残す環（シアンの点線・「約30分」）、
  * WP 次の WP の環（WP の色の一点鎖線・「WP 42分」）
  */
-enum class PredictRingKind { SET, KEEP, WP }
+enum class PredictRingKind { SET, KEEP }
 
 /** 描画の寸法 [px]。画面密度に合わせて ui 側で作る。 */
 data class HudMetrics(

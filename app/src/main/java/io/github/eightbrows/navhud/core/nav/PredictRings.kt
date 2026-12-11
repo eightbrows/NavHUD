@@ -41,15 +41,6 @@ object PredictRings {
         return PredictRingsState(speedMps, minutesToDraw(slots).map { PredictRingM(it, speedMps * factor * it * 60.0) })
     }
 
-    /**
-     * 次の WP の環（20261209-D03）: 自機を中心に次の WP を通る環。半径は次の WP までの直線距離、文字は WP の ETA の残り時間 [分]
-     * （画面の ETA と同じ値から。四捨五入）。ETA が出ていないとき・次の WP がないときは null
-     */
-    fun wpRing(distanceM: Double?, etaMs: Long?, nowMs: Long?): WpRingM? {
-        if (distanceM == null) return null
-        return WpRingM(distanceM, EtaMinutes.of(etaMs, nowMs) ?: return null)
-    }
-
     /** 何分後かの選べる値の中で、d 段動かした値（端で止まる。選べない値からは一番近い値から動かす） */
     fun stepMin(min: Int, d: Int): Int {
         val i = MIN_CHOICES.indexOf(min).takeIf { it >= 0 } ?: MIN_CHOICES.indices.minBy { kotlin.math.abs(MIN_CHOICES[it] - min) }
@@ -90,18 +81,15 @@ object RangeMinutes {
 /** 予測の距離環の 1 本（何分後か・半径 [m]） */
 data class PredictRingM(val minutes: Int, val radiusM: Double)
 
-/** 次の WP の環（20261209-D03）: 半径 [m]（次の WP までの直線距離）と、WP の ETA の残り時間 [分] */
-data class WpRingM(val radiusM: Double, val minutes: Int)
-
 /**
  * 予測の距離環（NavState。速さ [m/s] と、設定した環）。20261209-D03 から、画面に 1 本残す環（keep。時間は KeepRing が選ぶ。
- * 描くのは設定した環が 1 本も画面にないときだけで、それは画面の側（HudSceneBuilder）が決める）と、次の WP の環（wp）
+ * 描くのは設定した環が 1 本も画面にないときだけで、それは画面の側（HudSceneBuilder）が決める）。
+ * 次の WP の環（20261209-D03 の wp）は 20261211-D02 から WP の環（NavSettings.wpRing。HudSceneBuilder.wpRing）に移した
  */
 data class PredictRingsState(
     val speedMps: Double,
     val rings: List<PredictRingM>,
     val keep: PredictRingM? = null,
-    val wp: WpRingM? = null,
 )
 
 /**

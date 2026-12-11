@@ -103,7 +103,8 @@ class MainLayoutTest {
 
     @Test
     fun trackColumnOrder() {
-        assertEquals(listOf(TrackControl.SOURCE), MainLayout.trackControls(SourceKind.LIVE))
+        // 20261211-D02: LIVE でも FILE を出す（WP の操作を FILE の WP タブに移したので）。前は ⇄ だけ
+        assertEquals(listOf(TrackControl.SOURCE, TrackControl.FILE), MainLayout.trackControls(SourceKind.LIVE))
         assertEquals(
             listOf(
                 TrackControl.SOURCE, TrackControl.FILE, TrackControl.SEEK, TrackControl.PLAY,
@@ -162,10 +163,10 @@ class MainLayoutTest {
 
     @Test
     fun wpStripIsAlwaysShown() {
-        // WP リストがないときは「WP」だけ
-        assertEquals(listOf(WpStripLayout.Item.Settings), WpStripLayout.items(0))
+        // 20261211-D02: 左端の「WP」はなくした（WP の操作は FILE の WP タブ）。WP リストがないときは空の列
+        assertEquals(emptyList<WpStripLayout.Item>(), WpStripLayout.items(0))
         assertEquals(
-            listOf(WpStripLayout.Item.Settings, WpStripLayout.Item.Wp(0), WpStripLayout.Item.Wp(1), WpStripLayout.Item.Wp(2)),
+            listOf(WpStripLayout.Item.Wp(0), WpStripLayout.Item.Wp(1), WpStripLayout.Item.Wp(2)),
             WpStripLayout.items(3),
         )
     }
@@ -233,9 +234,10 @@ class MainLayoutTest {
         val reserved = HudInsets(top = 200f, right = Tuning.SIDE_COLUMN_WIDTH_DP, bottom = 140f)
         val bands = listOf(36f..200f)
         val group = Tuning.SIDE_BUTTON_DP * 3 + Tuning.SIDE_BUTTON_GAP_DP * 2 + Tuning.SIDE_COLUMN_PADDING_V_DP * 2
-        val sideTop = 200f + ((600f - 200f) - group) / 2
-        // PAN 中の「現在地」の分も入れて見る
-        val sideBottom = sideTop + group + Tuning.SIDE_BUTTON_DP + Tuning.SIDE_BUTTON_GAP_DP
+        // 20261211-D02 から右下（WP ボタン列のすぐ上）。PAN 中の「現在地」の分も入れて見る
+        val span = MainLayout.sideColumnSpan(600f, group, Tuning.SIDE_BUTTON_DP + Tuning.SIDE_BUTTON_GAP_DP, pan = true)
+        val sideTop = span.start
+        val sideBottom = span.endInclusive
         val trackLeft = MainLayout.trackColumnLeft(0f, 0f, Tuning.REPLAY_COLUMN_EDGE_MARGIN_DP)
         val track = HudRect(trackLeft, 200f, trackLeft + Tuning.SIDE_COLUMN_WIDTH_DP, 600f)
         val topBar = HudRect(0f, 0f, w, 36f)
@@ -264,5 +266,49 @@ class MainLayoutTest {
         // 4 桁までの目盛りのラベル（12sp の見積もり）は、操作列の高さでも操作列にかからない
         val hw = HudSceneBuilder.textBlockBox(listOf("1000"), P(0f, 0f), Tuning.ALT_TAPE_LABEL_SP, HudMetrics()).hw
         assertTrue(AltTapeBuilder.labelRight(frame, 1f) - 2 * hw > on.right)
+    }
+
+    /**
+     * 20261211-D02: 右の操作列は右下（WP ボタン列のすぐ上）。並び・大きさは同じ。高度の表示の ON / OFF・PAN の有無・LIVE / REPLAY で、
+     * WP ボタン列・左の列・数値の欄・上部バー・高度のテープ（テープと V/S のバー・中央の枠）と重ならない
+     */
+    @Test
+    fun sideColumnAtTheBottomRight() {
+        val w = 360f
+        val rect = HudRect(0f, 0f, w, 740f)
+        val stripTop = 600f
+        val reserved = HudInsets(top = 200f, right = Tuning.SIDE_COLUMN_WIDTH_DP, bottom = 740f - stripTop)
+        val bands = listOf(36f..200f)
+        val group = Tuning.SIDE_BUTTON_DP * 3 + Tuning.SIDE_BUTTON_GAP_DP * 2 + Tuning.SIDE_COLUMN_PADDING_V_DP * 2
+        val extra = Tuning.SIDE_BUTTON_DP + Tuning.SIDE_BUTTON_GAP_DP
+        val topBar = HudRect(0f, 0f, w, 36f)
+        val numbers = HudRect(0f, 36f, w, 200f)
+        val strip = HudRect(0f, stripTop, w, 740f)
+        val trackLeft = MainLayout.trackColumnLeft(0f, 0f, Tuning.REPLAY_COLUMN_EDGE_MARGIN_DP)
+        // LIVE は ⇄ と FILE（2 つ）、REPLAY は WP ボタン列の上まで
+        val liveTrack = HudRect(trackLeft, 200f, trackLeft + Tuning.SIDE_COLUMN_WIDTH_DP, 200f + 2 * Tuning.TRACK_BUTTON_HEIGHT_DP + Tuning.SIDE_BUTTON_GAP_DP + 2 * Tuning.SIDE_COLUMN_PADDING_V_DP)
+        val replayTrack = HudRect(trackLeft, 200f, trackLeft + Tuning.SIDE_COLUMN_WIDTH_DP, stripTop)
+        fun overlaps(a: HudRect, b: HudRect) = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+        val frame = AltTapeBuilder.frame(rect, reserved, bands, 1f)!!
+        val box = HudRect(frame.right - Tuning.ALT_TAPE_BOX_WIDTH_DP, frame.centerY - 15f, frame.right, frame.centerY + 15f)
+        val tapeStrip = HudRect(frame.left - Tuning.ALT_TAPE_VS_BAR_GAP_DP - Tuning.ALT_TAPE_VS_BAR_DP, frame.top, frame.right, frame.bottom)
+        for (pan in listOf(false, true)) for (tapeOn in listOf(false, true)) {
+            val span = MainLayout.sideColumnSpan(stripTop, group, extra, pan)
+            // 下の端は WP ボタン列の上端。上の端は組の高さ（PAN は「現在地」の分さらに上）
+            assertEquals(stripTop, span.endInclusive, 0f)
+            assertEquals(stripTop - group - if (pan) extra else 0f, span.start, 0.01f)
+            val side = MainLayout.sideColumn(w, Tuning.SIDE_COLUMN_WIDTH_DP, span.start, span.endInclusive, if (tapeOn) AltTapeBuilder.columnShiftPx(1f) else 0f)
+            assertEquals(Tuning.SIDE_COLUMN_WIDTH_DP, side.width, 0f)
+            assertEquals(if (tapeOn) w - AltTapeBuilder.columnShiftPx(1f) else w, side.right, 0.01f)
+            for (other in listOf(topBar, numbers, strip, liveTrack, replayTrack)) assertFalse("$pan $tapeOn $side $other", overlaps(side, other))
+            if (tapeOn) {
+                assertFalse(overlaps(side, tapeStrip))
+                assertFalse(overlaps(side, box))
+            }
+            // ボタン（上下の余白の内側）は WP ボタン列から余白の分だけ離れる
+            assertTrue(side.bottom - Tuning.SIDE_COLUMN_PADDING_V_DP < strip.top)
+        }
+        // テープは 20261211-D02 から幅 10dp
+        assertEquals(10f, frame.width, 0.01f)
     }
 }

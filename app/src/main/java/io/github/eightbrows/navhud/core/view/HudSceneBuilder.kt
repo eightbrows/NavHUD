@@ -7,6 +7,7 @@ import io.github.eightbrows.navhud.core.nav.EtaMinutes
 import io.github.eightbrows.navhud.core.nav.DisplayMode
 import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.NavState
+import io.github.eightbrows.navhud.core.nav.WpRingMode
 import io.github.eightbrows.navhud.core.nav.OwnshipPosition
 import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.nav.PanView
@@ -148,7 +149,7 @@ object HudSceneBuilder {
             // （テープが画面の右端で細くなったので、D03 の「テープを出すときは R1 の左」はやめた）。左の列にかかる分の文字は書かない
             tape = tapeBoxes, trackColumn = trackColumn,
         )
-        val scene = scene0.copy(predictRings = rings, rangeMinutes = rangeMin, wpCenterRing = wpCenterRing(state, proj, ref, rect), altTape = altTape)
+        val scene = scene0.copy(predictRings = rings, rangeMinutes = rangeMin, wpRing = wpRing(state, proj, ref, rect), altTape = altTape)
         return if (noFix) scene.stale() else scene
     }
 
@@ -223,11 +224,6 @@ object HudSceneBuilder {
             return p
         }
         val out = mutableListOf<PredictRingDraw>()
-        pr.wp?.let { w ->
-            val r = px(w.radiusM)
-            // 20261209-D04 から環だけ（文字は外し、分は次の WP の文字のいちばん上の行に出す）
-            if (onScreen(r)) out += PredictRingDraw(c, r, w.minutes, null, PredictRingKind.WP)
-        }
         // 距離環に分（20261210-D02 から）のときは、時間の環（1〜10 本目）がないものとして 1 本残す環を決める（いつも出す。画面の外なら描かない）
         val set = if (onRange) emptyList() else pr.rings.map { it to px(it.radiusM) }.filter { onScreen(it.second) }
         pr.keep?.takeIf { set.isEmpty() }?.let { k ->
@@ -299,19 +295,35 @@ object HudSceneBuilder {
     }
 
     /**
-     * WP 中心の環（20261210-D02。見た目だけ）: 次の WP を中心に、自機を通る円。半径は自機から次の WP までの今の距離（地図の上の距離。
-     * 画面では自機の点と WP の点の間の長さなので、円はいつも自機を通る）。WP が画面の外でも、画面にかかる弧だけを折れ線にする（CircleClip）。
-     * 設定（predictWpCenterRing）だけで決める: 予測の距離環の全体の ON / OFF・形・速さによらない。次の WP がない・NO FIX・位置がないときは描かない。
+     * WP の環（20261211-D02。前の WP 中心の環 20261210-D02 と次の WP の環 20261209-D03 をまとめた。見た目だけ）: 設定（wpRing）の 1 つだけを描く。
+     * 自機・次の WP は画面の点（地図の上の距離をそのまま縮尺で直したもの）。WP が画面の外でも、画面にかかる弧だけを折れ線にする（CircleClip）。
+     * 設定だけで決める: 予測の距離環の全体の ON / OFF・形・速さによらない。OFF・次の WP がない・NO FIX・位置がないときは描かない。
      * PAN 中も描く（中心・自機とも PAN の地図の上の位置）
      */
-    private fun wpCenterRing(state: NavState, proj: HudProjection, ref: Pair<Double, Double>?, rect: HudRect): List<List<P>> {
-        if (!state.settings.predictWpCenterRing || state.noFix) return emptyList()
+    private fun wpRing(state: NavState, proj: HudProjection, ref: Pair<Double, Double>?, rect: HudRect): List<List<P>> {
+        val mode = state.settings.wpRing
+        if (mode == WpRingMode.OFF || state.noFix) return emptyList()
         val fix = state.fix ?: return emptyList()
         val wp = state.nextWpIndex?.let { state.waypoints.getOrNull(it) } ?: return emptyList()
         val (refLat, refLon) = ref ?: return emptyList()
-        val (cx, cy) = proj.toScreenD(Geo.toEN(refLat, refLon, wp.lat, wp.lon))
+        val (wx, wy) = proj.toScreenD(Geo.toEN(refLat, refLon, wp.lat, wp.lon))
         val (ox, oy) = proj.toScreenD(Geo.toEN(refLat, refLon, fix.lat, fix.lon))
-        return CircleClip.polylines(cx, cy, kotlin.math.hypot(cx - ox, cy - oy), rect)
+        val (cx, cy, r) = wpRingCircle(mode, ox, oy, wx, wy) ?: return emptyList()
+        return CircleClip.polylines(cx, cy, r, rect)
+    }
+
+    /**
+     * WP の環の中心と半径 [px]（20261211-D02）: 自機 (ox, oy)・次の WP (wx, wy) から。
+     * 自機中心は半径 = 自機と WP の間、WP 中心も同じ半径、中点中心は 2 点の真ん中で半径はその半分（直径 = 自機と WP の間）。OFF は null
+     */
+    fun wpRingCircle(mode: WpRingMode, ox: Double, oy: Double, wx: Double, wy: Double): Triple<Double, Double, Double>? {
+        val d = kotlin.math.hypot(wx - ox, wy - oy)
+        return when (mode) {
+            WpRingMode.OFF -> null
+            WpRingMode.OWN -> Triple(ox, oy, d)
+            WpRingMode.WP -> Triple(wx, wy, d)
+            WpRingMode.MID -> Triple((ox + wx) / 2, (oy + wy) / 2, d / 2)
+        }
     }
 
     /**

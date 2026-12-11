@@ -175,7 +175,7 @@ class PredictRingsTest {
         val off = run { it }
         assertEquals(off, run { it.copy(predictRings = true) })
         assertEquals(off, run { it.copy(predictRings = true, predictRingSlots = List(10) { k -> PredictRing(true, 1 + k) }) })
-        assertEquals(off, run { it.copy(predictRings = true, predictKeepRing = false, predictWpRing = true) })
+        assertEquals(off, run { it.copy(predictRings = true, predictKeepRing = false, wpRing = WpRingMode.OWN) })
     }
 
     @Test

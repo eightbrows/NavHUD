@@ -669,7 +669,7 @@ class NavEngine(
             heading = heading,
             predict = predictPath(noFix, rangeM, heading),
             // 予測の距離環（20261209-D01）: ETA と同じ平均の速さ × 進み具合の係数（20261209-D02）。NO FIX・位置がないときは出さない（PAN 中は出す）
-            predictRings = predictRingsState(noFix, fix, etaSpeed, rangeM, dist, eta, now),
+            predictRings = predictRingsState(noFix, fix, etaSpeed, rangeM, now),
             groundSpeedMps = groundSpeed(fix),
             altM = fix?.let(::seaLevelM),
             aglM = if (noFix || fix == null) null else aboveGroundM(fix),
@@ -711,10 +711,10 @@ class NavEngine(
 
     /**
      * 予測の距離環（20261209-D01）: ETA と同じ平均の速さ × 進み具合の係数（20261209-D02）。NO FIX・位置がないときは出さない（PAN 中は出す）。
-     * 20261209-D03: 画面に 1 本残す環（設定が ON のとき時間を選ぶ。描くかは画面の側が、設定した環が画面にあるかで決める）と、
-     * 次の WP の環（設定が ON で、次の WP があって ETA が出ているとき）
+     * 20261209-D03: 画面に 1 本残す環（設定が ON のとき時間を選ぶ。描くかは画面の側が、設定した環が画面にあるかで決める）。
+     * 次の WP の環は 20261211-D02 から WP の環（画面の側の HudSceneBuilder.wpRing。予測の距離環によらない）
      */
-    private fun predictRingsState(noFix: Boolean, fix: Fix?, etaSpeed: Double?, rangeM: Double, dist: Double?, eta: Long?, now: Long?): PredictRingsState? {
+    private fun predictRingsState(noFix: Boolean, fix: Fix?, etaSpeed: Double?, rangeM: Double, now: Long?): PredictRingsState? {
         val base = if (noFix || fix == null) null else PredictRings.rings(settings.predictRings, settings.predictRingSlots, etaSpeed, settings.etaFactor)
         if (base == null || !settings.predictKeepRing) keepRing.reset()
         base ?: return null
@@ -723,8 +723,7 @@ class NavEngine(
             val limit = viewport?.keepRingLimitM(rangeM, settings) ?: rangeM
             keepRing.update(v, limit, now ?: fix?.timeMs ?: 0L)?.let { PredictRingM(it, v * it * 60.0) }
         } else null
-        val wp = if (settings.predictWpRing) PredictRings.wpRing(dist, eta, now) else null
-        return base.copy(keep = keep, wp = wp)
+        return base.copy(keep = keep)
     }
 
     /**

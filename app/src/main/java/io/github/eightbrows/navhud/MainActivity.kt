@@ -1,5 +1,7 @@
 package io.github.eightbrows.navhud
 
+import io.github.eightbrows.navhud.ui.WpOpsUi
+import io.github.eightbrows.navhud.core.view.WpOps
 import android.Manifest
 import android.content.ClipboardManager
 import android.content.Context
@@ -143,7 +145,11 @@ class MainActivity : ComponentActivity() {
                 val picker by vm.picker.collectAsState()
                 var confirmTrackClear by remember { mutableStateOf(false) }
                 var confirmWpClear by remember { mutableStateOf(false) }
-                val onFileButton = { vm.openTrackPicker() }
+                // 20261211-D02: WP の操作も FILE の WP タブに移したので、開くときに前の WP の知らせを消す
+                val onFileButton = {
+                    vm.clearWaypointMessage()
+                    vm.openTrackPicker()
+                }
                 // 軌跡と WP を選ぶ画面の「ほかの場所から選ぶ…」（選んだファイルは一覧に入れて選ぶだけ。読み込むのは「読み込む」で）
                 val addPickerTrack = rememberLauncherForActivityResult(TrackDocumentStore.OpenTrackDocument()) { vm.addPickerTrack(it) }
                 val addPickerWp = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { vm.addPickerWp(it) }
@@ -219,10 +225,6 @@ class MainActivity : ComponentActivity() {
                             onTogglePlay = vm::togglePlay,
                             onToggleDisplay = vm::toggleDisplayMode,
                             onOpenDebug = { screen = Screen.DEBUG },
-                            onOpenWpSettings = {
-                                vm.clearWaypointMessage()
-                                screen = Screen.WAYPOINTS
-                            },
                             onToggleReached = vm::toggleReached,
                             onPanToWaypoint = vm::panToWaypoint,
                             live = live,
@@ -426,7 +428,22 @@ class MainActivity : ComponentActivity() {
                                 confirmTrackClear = true
                             },
                             onDismiss = vm::closeTrackPicker,
+                            // WP の操作（20261211-D02。前は WP ボタン列の左端の「WP」から開いた WP設定の画面）。一覧・編集は WP設定の画面を開く
+                            onWpOp = { op ->
+                                when (op) {
+                                    WpOps.Op.LIST -> {
+                                        vm.closeTrackPicker()
+                                        vm.clearWaypointMessage()
+                                        screen = Screen.WAYPOINTS
+                                    }
+                                    WpOps.Op.PASTE -> vm.pasteCoordinates(clipboardText(context))
+                                    WpOps.Op.IMPORT -> onImport()
+                                    WpOps.Op.EXPORT -> exportWaypoints.launch(WaypointDocumentStore.EXPORT_DEFAULT_NAME)
+                                    WpOps.Op.CLEAR -> confirmWpClear = true
+                                }
+                            },
                         ),
+                        wpOps = WpOpsUi(state.waypoints.size, wpUi.listName, wpUi.dirty, wpUi.message),
                     )
                     p.zip?.let { zip -> ZipSessionDialog(zip, zone, vm::addPickerZipSession, vm::dismissPickerZip) }
                 }

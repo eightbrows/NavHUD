@@ -351,10 +351,10 @@ class AltTapeTest {
 
     @Test
     fun placementAtTheRightEdge() {
-        // 20261211-D01: 画面の右端（すき間 3dp）、幅 20dp。数値の欄の下端から下の重ねた表示の上まで（右の操作列の幅 reserved.right には寄らない）
+        // 20261211-D01: 画面の右端（すき間 3dp）、幅 20dp（20261211-D02 から 10dp）。数値の欄の下端から下の重ねた表示の上まで（右の操作列の幅 reserved.right には寄らない）
         val d = draw(reserved = HudInsets(top = 300f, right = 96f, bottom = 200f), bands = listOf(120f..300f), vsMps = 1.0)!!
         assertEquals(720f - Tuning.ALT_TAPE_EDGE_GAP_DP, d.frame.right, 0.01f)
-        assertEquals(20f, d.frame.width, 0.01f)
+        assertEquals(10f, d.frame.width, 0.01f)
         assertEquals(300f + Tuning.ALT_TAPE_END_GAP_DP, d.frame.top, 0.01f)
         assertEquals(1280f - 200f - Tuning.ALT_TAPE_END_GAP_DP, d.frame.bottom, 0.01f)
         // 中央の枠はテープの右の縁から左へ 60dp（左は地図の上に張り出す）
@@ -565,6 +565,61 @@ class AltTapeTest {
         assertTrue(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE_AUTO_SEC, manual))
         assertFalse(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE_SPAN, manual))
         assertFalse(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE_WARN_M, manual))
+    }
+
+    /** 20261211-D02: テープの幅 10dp。目盛り・矢印・WP の印はテープの中に収まる。V/S のバーとラベルは前と同じくテープの左。中央の枠の幅は 60dp のまま */
+    @Test
+    fun thinTapeKeepsItsPartsInside() {
+        assertEquals(10f, Tuning.ALT_TAPE_WIDTH_DP, 0f)
+        assertEquals(60f, Tuning.ALT_TAPE_BOX_WIDTH_DP, 0f)
+        assertTrue(Tuning.ALT_TAPE_TICK_MAJOR_DP < Tuning.ALT_TAPE_WIDTH_DP)
+        assertTrue(Tuning.ALT_TAPE_TICK_MINOR_DP < Tuning.ALT_TAPE_TICK_MAJOR_DP)
+        assertTrue(Tuning.ALT_TAPE_WP_MARK_DP <= Tuning.ALT_TAPE_WIDTH_DP)
+        val d = draw(vsMps = 2.0, wpElev = 520.0)!!
+        val a = d.arrow!!
+        // 矢印はテープの真ん中、矢じりもテープの中
+        assertEquals(d.frame.centerX, a.x, 0.01f)
+        assertTrue(a.x - Tuning.ALT_TAPE_ARROW_HEAD_DP * 0.6f >= d.frame.left && a.x + Tuning.ALT_TAPE_ARROW_HEAD_DP * 0.6f <= d.frame.right)
+        assertNotNull(d.wpMark)
+        val bar = d.vsBar!!
+        assertEquals(d.frame.left - Tuning.ALT_TAPE_VS_BAR_GAP_DP, bar.right, 0.01f)
+        assertEquals(Tuning.ALT_TAPE_VS_BAR_DP, bar.right - bar.left, 0.01f)
+        assertEquals(bar.left - Tuning.ALT_TAPE_LABEL_GAP_DP, d.labelRight, 0.01f)
+        assertEquals(Tuning.ALT_TAPE_BOX_WIDTH_DP, d.box!!.rect.width, 0.01f)
+    }
+
+    /** 20261211-D02: 地表面は茶色の半透明の塗り（地表面の線から下）。境目の線（黄・赤も）は今のまま。海面は青の塗りのまま */
+    @Test
+    fun groundIsAFillFromTheSurfaceDown() {
+        val d = draw(agl = 30.0)!!
+        val g = d.ground!!
+        // 塗りの上端は地表面の線（足元の地面の標高 470 m）、下はテープの下端まで（画面の側は fillTop から frame.bottom を塗る）
+        assertEquals(g.lineY!!, g.fillTop, 0.01f)
+        assertTrue(g.fillTop > d.frame.centerY && g.fillTop < d.frame.bottom)
+        // 境目の線の太さは同じ
+        assertEquals(2f, Tuning.ALT_TAPE_EDGE_LINE_DP, 0f)
+    }
+
+    /**
+     * 20261211-D02: 右の操作列が右下に来たので、テープの下の端の文字（「▼ 地表 320」など）は、同じ高さの操作列のボタンの右までに収める
+     * （minLeft。画面の側が文字を小さくする）。ボタンがない高さは決めない（null）
+     */
+    @Test
+    fun edgeTextsStopAtTheColumn() {
+        val st = NavState(
+            fix = f, noFix = false, settings = settings(), rangeM = 1000.0, altM = 500.0, aglM = 400.0,
+            verticalSpeedMpm = 0.0, altTape = AltTapeState(100, 100.0, null),
+        )
+        val reserved = HudInsets(top = 300f, bottom = 200f)
+        val shift = AltTapeBuilder.columnShiftPx(1f)
+        val side = HudRect(720f - shift - Tuning.SIDE_COLUMN_WIDTH_DP, 1080f - 180f, 720f - shift, 1080f)
+        val withColumn = AltTapeBuilder.build(st, rect, reserved, emptyList(), m, avoid = listOf(side))!!
+        val bottom = withColumn.edges.filter { it.kind == AltEdgeKind.GROUND || it.kind == AltEdgeKind.AGL }
+        assertEquals(2, bottom.size)
+        for (e in bottom) assertEquals(side.right + Tuning.ALT_TAPE_VS_BAR_GAP_DP, e.minLeft!!, 0.01f)
+        // 操作列がない（上の方にある）ときは決めない
+        val high = HudRect(side.left, 320f, side.right, 500f)
+        assertTrue(AltTapeBuilder.build(st, rect, reserved, emptyList(), m, avoid = listOf(high))!!.edges.all { it.minLeft == null })
     }
 }
 

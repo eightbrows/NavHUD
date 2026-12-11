@@ -96,24 +96,23 @@ data class ReachProfile(
     /**
      * 予測の距離環（20261209-D01）: 全体の ON / OFF と、10 本の枠（ON / OFF・何分後か。20261209-D03 に 5 本から 10 本にした）。見た目だけ（PredictRings）。
      * 初期値は全体が OFF、自動車 30・60・120 分（ON）・ほかは OFF、歩行 5・10・15 分（ON）・ほかは OFF（Tuning.CAR_PREDICT_RING_MIN）。
-     * 画面に 1 本残す環（predictKeepRing。初期値 ON）と次の WP の環（predictWpRing。初期値 OFF）は 20261209-D03
+     * 画面に 1 本残す環（predictKeepRing。初期値 ON）は 20261209-D03（次の WP の環は 20261211-D02 から wpRing）
      */
     val predictRings: Boolean = false,
     val predictRingSlots: List<PredictRing> = PredictRings.CAR,
     val predictKeepRing: Boolean = true,
-    val predictWpRing: Boolean = false,
     /**
      * 予測の距離環の形（20261210-D01）: 時間の環（TIME。初期値）か、距離環に分（ON_RANGE。時間の環は描かず、距離環に「何分か」を書く）。
-     * 1 本残す環・次の WP の環はどちらの形でも描く
+     * 1 本残す環はどちらの形でも描く
      */
     val predictRingStyle: PredictRingStyle = PredictRingStyle.TIME,
     /** 予測の距離環の文字の大きさ [%]（20261210-D01。80〜150 の 10 刻み。距離環の数字の大きさに掛ける。距離環に分・時間の環・1 本残す環の文字） */
     val predictTextPct: Int = Tuning.PREDICT_TEXT_DEFAULT_PCT,
     /**
-     * WP 中心の環（20261210-D02。初期値 OFF）: 次の WP を中心に自機を通る環（半径は自機から次の WP までの今の距離）。見た目だけ。
-     * 予測の距離環の全体の ON / OFF・形・速さによらず、この値だけで描くかを決める（次の WP があって、NO FIX でないとき）
+     * WP の環（20261211-D02。初期値 OFF。WpRingMode）: OFF / 自機中心 / WP 中心 / 中点中心。前の「次の WP の環」と「WP 中心の環」（20261210-D02）を
+     * まとめた。見た目だけ。予測の距離環の全体の ON / OFF・形・速さによらず、この値だけで描くかを決める（次の WP があって、NO FIX でないとき）
      */
-    val predictWpCenterRing: Boolean = false,
+    val wpRing: WpRingMode = WpRingMode.OFF,
     /** 高度の表示（試験。20261210-D03。AltTapeConfig。全体の初期値は OFF。歩行は目盛りの幅・秒数・振れ幅が自動車と違う） */
     val altTape: AltTapeConfig = AltTapeConfig.CAR,
     /** 軌跡の点の間隔 [m]（20261122-D03。読み込んだ軌跡はこの間隔に間引き、LIVE の軌跡はその半分ずつ足す） */
@@ -231,12 +230,11 @@ data class NavSettings(
     val predictRings: Boolean = false,
     val predictRingSlots: List<PredictRing> = PredictRings.CAR,
     val predictKeepRing: Boolean = true,
-    val predictWpRing: Boolean = false,
     /** 予測の距離環の形と文字の大きさ（20261210-D01。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
     val predictRingStyle: PredictRingStyle = PredictRingStyle.TIME,
     val predictTextPct: Int = Tuning.PREDICT_TEXT_DEFAULT_PCT,
-    /** WP 中心の環（20261210-D02。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
-    val predictWpCenterRing: Boolean = false,
+    /** WP の環（20261211-D02。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
+    val wpRing: WpRingMode = WpRingMode.OFF,
     /** 高度の表示（試験。20261210-D03。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
     val altTape: AltTapeConfig = AltTapeConfig.CAR,
     /** 軌跡の点の間隔（20261122-D03。移動のプリセットの値） */
@@ -538,8 +536,8 @@ val NavSettings.reachProfile: ReachProfile
         trackDistanceM = trackDistanceM,
         predictLine = predictLine, predictResponse = predictResponse, predictTurnSmoothSec = predictTurnSmoothSec,
         predictTurnDecaySec = predictTurnDecaySec, predictAheadSec = predictAheadSec,
-        predictRings = predictRings, predictRingSlots = predictRingSlots, predictKeepRing = predictKeepRing, predictWpRing = predictWpRing,
-        predictRingStyle = predictRingStyle, predictTextPct = predictTextPct, predictWpCenterRing = predictWpCenterRing,
+        predictRings = predictRings, predictRingSlots = predictRingSlots, predictKeepRing = predictKeepRing,
+        predictRingStyle = predictRingStyle, predictTextPct = predictTextPct, wpRing = wpRing,
         altTape = altTape,
         trackStepM = trackStepM, trackSmoothM = trackSmoothM,
         rangeStepsKm = rangeStepsKm, initialRangeKm = initialRangeKm, autoRange = autoRange, autoMinRangeKm = autoMinRangeKm, autoMaxRangeKm = autoMaxRangeKm,
@@ -574,10 +572,9 @@ fun NavSettings.withReachValues(p: ReachProfile): NavSettings = copy(
     predictRings = p.predictRings,
     predictRingSlots = p.predictRingSlots,
     predictKeepRing = p.predictKeepRing,
-    predictWpRing = p.predictWpRing,
     predictRingStyle = p.predictRingStyle,
     predictTextPct = p.predictTextPct,
-    predictWpCenterRing = p.predictWpCenterRing,
+    wpRing = p.wpRing,
     altTape = p.altTape,
     trackStepM = p.trackStepM,
     trackSmoothM = p.trackSmoothM,

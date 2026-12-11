@@ -65,7 +65,9 @@ enum class SettingKey {
     // 距離環と軌跡
     RING_BRIGHTNESS, RING_LABEL_SIZE, TRACK_COLOR, TRACK_BRIGHTNESS,
     // 予測の距離環（20261209-D01。プリセットの値。距離環と軌跡の欄の、シアンの線の囲み「予測の距離環」）: 全体の ON / OFF と 5 本の枠
-    PREDICT_RINGS_GROUP, PREDICT_RINGS, PREDICT_RING_STYLE, PREDICT_TEXT_SIZE, PREDICT_KEEP_RING, PREDICT_WP_RING, PREDICT_WP_CENTER_RING,
+    PREDICT_RINGS_GROUP, PREDICT_RINGS, PREDICT_RING_STYLE, PREDICT_TEXT_SIZE, PREDICT_KEEP_RING,
+    // WP の環（20261211-D02。プリセットの値。予測の距離環の囲みのすぐ下。前の次の WP の環・WP 中心の環をまとめた）
+    WP_RING,
     // 高度の表示（試験。20261210-D03）: 囲み・全体・部品 7 つ・目盛り（自動 / 手動）・最小の幅・自動の秒数・手動の幅・矢印の秒数・振れ幅・警告の高さ
     ALT_TAPE_GROUP, ALT_TAPE, ALT_TAPE_TAPE, ALT_TAPE_VS_BAR, ALT_TAPE_ARROW, ALT_TAPE_WP, ALT_TAPE_GROUND, ALT_TAPE_SEA, ALT_TAPE_WARN,
     ALT_TAPE_SCALE, ALT_TAPE_MIN_SPAN, ALT_TAPE_AUTO_SEC, ALT_TAPE_SPAN, ALT_TAPE_ARROW_SEC, ALT_TAPE_VS_FULL, ALT_TAPE_WARN_M,
@@ -124,17 +126,17 @@ object SettingsOutline {
         SettingKey.PREDICT_RING_6, SettingKey.PREDICT_RING_7, SettingKey.PREDICT_RING_8, SettingKey.PREDICT_RING_9, SettingKey.PREDICT_RING_10,
     )
     val PREDICT_RINGS_DETAIL_ITEMS = listOf(
-        SettingKey.PREDICT_RING_STYLE, SettingKey.PREDICT_TEXT_SIZE, SettingKey.PREDICT_KEEP_RING, SettingKey.PREDICT_WP_RING, SettingKey.PREDICT_WP_CENTER_RING,
+        SettingKey.PREDICT_RING_STYLE, SettingKey.PREDICT_TEXT_SIZE, SettingKey.PREDICT_KEEP_RING,
     ) +
         PREDICT_RING_SLOT_ITEMS
     val PREDICT_RINGS_ITEMS = listOf(SettingKey.PREDICT_RINGS) + PREDICT_RINGS_DETAIL_ITEMS
 
     /**
      * 予測の距離環の囲みの中で薄く出す項目か（変えることはできる）。全体（predictRings）が OFF なら中の項目を薄くする。
-     * 20261210-D02 から: WP 中心の環は全体によらず効くので薄くしない。形が「距離環に分」のときは 1〜10 本目を薄くする（時間の環を使わない）
+     * 形が「距離環に分」のときは 1〜10 本目を薄くする（時間の環を使わない）。WP の環（20261211-D02）は囲みの外
      */
     fun predictRingsDimmed(k: SettingKey, ringsOn: Boolean, onRange: Boolean): Boolean = when (k) {
-        SettingKey.PREDICT_RINGS, SettingKey.PREDICT_WP_CENTER_RING -> false
+        SettingKey.PREDICT_RINGS -> false
         in PREDICT_RING_SLOT_ITEMS -> !ringsOn || onRange
         else -> !ringsOn
     }
@@ -217,7 +219,7 @@ object SettingsOutline {
         SettingsSectionDef(
             SettingsSectionId.RINGS_TRACK,
             // 軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）・予測の距離環（20261209-D01。先頭の囲み）はプリセットの値
-            preset = listOf(SettingKey.PREDICT_RINGS_GROUP, SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH),
+            preset = listOf(SettingKey.PREDICT_RINGS_GROUP, SettingKey.WP_RING, SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH),
             common = listOf(SettingKey.RING_BRIGHTNESS, SettingKey.RING_LABEL_SIZE, SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS),
         ),
         SettingsSectionDef(SettingsSectionId.OTHER, common = listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE)),

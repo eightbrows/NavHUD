@@ -41,7 +41,14 @@ object SettingsCodec {
      * もう使わないプリセットの値の名前（頭 car. / walk. / custom1〜3. のあと。読まない。読み込みのときに消す）。
      * 20261208-D01: 平均した方位線を外したので、平均した方位線・平均する秒数を変えていた保存は捨てる（変えた所の数にも入らない）
      */
-    val OBSOLETE_PRESET_FIELDS: Set<String> = setOf("avgHeadingLine", "avgHeadingSec")
+    val OBSOLETE_PRESET_FIELDS: Set<String> = setOf("avgHeadingLine", "avgHeadingSec", OLD_FIELD_WP_RING, OLD_FIELD_WP_CENTER_RING)
+
+    /**
+     * 20261211-D02 で WP の環（wpRing）にまとめた前の 2 つ（次の WP の環・WP 中心の環）。読み込みのときに wpRing へ移してから消す
+     * （SettingsStore.load）。設定ファイルにあっても読めない項目には数えない
+     */
+    const val OLD_FIELD_WP_RING = "predictWpRing"
+    const val OLD_FIELD_WP_CENTER_RING = "predictWpCenterRing"
 
     /** 読まずに消す保存の名前か（OBSOLETE_KEYS と、全部のプリセットの OBSOLETE_PRESET_FIELDS） */
     fun isObsoleteKey(k: String): Boolean =
@@ -112,14 +119,13 @@ object SettingsCodec {
         "predictLengthSec" to p.predictAheadSec.toString(),
         // 予測の距離環（20261209-D01）: 全体と、枠ごとの ON / OFF・分
         "predictRings" to p.predictRings.toString(),
-        // 画面に 1 本残す環・次の WP の環（20261209-D03）
+        // 画面に 1 本残す環（20261209-D03）
         "predictKeepRing" to p.predictKeepRing.toString(),
-        "predictWpRing" to p.predictWpRing.toString(),
         // 予測の距離環の形と文字の大きさ（20261210-D01）
         "predictRingStyle" to p.predictRingStyle.name,
         "predictTextPct" to p.predictTextPct.toString(),
-        // WP 中心の環（20261210-D02）
-        "predictWpCenterRing" to p.predictWpCenterRing.toString(),
+        // WP の環（20261211-D02）
+        "wpRing" to p.wpRing.name,
         // 高度の表示（試験。20261210-D03）
         "altTape" to p.altTape.on.toString(),
         "altTapeTape" to p.altTape.tape.toString(),
@@ -384,12 +390,16 @@ object SettingsCodec {
             // 予測の距離環（20261209-D01）: 読めない・選べない分はそのプリセットの初期値（base）の枠の値
             predictRings = v("predictRings", { r.bool("${pre}predictRings", base.predictRings) }, base.predictRings),
             predictKeepRing = v("predictKeepRing", { r.bool("${pre}predictKeepRing", base.predictKeepRing) }, base.predictKeepRing),
-            predictWpRing = v("predictWpRing", { r.bool("${pre}predictWpRing", base.predictWpRing) }, base.predictWpRing),
             // 予測の距離環の形と文字の大きさ（20261210-D01）: 読めない・選べない値はそのプリセットの初期値
             predictRingStyle = v("predictRingStyle", { r.enum("${pre}predictRingStyle", PredictRingStyle.entries.toTypedArray(), base.predictRingStyle) }, base.predictRingStyle),
             predictTextPct = v("predictTextPct", { r.int("${pre}predictTextPct", base.predictTextPct).takeIf { it in NavSettings.PREDICT_TEXT_CHOICES_PCT } ?: base.predictTextPct }, base.predictTextPct),
-            // WP 中心の環（20261210-D02）
-            predictWpCenterRing = v("predictWpCenterRing", { r.bool("${pre}predictWpCenterRing", base.predictWpCenterRing) }, base.predictWpCenterRing),
+            // WP の環（20261211-D02）: 保存がなければ前の 2 つ（次の WP の環・WP 中心の環）から移す（WpRingMode.fromOld）。読めない値はそのプリセットの初期値
+            wpRing = v("wpRing", {
+                if (r.str("${pre}wpRing") != null) r.enum("${pre}wpRing", WpRingMode.entries.toTypedArray(), base.wpRing)
+                else WpRingMode.fromOld(
+                    r.str("${pre}$OLD_FIELD_WP_RING")?.toBooleanStrictOrNull(), r.str("${pre}$OLD_FIELD_WP_CENTER_RING")?.toBooleanStrictOrNull(),
+                ) ?: base.wpRing
+            }, base.wpRing),
             // 高度の表示（試験。20261210-D03）: 読めない・選べない値はそのプリセットの初期値
             altTape = base.altTape.let { b ->
                 fun bool(k: String, d: Boolean) = v(k, { r.bool("$pre$k", d) }, d)
@@ -523,6 +533,8 @@ object SettingsCodec {
                 }
                 continue
             }
+            // 20261211-D02: 前の次の WP の環・WP 中心の環は wpRing に移して読む
+            if (f == OLD_FIELD_WP_RING || f == OLD_FIELD_WP_CENTER_RING) continue
             val used = full[k]
             if (used == null) out += ImportIssue(k, v, null) else if (!sameValue(v, used)) out += ImportIssue(k, v, used)
         }

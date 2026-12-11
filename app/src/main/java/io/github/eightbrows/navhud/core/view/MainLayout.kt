@@ -116,6 +116,14 @@ object MainLayout {
         HudRect(width - tapeShift - sideW, top, width - tapeShift, bottom)
 
     /**
+     * 右の操作列の上下 [px か dp]（20261211-D02 から右下）: 下の端は WP ボタン列の上端（stripTop。列の上下の余白の分だけボタンは離れる）。
+     * 上の端は − / 縮尺 / ＋ の組の高さ（groupH）の上、PAN 中は「現在地」（panExtra）の分さらに上（並びは − / 縮尺 / ＋ / 現在地のまま。
+     * PAN 中は − / 縮尺 / ＋ が 1 つ分上がる）。前（20261211-D01 まで）は回避枠の縦中央
+     */
+    fun sideColumnSpan(stripTop: Float, groupH: Float, panExtra: Float, pan: Boolean): ClosedFloatingPointRange<Float> =
+        (stripTop - groupH - if (pan) panExtra else 0f)..stripTop
+
+    /**
      * 左の列の左端 [px か dp]（20261209-D06）: ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の左の大きい方 + margin。
      * 「戻る」ジェスチャーの範囲（systemGestures）は使わない（ジェスチャーの端末でも 3 ボタンの端末と同じく左端から margin）
      */
@@ -149,9 +157,12 @@ object MainLayout {
         SLOWER,
     }
 
-    /** 左の列の上からの並び。LIVE は ⇄ だけ、REPLAY は ⇄ の下に FILE、その下は前の再生の操作列と同じ */
+    /**
+     * 左の列の上からの並び。LIVE は ⇄ と FILE（20261211-D02 から。WP の操作を FILE の WP タブに移したので、LIVE でも FILE を出す。前は ⇄ だけ）、
+     * REPLAY は ⇄ の下に FILE、その下は前の再生の操作列と同じ
+     */
     fun trackControls(kind: SourceKind): List<TrackControl> = when (kind) {
-        SourceKind.LIVE -> listOf(TrackControl.SOURCE)
+        SourceKind.LIVE -> listOf(TrackControl.SOURCE, TrackControl.FILE)
         SourceKind.REPLAY -> TrackControl.entries.toList()
     }
 
