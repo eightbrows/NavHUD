@@ -69,6 +69,8 @@ import io.github.eightbrows.navhud.core.io.FavoritesRead
 import io.github.eightbrows.navhud.core.io.FolderRole
 import io.github.eightbrows.navhud.core.io.LatLon
 import io.github.eightbrows.navhud.core.io.PickerMemory
+import io.github.eightbrows.navhud.core.io.PickMode
+import io.github.eightbrows.navhud.core.io.PickModes
 import io.github.eightbrows.navhud.core.io.PickerSource
 import io.github.eightbrows.navhud.core.io.PickerTab
 import io.github.eightbrows.navhud.core.view.TrackThumb
@@ -376,6 +378,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                 favorites = FavoritesUi(chosen = pickerMemory.folder(FolderRole.FAVORITES) != null, loading = true),
                 track = track, trackName = trackRow?.name,
                 previewShow = pickerMemory.previewShow,
+                mode = pickerMemory.pickMode,
             ),
         )
         checkPicker()
@@ -406,7 +409,18 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         updatePicker { if (tab == PickerTab.WPS) it.copy(wpSource = source, message = null) else it.copy(trackSource = source, message = null) }
     }
 
-    /** 軌跡を選ぶ: WP はその軌跡と組にした WP を選び直す */
+    /**
+     * 選び方のモード（20261212-D03）: 最後に選んだものを覚える。履歴優先に替えたときは、WP を自分で選び直していなければ組の WP を選び直す。
+     * 選択優先に替えたときは今の WP のまま（「（前回の組）」は消す）
+     */
+    fun setPickMode(mode: PickMode) {
+        pickerMemory.pickMode = mode
+        val before = _picker.value?.wp
+        updatePicker { withAutoWp(it.copy(mode = mode, message = null)) }
+        if (_picker.value?.wp != before) refreshPreview()
+    }
+
+    /** 軌跡を選ぶ: 履歴優先なら WP はその軌跡と組にした WP を選び直す。選択優先なら WP は変えない（20261212-D03） */
     fun selectPickerTrack(key: TrackKey, name: String) {
         updatePicker { withAutoWp(it.copy(track = key, trackName = name, wpTouched = false, message = null)) }
         refreshPreview()
@@ -414,7 +428,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     /** WP を選び直す（自分で選んだので、あとから自動で変えない） */
     fun selectPickerWp(choice: WpChoice, name: String?) {
-        updatePicker { withStar(it.copy(wp = choice, wpName = name, wpMissing = false, wpTouched = true, message = null)) }
+        updatePicker { withStar(it.copy(wp = choice, wpName = name, wpMissing = false, wpTouched = true, wpFromPair = false, message = null)) }
         refreshPreview()
     }
 
@@ -427,21 +441,24 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                 it.copy(
                     track = TrackKey(t, row.fav.session), trackName = row.fav.track,
                     wp = row.wpUri?.let(WpChoice::File) ?: WpChoice.None, wpName = row.fav.wp,
-                    wpMissing = false, wpTouched = true, message = null,
+                    wpMissing = false, wpTouched = true, wpFromPair = false, message = null,
                 ),
             )
         }
         refreshPreview()
     }
 
-    /** WP で選ぶもの（自分で選び直していなければ、軌跡の組から。TrackWpPairs.autoPick。見るのは履歴と WP のフォルダの一覧） */
+    /**
+     * WP で選ぶもの（core の PickModes.wpFor）: 自分で選び直していれば・選択優先ならそのまま。履歴優先なら軌跡の組から
+     * （TrackWpPairs.autoPick。見るのは履歴と WP のフォルダの一覧）
+     */
     private fun withAutoWp(p: TrackPickerUi): TrackPickerUi {
-        if (p.wpTouched) return withStar(p)
         val pair = p.track?.let(store.pairs::get)
         val known = p.wps.map { it.uri } + p.wpFolder.scan?.items.orEmpty().map { it.uri }
-        val auto = TrackWpPairs.autoPick(pair, known) { pickerReadable[it] }
-        val name = (auto.choice as? WpChoice.File)?.let { c -> wpNameOf(p, c.uri) }
-        return withStar(p.copy(wp = auto.choice, wpName = name, wpMissing = auto.missing))
+        val pick = PickModes.wpFor(p.mode, p.wpTouched, p.wp, pair, known) { pickerReadable[it] }
+        // 名前: 自動で選んだときは一覧から（前と同じ）。そのままのときは今の名前
+        val name = if (p.wpTouched || p.mode == PickMode.SELECTION) p.wpName else (pick.choice as? WpChoice.File)?.let { c -> wpNameOf(p, c.uri) }
+        return withStar(p.copy(wp = pick.choice, wpName = name, wpMissing = pick.missing, wpFromPair = pick.fromPair))
     }
 
     private fun wpNameOf(p: TrackPickerUi, uri: String): String? =
@@ -997,7 +1014,8 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         previewJob?.cancel()
         _picker.value = null
         if (p.wp != WpChoice.Keep) {
-            if (track.entry == null && isZipRow(track, p.trackName)) pendingPairWp = p.wp else store.pairs.set(track, p.wp)
+            // 組を覚えるのは、選び方のモードによらず同じ（20261212-D03）
+            if (track.entry == null && isZipRow(track, p.trackName)) pendingPairWp = p.wp else PickModes.remember(store.pairs, track, p.wp)
         } else {
             pendingPairWp = null
         }

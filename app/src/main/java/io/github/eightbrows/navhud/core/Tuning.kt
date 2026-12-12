@@ -90,6 +90,11 @@ object Tuning {
     /** 軌跡と WP を選ぶ画面（20261209-D06）: 軌跡の行の 2 行目に出すコメントの長さ（文字。長い分は「…」） */
     const val TRACK_COMMENT_PREVIEW_MAX = 40
 
+    /** 軌跡と WP を選ぶ画面の中央のブロック（20261212-D03）: 「履歴優先」と「選択優先」の間（狭く）・「選択優先」と「読み込む」の間・「読み込む」の左右の余白（少し広め） */
+    const val PICKER_MODE_GAP_DP = 4f
+    const val PICKER_LOAD_GAP_DP = 12f
+    const val PICKER_LOAD_PAD_DP = 22f
+
     /** 軌跡と WP を選ぶ画面の「フォルダ」（20261209-D07）: 出す行の数（新しい順） */
     const val PICKER_FOLDER_MAX = 100
 

@@ -18,7 +18,8 @@ import kotlin.math.roundToLong
  * 右の操作列の上の端の少し上まで（20261212-D01 から。操作列はテープのすぐ下の右端。前は下の重ねた表示（WP ボタン列など）の上端まで）。
  * 中央の高さが今の高度で、上が高い（px/m = テープの高さ ÷ 目盛りの幅）。
  * 目盛りのラベルはテープ（と V/S のバー）の左に右寄せで書き、操作列のボタン（avoid）にかかるラベルは書かない。
- * 地表面・海面・次の WP の標高は「AGL 80 ▶」「MSL 20 ▶」「WP 410 ▶」の印でテープの左から指し、中央の枠の近くなら枠の外へ押し出して ▲ / ▼（20261212-D02。D01 は「▶AGL 80」）。
+ * 地表面・次の WP の標高・海面は「AGL 80 ▶」「WP 410 ▶」「SEA ▶」の印でテープの左から指し、中央の枠の近くなら枠の外へ押し出す（印はいつも ▶。
+ * 20261212-D03。D02 は押し出すと ▲ / ▼・海面は「MSL 20 ▶」、D01 は「▶AGL 80」）。
  */
 object AltTapeBuilder {
 
@@ -80,32 +81,34 @@ object AltTapeBuilder {
         val groundY: Float? = if (!c.ground || stale || groundM == null || agl == null) null else if (agl < 0) cy else y(groundM)
         val ground = groundY?.takeIf { it <= frame.bottom }?.let { AltSurface(it.takeIf { y -> y >= frame.top }, it.coerceAtLeast(frame.top), groundInk) }
 
-        // 地表面・海面・次の WP の標高の印（20261212-D02。D01 の「▶AGL 80」「▶MSL 20」と前の「▲ WP 410」「▼ WP 380」の代わり）:
-        // 「AGL 80 ▶」「MSL 20 ▶」「WP 410 ▶」をテープの左の縁に右寄せで書き、▶ でその高さを指す。テープの外なら端に止める
-        // （WP は上の外なら上の端・下の外なら下の端、AGL・MSL は下の端。MSL は上の外なら上の端）。
-        // 指す高さが中央の枠の近く（枠の上下の範囲 + 文字の高さの半分）なら枠の外へ押し出し、上なら ▲（枠のすぐ上）、下か同じなら ▼（すぐ下）。
-        // 同じ側に 2 つ以上あれば今の高度に近い順に枠から外へ 1 行ずつ。重なるときは MSL を AGL のすぐ下、WP は空いている行へ 1 行ずつずらす
+        // 地表面・海面・次の WP の標高の印（20261212-D02。20261212-D03 から印はいつも「名前 数字 ▶」で、海面は数字なしの「SEA ▶」）:
+        // 「AGL 80 ▶」「SEA ▶」「WP 410 ▶」をテープの左の縁に右寄せで書き、▶ でその高さを指す。テープの外なら端に止める
+        // （WP は上の外なら上の端・下の外なら下の端、AGL は下の端、SEA は下の外なら下の端・上の外（0 m 未満にいる）なら上の端）。
+        // 指す高さが中央の枠の近く（枠の上下の範囲 + 文字の高さの半分）なら枠の外へ押し出し、上なら枠のすぐ上、下か同じならすぐ下（▶ のまま）。
+        // 同じ側に 2 つ以上あれば今の高度に近い順に枠から外へ 1 行ずつ。重なるときは SEA を AGL のすぐ下、WP は空いている行へ 1 行ずつずらす
+        // （下の端では下から SEA・AGL・WP）
         val lh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_EDGE_SP, m)
         val near = valueHh + lh / 2  // 中央の高さからこの距離より近い印は押し出す（文字が中央の枠にかからないように）
-        class Want(val kind: AltEdgeKind, val value: Int, val ink: GroundInk, val y: Float, val dir: AltPointer?, val awayM: Double)
+        class Want(val kind: AltEdgeKind, val value: Int?, val ink: GroundInk, val y: Float, val dir: Push?, val awayM: Double)
         val wants = mutableListOf<Want>()
         // AGL: 設定「AGL のマイナス」に従う（数値の欄と同じ値）。マイナスなら「0 にする」は 0 で枠のすぐ下、「出す」はマイナスのまま枠のすぐ上
+        // （dir は押し出す向き: UP は枠のすぐ上、DOWN はすぐ下、null は押し出さない）
         if (groundY != null && agl != null) {
             val r = Math.round(agl)
             when {
-                r < 0 && state.settings.aglNegative == AglNegative.ZERO -> wants += Want(AltEdgeKind.AGL, 0, groundInk, cy, AltPointer.DOWN, 0.0)
-                r < 0 -> wants += Want(AltEdgeKind.AGL, r.toInt(), groundInk, cy, AltPointer.UP, -agl)
+                r < 0 && state.settings.aglNegative == AglNegative.ZERO -> wants += Want(AltEdgeKind.AGL, 0, groundInk, cy, Push.DOWN, 0.0)
+                r < 0 -> wants += Want(AltEdgeKind.AGL, r.toInt(), groundInk, cy, Push.UP, -agl)
                 else -> {
                     val yg = y(groundM!!)
-                    wants += Want(AltEdgeKind.AGL, r.toInt(), groundInk, yg.coerceIn(frame.top, frame.bottom), if (abs(yg - cy) < near) AltPointer.DOWN else null, agl)
+                    wants += Want(AltEdgeKind.AGL, r.toInt(), groundInk, yg.coerceIn(frame.top, frame.bottom), if (abs(yg - cy) < near) Push.DOWN else null, agl)
                 }
             }
         }
-        // MSL: 海面（標高 0 m）。値は今の高度
+        // SEA: 海面（標高 0 m）。数字は付けない（海面までの高さは中央の枠の高度と同じ）
         if (c.sea && !stale) {
             val ys = y(0.0)
-            wants += Want(AltEdgeKind.MSL, Math.round(alt).toInt(), GroundInk.NORMAL, ys.coerceIn(frame.top, frame.bottom),
-                if (abs(ys - cy) >= near) null else if (alt < 0) AltPointer.UP else AltPointer.DOWN, abs(alt))
+            wants += Want(AltEdgeKind.SEA, null, GroundInk.NORMAL, ys.coerceIn(frame.top, frame.bottom),
+                if (abs(ys - cy) >= near) null else if (alt < 0) Push.UP else Push.DOWN, abs(alt))
         }
         // WP: 次の WP の標高。テープの中ならマゼンタの三角（テープの右の縁から左向き）も前と同じく描く
         val wpElev = ts.wpElevM
@@ -114,15 +117,15 @@ object AltTapeBuilder {
             val yw = y(wpElev)
             if (yw >= frame.top && yw <= frame.bottom) wpMark = yw
             wants += Want(AltEdgeKind.WP, Math.round(wpElev).toInt(), GroundInk.NORMAL, yw.coerceIn(frame.top, frame.bottom),
-                if (abs(yw - cy) >= near) null else if (wpElev > alt) AltPointer.UP else AltPointer.DOWN, abs(wpElev - alt))
+                if (abs(yw - cy) >= near) null else if (wpElev > alt) Push.UP else Push.DOWN, abs(wpElev - alt))
         }
         val placed = mutableListOf<AltEdge>()
-        fun mark(w: Want, yy: Float, dir: AltPointer) = AltEdge(w.kind, w.value, w.ink, frame.left, yy, pointer = dir)
+        fun mark(w: Want, yy: Float, pushed: Boolean) = AltEdge(w.kind, w.value, w.ink, frame.left, yy, pushed = pushed)
         // 押し出す印: 今の高度に近い順に、枠のすぐ上（下）から外へ 1 行ずつ
-        for (dir in listOf(AltPointer.UP, AltPointer.DOWN)) {
+        for (dir in Push.entries) {
             wants.filter { it.dir == dir }.sortedBy { it.awayM }.forEachIndexed { i, w ->
-                val yy = if (dir == AltPointer.UP) cy - near - i * lh else cy + near + i * lh
-                placed += mark(w, yy, dir)
+                val yy = if (dir == Push.UP) cy - near - i * lh else cy + near + i * lh
+                placed += mark(w, yy, true)
             }
         }
         // 置ける高さ: テープの上下の端の間で、中央の枠の近くでなく、ほかの印と 1 行以上離れている
@@ -139,10 +142,10 @@ object AltTapeBuilder {
             return y0
         }
         val aglW = wants.firstOrNull { it.kind == AltEdgeKind.AGL && it.dir == null }
-        val aglE = aglW?.let { mark(it, resolve(it.y), AltPointer.RIGHT) }?.also { placed += it }
-        wants.firstOrNull { it.kind == AltEdgeKind.MSL && it.dir == null }?.let { w ->
+        val aglE = aglW?.let { mark(it, resolve(it.y), false) }?.also { placed += it }
+        wants.firstOrNull { it.kind == AltEdgeKind.SEA && it.dir == null }?.let { w ->
             var yy = w.y
-            // MSL が AGL と重なるときは AGL のすぐ下（下の端より下になるなら、MSL を下の端・AGL をその 1 行上に）
+            // SEA が AGL と重なるときは AGL のすぐ下（下の端より下になるなら、SEA を下の端・AGL をその 1 行上に）
             if (aglE != null && abs(yy - aglE.y) < lh) {
                 yy = aglE.y + lh
                 if (yy > frame.bottom + 0.01f) {
@@ -151,9 +154,9 @@ object AltTapeBuilder {
                 }
                 if (!free(yy)) yy = resolve(yy)
             } else yy = resolve(yy)
-            placed += mark(w, yy, AltPointer.RIGHT)
+            placed += mark(w, yy, false)
         }
-        wants.firstOrNull { it.kind == AltEdgeKind.WP && it.dir == null }?.let { w -> placed += mark(w, resolve(w.y), AltPointer.RIGHT) }
+        wants.firstOrNull { it.kind == AltEdgeKind.WP && it.dir == null }?.let { w -> placed += mark(w, resolve(w.y), false) }
         val marks = placed.toList()
 
         // 20261211-D02: 端の文字の左の端は、同じ高さにあるボタン（avoid）の右の端まで（minLeft。文字がそれより長いときは、画面の側が
@@ -256,6 +259,16 @@ object AltTapeBuilder {
     /** テープを置く高さの下限 [dp]（これより低い画面では出さない） */
     private const val MIN_HEIGHT_DP = 80f
 
+    /**
+     * 印の文字（20261212-D03）: いつも「名前 数字 ▶」（「AGL 80 ▶」「WP 410 ▶」）。海面は数字なしの「SEA ▶」。押し出したとき・端に止めたときも同じ。
+     * 日本語・英語とも同じ書き方
+     */
+    fun markText(e: AltEdge): String = when (e.kind) {
+        AltEdgeKind.AGL -> "AGL ${e.value} ▶"
+        AltEdgeKind.SEA -> "SEA ▶"
+        AltEdgeKind.WP -> "WP ${e.value} ▶"
+    }
+
     /** 重なる印をずらす行の数の上限 */
     private const val MAX_SHIFT_LINES = 12
 }
@@ -295,17 +308,21 @@ data class AltArrow(val x: Float, val fromY: Float, val toY: Float)
 /** 地表面・海面: 境目の線の高さ（テープの上より上なら null）、塗る所の上の端（ここからテープの下まで）、地表面の線の色 */
 data class AltSurface(val lineY: Float?, val fillTop: Float, val ink: GroundInk)
 
-/** 印の種類（20261212-D02）: AGL（地表面の高さ）・MSL（海面の高さ）・WP（次の WP の標高）。前の ▲ WP・▼ WP の端の文字はない */
-enum class AltEdgeKind { AGL, MSL, WP }
+/**
+ * 印の種類（20261212-D02。20261212-D03 に海面を MSL（今の高度の数字）から SEA（数字なし）にした）: AGL（地表面の高さ）・SEA（海面の高さ）・
+ * WP（次の WP の標高）
+ */
+enum class AltEdgeKind { AGL, SEA, WP }
 
-/** 印の右の端の向き: ▶（その高さを指す）・▲（中央の枠のすぐ上に押し出した。指す高さは今の高度より上）・▼（すぐ下に押し出した。下か同じ） */
-enum class AltPointer(val glyph: String) { RIGHT("▶"), UP("▲"), DOWN("▼") }
+/** 中央の枠の外へ押し出す向き（UP は枠のすぐ上、DOWN はすぐ下） */
+private enum class Push { UP, DOWN }
 
 /**
- * 印（right は文字の右の端（テープの左の縁）、y は文字の中心の高さ（▶ は指す高さ。テープの外なら端）。value は m の整数
- * （AGL は地上高（設定「AGL のマイナス」に従う）、MSL は今の高度、WP は WP の標高）。AGL は地表面の線の色）
+ * 印「名前 数字 ▶」（20261212-D03 からいつも ▶。right は文字の右の端（テープの左の縁）、y は文字の中心の高さ（▶ が指す高さ。テープの外なら端、
+ * pushed なら中央の枠のすぐ上か下）。value は m の整数（AGL は地上高（設定「AGL のマイナス」に従う）、WP は WP の標高、SEA は null）。
+ * AGL は地表面の線の色）
  */
 data class AltEdge(
     val kind: AltEdgeKind, val value: Int?, val ink: GroundInk, val right: Float = 0f, val y: Float = 0f, val minLeft: Float? = null,
-    val pointer: AltPointer = AltPointer.RIGHT,
+    val pushed: Boolean = false,
 )

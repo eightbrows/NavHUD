@@ -4,6 +4,7 @@ import io.github.eightbrows.navhud.core.io.Favorite
 import io.github.eightbrows.navhud.core.io.FavoriteKey
 import io.github.eightbrows.navhud.core.io.FolderScanResult
 import io.github.eightbrows.navhud.core.io.LatLon
+import io.github.eightbrows.navhud.core.io.PickMode
 import io.github.eightbrows.navhud.core.io.PickerSource
 import io.github.eightbrows.navhud.core.io.PickerTab
 import io.github.eightbrows.navhud.core.view.PreviewShow
@@ -91,6 +92,10 @@ data class TrackPickerUi(
     val wpName: String? = null,
     val wpMissing: Boolean = false,
     val wpTouched: Boolean = false,
+    /** 選び方のモード（20261212-D03） */
+    val mode: PickMode = PickMode.HISTORY,
+    /** 前回の組から自動で選んだ WP か（履歴優先だけ。「今選んでいる」の WP の行に「（前回の組）」。20261212-D03） */
+    val wpFromPair: Boolean = false,
     val zip: ZipSessions? = null,
     val preview: PreviewUi = PreviewUi(),
     /** プレビューに出すもの（20261211-D01。軌跡＋WP・軌跡のみ・WP のみ） */

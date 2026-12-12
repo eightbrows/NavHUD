@@ -60,6 +60,11 @@ class PickerMemory(private val kv: KeyValueStore) {
         get() = kv.get(K_PREVIEW_SHOW)?.let { v -> PreviewShow.entries.firstOrNull { it.name == v } } ?: PreviewShow.BOTH
         set(v) = kv.put(K_PREVIEW_SHOW, v.name)
 
+    /** 選び方のモード（20261212-D03。最後に選んだもの。初めは履歴優先） */
+    var pickMode: PickMode
+        get() = kv.get(K_PICK_MODE)?.let { v -> PickMode.entries.firstOrNull { it.name == v } } ?: PickMode.HISTORY
+        set(v) = kv.put(K_PICK_MODE, v.name)
+
     /** お気に入りのフォルダを NavHUD に選び直してもらうか（20261210-D01） */
     fun favoritesNeedMove(): Boolean = AppFolder.needsMove(chosenFolder(FolderRole.FAVORITES), appTree)
 
@@ -74,6 +79,7 @@ class PickerMemory(private val kv: KeyValueStore) {
         private const val K_FAV_LAST = "picker_fav_last"
         private const val K_APP_TREE = "picker_app_tree"
         private const val K_PREVIEW_SHOW = "picker_preview_show"
+        private const val K_PICK_MODE = "picker_pick_mode"
 
         /**
          * フォルダを選び直したときに、前のツリーの権限を返してよいか: ほかの役目でまだ使っていなければ返す

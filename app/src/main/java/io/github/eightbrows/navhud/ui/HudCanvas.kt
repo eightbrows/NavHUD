@@ -72,6 +72,7 @@ import io.github.eightbrows.navhud.core.view.TouchPoint
 import io.github.eightbrows.navhud.core.view.TwoFingerTap
 import io.github.eightbrows.navhud.core.view.Segment
 import io.github.eightbrows.navhud.core.view.WpMark
+import io.github.eightbrows.navhud.core.view.AltTapeBuilder
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -126,19 +127,9 @@ fun HudCanvas(
     // 予測の距離環の文字（20261209-D01）:「30分」「30 min」。20261209-D03 から 1 本残す環「約30分」（次の WP の環は 20261209-D04 から文字なし）
     val ringMinFmt = stringResource(R.string.predict_ring_label)
     val keepMinFmt = stringResource(R.string.predict_keep_ring_label)
-    // 高度の表示の印（20261212-D02）:「AGL 80 ▶」「MSL 20 ▶」「WP 410 ▶」。中央の枠の外へ押し出した印は ▶ の代わりに ▲ / ▼
-    // （D01 の「▶AGL 80」「▶MSL 20」と前の「▲ WP 410」「▼ WP 380」はやめた）
-    val markAgl = stringResource(R.string.alt_tape_agl_mark)
-    val markMsl = stringResource(R.string.alt_tape_msl_mark)
-    val markWp = stringResource(R.string.alt_tape_wp_mark)
-    val altEdgeText: (AltEdge) -> String = { e ->
-        val fmt = when (e.kind) {
-            AltEdgeKind.AGL -> markAgl
-            AltEdgeKind.MSL -> markMsl
-            AltEdgeKind.WP -> markWp
-        }
-        String.format(Locale.US, fmt, e.value, e.pointer.glyph)
-    }
+    // 高度の表示の印（20261212-D03）: いつも「名前 数字 ▶」の「AGL 80 ▶」「WP 410 ▶」と、海面は数字なしの「SEA ▶」（core の AltTapeBuilder.markText。
+    // 日本語・英語とも同じ。押し出したとき・端に止めたときも同じ。D02 の ▲ / ▼ と「MSL 20 ▶」はやめた）
+    val altEdgeText: (AltEdge) -> String = AltTapeBuilder::markText
     val panHandler by rememberUpdatedState(onPan)
     val pinchHandler by rememberUpdatedState(onPinch)
     val doubleTapHandler by rememberUpdatedState(onDoubleTap)
@@ -728,7 +719,7 @@ private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Flo
     for (e in t.edges) {
         val c = when (e.kind) {
             AltEdgeKind.WP -> HudColors.Active
-            AltEdgeKind.MSL -> HudColors.AltSea
+            AltEdgeKind.SEA -> HudColors.AltSea
             AltEdgeKind.AGL -> groundColor(e.ink)
         }
         // 同じ高さに右の操作列のボタンがあれば、その右の端（minLeft）までに収まるよう文字を小さくする（20261211-D02。

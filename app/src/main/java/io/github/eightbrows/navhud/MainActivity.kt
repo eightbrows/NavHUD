@@ -435,6 +435,7 @@ class MainActivity : ComponentActivity() {
                             onRemoveFavorite = vm::removeFavorite,
                             onDialogDismiss = vm::dismissPickerDialog,
                             onLoad = vm::loadPicked,
+                            onMode = vm::setPickMode,
                             // クリアは今までと同じ確認を出す（画面は閉じる）
                             onClearTrack = {
                                 vm.closeTrackPicker()

@@ -66,6 +66,7 @@ import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.io.FavoriteKey
 import io.github.eightbrows.navhud.core.io.FolderRole
+import io.github.eightbrows.navhud.core.io.PickMode
 import io.github.eightbrows.navhud.core.io.PickerSource
 import io.github.eightbrows.navhud.core.io.PickerTab
 import io.github.eightbrows.navhud.core.io.ScanItem
@@ -107,6 +108,8 @@ class PickerActions(
     val onRemoveFavorite: (FavoriteKey, Boolean) -> Unit,
     val onDialogDismiss: () -> Unit,
     val onLoad: () -> Unit,
+    /** 選び方のモード（20261212-D03。履歴優先 / 選択優先） */
+    val onMode: (PickMode) -> Unit = {},
     val onClearTrack: () -> Unit,
     val onDismiss: () -> Unit,
     /**
@@ -122,7 +125,8 @@ data class WpOpsUi(val count: Int = 0, val listName: String? = null, val dirty: 
 /**
  * 軌跡と WP を選ぶ画面（20261209-D06。FILE で開く。20261209-D07 に作り直した）: 上から
  * 見出し（読み込み中の軌跡とクリア）、プレビュー（北が上。軌跡・始まり・終わり・WP・縮尺の線）、1 行の情報（距離・時間・WP の数）、
- * 今の選択の 2 行（右に ☆ / ★）、タブ（お気に入り・軌跡・WP）、タブの中の一覧、「読み込む」
+ * 中央のブロック（20261212-D03。上の行に選び方のモードの切り替えと「読み込む」、下の行に今の選択の 2 行と右に ☆ / ★）、
+ * タブ（お気に入り・軌跡・WP）、タブの中の一覧（20261212-D03 から、いちばん下の「読み込む」はない）
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -170,7 +174,7 @@ fun TrackPickerSheet(
                 Box(Modifier.weight(1f)) { PreviewCanvas(picker.preview, picker.previewShow) }
             }
             Text(previewInfo(picker), style = Mono, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            SelectionBox(picker, currentWpName, actions.onStar)
+            SelectionBox(picker, currentWpName, actions)
             Tabs(picker.tab, actions.onTab)
             when (picker.tab) {
                 PickerTab.FAVORITES -> FavoritesList(picker, actions, Modifier.weight(1f))
@@ -178,7 +182,6 @@ fun TrackPickerSheet(
                 PickerTab.WPS -> WpList(picker, currentWpName, zone, actions, wpOps, Modifier.weight(1f))
             }
             picker.message?.let { Text(it.asString(), style = Small.copy(color = HudColors.Caution)) }
-            HudButton(stringResource(R.string.picker_load), actions.onLoad, enabled = picker.track != null, fill = true)
         }
     }
     when (val d = picker.dialog) {
@@ -319,17 +322,64 @@ private fun PreviewCanvas(pv: PreviewUi, show: PreviewShow) {
     }
 }
 
-/** 今の選択の 2 行（軌跡：… ／ WP：…。20261211-D02 からファイル名だけを折り返して全部）と、右に ☆ / ★ */
+/**
+ * 中央のブロック（20261212-D03）: 上の行に選び方のモード「履歴優先」「選択優先」（枠線のボタン。選んでいる方をシアン。間は狭く）と、
+ * 12dp 空けて「読み込む」（シアンの地の塗りのボタン。少し広め。押せないのは前と同じく軌跡を選んでいないとき）。
+ * 下の行に今の選択の 2 行（軌跡：… ／ WP：…。ファイル名だけを折り返して全部。履歴優先で組から選んだ WP は「（前回の組）」）と、右に ☆ / ★
+ */
 @Composable
-private fun SelectionBox(p: TrackPickerUi, currentWpName: String?, onStar: () -> Unit) {
+private fun SelectionBox(p: TrackPickerUi, currentWpName: String?, actions: PickerActions) {
+    Column(Modifier.fillMaxWidth().border(1.dp, HudColors.WpDisabled, RoundedCornerShape(6.dp))) {
+        Row(Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            ModeButton(stringResource(R.string.picker_mode_history), p.mode == PickMode.HISTORY) { actions.onMode(PickMode.HISTORY) }
+            Box(Modifier.width(Tuning.PICKER_MODE_GAP_DP.dp))
+            ModeButton(stringResource(R.string.picker_mode_selection), p.mode == PickMode.SELECTION) { actions.onMode(PickMode.SELECTION) }
+            Box(Modifier.width(Tuning.PICKER_LOAD_GAP_DP.dp))
+            LoadButton(stringResource(R.string.picker_load), enabled = p.track != null, onClick = actions.onLoad)
+        }
+        SelectionLines(p, currentWpName, actions.onStar)
+    }
+}
+
+/** 選び方のモードの切り替え（枠線のボタン。選んでいる方は枠と文字をシアン、選んでいない方はグレーの枠） */
+@Composable
+private fun ModeButton(text: String, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(4.dp)
+    val c = if (selected) HudColors.PickerAccent else HudColors.WpDisabled
+    Box(
+        Modifier.heightIn(min = 36.dp).border(if (selected) 2.dp else 1.dp, c, shape).clip(shape)
+            .clickable(onClick = onClick).padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = Name.copy(color = if (selected) HudColors.PickerAccent else HudColors.ScaleDim, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal), maxLines = 1)
+    }
+}
+
+/** 「読み込む」（シアンの地の塗りのボタン。押せないときはグレーの枠だけ） */
+@Composable
+private fun LoadButton(text: String, enabled: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(4.dp)
+    Box(
+        Modifier.heightIn(min = 36.dp)
+            .then(if (enabled) Modifier.background(HudColors.PickerAccent, shape) else Modifier.border(1.dp, HudColors.WpReached, shape))
+            .clip(shape).clickable(enabled = enabled, onClick = onClick).padding(horizontal = Tuning.PICKER_LOAD_PAD_DP.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text, style = Name.copy(color = if (enabled) HudColors.Background else HudColors.WpReached, fontWeight = FontWeight.Bold), maxLines = 1)
+    }
+}
+
+/** 中央のブロックの下の行: 今の選択の 2 行と、右に ☆ / ★ */
+@Composable
+private fun SelectionLines(p: TrackPickerUi, currentWpName: String?, onStar: () -> Unit) {
     val none = stringResource(R.string.picker_sel_none)
     val wpText = when (val w = p.wp) {
         WpChoice.Keep -> stringResource(R.string.picker_keep) + stringResource(R.string.picker_keep_now, currentWpName ?: stringResource(R.string.sheet_none))
         WpChoice.None -> stringResource(R.string.picker_none)
         is WpChoice.File -> p.wpName ?: w.uri.substringAfterLast("%2F").substringAfterLast('/')
-    }
+    } + (if (p.wpFromPair && p.mode == PickMode.HISTORY) stringResource(R.string.picker_from_pair) else "")
     Row(
-        Modifier.fillMaxWidth().border(1.dp, HudColors.WpDisabled, RoundedCornerShape(6.dp)).padding(start = 10.dp),
+        Modifier.fillMaxWidth().padding(start = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -686,18 +736,28 @@ private fun PickRow(
     }
 }
 
-/** 一覧の最後の「ほかの場所から選ぶ…」（今までのファイルの選び方） */
+/**
+ * 一覧の最後の「ほかの場所から選ぶ…」（今までのファイルの選び方）。20261212-D03 から一覧の行と見分けがつくように、最後の行との間に区切りの線を入れ、
+ * シアンの枠線・フォルダのアイコン・中央寄せの文字のボタンにした（軌跡・WP のタブのフォルダ・履歴とも同じ）
+ */
 @Composable
 private fun OtherRow(onClick: () -> Unit) {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .border(1.dp, HudColors.WpDisabled, RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick)
-            .heightIn(min = 40.dp)
-            .padding(horizontal = 12.dp),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        Text(stringResource(R.string.picker_other), style = Name)
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(HudColors.WpDisabled))
+        val shape = RoundedCornerShape(6.dp)
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .border(1.5.dp, HudColors.PickerAccent, shape)
+                .clip(shape)
+                .clickable(onClick = onClick)
+                .heightIn(min = 44.dp)
+                .padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("📁", style = Name, modifier = Modifier.padding(end = 8.dp))
+            Text(stringResource(R.string.picker_other), style = Name.copy(color = HudColors.PickerAccent))
+        }
     }
 }

@@ -23,6 +23,36 @@ sealed interface WpChoice {
 data class AutoWp(val choice: WpChoice, val missing: Boolean = false)
 
 /**
+ * 選び方のモード（20261212-D03。軌跡と WP を選ぶ画面の中央のブロックの切り替え。最後に選んだものを PickerMemory に覚える）:
+ * HISTORY（履歴優先。初期値。軌跡を選ぶと前回組にした WP を自動で選ぶ）・SELECTION（選択優先。軌跡を選んでも WP は自動で変えない）
+ */
+enum class PickMode { HISTORY, SELECTION }
+
+/**
+ * 「今選んでいる」の WP（20261212-D03）: 選んでいるもの・「前回の WP が見つかりません」を添えるか・前回の組から自動で選んだか
+ * （履歴優先で、組の WP ファイルか「WPなし」を選んだとき。「今選んでいる」の WP の行に「（前回の組）」を添える）
+ */
+data class WpPick(val choice: WpChoice, val missing: Boolean = false, val fromPair: Boolean = false)
+
+/** 選び方のモードの決まり（20261212-D03）。Android に依存しない */
+object PickModes {
+    /**
+     * 軌跡を選んだとき・一覧が変わったとき・モードを替えたときの WP:
+     * - 自分で WP を選び直していれば（touched）、それのまま（「（前回の組）」は付けない）
+     * - 選択優先は今の WP のまま（自動で変えない。「（前回の組）」も「見つかりません」も出さない）
+     * - 履歴優先は TrackWpPairs.autoPick（組がなければ「WPを変えない」）。組から選べたら「（前回の組）」
+     */
+    fun wpFor(mode: PickMode, touched: Boolean, current: WpChoice, pair: WpChoice?, wpHistory: Collection<String>, readable: (String) -> Boolean?): WpPick {
+        if (touched || mode == PickMode.SELECTION) return WpPick(current)
+        val auto = TrackWpPairs.autoPick(pair, wpHistory, readable)
+        return WpPick(auto.choice, auto.missing, fromPair = !auto.missing && auto.choice != WpChoice.Keep)
+    }
+
+    /** 「読み込む」で覚える組（どちらのモードでも同じ。「WPを変えない」は覚えない） */
+    fun remember(pairs: TrackWpPairs, track: TrackKey, wp: WpChoice) = pairs.set(track, wp)
+}
+
+/**
  * 軌跡と WP の組の記憶（20261209-D06。軌跡と WP を選ぶ画面）: 「読み込む」で読み込んだ軌跡 → WP（WP ファイル / WPなし）を覚える。
  * 「WPを変えない」で読み込んだときは覚え直さない（前の組のまま）。覚えておくのは軌跡の履歴にある軌跡の分だけ（prune）。Android に依存しない
  */

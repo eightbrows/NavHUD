@@ -201,6 +201,9 @@ object HudColors {
     val Predict = Color(0xFF00E5FF)
 
     val HeadingTrack = Color(0xFFFFA726)
+
+    /** 軌跡と WP を選ぶ画面のシアン（20261212-D03。選び方のモードの選んでいる方・「読み込む」の地・「ほかの場所から選ぶ…」の枠と文字） */
+    val PickerAccent = Color(0xFF40E0FF)
     val Warning = Color(0xFFFF5252)
 
     /**
