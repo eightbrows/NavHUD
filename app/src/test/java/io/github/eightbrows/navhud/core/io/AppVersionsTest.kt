@@ -1,0 +1,88 @@
+package io.github.eightbrows.navhud.core.io
+
+import io.github.eightbrows.navhud.core.view.SettingKey
+import io.github.eightbrows.navhud.core.view.SettingsFilter
+import io.github.eightbrows.navhud.core.view.SettingsSectionId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** 版の比べ方と、前に使っていた版の決まりと NEW の付き方（20261212-D09） */
+class AppVersionsTest {
+
+    @Test
+    fun compareDateThenNumber() {
+        // 日付が先
+        assertTrue(AppVersions.compare("20261213-D01", "20261212-D09") > 0)
+        assertTrue(AppVersions.compare("20261130-D99", "20261201-D01") < 0)
+        // 同じ日付なら番号（数として比べる: 10 > 9）
+        assertTrue(AppVersions.compare("20261212-D10", "20261212-D09") > 0)
+        assertTrue(AppVersions.compare("20261212-D07", "20261212-D08") < 0)
+        assertEquals(0, AppVersions.compare("20261212-D08", "20261212-D08"))
+    }
+
+    @Test
+    fun letterIsNotCompared() {
+        // D と R は比べない（日付と番号だけ）
+        assertEquals(0, AppVersions.compare("20261212-R05", "20261212-D05"))
+        assertTrue(AppVersions.compare("20261212-D07", "20261212-R05") > 0)
+        assertTrue(AppVersions.compare("20261212-R05", "20261212-D04") > 0)
+    }
+
+    @Test
+    fun unreadableNamesAreOldest() {
+        for (bad in listOf(null, "", "abc", "2026-12-12", "20261212D08", "20261212-08", "1.0")) {
+            assertNull(bad, AppVersions.parse(bad))
+            assertTrue("$bad", AppVersions.compare("20200101-D01", bad) > 0)
+            assertTrue("$bad", AppVersions.compare(bad, "20200101-D01") < 0)
+            assertEquals(0, AppVersions.compare(bad, "xyz"))
+        }
+        assertEquals(AppVersions.Parsed(20261212, 9), AppVersions.parse(" 20261212-D09 "))
+    }
+
+    @Test
+    fun launchRules() {
+        val cur = "20261212-D09"
+        // 同じ版: 何もしない
+        assertNull(VersionMemory.onLaunch(LaunchVersions(cur, "20261212-D08"), true, cur))
+        // 版が上がった: 前に使っていた版 = 最後に起動した版、最後に起動した版 = 今の版
+        assertEquals(LaunchVersions(cur, "20261212-D08"), VersionMemory.onLaunch(LaunchVersions("20261212-D08", "20261212-D07"), true, cur))
+        // 版が下がっても「違えば」入れる
+        assertEquals(LaunchVersions("20261212-D08", cur), VersionMemory.onLaunch(LaunchVersions(cur, null), true, "20261212-D08"))
+        // 覚えがなく、ほかの保存がある: 前の版から上げた → 前に使っていた版は「なし」
+        assertEquals(LaunchVersions(cur, VersionMemory.NONE), VersionMemory.onLaunch(LaunchVersions(null, null), true, cur))
+        // 何もない: 初めて入れた → 前に使っていた版は null（NEW を付けない）
+        assertEquals(LaunchVersions(cur, null), VersionMemory.onLaunch(LaunchVersions(null, null), false, cur))
+        // 初めて入れたあと同じ版で起動しても変わらない。次に版が上がれば前の版が入る
+        assertNull(VersionMemory.onLaunch(LaunchVersions(cur, null), true, cur))
+        assertEquals(LaunchVersions("20261213-D01", cur), VersionMemory.onLaunch(LaunchVersions(cur, null), true, "20261213-D01"))
+    }
+
+    @Test
+    fun newMarks() {
+        // 入った版は 20261212-R05 より後だけ
+        assertTrue(SettingsFilter.INTRODUCED.values.all { AppVersions.compare(it, "20261212-R05") > 0 })
+        val d07 = setOf(SettingKey.ALT_FILL, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS)
+        val d09 = setOf(SettingKey.DEV_VERSIONS)
+        // 初めて入れた: 付けない
+        assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems(null))
+        // 前の版を覚えていない（なし）: 入った版が書いてある項目に全部
+        assertEquals(d07 + d09, SettingsFilter.newItems(VersionMemory.NONE))
+        // R05 から上げた: D07・D09 の項目
+        assertEquals(d07 + d09, SettingsFilter.newItems("20261212-R05"))
+        // D07 から上げた: D09 の項目だけ（D07 の項目は前の版で入っていた）
+        assertEquals(d09, SettingsFilter.newItems("20261212-D07"))
+        assertEquals(d09, SettingsFilter.newItems("20261212-D08"))
+        // 同じ版・新しい版から: 付けない
+        assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems("20261212-D09"))
+        assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems("20270101-D01"))
+        // 前からある項目（入った版なし）には付かない
+        assertFalse(AppVersions.isNew(null, VersionMemory.NONE))
+        // 目次の欄の印: NEW の項目がある欄（開発者モードが OFF なら、出さない項目は数えない）
+        assertEquals(setOf(SettingsSectionId.ALT, SettingsSectionId.OTHER), SettingsFilter.newSections(d07 + d09, false))
+        assertEquals(emptySet<SettingsSectionId>(), SettingsFilter.newSections(d09, false))
+        assertEquals(setOf(SettingsSectionId.OTHER), SettingsFilter.newSections(d09, true))
+    }
+}

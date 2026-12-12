@@ -274,8 +274,8 @@ object Tuning {
     const val WALK_ETA_AVERAGE_SEC = 60
 
     // ---- 航空機の初期値（20261212-D08。ReachProfile.AIR。空を飛ぶ・地上を走る前提の案）----
-    /** 到着半径 [m]（選べる値のいちばん大きい値） */
-    const val AIR_ARRIVAL_RADIUS_M = 500.0
+    /** 到着半径 [m]（選べる値のいちばん大きい値。20261212-D09 に 500 m から 1000 m にした） */
+    const val AIR_ARRIVAL_RADIUS_M = 1000.0
     /** 真横通過: WP までの距離の上限 [m]・離れたとみなす距離 [m]・判定を始める速さ [km/h]（地上を走る速さより上） */
     const val AIR_SIDE_PASS_MAX_M = 500.0
     const val AIR_SIDE_PASS_DEPART_M = 50.0

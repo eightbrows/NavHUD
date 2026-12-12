@@ -467,8 +467,8 @@ data class NavSettings(
         val WP_BUTTONS_MAX_RANGE = 3..6
         val PAN_RETURN_SEC_RANGE = 5..60
         val HUD_WP_COUNT_RANGE = 1..20
-        /** 到着半径 [m] の選べる値（20261121-D01 で歩行のために 10・15・20 m を足した） */
-        val REACH_RADIUS_CHOICES_M = listOf(10.0, 15.0, 20.0, 30.0, 50.0, 100.0, 200.0, 500.0)
+        /** 到着半径 [m] の選べる値（20261121-D01 で歩行のために 10・15・20 m を足した。20261212-D09 で航空機のために 1000 m を足した） */
+        val REACH_RADIUS_CHOICES_M = listOf(10.0, 15.0, 20.0, 30.0, 50.0, 100.0, 200.0, 500.0, 1000.0)
 
         /** 位置から求める向きの距離 [m] の範囲（20261121-D03。1 m 刻み） */
         val TRACK_DISTANCE_M_RANGE = Tuning.TRACK_HEADING_DISTANCE_MIN_M..Tuning.TRACK_HEADING_DISTANCE_MAX_M

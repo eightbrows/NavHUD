@@ -36,8 +36,8 @@ class AirPresetTest {
         assertEquals(a.rangeStepsKm.max(), a.autoMaxRangeKm, 0.0)
         assertTrue(a.autoRange)
         assertTrue(a.autoMaxRangeKm > ReachProfile.CAR.autoMaxRangeKm)
-        // 到着半径 500 m（選べる値のいちばん大きい値）・横の通過・通過の判定
-        assertEquals(500.0, a.reachRadiusM, 0.0)
+        // 到着半径 1000 m（20261212-D09。選べる値のいちばん大きい値）・横の通過・通過の判定
+        assertEquals(1000.0, a.reachRadiusM, 0.0)
         assertTrue(a.sidePass && a.passDetection)
         // 進み具合の係数 1.0
         assertEquals(1.0, a.etaFactor, 0.0)

@@ -31,8 +31,9 @@ import io.github.eightbrows.navhud.core.replay.ReplaySpeed
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.core.view.LoadSummary
 import io.github.eightbrows.navhud.core.nav.SettingsSession
-import io.github.eightbrows.navhud.core.view.SettingsOutline
-import io.github.eightbrows.navhud.core.view.SettingsSectionId
+import io.github.eightbrows.navhud.core.view.SettingsFilter
+import io.github.eightbrows.navhud.core.view.SettingsView
+import io.github.eightbrows.navhud.core.io.LaunchVersions
 import io.github.eightbrows.navhud.source.AppLanguage
 import io.github.eightbrows.navhud.source.BaseMapStore
 import io.github.eightbrows.navhud.source.LiveGpsSource
@@ -167,6 +168,15 @@ private fun RecentFile.row(): RecentFileRow = RecentFileRow(uri, name, openedAtM
  * LIVE は GPS（フォアグラウンドサービス）とコンパス、REPLAY は track.csv。
  */
 class NavViewModel(app: Application) : AndroidViewModel(app) {
+
+    /**
+     * 版の覚え（20261212-D09）: 起動のとき 1 回。ほかの保存を書く前に、保存があるか（前の版から上げたか）を調べる。
+     * 前に使っていた版より新しい版に入った設定の項目に NEW を付ける（SettingsFilter.newItems）
+     */
+    val launchVersions: LaunchVersions = SettingsStore(app).recordLaunch(
+        runCatching { app.packageManager.getPackageInfo(app.packageName, 0).versionName }.getOrNull().orEmpty(),
+        SettingsStore.hasSaves(app),
+    )
 
     /**
      * 端末のタイムゾーン。使うたびに読む（20261121-D06。前は起動時に一度だけ取っていたので、アプリを開いている間に
@@ -1347,10 +1357,13 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         _diff.value = null
     }
 
-    /** 設定画面の最後に選んだ欄（20261212-D07。初めては数値の表示。設定を初期値に戻しても変わらない） */
-    var settingsSection: SettingsSectionId
-        get() = SettingsOutline.decodeSection(settingsStore.settingsSection)
-        set(v) { settingsStore.settingsSection = SettingsOutline.encodeSection(v) }
+    /**
+     * 設定画面の最後に選んだもの（20261212-D07 の欄。20261212-D09 から目次の欄・タグ・状態のどれか。初めては数値の表示。
+     * 設定を初期値に戻しても変わらない。保存の名前は前と同じ）
+     */
+    var settingsView: SettingsView
+        get() = SettingsFilter.decode(settingsStore.settingsSection)
+        set(v) { settingsStore.settingsSection = SettingsFilter.encode(v) }
 
     /** 設定を初期値に戻す（20261121-D03 から全部のプリセットと共通の値。前はカスタム1〜3 の値を残した）。 */
     fun resetSettings() = updateSettings { it.resetAll() }

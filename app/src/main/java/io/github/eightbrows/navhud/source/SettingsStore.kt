@@ -2,6 +2,8 @@ package io.github.eightbrows.navhud.source
 
 import android.content.Context
 import androidx.core.content.edit
+import io.github.eightbrows.navhud.core.io.LaunchVersions
+import io.github.eightbrows.navhud.core.io.VersionMemory
 import io.github.eightbrows.navhud.core.nav.ChangeCounts
 import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.SettingsCodec
@@ -97,7 +99,34 @@ class SettingsStore(context: Context) {
             if (v == null) { remove(KEY_LAST_LAT); remove(KEY_LAST_LON) } else { putString(KEY_LAST_LAT, v.first.toString()); putString(KEY_LAST_LON, v.second.toString()) }
         }
 
+    /**
+     * 版の覚え（20261212-D09。端末の保存で、設定ファイルには入れない）: 起動のとき 1 回、最後に起動した版と前に使っていた版を書き換える
+     * （決まりは core の VersionMemory）。hasOtherSaves は、この覚えのほかに保存があるか（hasSaves。ほかの保存を書く前に調べる）
+     */
+    fun recordLaunch(current: String, hasOtherSaves: Boolean): LaunchVersions {
+        val stored = LaunchVersions(
+            runCatching { prefs.getString(KEY_LAST_LAUNCHED, null) }.getOrNull(),
+            runCatching { prefs.getString(KEY_PREV_USED, null) }.getOrNull(),
+        )
+        val next = VersionMemory.onLaunch(stored, hasOtherSaves, current) ?: return stored
+        prefs.edit {
+            putString(KEY_LAST_LAUNCHED, next.lastLaunched)
+            if (next.prevUsed == null) remove(KEY_PREV_USED) else putString(KEY_PREV_USED, next.prevUsed)
+        }
+        return next
+    }
+
     internal companion object {
+        /** 版の覚えの名前（20261212-D09） */
+        private const val KEY_LAST_LAUNCHED = "lastLaunchedVersion"
+        private const val KEY_PREV_USED = "prevUsedVersion"
+        private val VERSION_KEYS = setOf(KEY_LAST_LAUNCHED, KEY_PREV_USED)
+
+        /** 版の覚えのほかに、このアプリの保存（設定・軌跡・WP の覚え）があるか（20261212-D09。前の版から上げたかの見分け） */
+        fun hasSaves(context: Context): Boolean = listOf(PREFS, "replay", "waypoints").any { name ->
+            context.applicationContext.getSharedPreferences(name, Context.MODE_PRIVATE).all.keys.any { it !in VERSION_KEYS }
+        }
+
         /** 設定のファイル名。表示言語の選択（AppLanguage。Android 12 以前）もここに置く */
         const val PREFS = "settings"
         private const val KEY_INPUT = "input"

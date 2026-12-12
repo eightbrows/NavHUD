@@ -92,7 +92,8 @@ enum class SettingKey {
     TRACK_STEP, TRACK_SMOOTH,
 
     // その他（20261212-D07 から開発者モードと、ON のときの「回数を 0 に戻す」。端末の設定で、設定ファイルには入れない）
-    KEEP_SCREEN_ON, APP_LANGUAGE, DEV_MODE, DEV_RESET_COUNTS,
+    // 20261212-D09 から、開発者モードが ON のときの版の表示（前に使っていた版・最後に起動した版。見るだけ）
+    KEEP_SCREEN_ON, APP_LANGUAGE, DEV_MODE, DEV_RESET_COUNTS, DEV_VERSIONS,
 
     // 高度の表示の共通の値（20261212-D07）: 高度のテープの塗りの濃さ
     ALT_FILL,
@@ -282,7 +283,7 @@ object SettingsOutline {
         // M その他（20261212-D07 から開発者モード。「回数を 0 に戻す」は開発者モードが ON のときだけ出す）
         SettingsSectionDef(
             SettingsSectionId.OTHER,
-            common = listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS),
+            common = listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS),
         ),
         // N 権限・情報・データの出典
         SettingsSectionDef(SettingsSectionId.INFO, plain = listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES)),
@@ -324,8 +325,11 @@ object SettingsOutline {
     /** 項目の名前の横に出す回数の文字（開発者モードが ON で 1 以上のとき「×3」） */
     fun countLabel(devMode: Boolean, n: Int): String? = if (devMode) ChangeCounts.label(n) else null
 
-    /** 「回数を 0 に戻す」を出すか（開発者モードが ON のとき） */
-    fun shownItem(k: SettingKey, devMode: Boolean): Boolean = k != SettingKey.DEV_RESET_COUNTS || devMode
+    /** 開発者モードが ON のときだけ出す項目（「回数を 0 に戻す」・20261212-D09 から版の表示） */
+    val DEV_ONLY = setOf(SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS)
+
+    /** 項目を出すか（開発者モードだけの項目は ON のとき） */
+    fun shownItem(k: SettingKey, devMode: Boolean): Boolean = k !in DEV_ONLY || devMode
 
     /** メイン画面の ⚙ の長押しで開発用の画面を開くか（開発者モードが ON のとき。OFF では何も起きない） */
     fun debugOnLongPress(devMode: Boolean): Boolean = devMode

@@ -567,7 +567,8 @@ class SettingsCodecTest {
     /** 20261121-D01: 到着半径の選択肢に 10・15・20 m を足した（自動車は 30 m のまま） */
     @Test
     fun arrivalRadiusChoices() {
-        assertEquals(listOf(10.0, 15.0, 20.0, 30.0, 50.0, 100.0, 200.0, 500.0), NavSettings.REACH_RADIUS_CHOICES_M)
+        // 20261212-D09 から 1000 m も
+        assertEquals(listOf(10.0, 15.0, 20.0, 30.0, 50.0, 100.0, 200.0, 500.0, 1000.0), NavSettings.REACH_RADIUS_CHOICES_M)
         assertEquals(30.0, NavSettings().reachRadiusM, 0.0)
         for (r in listOf(10.0, 15.0, 20.0)) {
             assertEquals(r, SettingsCodec.decode(mapOf("travelMode" to "CUSTOM1", "custom1.reachRadiusM" to r.toString())).reachRadiusM, 0.0)

@@ -96,6 +96,9 @@ object HudColors {
     /** 押せないボタンの、選んでいる値の印（SettingsSelected の RGB に 0.55 を掛けた暗い水色。押せないボタンのグレーの文字・塗りと同じくらい暗い） */
     val SettingsSelectedDim = Color(0xFF2B6B88)
 
+    /** 設定画面の「NEW」（20261212-D09。新しい項目の名前の横と目次の欄のボタンの中）。選んでいる値の水色・変えた値の黄色と分かれるピンク */
+    val SettingsNew = Color(0xFFFF80AB)
+
     /** 設定画面の地図・ランドマークの表の、初期値のマスの塗り（灰色。20261104-D02。丸のグレーの輪と水色の丸がどちらも見える暗さ） */
     val SettingsDefaultCell = Color(0xFF3A3A3A)
 

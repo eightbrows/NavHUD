@@ -144,9 +144,9 @@ class SettingsOutlineTest {
             assertEquals(SettingsGroupId.entries.toList(), commonGroups.map { it.id })
         }
         // M その他・N 権限…は前のまま
-        // 20261212-D07 から開発者モードと「回数を 0 に戻す」（ON のときだけ出す）
+        // 20261212-D07 から開発者モードと「回数を 0 に戻す」（ON のときだけ出す）。20261212-D09 から版の表示（ON のときだけ）
         assertEquals(
-            listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS),
+            listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS),
             sec(SettingsSectionId.OTHER).common,
         )
         assertEquals(listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES), sec(SettingsSectionId.INFO).plain)

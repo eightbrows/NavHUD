@@ -94,6 +94,15 @@ import io.github.eightbrows.navhud.core.view.SettingKey
 import io.github.eightbrows.navhud.core.view.SettingsGroupId
 import io.github.eightbrows.navhud.core.view.SettingsOutline
 import io.github.eightbrows.navhud.core.view.SettingsSectionId
+import io.github.eightbrows.navhud.core.view.SettingsFilter
+import io.github.eightbrows.navhud.core.view.SettingsSectionDef
+import io.github.eightbrows.navhud.core.view.SettingsSelection
+import androidx.compose.runtime.rememberUpdatedState
+import io.github.eightbrows.navhud.core.view.SettingsState
+import io.github.eightbrows.navhud.core.view.SettingsTag
+import io.github.eightbrows.navhud.core.view.SettingsView
+import io.github.eightbrows.navhud.core.io.LaunchVersions
+import io.github.eightbrows.navhud.core.io.VersionMemory
 import io.github.eightbrows.navhud.core.nav.AltFill
 import io.github.eightbrows.navhud.source.AppPermission
 import io.github.eightbrows.navhud.source.PermissionStatus
@@ -111,6 +120,12 @@ private val CountText get() = TextStyle(fontFamily = FontFamily.Monospace, fontS
 
 /** いま描いている項目の、設定を変えた回数の文字（「×3」。null は出さない） */
 private val LocalCountLabel = compositionLocalOf<String?> { null }
+
+/** 項目の名前の横の「NEW」（20261212-D09。入った版が前に使っていた版より新しい項目） */
+private val LocalNewMark = compositionLocalOf { false }
+
+/** 「NEW」の文字（項目の名前の横・目次の欄のボタンの中。小さく） */
+private val NewText get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = HudColors.SettingsNew)
 
 /**
  * 設定画面。NavSettings のすべての値を変えられる。変えたらすぐ画面に反映し、保存する。
@@ -145,10 +160,14 @@ fun SettingsScreen(
      * 「MAP_TABLE.MOTORWAY」のように行ごと）
      */
     onItemChange: (String, (NavSettings) -> NavSettings) -> Unit = { _, f -> onChange(f) },
-    /** 前に最後に選んだ欄（20261212-D07。SettingsStore に保存。初めては数値の表示） */
-    initialSection: SettingsSectionId = SettingsOutline.DEFAULT_SECTION,
-    /** 目次で欄を選んだ（保存する） */
-    onSection: (SettingsSectionId) -> Unit = {},
+    /**
+     * 前に最後に選んだもの（20261212-D07 の欄。20261212-D09 から目次の欄・タグ・状態のどれか。SettingsStore に保存。初めては数値の表示）
+     */
+    initialView: SettingsView = SettingsView.Section(SettingsOutline.DEFAULT_SECTION),
+    /** 目次の欄か絞り込みを選んだ（保存する） */
+    onView: (SettingsView) -> Unit = {},
+    /** 版の覚え（20261212-D09）: 前に使っていた版より新しい版に入った項目に NEW。開発者モードのときその他の欄に出す */
+    versions: LaunchVersions = LaunchVersions(null, null),
     /** 開発者モード（20261212-D07。端末の設定）。ON なら項目の名前の横に今の設定ファイルの回数を出し、「回数を 0 に戻す」を出す */
     devMode: Boolean = false,
     onDevMode: (Boolean) -> Unit = {},
@@ -162,8 +181,21 @@ fun SettingsScreen(
     val s = settings
     // 初期値（20261121-D03）: プリセットの値は今のプリセットの元の初期値（自動車・歩行・カスタムの元）、共通の値はアプリの初期値
     val def = s.defaultsForDisplay()
-    // 目次で選んだ欄（20261212-D07。この欄だけを出す）
-    var selected by remember { mutableStateOf(initialSection) }
+    // NEW の項目（20261212-D09）
+    val newItems = remember(versions) { SettingsFilter.newItems(versions.prevUsed) }
+    // 目次で選んだ欄か絞り込み（20261212-D07 の欄。20261212-D09 から絞り込みも。どれか 1 つ）と、絞り込みで出す項目
+    // （選んだとき・開いたときに今の値で決め、値を変えても選び直すまで変えない。core の SettingsSelection）
+    val latest by rememberUpdatedState(Triple(settings, language, devMode))
+    val selection = remember {
+        SettingsSelection(initialView) { v ->
+            val (st, lang, dev) = latest
+            SettingsFilter.snapshot(v, SettingsFilter.changedItems(st, lang, dev), newItems, dev)
+        }
+    }
+    var view by remember { mutableStateOf(selection.view) }
+    var shownKeys by remember { mutableStateOf(selection.shown) }
+    // 囲みの中で出す項目（欄を選んでいるときは全部）
+    val inner: (SettingKey) -> Boolean = { k -> view is SettingsView.Section || k in shownKeys }
     // 「回数を 0 に戻す」の確かめ（20261212-D07）
     var confirmResetCounts by remember { mutableStateOf(false) }
     fun countLabel(item: String): String? = SettingsOutline.countLabel(devMode, files.counts[item] ?: 0)
@@ -692,8 +724,24 @@ fun SettingsScreen(
             // 回数を 0 に戻す（開発者モードが ON のときだけ。確かめのあと、今の設定ファイルの回数を全部 0 にする）
             SettingKey.DEV_RESET_COUNTS -> if (devMode) {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    HudButton(stringResource(R.string.dev_reset_counts), { confirmResetCounts = true })
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        HudButton(stringResource(R.string.dev_reset_counts), { confirmResetCounts = true })
+                        if (LocalNewMark.current) NewMark()
+                    }
                     Text(stringResource(R.string.dev_reset_counts_note), style = RowNote)
+                }
+            }
+            // 版の覚え（20261212-D09。開発者モードのときだけ。見るだけ）: 前に使っていた版・最後に起動した版
+            SettingKey.DEV_VERSIONS -> if (devMode) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Label(stringResource(R.string.dev_versions), note = stringResource(R.string.dev_versions_note))
+                    val prev = when (versions.prevUsed) {
+                        null -> stringResource(R.string.dev_versions_first)
+                        VersionMemory.NONE -> stringResource(R.string.dev_versions_none)
+                        else -> versions.prevUsed
+                    }
+                    Text(stringResource(R.string.dev_versions_prev, prev), style = ValueText.copy(fontSize = 13.sp))
+                    Text(stringResource(R.string.dev_versions_last, versions.lastLaunched ?: stringResource(R.string.dev_versions_none)), style = ValueText.copy(fontSize = 13.sp))
                 }
             }
 
@@ -769,7 +817,7 @@ fun SettingsScreen(
     // 1 項目（名前の横の回数は、開発者モードのとき。20261212-D07）
     val item: @Composable (SettingKey) -> Unit = { key ->
         if (SettingsOutline.shownItem(key, devMode)) {
-            CompositionLocalProvider(LocalCountLabel provides countLabel(key.name)) { itemBody(key) }
+            CompositionLocalProvider(LocalCountLabel provides countLabel(key.name), LocalNewMark provides (key in newItems)) { itemBody(key) }
         }
     }
 
@@ -777,25 +825,25 @@ fun SettingsScreen(
         when (k) {
             // 方位の出し方が「位置だけ」のときは薄くして「使わない」（20261121-D04。変えることはできる）
             SettingKey.GPS_BOX -> HeadingBox(stringResource(R.string.box_gps), "GPS", HudColors.HeadingGps, used = s.headingMethod != HeadingMethod.TRACK_ONLY) {
-                for (inner in SettingsOutline.GPS_BOX_ITEMS) item(inner)
+                for (k2 in SettingsOutline.GPS_BOX_ITEMS) if (inner(k2)) item(k2)
             }
             // 方位の出し方が GPS のときは薄くして「使わない」（変えることはできる）
             SettingKey.TRK_BOX -> HeadingBox(stringResource(R.string.box_trk), "TRK", HudColors.HeadingTrack, used = s.headingMethod != HeadingMethod.GPS) {
-                for (inner in SettingsOutline.TRK_BOX_ITEMS) item(inner)
+                for (k2 in SettingsOutline.TRK_BOX_ITEMS) if (inner(k2)) item(k2)
             }
             // 予測の線（試験。20261208-D01）: 小見出しのまとまり。オフのときは 4 つの項目を薄くする（変えることはできる）
             SettingKey.PREDICT_GROUP -> PredictBox(stringResource(R.string.predict_box), on = s.predictLine) { detail ->
-                if (!detail) item(SettingKey.PREDICT_LINE) else for (inner in SettingsOutline.PREDICT_DETAIL_ITEMS) item(inner)
+                if (!detail) { if (inner(SettingKey.PREDICT_LINE)) item(SettingKey.PREDICT_LINE) } else for (k2 in SettingsOutline.PREDICT_DETAIL_ITEMS) if (inner(k2)) item(k2)
             }
             // 予測の距離環（20261209-D01）: 予測の線と同じシアンの線の囲み。全体が OFF のときは中の項目（1 本残す・次の WP の環・10 本の枠）を薄くする
             // 20261210-D02 から、WP 中心の環は全体によらず効くので薄くしない。形が「距離環に分」のときは 1〜10 本目も薄くする（SettingsOutline.predictRingsDimmed）
             SettingKey.PREDICT_RINGS_GROUP -> PredictRingsBox(
-                stringResource(R.string.predict_rings_box), SettingsOutline.PREDICT_RINGS_ITEMS,
+                stringResource(R.string.predict_rings_box), SettingsOutline.PREDICT_RINGS_ITEMS.filter(inner),
                 dimmed = { SettingsOutline.predictRingsDimmed(it, s.predictRings, s.predictRingStyle == PredictRingStyle.ON_RANGE) },
             ) { inner -> item(inner) }
             // 高度の表示（試験。20261210-D03）: HUD の緑の線の囲み。全体が OFF なら中の項目を薄くする（押せる）。使っていない値も薄くする
             SettingKey.ALT_TAPE_GROUP -> PredictRingsBox(
-                stringResource(R.string.alt_tape_box), SettingsOutline.ALT_TAPE_ITEMS,
+                stringResource(R.string.alt_tape_box), SettingsOutline.ALT_TAPE_ITEMS.filter(inner),
                 dimmed = { SettingsOutline.altTapeDimmed(it, s.altTape) }, color = HudColors.AltTape,
             ) { inner -> item(inner) }
             else -> item(k)
@@ -846,60 +894,91 @@ fun SettingsScreen(
                     }
                 }
                 Text(stringResource(R.string.settings_note), style = RowNote)
+                // 目次の欄のボタンと、その下の絞り込みのボタン（20261212-D09）。どれか 1 つだけを選ぶ（選んだものを光らせる）
+                val select: (SettingsView) -> Unit = { v ->
+                    if (v != view) onView(v)
+                    // 絞り込みは選び直すたびに出す項目を決め直す
+                    selection.select(v)
+                    view = selection.view
+                    shownKeys = selection.shown
+                }
+                val newSections = SettingsFilter.newSections(newItems, devMode)
                 Toc(
                     titles = sections.map { sectionTitle(it.id) },
-                    selected = sections.indexOfFirst { it.id == selected },
-                    onJump = { i ->
-                        val id = sections[i].id
-                        if (id != selected) { selected = id; onSection(id) }
-                    },
+                    selected = sections.indexOfFirst { (view as? SettingsView.Section)?.id == it.id },
+                    marks = sections.map { it.id in newSections },
+                    onJump = { i -> select(SettingsView.Section(sections[i].id)) },
                 )
+                FilterButtons(view, onSelect = select)
                 // 選んだ欄と「設定を初期値に戻す」（20261212-D08 から、短い欄の下は空けない）
                 Column(
                     Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                for (sec in SettingsOutline.shown(selected)) {
-                    Section(
-                        sectionTitle(sec.id),
-                        subtitle = if (sec.id == SettingsSectionId.FILES) filesHead else null,
-                        subtitleColor = if (files.activeId == null) HudColors.Scale else HudColors.Predict,
-                        onToc = { scope.launch { scroll.animateScrollTo(0) } },
-                    ) {
-                        // 縮尺の見出しのすぐ下に 1 回だけ: 「自動縮尺」は画面の AUTO のこと
-                        if (sec.id == SettingsSectionId.RANGE) Text(stringResource(R.string.range_auto_meaning), style = RowNote)
-                        // 20261212-D06: どの欄も 共通の値 → プリセットの値 → 試験 の順。ないまとまりの小見出しは出さない
-                        // 共通の値（小さな見出しのまとまり・細かい調整はその下）
-                        if (sec.hasCommon) {
-                            SubHeading(stringResource(R.string.settings_common_values), first = true)
-                            // 共通の値で変えた値は黄色の枠と黄色の文字（20261121-D04。プリセットの値は黄色の反転）
-                            CompositionLocalProvider(LocalCommonValue provides true) {
-                                for (k in sec.common) item(k)
-                                for (g in sec.commonGroups) {
-                                    MiniHeading(groupTitle(g.id))
-                                    for (k in g.items) item(k)
-                                }
-                                if (sec.commonFine.isNotEmpty()) {
-                                    MiniHeading(stringResource(R.string.settings_fine))
-                                    for (k in sec.commonFine) item(k)
-                                }
+                // 1 つの欄の中身（共通の値 → プリセットの値 → 試験。絞り込みのときは合う項目だけの欄）
+                val sectionBody: @Composable (SettingsSectionDef) -> Unit = { sec ->
+                    // 20261212-D06: どの欄も 共通の値 → プリセットの値 → 試験 の順。ないまとまりの小見出しは出さない
+                    // 共通の値（小さな見出しのまとまり・細かい調整はその下）
+                    if (sec.hasCommon) {
+                        SubHeading(stringResource(R.string.settings_common_values), first = true)
+                        // 共通の値で変えた値は黄色の枠と黄色の文字（20261121-D04。プリセットの値は黄色の反転）
+                        CompositionLocalProvider(LocalCommonValue provides true) {
+                            for (k in sec.common) item(k)
+                            for (g in sec.commonGroups) {
+                                MiniHeading(groupTitle(g.id))
+                                for (k in g.items) item(k)
                             }
-                        }
-                        // プリセットの値（小見出し「自動車の値」など。プリセットの色）
-                        if (sec.preset.isNotEmpty()) {
-                            SubHeading(stringResource(R.string.settings_preset_values, presetName(s.travelMode)), first = !sec.hasCommon, color = presetColor)
-                            for (k in sec.preset) renderKey(k)
-                            if (sec.presetFine.isNotEmpty()) {
+                            if (sec.commonFine.isNotEmpty()) {
                                 MiniHeading(stringResource(R.string.settings_fine))
-                                for (k in sec.presetFine) renderKey(k)
+                                for (k in sec.commonFine) item(k)
                             }
                         }
-                        // 試験（20261212-D06。プリセットの値）
-                        if (sec.experimental.isNotEmpty()) {
-                            SubHeading(stringResource(R.string.settings_experimental), first = !sec.hasCommon && sec.preset.isEmpty())
-                            for (k in sec.experimental) renderKey(k)
+                    }
+                    // プリセットの値（小見出し「自動車の値」など。プリセットの色）
+                    // 20261212-D09: 絞り込みでは細かい調整だけが残ることがある
+                    if (sec.preset.isNotEmpty() || sec.presetFine.isNotEmpty()) {
+                        SubHeading(stringResource(R.string.settings_preset_values, presetName(s.travelMode)), first = !sec.hasCommon, color = presetColor)
+                        for (k in sec.preset) renderKey(k)
+                        if (sec.presetFine.isNotEmpty()) {
+                            MiniHeading(stringResource(R.string.settings_fine))
+                            for (k in sec.presetFine) renderKey(k)
                         }
-                        for (k in sec.plain) item(k)
+                    }
+                    // 試験（20261212-D06。プリセットの値）
+                    if (sec.experimental.isNotEmpty()) {
+                        SubHeading(stringResource(R.string.settings_experimental), first = !sec.hasCommon && sec.preset.isEmpty() && sec.presetFine.isEmpty())
+                        for (k in sec.experimental) renderKey(k)
+                    }
+                    for (k in sec.plain) item(k)
+                }
+                when (val v = view) {
+                    is SettingsView.Section -> for (sec in SettingsOutline.shown(v.id)) {
+                        Section(
+                            sectionTitle(sec.id),
+                            subtitle = if (sec.id == SettingsSectionId.FILES) filesHead else null,
+                            subtitleColor = if (files.activeId == null) HudColors.Scale else HudColors.Predict,
+                            onToc = { scope.launch { scroll.animateScrollTo(0) } },
+                        ) {
+                            // 縮尺の見出しのすぐ下に 1 回だけ: 「自動縮尺」は画面の AUTO のこと
+                            if (sec.id == SettingsSectionId.RANGE) Text(stringResource(R.string.range_auto_meaning), style = RowNote)
+                            sectionBody(sec)
+                        }
+                    }
+                    // 絞り込み（20261212-D09）: 合う項目だけを、もとの欄の名前の小見出しの下にまとめる（欄の並びは目次と同じ）
+                    else -> {
+                        val secs = SettingsFilter.sections(shownKeys)
+                        val n = shownKeys.count { it !in SettingsOutline.BOXES }
+                        Section(
+                            filterTitle(v),
+                            subtitle = stringResource(R.string.filter_count, n),
+                            onToc = { scope.launch { scroll.animateScrollTo(0) } },
+                        ) {
+                            if (secs.isEmpty()) Text(stringResource(R.string.filter_none), style = RowLabel)
+                            for (sec in secs) {
+                                FilterSectionHeading(sectionTitle(sec.id))
+                                sectionBody(sec)
+                            }
+                        }
                     }
                 }
                 // 設定を初期値に戻す（いちばん下。全部のプリセットと共通の値。言語・閉じたセクション・スクロール位置は変えない）。
@@ -1388,14 +1467,68 @@ private fun count(n: Int) = stringResource(R.string.value_count, n.toString())
  * 選んでいる欄のボタンは選択肢と同じく水色の枠
  */
 @Composable
-private fun Toc(titles: List<String>, selected: Int, onJump: (Int) -> Unit) {
+private fun Toc(titles: List<String>, selected: Int, marks: List<Boolean>, onJump: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.settings_toc), style = RowNote)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val mixed = mixedScripts(titles)
-            titles.forEachIndexed { i, t -> Chip(t, on = i == selected, cjkHeight = mixed) { onJump(i) } }
+            // NEW の項目がある欄は、ボタンの中に小さな「NEW」（20261212-D09）
+            titles.forEachIndexed { i, t -> Chip(t, on = i == selected, cjkHeight = mixed, badge = marks.getOrElse(i) { false }) { onJump(i) } }
         }
     }
+}
+
+/**
+ * 絞り込みのボタン（20261212-D09。目次の下。目次と同じくスクロールの中）: 1 行目がタグ（#見え方・#WP・#高度・#予測）、
+ * 2 行目が状態（変えた項目・試験・廃止予定・新しい項目）。目次の欄のボタンと合わせて、どれか 1 つだけを選ぶ
+ */
+@Composable
+private fun FilterButtons(view: SettingsView, onSelect: (SettingsView) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.settings_filter), style = RowNote)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (b in SettingsFilter.TAG_BUTTONS) Chip(filterTitle(b), on = view == b, cjkHeight = true) { onSelect(b) }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (b in SettingsFilter.STATE_BUTTONS) Chip(filterTitle(b), on = view == b, cjkHeight = true) { onSelect(b) }
+        }
+    }
+}
+
+/** 絞り込みの名前（ボタンと、絞り込みの枠の見出し） */
+@Composable
+private fun filterTitle(v: SettingsView): String = when (v) {
+    is SettingsView.Section -> sectionTitle(v.id)
+    is SettingsView.Tag -> stringResource(
+        when (v.tag) {
+            SettingsTag.LOOK -> R.string.filter_tag_look
+            SettingsTag.WP -> R.string.filter_tag_wp
+            SettingsTag.ALT -> R.string.filter_tag_alt
+            SettingsTag.PREDICT -> R.string.filter_tag_predict
+        },
+    )
+    is SettingsView.State -> stringResource(
+        when (v.state) {
+            SettingsState.CHANGED -> R.string.filter_changed
+            SettingsState.EXPERIMENTAL -> R.string.filter_experimental
+            SettingsState.NEW -> R.string.filter_new
+        },
+    )
+}
+
+/** 絞り込みの枠の中の、もとの欄の名前の小見出し（20261212-D09。下に線） */
+@Composable
+private fun FilterSectionHeading(text: String) {
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(text, style = SectionTitle.copy(fontWeight = FontWeight.Bold))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(HudColors.Scale))
+    }
+}
+
+/** 小さな「NEW」（20261212-D09） */
+@Composable
+private fun NewMark(modifier: Modifier = Modifier) {
+    Text(stringResource(R.string.new_mark), style = NewText, modifier = modifier)
 }
 
 /**
@@ -1453,6 +1586,8 @@ private fun NameLine(text: String, defaultText: String?, enabled: Boolean) {
         Text(text, style = if (enabled) RowLabel else RowLabel.copy(color = HudColors.WpReached), modifier = Modifier.align(Alignment.CenterVertically))
         // 設定を変えた回数（20261212-D07。開発者モードのとき。「×3」）
         LocalCountLabel.current?.let { Text(it, style = CountText, modifier = Modifier.align(Alignment.CenterVertically)) }
+        // 新しい項目（20261212-D09）
+        if (LocalNewMark.current) NewMark(Modifier.align(Alignment.CenterVertically))
         defaultText?.let { Text(stringResource(R.string.default_value, it), style = RowNote, modifier = Modifier.align(Alignment.CenterVertically)) }
     }
 }
@@ -1755,6 +1890,8 @@ private fun Chip(
     fillWidth: Boolean = false,
     /** 初期値から変えた値の項目（選んでいるボタンを黄色の地に黒の太字。20261121-D03） */
     changed: Boolean = false,
+    /** 文字のあとに小さな「NEW」（20261212-D09。目次の欄のボタン） */
+    badge: Boolean = false,
     onClick: () -> Unit,
 ) {
     val hi = changed && on
@@ -1784,7 +1921,12 @@ private fun Chip(
             )
             // 日本語の画面では、英字だけのボタン（OFF・WP など）が、「〜5k」「小」など日本語の字体の文字を含むボタンより低く、上に寄っていた
             // （日本語の字体のほうが行が高い）。日本語の字体の行と同じ高さ・同じベースラインに置いて揃える（20261024-D08。英語の並びは英字だけなので変わらない）
-            if (cjkHeight && !hasCjk(text)) CjkLineText(text, style) else Text(text, style = style)
+            if (badge) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(text, style = style)
+                    NewMark()
+                }
+            } else if (cjkHeight && !hasCjk(text)) CjkLineText(text, style) else Text(text, style = style)
         }
         if (on) SelectedDot(mark, Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp))
     }

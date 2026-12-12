@@ -293,9 +293,10 @@ class MainActivity : ComponentActivity() {
                             onOpenAppSettings = ::openAppSettings,
                             onBack = { screen = Screen.MAIN },
                             modifier = modifier,
-                            // 最後に選んだ欄を出す（20261212-D07。初めては数値の表示）
-                            initialSection = remember { vm.settingsSection },
-                            onSection = { vm.settingsSection = it },
+                            // 最後に選んだ欄・絞り込みを出す（20261212-D07。20261212-D09 から絞り込みも。初めては数値の表示）
+                            initialView = remember { vm.settingsView },
+                            onView = { vm.settingsView = it },
+                            versions = vm.launchVersions,
                             devMode = developerMode,
                             onDevMode = vm::setDeveloperMode,
                             onResetCounts = vm::resetChangeCounts,

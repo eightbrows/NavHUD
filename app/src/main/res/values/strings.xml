@@ -598,4 +598,22 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="msg_fav_no_wp_file">The current WPs were not loaded from a file, so they can\'t be paired.</string>
     <string name="msg_fav_not_app_folder">“%1$s” is not the app folder. Choose NavHUD inside Documents.</string>
     <string name="msg_fav_folder_failed">Can\'t use the favorites folder (%1$s).</string>
+    <!-- Settings filters, NEW marks and version memory (20261212-D09) -->
+    <string name="settings_filter">Filter</string>
+    <string name="filter_tag_look">#Look</string>
+    <string name="filter_tag_wp">#WP</string>
+    <string name="filter_tag_alt">#Altitude</string>
+    <string name="filter_tag_predict">#Predict</string>
+    <string name="filter_changed">Changed</string>
+    <string name="filter_experimental">Experimental / to be removed</string>
+    <string name="filter_new">New</string>
+    <string name="filter_none">No matching items</string>
+    <string name="filter_count">Matching: %1$d (the list stays the same until you select again)</string>
+    <string name="new_mark">NEW</string>
+    <string name="dev_versions">Version memory</string>
+    <string name="dev_versions_note">When the version goes up, items added after the previous version get NEW (until the next version)</string>
+    <string name="dev_versions_prev">Previous version: %1$s</string>
+    <string name="dev_versions_last">Last launched version: %1$s</string>
+    <string name="dev_versions_none">none</string>
+    <string name="dev_versions_first">none (first install)</string>
 </resources>

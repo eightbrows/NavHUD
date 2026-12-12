@@ -596,4 +596,22 @@
     <string name="msg_fav_no_wp_file">今の WP はファイルから読み込んだものではないので、組にできません。</string>
     <string name="msg_fav_not_app_folder">「%1$s」はアプリの保存フォルダではありません。Documents の中の NavHUD を選んでください。</string>
     <string name="msg_fav_folder_failed">お気に入りのフォルダを使えません（%1$s）。</string>
+    <!-- 設定の絞り込み・新しい項目の印・版の覚え（20261212-D09） -->
+    <string name="settings_filter">絞り込み</string>
+    <string name="filter_tag_look">#見え方</string>
+    <string name="filter_tag_wp">#WP</string>
+    <string name="filter_tag_alt">#高度</string>
+    <string name="filter_tag_predict">#予測</string>
+    <string name="filter_changed">変えた項目</string>
+    <string name="filter_experimental">試験・廃止予定</string>
+    <string name="filter_new">新しい項目</string>
+    <string name="filter_none">当てはまる項目はありません</string>
+    <string name="filter_count">絞り込み：%1$d 項目（値を変えても、選び直すまで出す項目は変わりません）</string>
+    <string name="new_mark">NEW</string>
+    <string name="dev_versions">版の覚え</string>
+    <string name="dev_versions_note">版が上がったとき、前に使っていた版より新しい版に入った項目に NEW を付けます（次に版が上がるまで）</string>
+    <string name="dev_versions_prev">前に使っていた版：%1$s</string>
+    <string name="dev_versions_last">最後に起動した版：%1$s</string>
+    <string name="dev_versions_none">なし</string>
+    <string name="dev_versions_first">なし（初めて入れた）</string>
 </resources>
