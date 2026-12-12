@@ -393,6 +393,10 @@ data class NavSettings(
     val numbersOpacityPct: Int = Tuning.NUMBERS_OPACITY_DEFAULT_PCT,
     /** 高度のテープの塗り（地表面・海面）の濃さ [%]（20261212-D07。選べる値はボタンの不透明度と同じ。100% は不透明。core の AltFill） */
     val altFillPct: Int = AltFill.DEFAULT_PCT,
+    /** 高度のテープの目盛りの数字の大きさ [%]（20261212-D10。Tuning.ALT_TAPE_LABEL_SP を 100% とする。中央の枠には掛けない） */
+    val altLabelPct: Int = Tuning.ALT_LABEL_DEFAULT_PCT,
+    /** 高度のテープの印（「80 AGL ▶」など）の文字の大きさ [%]（20261212-D10。Tuning.ALT_TAPE_EDGE_SP を 100% とする） */
+    val altMarkPct: Int = Tuning.ALT_MARK_DEFAULT_PCT,
     /** 読み込んだ軌跡（REPLAY のトラック全体の線）の色。既定は黄 */
     val trackColor: TrackColor = TrackColor.YELLOW,
     /** 読み込んだ軌跡の明るさ [%]。25 / 50 / 75 / 100（100 がいちばん明るい）。どの色にも掛ける */
@@ -572,6 +576,9 @@ data class NavSettings(
         val RING_LABEL_SCALE_CHOICES_PCT = Tuning.RING_LABEL_SCALE_CHOICES_PCT
         /** 予測の距離環の文字の大きさの選べる値 [%]（20261210-D01。80〜150 の 10 刻み） */
         val PREDICT_TEXT_CHOICES_PCT = Tuning.PREDICT_TEXT_CHOICES_PCT
+
+        /** 高度のテープの目盛り・印の文字の大きさの選べる値 [%]（20261212-D10。予測の距離環の文字の大きさと同じ並び） */
+        val ALT_TEXT_CHOICES_PCT = Tuning.PREDICT_TEXT_CHOICES_PCT
 
         /** 距離環の数字の大きさ [%] を、一番近い選べる値にする（範囲の外は端の段。段の間はちょうど真ん中にならない） */
         fun nearestRingLabelScalePct(pct: Int): Int = RING_LABEL_SCALE_CHOICES_PCT.minBy { kotlin.math.abs(it.toLong() - pct) }

@@ -606,6 +606,15 @@ fun SettingsScreen(
                 stringResource(R.string.alt_fill), percentChoices(AltFill.CHOICES_PCT), s.altFillPct,
                 note = stringResource(R.string.alt_fill_note), default = def.altFillPct, changed = s.altFillPct != def.altFillPct,
             ) { v -> onChange { it.copy(altFillPct = v) } }
+            // 高度のテープの目盛りの数字・印の文字の大きさ（20261212-D10。共通の値。80〜150%、10% 刻み。初期値 130%・100%。中央の枠には効かない）
+            SettingKey.ALT_LABEL_SIZE -> Stepper(
+                stringResource(R.string.alt_label_size), pct(s.altLabelPct), note = stringResource(R.string.alt_label_size_note),
+                defaultText = pct(def.altLabelPct), changed = s.altLabelPct != def.altLabelPct,
+            ) { d -> onChange { it.copy(altLabelPct = stepChoice(NavSettings.ALT_TEXT_CHOICES_PCT, it.altLabelPct, d)) } }
+            SettingKey.ALT_MARK_SIZE -> Stepper(
+                stringResource(R.string.alt_mark_size), pct(s.altMarkPct), note = stringResource(R.string.alt_mark_size_note),
+                defaultText = pct(def.altMarkPct), changed = s.altMarkPct != def.altMarkPct,
+            ) { d -> onChange { it.copy(altMarkPct = stepChoice(NavSettings.ALT_TEXT_CHOICES_PCT, it.altMarkPct, d)) } }
             SettingKey.NUMBERS_OPACITY -> Choice(
                 stringResource(R.string.numbers_opacity), percentChoices(NavSettings.OPACITY_CHOICES_PCT), s.numbersOpacityPct,
                 note = stringResource(R.string.numbers_opacity_note), default = def.numbersOpacityPct, changed = s.numbersOpacityPct != def.numbersOpacityPct,

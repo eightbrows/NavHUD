@@ -62,14 +62,14 @@ class SettingsFilterTest {
     fun tagShowsMatchingItemsUnderTheirSections() {
         val shown = snap(tag(SettingsTag.LOOK))
         val secs = SettingsFilter.sections(shown)
-        // 欄の並びは目次と同じ。見え方のほか、予測（文字の大きさ）・高度の表示（塗りの濃さ）
+        // 欄の並びは目次と同じ。見え方のほか、予測（文字の大きさ）・高度の表示（塗りの濃さ・目盛りと印の文字の大きさ）
         assertEquals(listOf(SettingsSectionId.PREDICT, SettingsSectionId.ALT, SettingsSectionId.LOOK), secs.map { it.id })
         // 見え方の欄の分け（色・不透明度・明るさ・大きさと太さ）は今と同じ
         val look = secs.first { it.id == SettingsSectionId.LOOK }
         assertEquals(sec(SettingsSectionId.LOOK).commonGroups, look.commonGroups)
-        // 高度の表示は共通の値の塗りの濃さだけ（囲みは出さない）
+        // 高度の表示は共通の値の塗りの濃さ・文字の大きさ 2 つだけ（囲みは出さない）
         val alt = secs.first { it.id == SettingsSectionId.ALT }
-        assertEquals(listOf(SettingKey.ALT_FILL), alt.common)
+        assertEquals(listOf(SettingKey.ALT_FILL, SettingKey.ALT_LABEL_SIZE, SettingKey.ALT_MARK_SIZE), alt.common)
         assertEquals(none.toList(), alt.preset)
         // #WP: 数値の表示（標高プロファイル・ETA）・縮尺（細かい調整の WP のあと）・WP・到達の判定・高度の表示（WP の標高の印）
         val w = SettingsFilter.sections(snap(tag(SettingsTag.WP)))
@@ -124,8 +124,9 @@ class SettingsFilterTest {
         assertEquals(listOf("predict_box"), deprecated.filter { !it.startsWith("filter_") })
         // 新しい項目: NEW の項目だけ（開発者モードが OFF なら、開発者モードだけの項目は出さない）
         val new = SettingsFilter.newItems("20261212-R05")
-        assertEquals(setOf(SettingKey.ALT_FILL, SettingKey.DEV_MODE), snap(state(SettingsState.NEW), new = new))
-        assertEquals(setOf(SettingKey.ALT_FILL, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS), snap(state(SettingsState.NEW), new = new, dev = true))
+        val alt3 = setOf(SettingKey.ALT_FILL, SettingKey.ALT_LABEL_SIZE, SettingKey.ALT_MARK_SIZE)
+        assertEquals(alt3 + SettingKey.DEV_MODE, snap(state(SettingsState.NEW), new = new))
+        assertEquals(alt3 + setOf(SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS), snap(state(SettingsState.NEW), new = new, dev = true))
     }
 
     @Test

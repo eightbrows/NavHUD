@@ -493,6 +493,8 @@ private val FIELD_LABELS: Map<String, Int> = mapOf(
     "mapLineBrightnessLevel" to R.string.map_line_brightness,
     "buttonOpacityPct" to R.string.button_opacity,
     "altFillPct" to R.string.alt_fill,
+    "altLabelPct" to R.string.alt_label_size,
+    "altMarkPct" to R.string.alt_mark_size,
     "numbersOpacityPct" to R.string.numbers_opacity,
     "trackColor" to R.string.track_color,
     "trackBrightnessPct" to R.string.track_brightness,

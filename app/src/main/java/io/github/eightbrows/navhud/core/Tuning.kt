@@ -594,7 +594,7 @@ object Tuning {
     const val ALT_TAPE_TICK_MAJOR_DP = 6f
     const val ALT_TAPE_TICK_MINOR_DP = 3f
 
-    /** 文字の大きさ [sp]: 目盛りのラベル・中央の枠の高度・端の印（「▼ 地表 320」など） */
+    /** 文字の大きさ [sp]: 目盛りのラベル・中央の枠の高度・印（「80 AGL ▶」など）。ラベルと印は設定の % を掛ける（中央の枠には掛けない。20261212-D10） */
     const val ALT_TAPE_LABEL_SP = 12f
     const val ALT_TAPE_VALUE_SP = 16f
     const val ALT_TAPE_EDGE_SP = 12f
@@ -607,8 +607,15 @@ object Tuning {
     const val ALT_TAPE_BOX_PAD_DP = 3f
     const val ALT_TAPE_BOX_TEXT_PAD_DP = 4f
 
-    /** 矢印: テープの左端からの位置 [dp]（20261211-D02 からテープの真ん中）・矢じりの大きさ [dp]（同じく 6 から 5）。これより短い矢印は描かない [dp] */
-    const val ALT_TAPE_ARROW_X_DP = 5f
+    /** 目盛りのラベル・印の文字の大きさ [%]（20261212-D10。共通の値。選べる値は予測の距離環の文字の大きさと同じ）: 初期値 */
+    const val ALT_LABEL_DEFAULT_PCT = 130
+    const val ALT_MARK_DEFAULT_PCT = 100
+
+    /**
+     * 矢印: テープの左の縁から左への位置 [dp]（矢印の中心。20261212-D10 からテープの外で、V/S のバーの左。前はテープの真ん中）・矢じりの大きさ [dp]。
+     * これより短い矢印は描かない [dp]
+     */
+    const val ALT_TAPE_ARROW_X_DP = 11f
     const val ALT_TAPE_ARROW_HEAD_DP = 5f
     const val ALT_TAPE_ARROW_MIN_DP = 4f
 

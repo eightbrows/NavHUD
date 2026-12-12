@@ -70,7 +70,7 @@ object SettingsFilter {
             SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY,
             SettingKey.MAP_LINE_BRIGHTNESS, SettingKey.LANDMARK_BRIGHTNESS, SettingKey.RING_BRIGHTNESS, SettingKey.TRACK_BRIGHTNESS,
             SettingKey.MAP_LINE_WIDTH, SettingKey.RING_LABEL_SIZE,
-            SettingKey.PREDICT_TEXT_SIZE, SettingKey.ALT_FILL,
+            SettingKey.PREDICT_TEXT_SIZE, SettingKey.ALT_FILL, SettingKey.ALT_LABEL_SIZE, SettingKey.ALT_MARK_SIZE,
         ),
         // WP: WP の欄・WP の環・到達の判定・WP の標高の印・WP のあとの AUTO・WP の ETA（平均速度・係数）・次の WP までの標高プロファイル
         SettingsTag.WP to (
@@ -78,7 +78,10 @@ object SettingsFilter {
                 setOf(SettingKey.ALT_TAPE_WP, SettingKey.HOLD_AFTER_WP, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR, SettingKey.PROFILE)
             ),
         // 高度: 高度の表示の欄の全部（囲みの中も）と標高プロファイル
-        SettingsTag.ALT to (setOf(SettingKey.AGL_NEGATIVE, SettingKey.ALT_OFFSET, SettingKey.ALT_FILL, SettingKey.PROFILE) + ALT_TAPE_ALL),
+        SettingsTag.ALT to (
+            setOf(SettingKey.AGL_NEGATIVE, SettingKey.ALT_OFFSET, SettingKey.ALT_FILL, SettingKey.ALT_LABEL_SIZE, SettingKey.ALT_MARK_SIZE, SettingKey.PROFILE) +
+                ALT_TAPE_ALL
+            ),
         // 予測: 予測の欄の全部（予測の距離環・予測の線）と、予測の距離環の速さに使う ETA の平均速度・進み具合の係数
         SettingsTag.PREDICT to (PREDICT_RINGS_ALL + SettingsOutline.PREDICT_ITEMS + setOf(SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR)).toSet(),
     )
@@ -109,6 +112,9 @@ object SettingsFilter {
         SettingKey.DEV_RESET_COUNTS to "20261212-D07",
         // 20261212-D09: 開発者モードの版の表示
         SettingKey.DEV_VERSIONS to "20261212-D09",
+        // 20261212-D10: 高度のテープの目盛り・印の文字の大きさ
+        SettingKey.ALT_LABEL_SIZE to "20261212-D10",
+        SettingKey.ALT_MARK_SIZE to "20261212-D10",
     )
 
     /** NEW の印が付く項目（prevUsed は前に使っていた版。null は初めて入れたので付けない） */
@@ -140,6 +146,8 @@ object SettingsFilter {
         SettingKey.BUTTON_OPACITY to { it.buttonOpacityPct },
         SettingKey.NUMBERS_OPACITY to { it.numbersOpacityPct },
         SettingKey.ALT_FILL to { it.altFillPct },
+        SettingKey.ALT_LABEL_SIZE to { it.altLabelPct },
+        SettingKey.ALT_MARK_SIZE to { it.altMarkPct },
         SettingKey.TRACK_COLOR to { it.trackColor },
         SettingKey.TRACK_BRIGHTNESS to { it.trackBrightnessPct },
         SettingKey.RING_LABEL_SIZE to { it.ringLabelScalePct },

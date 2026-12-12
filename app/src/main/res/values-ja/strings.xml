@@ -224,11 +224,11 @@
     <string name="alt_tape_vs_bar">V/S のバー</string>
     <string name="alt_tape_vs_bar_note">テープの左の縦のバー。0 の線から、上りは上へ緑、下りは下へ黄。V/S の振れ幅で端まで伸びる</string>
     <string name="alt_tape_arrow">矢印</string>
-    <string name="alt_tape_arrow_note">中央の枠から、今の V/S で矢印の秒数あとの高度までのシアンの矢印（テープの端で止める）</string>
+    <string name="alt_tape_arrow_note">テープの左の外側に、中央の枠から今の V/S で矢印の秒数あとの高度まで描くシアンの矢印（テープの端で止める）</string>
     <string name="alt_tape_wp">WP の標高の印</string>
-    <string name="alt_tape_wp_note">次の WP の標高にマゼンタの三角。WP に標高がなければ、標高のデータのその地点の値。どちらもなければ出さない。テープの左の「WP 410 ▶」でその高さを指す（テープの外なら上か下の端。中央の枠の近くなら枠のすぐ上か下に押し出す）</string>
+    <string name="alt_tape_wp_note">次の WP の標高にマゼンタの三角。WP に標高がなければ、標高のデータのその地点の値。どちらもなければ出さない。テープの左の「410 WP ▶」でその高さを指す（テープの外なら上か下の端。中央の枠の近くなら枠のすぐ上か下に押し出す）</string>
     <string name="alt_tape_ground_part">地表面</string>
-    <string name="alt_tape_ground_note">足元の地面の標高（高度 − AGL。AGL と同じ標高のデータ）から下を茶色の半透明の塗り。テープの左の「AGL 80 ▶」（地上高。「AGL のマイナス」の設定に従う）でその高さを指す（テープの外なら下の端。中央の枠の近く・地上なら枠のすぐ下に「AGL 0 ▶」、マイナスを出す設定でマイナスなら枠のすぐ上に「AGL -29 ▶」）。標高のデータがなければ出さない。AGL がマイナスなら中央の枠の高さで止める</string>
+    <string name="alt_tape_ground_note">足元の地面の標高（高度 − AGL。AGL と同じ標高のデータ）から下を茶色の半透明の塗り。テープの左の「80 AGL ▶」（地上高。「AGL のマイナス」の設定に従う）でその高さを指す（テープの外なら下の端。中央の枠の近く・地上なら枠のすぐ下に「0 AGL ▶」、マイナスを出す設定でマイナスなら枠のすぐ上に「-29 AGL ▶」）。標高のデータがなければ出さない。AGL がマイナスなら中央の枠の高さで止める</string>
     <string name="alt_tape_sea_part">海面</string>
     <string name="alt_tape_sea_note">標高 0 m から下を青。テープの左の「SEA ▶」で海面の高さを指す（海面までの高さは中央の枠の高度。テープの外なら上か下の端。中央の枠の近くなら枠のすぐ上か下に押し出す）</string>
     <string name="alt_tape_warn">地面に近づいたときの色</string>
@@ -334,6 +334,10 @@
     <string name="dev_reset_counts_ok">0 に戻す</string>
     <string name="alt_fill">塗りの濃さ</string>
     <string name="alt_fill_note">高度のテープの地面（茶）と海（青）の塗り。% がそのまま不透明度（100% は不透明・40% は 4 割の濃さ）で、目盛り・数字・印・V/S のバー・矢印は塗りの上に描きます</string>
+    <string name="alt_label_size">目盛りの文字の大きさ</string>
+    <string name="alt_label_size_note">高度のテープの目盛りの数字。中央の枠（今の高度）には効きません</string>
+    <string name="alt_mark_size">印の文字の大きさ</string>
+    <string name="alt_mark_size_note">高度のテープの左の「80 AGL ▶」「410 WP ▶」「SEA ▶」の印。中央の枠（今の高度）には効きません</string>
     <string name="reset_settings">設定を初期値に戻す</string>
     <string name="app_language">アプリの言語</string>
     <string name="language_system">端末に合わせる</string>

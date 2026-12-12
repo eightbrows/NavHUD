@@ -48,9 +48,10 @@ import androidx.compose.ui.unit.sp
 import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.nav.GroundInk
-import io.github.eightbrows.navhud.core.view.AltEdge
 import io.github.eightbrows.navhud.core.view.AltEdgeKind
+import io.github.eightbrows.navhud.core.view.AltMarkArrow
 import io.github.eightbrows.navhud.core.view.AltTapeDraw
+import io.github.eightbrows.navhud.core.view.AltTapeLayer
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudMetrics
@@ -127,9 +128,6 @@ fun HudCanvas(
     // 予測の距離環の文字（20261209-D01）:「30分」「30 min」。20261209-D03 から 1 本残す環「約30分」（次の WP の環は 20261209-D04 から文字なし）
     val ringMinFmt = stringResource(R.string.predict_ring_label)
     val keepMinFmt = stringResource(R.string.predict_keep_ring_label)
-    // 高度の表示の印（20261212-D03）: いつも「名前 数字 ▶」の「AGL 80 ▶」「WP 410 ▶」と、海面は数字なしの「SEA ▶」（core の AltTapeBuilder.markText。
-    // 日本語・英語とも同じ。押し出したとき・端に止めたときも同じ。D02 の ▲ / ▼ と「MSL 20 ▶」はやめた）
-    val altEdgeText: (AltEdge) -> String = AltTapeBuilder::markText
     val panHandler by rememberUpdatedState(onPan)
     val pinchHandler by rememberUpdatedState(onPinch)
     val doubleTapHandler by rememberUpdatedState(onDoubleTap)
@@ -154,7 +152,7 @@ fun HudCanvas(
                     )
                 }
                 // 高度の表示（試験。20261210-D03）: 地図のものより上（いちばん上）
-                it.altTape?.let { t -> drawAltTape(t, textMeasurer, density, altEdgeText, state.settings.altFillPct) }
+                it.altTape?.let { t -> drawAltTape(t, textMeasurer, density, state.settings.altFillPct) }
             }
         }
         // 地図の操作を受け付ける所（20261024-D01）: 描画の枠の全体ではなく、この枠だけに指の操作を付ける。
@@ -653,9 +651,9 @@ internal fun DrawScope.drawLabel(tm: TextMeasurer, text: String, at: P, color: C
 
 /**
  * 高度の表示（試験。20261210-D03）: 地（半分透ける黒）→ 地表面の塗り（20261211-D02 から。前は斜線）→ 海面（青の塗りと線）→ 地表面の線 → 目盛り → 枠 →
- * WP の標高の印 → V/S のバー → 矢印 → 中央の枠 → 端の文字と AGL / MSL の印（20261212-D01）。NO FIX はテープを灰色で（目盛りの線と「---」だけ）
+ * 目盛りのラベル → WP の標高の印 → V/S のバー → 矢印 → 中央の枠 → 印（core の AltTapeLayer。20261212-D10）。NO FIX はテープを灰色で（目盛りの線と「---」だけ）
  */
-private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Float, edgeText: (AltEdge) -> String, fillPct: Int) {
+private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Float, fillPct: Int) {
     val f = t.frame
     val ink = if (t.stale) HudColors.Stale else HudColors.AltTape
     val line = Tuning.LINE_THIN_DP * density
@@ -665,73 +663,103 @@ private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Flo
         GroundInk.CAUTION -> HudColors.Caution
         GroundInk.WARNING -> HudColors.Warning
     }
-    if (t.tape) drawRect(HudColors.AltTapeBg, topLeft = Offset(f.left, f.top), size = Size(f.width, f.height))
-    clipRect(f.left, f.top, f.right, f.bottom) {
-        // 地表面の塗り → 海面（青の塗りは地表面の塗りの上。0 m より下の地面は海の色で見せる）→ 海面の線 → 地表面の線（いちばん上。黄・赤が見えるように）
-        // 20261211-D02: 地表面から下は茶色の半透明の塗り（前は斜線）。20261212-D07 から濃さは設定（不透明でも、目盛り・文字・印・V/S のバー・矢印はこのあとに描く）
-        t.ground?.let { g -> drawRect(HudColors.altGroundFill(fillPct), topLeft = Offset(f.left, g.fillTop), size = Size(f.width, f.bottom - g.fillTop)) }
-        t.sea?.let { sea ->
-            drawRect(HudColors.altSeaFill(fillPct), topLeft = Offset(f.left, sea.fillTop), size = Size(f.width, f.bottom - sea.fillTop))
-            sea.lineY?.let { drawLine(HudColors.AltSea, Offset(f.left, it), Offset(f.right, it), edgeLine) }
-        }
-        t.ground?.let { g -> g.lineY?.let { drawLine(groundColor(g.ink), Offset(f.left, it), Offset(f.right, it), edgeLine) } }
-        // 目盛りの線: テープの左の縁から右へ（20261211-D01。ラベルはテープの左）
-        if (t.tape) {
-            for (k in t.ticks) {
-                val len = (if (k.major) Tuning.ALT_TAPE_TICK_MAJOR_DP else Tuning.ALT_TAPE_TICK_MINOR_DP) * density
-                drawLine(ink, Offset(f.left, k.y), Offset(f.left + len, k.y), line)
+    // 描く順は core の AltTapeLayer（20261212-D10: 矢印 → 中央の枠 → 印。印は矢印より前）
+    for (layer in AltTapeLayer.entries) when (layer) {
+        AltTapeLayer.TAPE -> {
+            if (t.tape) drawRect(HudColors.AltTapeBg, topLeft = Offset(f.left, f.top), size = Size(f.width, f.height))
+            clipRect(f.left, f.top, f.right, f.bottom) {
+                // 地表面の塗り → 海面（青の塗りは地表面の塗りの上。0 m より下の地面は海の色で見せる）→ 海面の線 → 地表面の線（いちばん上。黄・赤が見えるように）
+                // 20261211-D02: 地表面から下は茶色の半透明の塗り（前は斜線）。20261212-D07 から濃さは設定（不透明でも、目盛り・文字・印・V/S のバー・矢印はこのあとに描く）
+                t.ground?.let { g -> drawRect(HudColors.altGroundFill(fillPct), topLeft = Offset(f.left, g.fillTop), size = Size(f.width, f.bottom - g.fillTop)) }
+                t.sea?.let { sea ->
+                    drawRect(HudColors.altSeaFill(fillPct), topLeft = Offset(f.left, sea.fillTop), size = Size(f.width, f.bottom - sea.fillTop))
+                    sea.lineY?.let { drawLine(HudColors.AltSea, Offset(f.left, it), Offset(f.right, it), edgeLine) }
+                }
+                t.ground?.let { g -> g.lineY?.let { drawLine(groundColor(g.ink), Offset(f.left, it), Offset(f.right, it), edgeLine) } }
+                // 目盛りの線: テープの左の縁から右へ（20261211-D01。ラベルはテープの左）
+                if (t.tape) {
+                    for (k in t.ticks) {
+                        val len = (if (k.major) Tuning.ALT_TAPE_TICK_MAJOR_DP else Tuning.ALT_TAPE_TICK_MINOR_DP) * density
+                        drawLine(ink, Offset(f.left, k.y), Offset(f.left + len, k.y), line)
+                    }
+                }
             }
+            if (t.tape) drawRect(ink, topLeft = Offset(f.left, f.top), size = Size(f.width, f.height), style = Stroke(line))
         }
-    }
-    if (t.tape) {
-        drawRect(ink, topLeft = Offset(f.left, f.top), size = Size(f.width, f.height), style = Stroke(line))
-        // 目盛りのラベル: テープ（と V/S のバー）の左に右寄せ（20261211-D01）
-        for (k in t.ticks) k.label?.let { text ->
-            val layout = tm.measure(text, AltLabelStyle.copy(color = ink))
+        // 目盛りのラベル: テープ（と V/S のバー・矢印）の左に右寄せ（20261211-D01。文字の大きさは 20261212-D10 から設定）
+        AltTapeLayer.LABELS -> if (t.tape) for (k in t.ticks) k.label?.let { text ->
+            val layout = tm.measure(text, AltLabelStyle.copy(color = ink, fontSize = t.labelSp.sp))
             drawText(layout, topLeft = Offset(t.labelRight - layout.size.width, k.labelY - layout.size.height / 2f))
         }
+        AltTapeLayer.WP_MARK ->
+            t.wpMark?.let { y ->
+                // 右の縁から左を向くマゼンタの三角
+                val s = Tuning.ALT_TAPE_WP_MARK_DP * density
+                val path = Path().apply { moveTo(f.right - s, y); lineTo(f.right, y - s * 0.6f); lineTo(f.right, y + s * 0.6f); close() }
+                drawPath(path, HudColors.Active)
+            }
+        AltTapeLayer.VS_BAR ->
+            t.vsBar?.let { b ->
+                val top = minOf(b.zeroY, b.endY)
+                drawRect(if (b.up) HudColors.AltTape else HudColors.Caution, topLeft = Offset(b.left, top), size = Size(b.right - b.left, kotlin.math.abs(b.endY - b.zeroY)))
+                drawLine(HudColors.AltTape, Offset(b.left - 2 * density, b.zeroY), Offset(b.right + 2 * density, b.zeroY), line)
+            }
+        // 矢印: テープの左の外側（20261212-D10。前はテープの中）
+        AltTapeLayer.ARROW ->
+            t.arrow?.let { a ->
+                val head = Tuning.ALT_TAPE_ARROW_HEAD_DP * density
+                val half = head * AltTapeBuilder.ARROW_HEAD_HALF
+                val dir = if (a.toY < a.fromY) 1f else -1f
+                drawLine(HudColors.Predict, Offset(a.x, a.fromY), Offset(a.x, a.toY + dir * head * 0.5f), Tuning.LINE_BOLD_DP * density)
+                val path = Path().apply { moveTo(a.x, a.toY); lineTo(a.x - half, a.toY + dir * head); lineTo(a.x + half, a.toY + dir * head); close() }
+                drawPath(path, HudColors.Predict)
+            }
+        AltTapeLayer.BOX ->
+            t.box?.let { b ->
+                val r = b.rect
+                drawRect(HudColors.Background, topLeft = Offset(r.left, r.top), size = Size(r.width, r.height))
+                drawRect(ink, topLeft = Offset(r.left, r.top), size = Size(r.width, r.height), style = Stroke(Tuning.LINE_BOLD_DP * density))
+                val layout = tm.measure(b.text, AltValueStyle.copy(color = ink))
+                drawText(layout, topLeft = Offset(r.right - Tuning.ALT_TAPE_BOX_TEXT_PAD_DP * density - layout.size.width, r.centerY - layout.size.height / 2f))
+            }
+        AltTapeLayer.MARKS -> drawAltMarks(t, tm, density, ::groundColor)
     }
-    t.wpMark?.let { y ->
-        // 右の縁から左を向くマゼンタの三角
-        val s = Tuning.ALT_TAPE_WP_MARK_DP * density
-        val path = Path().apply { moveTo(f.right - s, y); lineTo(f.right, y - s * 0.6f); lineTo(f.right, y + s * 0.6f); close() }
-        drawPath(path, HudColors.Active)
-    }
-    t.vsBar?.let { b ->
-        val top = minOf(b.zeroY, b.endY)
-        drawRect(if (b.up) HudColors.AltTape else HudColors.Caution, topLeft = Offset(b.left, top), size = Size(b.right - b.left, kotlin.math.abs(b.endY - b.zeroY)))
-        drawLine(HudColors.AltTape, Offset(b.left - 2 * density, b.zeroY), Offset(b.right + 2 * density, b.zeroY), line)
-    }
-    t.arrow?.let { a ->
-        val head = Tuning.ALT_TAPE_ARROW_HEAD_DP * density
-        val dir = if (a.toY < a.fromY) 1f else -1f
-        drawLine(HudColors.Predict, Offset(a.x, a.fromY), Offset(a.x, a.toY + dir * head * 0.5f), Tuning.LINE_BOLD_DP * density)
-        val path = Path().apply { moveTo(a.x, a.toY); lineTo(a.x - head * 0.6f, a.toY + dir * head); lineTo(a.x + head * 0.6f, a.toY + dir * head); close() }
-        drawPath(path, HudColors.Predict)
-    }
-    t.box?.let { b ->
-        val r = b.rect
-        drawRect(HudColors.Background, topLeft = Offset(r.left, r.top), size = Size(r.width, r.height))
-        drawRect(ink, topLeft = Offset(r.left, r.top), size = Size(r.width, r.height), style = Stroke(Tuning.LINE_BOLD_DP * density))
-        val layout = tm.measure(b.text, AltValueStyle.copy(color = ink))
-        drawText(layout, topLeft = Offset(r.right - Tuning.ALT_TAPE_BOX_TEXT_PAD_DP * density - layout.size.width, r.centerY - layout.size.height / 2f))
-    }
+}
+
+/**
+ * 高度のテープの印（「80 AGL ▶」「410 WP ▶」「SEA ▶」。20261212-D10 から数字が左）: 三角・名前・数字を別々に、core の markColumns の列に置く
+ * （数字の桁数によらず、名前と三角が縦にそろう）。文字の大きさは設定（t.markSp）。どの部品も HUD のほかの文字と同じ細い黒の縁取り（20261212-D04）
+ */
+private fun DrawScope.drawAltMarks(t: AltTapeDraw, tm: TextMeasurer, density: Float, groundColor: (GroundInk) -> Color) {
+    if (t.edges.isEmpty()) return
+    val base = AltEdgeStyle.copy(fontSize = t.markSp.sp)
+    fun width(s: String, style: TextStyle) = tm.measure(s, style).size.width.toFloat()
+    fun columns(style: TextStyle) = AltTapeBuilder.markColumns(
+        t.frame.left, AltEdgeKind.entries.maxOf { width(it.name, style) }, AltMarkArrow.entries.maxOf { width(it.glyph, style) }, width(" ", style),
+    )
+    val baseColumns = columns(base)
     for (e in t.edges) {
         val c = when (e.kind) {
             AltEdgeKind.WP -> HudColors.Active
             AltEdgeKind.SEA -> HudColors.AltSea
             AltEdgeKind.AGL -> groundColor(e.ink)
         }
+        val parts = AltTapeBuilder.markParts(e)
         // 同じ高さに右の操作列のボタンがあれば、その右の端（minLeft）までに収まるよう文字を小さくする（20261211-D02。
-        // 20261212-D01 からテープは操作列の上で止まるので、ふつうはかからない）。AGL / MSL の印は right がテープ（か中央の枠）の左
-        val full = tm.measure(edgeText(e), AltEdgeStyle.copy(color = c))
+        // 20261212-D01 からテープは操作列の上で止まるので、ふつうはかからない）
+        val full = e.right - (parts.number?.let { baseColumns.numberRight - width(it, base) } ?: baseColumns.nameLeft)
         val avail = e.minLeft?.let { e.right - it }
-        val layout = if (avail == null || full.size.width <= avail || avail <= 0f) full
-        else tm.measure(edgeText(e), AltEdgeStyle.copy(color = c, fontSize = AltEdgeStyle.fontSize * (avail / full.size.width)))
-        // 20261212-D04: 黒の地の箱はやめ、HUD のほかの文字と同じ細い黒の縁取り（Tuning.TEXT_OUTLINE_DP）を付ける
-        val topLeft = Offset(e.right - layout.size.width, e.y - layout.size.height / 2f)
-        drawText(layout, color = HudColors.Background, topLeft = topLeft, drawStyle = Stroke(Tuning.TEXT_OUTLINE_DP * density, join = StrokeJoin.Round))
-        // 塗りは Fill を明示する（省くと、前の呼び出しの線の描き方が残る）
-        drawText(layout, color = c, topLeft = topLeft, drawStyle = Fill)
+        val style = if (avail == null || full <= avail || avail <= 0f) base else base.copy(fontSize = base.fontSize * (avail / full))
+        val k = if (style === base) baseColumns else columns(style)
+        fun text(s: String, left: (Float) -> Float) {
+            val layout = tm.measure(s, style)
+            val at = Offset(left(layout.size.width.toFloat()), e.y - layout.size.height / 2f)
+            drawText(layout, color = HudColors.Background, topLeft = at, drawStyle = Stroke(Tuning.TEXT_OUTLINE_DP * density, join = StrokeJoin.Round))
+            // 塗りは Fill を明示する（省くと、前の呼び出しの線の描き方が残る）
+            drawText(layout, color = c, topLeft = at, drawStyle = Fill)
+        }
+        parts.number?.let { n -> text(n) { w -> k.numberRight - w } }
+        text(parts.name) { k.nameLeft }
+        text(parts.arrow) { w -> k.arrowRight - w }
     }
 }

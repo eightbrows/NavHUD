@@ -85,7 +85,7 @@ class SettingsOutlineTest {
         // G 高度の表示: 共通は AGL のマイナス・標高オフセット、プリセットは高度の表示の囲み（試験ではない）
         with(sec(SettingsSectionId.ALT)) {
             // 20261212-D07 から塗りの濃さ
-            assertEquals(listOf(SettingKey.AGL_NEGATIVE, SettingKey.ALT_OFFSET, SettingKey.ALT_FILL), common)
+            assertEquals(listOf(SettingKey.AGL_NEGATIVE, SettingKey.ALT_OFFSET, SettingKey.ALT_FILL, SettingKey.ALT_LABEL_SIZE, SettingKey.ALT_MARK_SIZE), common)
             assertEquals(listOf(SettingKey.ALT_TAPE_GROUP), preset)
             assertTrue(experimental.isEmpty())
         }

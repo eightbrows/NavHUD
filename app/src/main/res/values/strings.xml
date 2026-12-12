@@ -226,11 +226,11 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="alt_tape_vs_bar">V/S bar</string>
     <string name="alt_tape_vs_bar_note">A vertical bar left of the tape, from the 0 line: climb up in green, descent down in yellow. Reaches the end at the V/S full scale</string>
     <string name="alt_tape_arrow">Arrow</string>
-    <string name="alt_tape_arrow_note">A cyan arrow from the center box to the altitude after the arrow seconds at the current V/S (stops at the tape ends)</string>
+    <string name="alt_tape_arrow_note">A cyan arrow just left of the tape, from the center box to the altitude after the arrow seconds at the current V/S (stops at the tape ends)</string>
     <string name="alt_tape_wp">WP elevation mark</string>
-    <string name="alt_tape_wp_note">A magenta triangle at the next WP elevation. Without a WP elevation, the elevation data at that point; with neither, not shown. Pointed at by \"WP 410 ▶\" left of the tape (at the top or bottom end when outside the tape; pushed just above or below the center box when near it)</string>
+    <string name="alt_tape_wp_note">A magenta triangle at the next WP elevation. Without a WP elevation, the elevation data at that point; with neither, not shown. Pointed at by \"410 WP ▶\" left of the tape (at the top or bottom end when outside the tape; pushed just above or below the center box when near it)</string>
     <string name="alt_tape_ground_part">Ground</string>
-    <string name="alt_tape_ground_note">Translucent brown below the ground elevation (altitude − AGL, the same elevation data as AGL), pointed at by \"AGL 80 ▶\" (height above ground, following the negative AGL setting) left of the tape (at the bottom end when outside the tape; near the center box or on the ground, \"AGL 0 ▶\" just below it; negative with the show setting, \"AGL -29 ▶\" just above it). Not shown without elevation data. Negative AGL stops at the center box</string>
+    <string name="alt_tape_ground_note">Translucent brown below the ground elevation (altitude − AGL, the same elevation data as AGL), pointed at by \"80 AGL ▶\" (height above ground, following the negative AGL setting) left of the tape (at the bottom end when outside the tape; near the center box or on the ground, \"0 AGL ▶\" just below it; negative with the show setting, \"-29 AGL ▶\" just above it). Not shown without elevation data. Negative AGL stops at the center box</string>
     <string name="alt_tape_sea_part">Sea</string>
     <string name="alt_tape_sea_note">Blue below 0 m, with \"SEA ▶\" left of the tape pointing at sea level (the height above it is the altitude in the center box; at the top or bottom end when outside the tape; pushed just above or below the center box when near it)</string>
     <string name="alt_tape_warn">Ground proximity colors</string>
@@ -336,6 +336,10 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="dev_reset_counts_ok">Reset</string>
     <string name="alt_fill">Fill density</string>
     <string name="alt_fill_note">Fill of the ground (brown) and the sea (blue) on the altitude tape. The % is the opacity itself (100% is opaque); ticks, numbers, marks, the V/S bar and the arrow are drawn on top of it</string>
+    <string name="alt_label_size">Tick text size</string>
+    <string name="alt_label_size_note">Tick numbers of the altitude tape. Does not change the center box (current altitude)</string>
+    <string name="alt_mark_size">Mark text size</string>
+    <string name="alt_mark_size_note">The marks \"80 AGL ▶\", \"410 WP ▶\" and \"SEA ▶\" left of the altitude tape. Does not change the center box (current altitude)</string>
     <string name="reset_settings">Reset settings</string>
     <string name="app_language">App language</string>
     <string name="language_system">System default</string>

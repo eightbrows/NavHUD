@@ -92,6 +92,9 @@ object SettingsCodec {
         "numbersOpacityPct" to s.numbersOpacityPct.toString(),
         // 高度のテープの塗りの濃さ [%]（20261212-D07）
         "altFillPct" to s.altFillPct.toString(),
+        // 高度のテープの目盛り・印の文字の大きさ [%]（20261212-D10）
+        "altLabelPct" to s.altLabelPct.toString(),
+        "altMarkPct" to s.altMarkPct.toString(),
         "trackColor" to s.trackColor.name,
         "trackBrightnessPct" to s.trackBrightnessPct.toString(),
         "ringLabelScalePct" to s.ringLabelScalePct.toString(),
@@ -339,6 +342,8 @@ object SettingsCodec {
             buttonOpacityPct = r.str("buttonOpacityPct")?.toIntOrNull()?.let(NavSettings::readPct) ?: d.buttonOpacityPct,
             numbersOpacityPct = r.str("numbersOpacityPct")?.toIntOrNull()?.let(NavSettings::readPct) ?: d.numbersOpacityPct,
             altFillPct = r.str("altFillPct")?.toIntOrNull()?.let(NavSettings::readPct) ?: d.altFillPct,
+            altLabelPct = r.int("altLabelPct", d.altLabelPct).takeIf { it in NavSettings.ALT_TEXT_CHOICES_PCT } ?: d.altLabelPct,
+            altMarkPct = r.int("altMarkPct", d.altMarkPct).takeIf { it in NavSettings.ALT_TEXT_CHOICES_PCT } ?: d.altMarkPct,
             // 読み込んだ軌跡の色: 保存がない（前の版）・読めない名前なら初期値
             trackColor = r.enum("trackColor", TrackColor.entries.toTypedArray(), d.trackColor),
             trackBrightnessPct = r.str("trackBrightnessPct")?.toIntOrNull()?.let(NavSettings::readPct) ?: d.trackBrightnessPct,

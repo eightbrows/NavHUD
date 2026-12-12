@@ -95,8 +95,8 @@ enum class SettingKey {
     // 20261212-D09 から、開発者モードが ON のときの版の表示（前に使っていた版・最後に起動した版。見るだけ）
     KEEP_SCREEN_ON, APP_LANGUAGE, DEV_MODE, DEV_RESET_COUNTS, DEV_VERSIONS,
 
-    // 高度の表示の共通の値（20261212-D07）: 高度のテープの塗りの濃さ
-    ALT_FILL,
+    // 高度の表示の共通の値（20261212-D07）: 高度のテープの塗りの濃さ。20261212-D10 から目盛りの文字の大きさ・印の文字の大きさ
+    ALT_FILL, ALT_LABEL_SIZE, ALT_MARK_SIZE,
 
     // 設定ファイル（20261209-D04）: 今の設定ファイルの名前・コメント・書き出す・複製する・一覧と読み込み
     SETTINGS_FILE,
@@ -256,7 +256,7 @@ object SettingsOutline {
         // I 高度の表示: 共通は AGL のマイナス・標高オフセット・塗りの濃さ（20261212-D07）、プリセットは高度の表示の囲み
         SettingsSectionDef(
             SettingsSectionId.ALT,
-            common = listOf(SettingKey.AGL_NEGATIVE, SettingKey.ALT_OFFSET, SettingKey.ALT_FILL),
+            common = listOf(SettingKey.AGL_NEGATIVE, SettingKey.ALT_OFFSET, SettingKey.ALT_FILL, SettingKey.ALT_LABEL_SIZE, SettingKey.ALT_MARK_SIZE),
             preset = listOf(SettingKey.ALT_TAPE_GROUP),
         ),
         // J 軌跡（前の距離環と軌跡）: 軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）
