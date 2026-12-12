@@ -126,19 +126,18 @@ fun HudCanvas(
     // 予測の距離環の文字（20261209-D01）:「30分」「30 min」。20261209-D03 から 1 本残す環「約30分」（次の WP の環は 20261209-D04 から文字なし）
     val ringMinFmt = stringResource(R.string.predict_ring_label)
     val keepMinFmt = stringResource(R.string.predict_keep_ring_label)
-    // 高度の表示の端の文字（20261210-D03）:「▲ WP 410」「▼ WP 380」。地表面と海面の印（20261212-D01）:「▶AGL 80」「▶MSL 20」
-    // （前の「▼ 地表 320」「AGL 930」「▼ 海面」はやめた）
-    val edgeWpUp = stringResource(R.string.alt_tape_wp_up)
-    val edgeWpDown = stringResource(R.string.alt_tape_wp_down)
+    // 高度の表示の印（20261212-D02）:「AGL 80 ▶」「MSL 20 ▶」「WP 410 ▶」。中央の枠の外へ押し出した印は ▶ の代わりに ▲ / ▼
+    // （D01 の「▶AGL 80」「▶MSL 20」と前の「▲ WP 410」「▼ WP 380」はやめた）
     val markAgl = stringResource(R.string.alt_tape_agl_mark)
     val markMsl = stringResource(R.string.alt_tape_msl_mark)
+    val markWp = stringResource(R.string.alt_tape_wp_mark)
     val altEdgeText: (AltEdge) -> String = { e ->
-        when (e.kind) {
-            AltEdgeKind.WP_UP -> String.format(Locale.US, edgeWpUp, e.value)
-            AltEdgeKind.WP_DOWN -> String.format(Locale.US, edgeWpDown, e.value)
-            AltEdgeKind.AGL -> String.format(Locale.US, markAgl, e.value)
-            AltEdgeKind.MSL -> String.format(Locale.US, markMsl, e.value)
+        val fmt = when (e.kind) {
+            AltEdgeKind.AGL -> markAgl
+            AltEdgeKind.MSL -> markMsl
+            AltEdgeKind.WP -> markWp
         }
+        String.format(Locale.US, fmt, e.value, e.pointer.glyph)
     }
     val panHandler by rememberUpdatedState(onPan)
     val pinchHandler by rememberUpdatedState(onPinch)
@@ -728,7 +727,7 @@ private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Flo
     }
     for (e in t.edges) {
         val c = when (e.kind) {
-            AltEdgeKind.WP_UP, AltEdgeKind.WP_DOWN -> HudColors.Active
+            AltEdgeKind.WP -> HudColors.Active
             AltEdgeKind.MSL -> HudColors.AltSea
             AltEdgeKind.AGL -> groundColor(e.ink)
         }

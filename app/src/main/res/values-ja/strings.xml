@@ -221,11 +221,11 @@
     <string name="alt_tape_arrow">矢印</string>
     <string name="alt_tape_arrow_note">中央の枠から、今の V/S で矢印の秒数あとの高度までのシアンの矢印（テープの端で止める）</string>
     <string name="alt_tape_wp">WP の標高の印</string>
-    <string name="alt_tape_wp_note">次の WP の標高にマゼンタの三角。WP に標高がなければ、標高のデータのその地点の値。どちらもなければ出さない。テープの外なら上か下の端に「▲ WP 410」「▼ WP 380」</string>
+    <string name="alt_tape_wp_note">次の WP の標高にマゼンタの三角。WP に標高がなければ、標高のデータのその地点の値。どちらもなければ出さない。テープの左の「WP 410 ▶」でその高さを指す（テープの外なら上か下の端。中央の枠の近くなら枠のすぐ上「WP 412 ▲」かすぐ下「▼」）</string>
     <string name="alt_tape_ground_part">地表面</string>
-    <string name="alt_tape_ground_note">足元の地面の標高（高度 − AGL。AGL と同じ標高のデータ）から下を茶色の半透明の塗り。テープの左の「▶AGL 80」（地上高）でその高さを指す（テープの外なら上か下の端）。標高のデータがなければ出さない。AGL がマイナスなら中央の枠の高さで止める</string>
+    <string name="alt_tape_ground_note">足元の地面の標高（高度 − AGL。AGL と同じ標高のデータ）から下を茶色の半透明の塗り。テープの左の「AGL 80 ▶」（地上高。「AGL のマイナス」の設定に従う）でその高さを指す（テープの外なら下の端。中央の枠の近く・地上なら枠のすぐ下「AGL 0 ▼」、マイナスを出す設定でマイナスなら枠のすぐ上「AGL -29 ▲」）。標高のデータがなければ出さない。AGL がマイナスなら中央の枠の高さで止める</string>
     <string name="alt_tape_sea_part">海面</string>
-    <string name="alt_tape_sea_note">標高 0 m から下を青。テープの左の「▶MSL 20」（海抜 = 今の高度）でその高さを指す（テープの外なら上か下の端）</string>
+    <string name="alt_tape_sea_note">標高 0 m から下を青。テープの左の「MSL 20 ▶」（海抜 = 今の高度）でその高さを指す（テープの外なら上か下の端。中央の枠の近くなら枠のすぐ上か下に ▲ / ▼）</string>
     <string name="alt_tape_warn">地面に近づいたときの色</string>
     <string name="alt_tape_warn_note">地表面の線を、矢印の先が地表面に届くと黄、AGL が警告の高さ未満で赤にする</string>
     <string name="alt_tape_scale">目盛り</string>
@@ -244,10 +244,9 @@
     <string name="alt_tape_vs_full_note">V/S のバーが端まで伸びる V/S</string>
     <string name="alt_tape_warn_m">警告の高さ</string>
     <string name="alt_tape_warn_m_note">AGL がこれ未満で地表面の線を赤にする（地面に近づいたときの色が ON のとき）</string>
-    <string name="alt_tape_wp_up">▲ WP %1$d</string>
-    <string name="alt_tape_wp_down">▼ WP %1$d</string>
-    <string name="alt_tape_agl_mark">▶AGL %1$d</string>
-    <string name="alt_tape_msl_mark">▶MSL %1$d</string>
+    <string name="alt_tape_agl_mark">AGL %1$d %2$s</string>
+    <string name="alt_tape_msl_mark">MSL %1$d %2$s</string>
+    <string name="alt_tape_wp_mark">WP %1$d %2$s</string>
     <string name="predict_ring_style">形</string>
     <string name="predict_ring_style_time">時間の環</string>
     <string name="predict_ring_style_on_range">距離環に分</string>

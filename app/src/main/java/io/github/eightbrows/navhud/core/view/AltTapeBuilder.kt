@@ -1,6 +1,7 @@
 package io.github.eightbrows.navhud.core.view
 
 import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.nav.AglNegative
 import io.github.eightbrows.navhud.core.nav.AltTape
 import io.github.eightbrows.navhud.core.nav.GroundInk
 import io.github.eightbrows.navhud.core.nav.NavState
@@ -17,7 +18,7 @@ import kotlin.math.roundToLong
  * 右の操作列の上の端の少し上まで（20261212-D01 から。操作列はテープのすぐ下の右端。前は下の重ねた表示（WP ボタン列など）の上端まで）。
  * 中央の高さが今の高度で、上が高い（px/m = テープの高さ ÷ 目盛りの幅）。
  * 目盛りのラベルはテープ（と V/S のバー）の左に右寄せで書き、操作列のボタン（avoid）にかかるラベルは書かない。
- * 地表面と海面は「▶AGL 80」「▶MSL 20」の印でテープの左から指す（20261212-D01）。
+ * 地表面・海面・次の WP の標高は「AGL 80 ▶」「MSL 20 ▶」「WP 410 ▶」の印でテープの左から指し、中央の枠の近くなら枠の外へ押し出して ▲ / ▼（20261212-D02。D01 は「▶AGL 80」）。
  */
 object AltTapeBuilder {
 
@@ -79,57 +80,89 @@ object AltTapeBuilder {
         val groundY: Float? = if (!c.ground || stale || groundM == null || agl == null) null else if (agl < 0) cy else y(groundM)
         val ground = groundY?.takeIf { it <= frame.bottom }?.let { AltSurface(it.takeIf { y -> y >= frame.top }, it.coerceAtLeast(frame.top), groundInk) }
 
-        // 地表面と海面の印（20261212-D01。前の「▼ 地表 320」「AGL 930」「▼ 海面」の代わり）:「▶AGL 80」（地上高。地表面の線の色）と
-        // 「▶MSL 20」（海抜 = 今の高度。海面の青）をテープの左に書き、▶ でその高さを指す。テープの外なら下の端（上の外なら上の端）に止める。
-        // 2 つが重なるときは MSL を下にずらす（下の端より下になるなら、MSL を下の端に置き AGL をその上に）
+        // 地表面・海面・次の WP の標高の印（20261212-D02。D01 の「▶AGL 80」「▶MSL 20」と前の「▲ WP 410」「▼ WP 380」の代わり）:
+        // 「AGL 80 ▶」「MSL 20 ▶」「WP 410 ▶」をテープの左の縁に右寄せで書き、▶ でその高さを指す。テープの外なら端に止める
+        // （WP は上の外なら上の端・下の外なら下の端、AGL・MSL は下の端。MSL は上の外なら上の端）。
+        // 指す高さが中央の枠の近く（枠の上下の範囲 + 文字の高さの半分）なら枠の外へ押し出し、上なら ▲（枠のすぐ上）、下か同じなら ▼（すぐ下）。
+        // 同じ側に 2 つ以上あれば今の高度に近い順に枠から外へ 1 行ずつ。重なるときは MSL を AGL のすぐ下、WP は空いている行へ 1 行ずつずらす
         val lh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_EDGE_SP, m)
-        var aglY = if (agl == null) null else groundY?.coerceIn(frame.top, frame.bottom)
-        var mslY = if (!c.sea || stale) null else y(0.0).coerceIn(frame.top, frame.bottom)
-        if (aglY != null && mslY != null && abs(mslY - aglY) < lh) {
-            mslY = aglY + lh
-            if (mslY > frame.bottom) {
-                mslY = frame.bottom
-                aglY = frame.bottom - lh
+        val near = valueHh + lh / 2  // 中央の高さからこの距離より近い印は押し出す（文字が中央の枠にかからないように）
+        class Want(val kind: AltEdgeKind, val value: Int, val ink: GroundInk, val y: Float, val dir: AltPointer?, val awayM: Double)
+        val wants = mutableListOf<Want>()
+        // AGL: 設定「AGL のマイナス」に従う（数値の欄と同じ値）。マイナスなら「0 にする」は 0 で枠のすぐ下、「出す」はマイナスのまま枠のすぐ上
+        if (groundY != null && agl != null) {
+            val r = Math.round(agl)
+            when {
+                r < 0 && state.settings.aglNegative == AglNegative.ZERO -> wants += Want(AltEdgeKind.AGL, 0, groundInk, cy, AltPointer.DOWN, 0.0)
+                r < 0 -> wants += Want(AltEdgeKind.AGL, r.toInt(), groundInk, cy, AltPointer.UP, -agl)
+                else -> {
+                    val yg = y(groundM!!)
+                    wants += Want(AltEdgeKind.AGL, r.toInt(), groundInk, yg.coerceIn(frame.top, frame.bottom), if (abs(yg - cy) < near) AltPointer.DOWN else null, agl)
+                }
             }
         }
-        // 印の右の端: テープの左の縁。中央の枠の高さにかかるときは中央の枠の左の縁
-        fun markRight(yy: Float): Float = box?.rect?.takeIf { yy + lh / 2 > it.top && yy - lh / 2 < it.bottom }?.left ?: frame.left
-        val marks = listOfNotNull(
-            aglY?.let { AltEdge(AltEdgeKind.AGL, Math.round(agl!!).toInt(), groundInk, markRight(it), it) },
-            mslY?.let { AltEdge(AltEdgeKind.MSL, Math.round(alt).toInt(), GroundInk.NORMAL, markRight(it), it) },
-        )
-        fun hitsMark(yy: Float) = marks.any { abs(it.y - yy) < lh }
-
-        // 次の WP の標高: テープの中ならマゼンタの三角（テープの右の縁から左向き）、外なら上か下の端に「▲ WP 410」「▼ WP 380」
-        // （端に止めた AGL / MSL の印と重なるなら、テープの中の方へずらす）
+        // MSL: 海面（標高 0 m）。値は今の高度
+        if (c.sea && !stale) {
+            val ys = y(0.0)
+            wants += Want(AltEdgeKind.MSL, Math.round(alt).toInt(), GroundInk.NORMAL, ys.coerceIn(frame.top, frame.bottom),
+                if (abs(ys - cy) >= near) null else if (alt < 0) AltPointer.UP else AltPointer.DOWN, abs(alt))
+        }
+        // WP: 次の WP の標高。テープの中ならマゼンタの三角（テープの右の縁から左向き）も前と同じく描く
         val wpElev = ts.wpElevM
         var wpMark: Float? = null
-        val wpEdges = mutableListOf<AltEdge>()
-        val right = frame.right - Tuning.ALT_TAPE_ARROW_MIN_DP * d / 2  // 文字の右の端（テープの右の縁の少し内側。文字は左へ伸びる）
         if (c.wpMark && !stale && wpElev != null) {
             val yw = y(wpElev)
-            val v = Math.round(wpElev).toInt()
-            when {
-                yw < frame.top -> {
-                    var ye = frame.top + lh / 2
-                    while (hitsMark(ye) && ye < cy) ye += lh
-                    wpEdges += AltEdge(AltEdgeKind.WP_UP, v, GroundInk.NORMAL, right, ye)
-                }
-                yw > frame.bottom -> {
-                    var ye = frame.bottom - lh / 2
-                    while (hitsMark(ye) && ye > cy) ye -= lh
-                    wpEdges += AltEdge(AltEdgeKind.WP_DOWN, v, GroundInk.NORMAL, right, ye)
-                }
-                else -> wpMark = yw
+            if (yw >= frame.top && yw <= frame.bottom) wpMark = yw
+            wants += Want(AltEdgeKind.WP, Math.round(wpElev).toInt(), GroundInk.NORMAL, yw.coerceIn(frame.top, frame.bottom),
+                if (abs(yw - cy) >= near) null else if (wpElev > alt) AltPointer.UP else AltPointer.DOWN, abs(wpElev - alt))
+        }
+        val placed = mutableListOf<AltEdge>()
+        fun mark(w: Want, yy: Float, dir: AltPointer) = AltEdge(w.kind, w.value, w.ink, frame.left, yy, pointer = dir)
+        // 押し出す印: 今の高度に近い順に、枠のすぐ上（下）から外へ 1 行ずつ
+        for (dir in listOf(AltPointer.UP, AltPointer.DOWN)) {
+            wants.filter { it.dir == dir }.sortedBy { it.awayM }.forEachIndexed { i, w ->
+                val yy = if (dir == AltPointer.UP) cy - near - i * lh else cy + near + i * lh
+                placed += mark(w, yy, dir)
             }
         }
+        // 置ける高さ: テープの上下の端の間で、中央の枠の近くでなく、ほかの印と 1 行以上離れている
+        fun free(yy: Float, except: AltEdge? = null) = yy >= frame.top - 0.01f && yy <= frame.bottom + 0.01f && abs(yy - cy) >= near - 0.01f &&
+            placed.none { it !== except && abs(it.y - yy) < lh - 0.01f }
+        // 重なるときのずらし方: 1 行ずつ、まず中央の枠から離れる向き（端に止めたものはテープの中の向き）、次に逆の向き
+        fun resolve(y0: Float): Float {
+            if (free(y0)) return y0
+            val first = if (y0 >= frame.bottom - 0.01f) -1f else if (y0 <= frame.top + 0.01f) 1f else if (y0 > cy) 1f else -1f
+            for (k in 1..MAX_SHIFT_LINES) for (s in floatArrayOf(first, -first)) {
+                val yy = y0 + s * k * lh
+                if (free(yy)) return yy
+            }
+            return y0
+        }
+        val aglW = wants.firstOrNull { it.kind == AltEdgeKind.AGL && it.dir == null }
+        val aglE = aglW?.let { mark(it, resolve(it.y), AltPointer.RIGHT) }?.also { placed += it }
+        wants.firstOrNull { it.kind == AltEdgeKind.MSL && it.dir == null }?.let { w ->
+            var yy = w.y
+            // MSL が AGL と重なるときは AGL のすぐ下（下の端より下になるなら、MSL を下の端・AGL をその 1 行上に）
+            if (aglE != null && abs(yy - aglE.y) < lh) {
+                yy = aglE.y + lh
+                if (yy > frame.bottom + 0.01f) {
+                    yy = frame.bottom
+                    placed[placed.indexOf(aglE)] = aglE.copy(y = frame.bottom - lh)
+                }
+                if (!free(yy)) yy = resolve(yy)
+            } else yy = resolve(yy)
+            placed += mark(w, yy, AltPointer.RIGHT)
+        }
+        wants.firstOrNull { it.kind == AltEdgeKind.WP && it.dir == null }?.let { w -> placed += mark(w, resolve(w.y), AltPointer.RIGHT) }
+        val marks = placed.toList()
+
         // 20261211-D02: 端の文字の左の端は、同じ高さにあるボタン（avoid）の右の端まで（minLeft。文字がそれより長いときは、画面の側が
         // 文字を小さくして収める）。20261212-D01 からテープは操作列の上で止まるので、ふつうはかからない
         fun minLeft(e: AltEdge): Float? = avoid
             .filter { it.top < e.y + lh / 2 && it.bottom > e.y - lh / 2 && it.right <= e.right && it.right > frame.left - Tuning.ALT_TAPE_BOX_WIDTH_DP * 2 * d }
             .maxOfOrNull { it.right + Tuning.ALT_TAPE_VS_BAR_GAP_DP * d }
-        val edges = (wpEdges + marks).map { it.copy(minLeft = minLeft(it)) }
-        // 印と同じ高さの目盛りのラベルは書かない（印の文字と重ねない）
+        val edges = marks.map { it.copy(minLeft = minLeft(it)) }
+        // 印（押し出した印も）と同じ行の目盛りのラベルは書かない（印の文字と重ねない）
         val labelHh = HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_LABEL_SP, m) / 2
         val ticks = if (marks.isEmpty()) ticks0 else ticks0.map { k ->
             if (k.label != null && marks.any { abs(it.y - k.labelY) < lh / 2 + labelHh }) k.copy(label = null) else k
@@ -222,6 +255,9 @@ object AltTapeBuilder {
 
     /** テープを置く高さの下限 [dp]（これより低い画面では出さない） */
     private const val MIN_HEIGHT_DP = 80f
+
+    /** 重なる印をずらす行の数の上限 */
+    private const val MAX_SHIFT_LINES = 12
 }
 
 /**
@@ -259,11 +295,17 @@ data class AltArrow(val x: Float, val fromY: Float, val toY: Float)
 /** 地表面・海面: 境目の線の高さ（テープの上より上なら null）、塗る所の上の端（ここからテープの下まで）、地表面の線の色 */
 data class AltSurface(val lineY: Float?, val fillTop: Float, val ink: GroundInk)
 
-/** 端の文字と印の種類: ▲ WP・▼ WP（テープの上下の端）・▶AGL（地表面の高さ）・▶MSL（海面の高さ）。20261212-D01 から前の ▼ 地表・AGL・▼ 海面はない */
-enum class AltEdgeKind { WP_UP, WP_DOWN, AGL, MSL }
+/** 印の種類（20261212-D02）: AGL（地表面の高さ）・MSL（海面の高さ）・WP（次の WP の標高）。前の ▲ WP・▼ WP の端の文字はない */
+enum class AltEdgeKind { AGL, MSL, WP }
+
+/** 印の右の端の向き: ▶（その高さを指す）・▲（中央の枠のすぐ上に押し出した。指す高さは今の高度より上）・▼（すぐ下に押し出した。下か同じ） */
+enum class AltPointer(val glyph: String) { RIGHT("▶"), UP("▲"), DOWN("▼") }
 
 /**
- * 端の文字・印（right は文字の右の端、y は中心の高さ（AGL / MSL の印は指す高さ）。value は m の整数（AGL は地上高、MSL は今の高度）。
- * AGL は地表面の線の色）
+ * 印（right は文字の右の端（テープの左の縁）、y は文字の中心の高さ（▶ は指す高さ。テープの外なら端）。value は m の整数
+ * （AGL は地上高（設定「AGL のマイナス」に従う）、MSL は今の高度、WP は WP の標高）。AGL は地表面の線の色）
  */
-data class AltEdge(val kind: AltEdgeKind, val value: Int?, val ink: GroundInk, val right: Float = 0f, val y: Float = 0f, val minLeft: Float? = null)
+data class AltEdge(
+    val kind: AltEdgeKind, val value: Int?, val ink: GroundInk, val right: Float = 0f, val y: Float = 0f, val minLeft: Float? = null,
+    val pointer: AltPointer = AltPointer.RIGHT,
+)
