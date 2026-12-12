@@ -728,8 +728,10 @@ private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Flo
         val avail = e.minLeft?.let { e.right - it }
         val layout = if (avail == null || full.size.width <= avail || avail <= 0f) full
         else tm.measure(edgeText(e), AltEdgeStyle.copy(color = c, fontSize = AltEdgeStyle.fontSize * (avail / full.size.width)))
-        val x = e.right - layout.size.width
-        drawRect(HudColors.Background, topLeft = Offset(x - 2 * density, e.y - layout.size.height / 2f), size = Size(layout.size.width + 4 * density, layout.size.height.toFloat()))
-        drawText(layout, topLeft = Offset(x, e.y - layout.size.height / 2f))
+        // 20261212-D04: 黒の地の箱はやめ、HUD のほかの文字と同じ細い黒の縁取り（Tuning.TEXT_OUTLINE_DP）を付ける
+        val topLeft = Offset(e.right - layout.size.width, e.y - layout.size.height / 2f)
+        drawText(layout, color = HudColors.Background, topLeft = topLeft, drawStyle = Stroke(Tuning.TEXT_OUTLINE_DP * density, join = StrokeJoin.Round))
+        // 塗りは Fill を明示する（省くと、前の呼び出しの線の描き方が残る）
+        drawText(layout, color = c, topLeft = topLeft, drawStyle = Fill)
     }
 }

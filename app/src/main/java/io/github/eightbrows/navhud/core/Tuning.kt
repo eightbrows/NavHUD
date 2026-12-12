@@ -563,6 +563,9 @@ object Tuning {
     const val ALT_TAPE_VALUE_SP = 16f
     const val ALT_TAPE_EDGE_SP = 12f
 
+    /** 地表面（茶）と海面（青）の塗りの不透明度の倍率（20261212-D04。D03 までの濃さの 60%） */
+    const val ALT_TAPE_FILL_ALPHA_SCALE = 0.6f
+
     /**
      * 中央の枠: 幅 [dp]（テープの右の縁から左へ。「-999」「12345」が入る幅。テープより左は地図の上に張り出す）・上下の余白 [dp]・
      * 文字と枠の右の縁のすき間 [dp]
@@ -827,6 +830,10 @@ object Tuning {
 
     /** 数値の表示の文字の黒の縁取りの太さ [dp] */
     const val TEXT_OUTLINE_DP = 2.5f
+
+    /** 位置の状態の点滅（20261212-D04）: WEAK・NO FIX になってから点滅する時間 [ms]（そのあとは点灯のまま）と、点く・消えるそれぞれの時間 [ms] */
+    const val FIX_BLINK_DURATION_MS = 30_000L
+    const val FIX_BLINK_HALF_MS = 500L
 
     /**
      * PAN のときの地図の中心の十字（20261023-D01。仮）: 腕の外の端までの長さ（中心から）・中心のすき間（中心から）・線の太さ・黒のふちの幅 [dp]。

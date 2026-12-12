@@ -41,3 +41,39 @@ enum class FixStatus(val label: String) {
         }
     }
 }
+
+/**
+ * 位置の状態の点滅（20261212-D04。見た目だけ）: WEAK・NO FIX になってから Tuning.FIX_BLINK_DURATION_MS の間、Tuning.FIX_BLINK_HALF_MS ずつ点く・消えるを
+ * くり返し（点くのが先）、そのあとは点いたまま。状態が変わったら（FIX→WEAK・WEAK→NO FIX・NO FIX→WEAK など）、そこからまた点滅する。FIX は点滅しない。
+ * 時刻は画面の時計（端末の経過時間 [ms]。REPLAY の時計ではない）。Android に依存しない
+ */
+class FixBlink(
+    private val durationMs: Long = Tuning.FIX_BLINK_DURATION_MS,
+    private val halfMs: Long = Tuning.FIX_BLINK_HALF_MS,
+) {
+    /** 今の状態と、その状態になった時刻（状態を出す所と画面の両方から見るので、1 つの値にまとめて入れ替える） */
+    private class Since(val status: FixStatus, val ms: Long)
+
+    @Volatile private var since: Since? = null
+
+    /** 今の状態を渡す（変わっていれば、その時刻から点滅を始める） */
+    fun update(s: FixStatus, nowMs: Long) {
+        if (s != since?.status) since = Since(s, nowMs)
+    }
+
+    /** 点滅を始めてからの時間 [ms]。点滅していなければ null */
+    private fun blinkAge(nowMs: Long): Long? {
+        val s = since ?: return null
+        val age = nowMs - s.ms
+        return if (s.status != FixStatus.FIX && age < durationMs) age else null
+    }
+
+    /** 点滅している間か */
+    fun blinking(nowMs: Long): Boolean = blinkAge(nowMs) != null
+
+    /** 点いているか（点滅していなければいつも点いている） */
+    fun lit(nowMs: Long): Boolean = blinkAge(nowMs)?.let { (it / halfMs) % 2 == 0L } ?: true
+
+    /** 次に点く・消えるが変わるまでの時間 [ms]（点滅していなければ null） */
+    fun nextChangeInMs(nowMs: Long): Long? = blinkAge(nowMs)?.let { halfMs - it % halfMs }
+}

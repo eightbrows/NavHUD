@@ -19,10 +19,6 @@
 
 
     <!-- 起動時の WP リストの選択 -->
-    <string name="startup_title">WP list</string>
-    <string name="startup_previous">Last list</string>
-    <string name="startup_choose">Choose list (CSV / GPX)</string>
-    <string name="startup_none">No list</string>
 
     <!-- メイン画面 -->
     <string name="side_here">Here</string>

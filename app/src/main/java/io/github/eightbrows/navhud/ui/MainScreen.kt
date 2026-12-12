@@ -35,7 +35,9 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import android.os.SystemClock
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -78,6 +81,7 @@ import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.model.HeadingSrc
 import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.nav.FixStatus
+import io.github.eightbrows.navhud.core.nav.FixBlink
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.ProfileSize
 import io.github.eightbrows.navhud.core.nav.SourceKind
@@ -112,6 +116,8 @@ private val ButtonText get() = TextStyle(fontFamily = FontFamily.Monospace, font
 @Composable
 fun MainScreen(
     state: NavState,
+    /** 位置の状態の点滅（20261212-D04。NavViewModel が状態の変わった時刻を覚える。設定画面などから戻っても数え直さない） */
+    fixBlink: FixBlink,
     replay: ReplayUiState,
     onPickTrack: () -> Unit,
     onTogglePlay: () -> Unit,
@@ -217,7 +223,7 @@ fun MainScreen(
         // 上: 上部バーと数値（4行）
         Column(Modifier.align(Alignment.TopStart).fillMaxWidth().onSizeChanged { topPx = it.height }) {
             Box(Modifier.onSizeChanged { topBarPx = it.height }) {
-                TopBar(state, onToggleDisplay, onOpenSettings, onOpenDebug, onSelectTravelMode, files, onSwitchFile)
+                TopBar(state, fixBlink, onToggleDisplay, onOpenSettings, onOpenDebug, onSelectTravelMode, files, onSwitchFile)
             }
             NumbersPanel(state, zone, valueColor)
         }
@@ -708,6 +714,7 @@ private fun WpStripButton(
 @Composable
 private fun TopBar(
     state: NavState,
+    fixBlink: FixBlink,
     onToggleDisplay: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenDebug: () -> Unit,
@@ -785,7 +792,7 @@ private fun TopBar(
                     }
                 }
                 // まん中: 位置の状態（20261209-D06 からいつも）
-                Box { FixStatusBadge(state.fixStatus, scale, h, pad) }
+                Box { FixStatusBadge(state.fixStatus, fixBlink, scale, h, pad) }
                 Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
                     HudButton(mode, onToggleDisplay, overlayAlpha = a, padScale = pad, textScale = scale, height = h)
                     // 設定画面。長押しで開発用画面
@@ -860,10 +867,11 @@ private fun MenuRow(text: String, color: Color, current: Boolean?, onClick: () -
 /**
  * 上部バーのまん中の位置の状態（20261209-D06。前は NO FIX のときだけ NO FIX。20261108-D02）: 緑の FIX（HUD のほかの緑より暗い。目を引かない）・
  * 黄の WEAK・赤の NO FIX。枠の幅は 3 つとも NO FIX の幅（文字は枠のまん中）。FIX は細い枠と細い文字、WEAK・NO FIX は太い枠と太字。
- * 不透明度は 100%（NO FIX・WEAK は警告。FIX は色で暗くしてある）。見た目だけで、ほかの計算には使わない
+ * 不透明度は 100%（NO FIX・WEAK は警告。FIX は色で暗くしてある）。見た目だけで、ほかの計算には使わない。
+ * 20261212-D04 から WEAK・NO FIX はその状態になってから 30 秒点滅し、NO FIX は反転（赤の地に黒の文字）
  */
 @Composable
-private fun FixStatusBadge(status: FixStatus, textScale: Float, height: Dp, padScale: Float) {
+private fun FixStatusBadge(status: FixStatus, blink: FixBlink, textScale: Float, height: Dp, padScale: Float) {
     val shape = RoundedCornerShape(4.dp)
     val style = hudButtonStyle(false, textScale)
     val color = when (status) {
@@ -874,10 +882,24 @@ private fun FixStatusBadge(status: FixStatus, textScale: Float, height: Dp, padS
     val strong = status != FixStatus.FIX
     val tm = rememberTextMeasurer()
     val w = with(LocalDensity.current) { tm.measure(MainLayout.NO_FIX_LABEL, style.copy(fontWeight = FontWeight.Bold)).size.width.toDp() }
+    // 20261212-D04: WEAK・NO FIX になってから 30 秒は 0.5 秒ずつ点く・消える（core の FixBlink。時計は端末の経過時間）。
+    // WEAK は黄色の文字が点滅、NO FIX は反転（赤の地に黒の文字）が点滅し、消えている間は枠だけ。30 秒たったら点いたまま
+    // 状態が変わった時刻は NavViewModel が状態を出すときに覚える（ここでは同じ状態なので何もしない。念のため）
+    blink.update(status, SystemClock.elapsedRealtime())
+    var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+    LaunchedEffect(status) {
+        while (true) {
+            val n = SystemClock.elapsedRealtime()
+            now = n
+            delay(blink.nextChangeInMs(n) ?: break)
+        }
+    }
+    val lit = blink.lit(now)
+    val inverted = status == FixStatus.NO_FIX && lit
     Box(
         Modifier
             .height(height)
-            .background(HudColors.Background, shape)
+            .background(if (inverted) color else HudColors.Background, shape)
             .border(if (strong) Tuning.TOP_BAR_NO_FIX_BORDER_DP.dp else 1.dp, color, shape)
             .padding(horizontal = hudButtonPadH(false) * padScale)
             .width(w),
@@ -885,7 +907,10 @@ private fun FixStatusBadge(status: FixStatus, textScale: Float, height: Dp, padS
     ) {
         Text(
             status.label,
-            style = style.copy(color = color, fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal),
+            style = style.copy(
+                color = if (!lit) Color.Transparent else if (inverted) HudColors.Background else color,
+                fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal,
+            ),
             maxLines = 1,
         )
     }

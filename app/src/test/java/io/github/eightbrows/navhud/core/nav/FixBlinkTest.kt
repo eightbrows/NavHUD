@@ -1,0 +1,96 @@
+package io.github.eightbrows.navhud.core.nav
+
+import io.github.eightbrows.navhud.core.Tuning
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * 位置の状態の点滅（20261212-D04）: WEAK・NO FIX になってから 30 秒、0.5 秒点く・0.5 秒消えるをくり返し、そのあとは点いたまま。
+ * 状態が変わるとまた 30 秒点滅する。FIX は点滅しない
+ */
+class FixBlinkTest {
+
+    @Test
+    fun valuesAreInTuning() {
+        assertEquals(30_000L, Tuning.FIX_BLINK_DURATION_MS)
+        assertEquals(500L, Tuning.FIX_BLINK_HALF_MS)
+    }
+
+    @Test
+    fun weakAndNoFixBlinkFor30Seconds() {
+        for (s in listOf(FixStatus.WEAK, FixStatus.NO_FIX)) {
+            val b = FixBlink()
+            b.update(s, 1_000)
+            // 点くのが先: 0〜0.5 秒点く、0.5〜1 秒消える、1〜1.5 秒点く …
+            assertTrue(b.lit(1_000))
+            assertTrue(b.lit(1_499))
+            assertFalse(b.lit(1_500))
+            assertFalse(b.lit(1_999))
+            assertTrue(b.lit(2_000))
+            assertTrue(b.blinking(1_000 + 29_999))
+            assertFalse(b.lit(1_000 + 29_500))
+            // 30 秒で止まり、点いたまま
+            assertFalse(b.blinking(31_000))
+            for (t in 31_000L..40_000L step 250) assertTrue(b.lit(t))
+            // 同じ状態を渡し続けても、また点滅しない
+            b.update(s, 35_000)
+            assertFalse(b.blinking(35_000))
+        }
+    }
+
+    @Test
+    fun changingTheStatusBlinksAgain() {
+        val b = FixBlink()
+        b.update(FixStatus.FIX, 0)
+        b.update(FixStatus.WEAK, 10_000)
+        assertTrue(b.blinking(10_000))
+        assertFalse(b.blinking(40_000))
+        // WEAK → NO FIX: そこからまた 30 秒
+        b.update(FixStatus.NO_FIX, 50_000)
+        assertTrue(b.blinking(50_000))
+        assertFalse(b.lit(50_600))
+        assertTrue(b.blinking(79_999))
+        // NO FIX → WEAK（点滅の途中でも）: そこからまた 30 秒
+        b.update(FixStatus.WEAK, 60_000)
+        assertTrue(b.blinking(89_999))
+        assertFalse(b.blinking(90_000))
+        // WEAK → FIX: 点滅しない
+        b.update(FixStatus.FIX, 70_000)
+        assertFalse(b.blinking(70_000))
+        assertTrue(b.lit(70_700))
+    }
+
+    @Test
+    fun fixNeverBlinks() {
+        val b = FixBlink()
+        // 何も渡していない・FIX は点いたまま
+        assertTrue(b.lit(0))
+        b.update(FixStatus.FIX, 0)
+        for (t in 0L..5_000L step 100) assertTrue(b.lit(t))
+        assertNull(b.nextChangeInMs(100))
+    }
+
+    /** 画面を離れて戻っても（同じ FixBlink に同じ状態を渡すだけなので）数え直さない。NavViewModel が持つ */
+    @Test
+    fun returningToTheScreenDoesNotRestart() {
+        val b = FixBlink()
+        b.update(FixStatus.WEAK, 0)
+        b.update(FixStatus.WEAK, 20_000)
+        assertTrue(b.blinking(29_999))
+        assertFalse(b.blinking(30_000))
+        assertTrue(io.github.eightbrows.navhud.ui.NavViewModel::class.java.declaredFields.any { it.type == FixBlink::class.java })
+    }
+
+    @Test
+    fun nextChangeIsTheNextHalfSecond() {
+        val b = FixBlink()
+        b.update(FixStatus.NO_FIX, 0)
+        assertEquals(500L, b.nextChangeInMs(0))
+        assertEquals(200L, b.nextChangeInMs(300))
+        assertEquals(500L, b.nextChangeInMs(500))
+        assertNull(b.nextChangeInMs(30_000))
+    }
+}

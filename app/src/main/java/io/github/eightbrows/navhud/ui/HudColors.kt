@@ -214,9 +214,11 @@ object HudColors {
     val AltTape = Color(0xFF3DF27A)
     val AltTapeBg = Color(0xA6000000)
     val AltGround = Color(0xFFA0703C)
-    val AltGroundFill = Color(0x80A0703C)
     val AltSea = Color(0xFF3A8EE6)
-    val AltSeaFill = Color(0x663A8EE6)
+
+    /** 地表面と海面の塗り（20261212-D04 から前の不透明度（地表面 0x80・海面 0x66）の Tuning.ALT_TAPE_FILL_ALPHA_SCALE 倍） */
+    val AltGroundFill = AltGround.copy(alpha = 0x80 / 255f * Tuning.ALT_TAPE_FILL_ALPHA_SCALE)
+    val AltSeaFill = AltSea.copy(alpha = 0x66 / 255f * Tuning.ALT_TAPE_FILL_ALPHA_SCALE)
 
     /** 上部バーなどの枠 */
     val Frame = Color(0xFF2A2A2A)

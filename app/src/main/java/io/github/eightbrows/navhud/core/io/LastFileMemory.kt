@@ -8,6 +8,14 @@ interface KeyValueStore {
 }
 
 /**
+ * 起動のときの WP リスト（20261212-D04）: 設定「前回の WP リストを自動で開く」が ON で前回のリストを覚えていれば開く。そうでなければリストなしで始める。
+ * 前の「前回のリスト / リストを選ぶ / リストなし」のダイアログ（§6.5）は出さない（選ぶ・聞くの答えはない）
+ */
+object StartupWaypoints {
+    fun openPrevious(autoOpenLastList: Boolean, hasSavedList: Boolean): Boolean = autoOpenLastList && hasSavedList
+}
+
+/**
  * 前回のファイルの覚え（20261102-D01 にまとめた。WP リストと、リプレイの track.csv / GpsLogger の zip）。
  * 覚えているファイル（uri）は、次の起動で自動で開く（WP リストは設定「前回の WP リストを自動で開く」が ON のとき）。
  * zip のときは、選んだセッション（zip の中の track.csv の名前。entryKey）も覚える。

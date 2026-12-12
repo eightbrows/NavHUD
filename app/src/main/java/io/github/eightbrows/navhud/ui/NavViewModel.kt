@@ -72,6 +72,8 @@ import io.github.eightbrows.navhud.core.io.PickerMemory
 import io.github.eightbrows.navhud.core.io.PickMode
 import io.github.eightbrows.navhud.core.io.PickModes
 import io.github.eightbrows.navhud.core.io.PickerSource
+import io.github.eightbrows.navhud.core.io.StartupWaypoints
+import io.github.eightbrows.navhud.core.nav.FixBlink
 import io.github.eightbrows.navhud.core.io.PickerTab
 import io.github.eightbrows.navhud.core.view.TrackThumb
 import io.github.eightbrows.navhud.source.PickerFiles
@@ -128,16 +130,14 @@ data class WaypointUiState(
     val message: UiText? = null,
     /** 「前回のリスト」がある */
     val hasSavedList: Boolean = false,
-    /** 起動時の選択（前回のリスト / リストを選ぶ / リストなし）をまだしていない */
-    val startupPending: Boolean = true,
     val loading: Boolean = false,
 ) {
     /**
-     * WP リストをクリアしたあと（20261102-D01）: リストを読み込んでいないとき（起動時に「リストなし」を選んだとき）と同じ。
+     * WP リストをクリアしたあと（20261102-D01）: リストを読み込んでいないとき（起動のときに前回のリストを開かなかったとき）と同じ。
      * 前回のリストはない
      */
     fun cleared(message: UiText?): WaypointUiState =
-        WaypointUiState(hasSavedList = false, startupPending = false, message = message)
+        WaypointUiState(hasSavedList = false, message = message)
 }
 
 /** ファイルの画面（20261104-D03）: 軌跡か WP リストか */
@@ -191,6 +191,9 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(engine.state)
     val state: StateFlow<NavState> = _state.asStateFlow()
 
+    /** 位置の状態の点滅（20261212-D04）: 状態が変わった時刻（端末の経過時間）を、状態を出すときに覚える。画面を離れても続く */
+    val fixBlink = FixBlink().also { it.update(engine.state.fixStatus, SystemClock.elapsedRealtime()) }
+
     private val _replay = MutableStateFlow(ReplayUiState())
     val replay: StateFlow<ReplayUiState> = _replay.asStateFlow()
 
@@ -242,8 +245,9 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         }
         // 前回のファイル。zip なら前回選んだセッションを開く（見つからなければ一覧を出す）
         store.savedUri?.let { load(it, isSaved = true, entryName = store.savedEntry) }
-        // 設定「前回のリストを自動で開く」: 起動時の選択を出さずに読み込む
-        if (engine.settings.autoOpenLastList && wpStore.savedUri != null) openPreviousList()
+        // 設定「前回のリストを自動で開く」: ON で前回のリストがあれば読み込む。20261212-D04 から起動のときの WP リストのダイアログ
+        // （前回のリスト / リストを選ぶ / リストなし）は出さない。開かないときはリストなしで始める（core の StartupWaypoints）
+        if (StartupWaypoints.openPrevious(engine.settings.autoOpenLastList, wpStore.savedUri != null)) openPreviousList()
         // 時計の tick。Fix が来ない欠損区間でも NO FIX とカウントダウンを進める
         viewModelScope.launch {
             while (isActive) {
@@ -1022,10 +1026,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         when (val w = p.wp) {
             WpChoice.Keep -> Unit
             WpChoice.None -> clearWaypointsForPicker()
-            is WpChoice.File -> {
-                _wp.value = _wp.value.copy(startupPending = false)
-                loadWaypoints(w.uri.toUri(), isSaved = false)
-            }
+            is WpChoice.File -> loadWaypoints(w.uri.toUri(), isSaved = false)
         }
         val uri = track.uri.toUri()
         store.remember(uri)
@@ -1530,7 +1531,6 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     /** インポート（CSV / GPX）。リストを置き換える。キャンセルなら null。 */
     fun importWaypoints(uri: Uri?) {
-        _wp.value = _wp.value.copy(startupPending = false)
         if (uri == null) return
         loadWaypoints(uri, isSaved = false)
     }
@@ -1552,15 +1552,9 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** 起動時の選択: 前回のリスト。 */
-    fun openPreviousList() {
-        _wp.value = _wp.value.copy(startupPending = false)
+    /** 起動のとき: 前回のリストを開く（設定「前回の WP リストを自動で開く」が ON のとき） */
+    private fun openPreviousList() {
         wpStore.savedUri?.let { loadWaypoints(it, isSaved = true) }
-    }
-
-    /** 起動時の選択: リストなし。 */
-    fun startWithoutList() {
-        _wp.value = _wp.value.copy(startupPending = false)
     }
 
     private fun loadWaypoints(uri: Uri, isSaved: Boolean) {
@@ -1828,6 +1822,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun publish(s: NavState) {
+        fixBlink.update(s.fixStatus, SystemClock.elapsedRealtime())
         _state.value = s
     }
 

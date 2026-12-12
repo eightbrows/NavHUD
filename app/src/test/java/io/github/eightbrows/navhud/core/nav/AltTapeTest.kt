@@ -5,6 +5,7 @@ import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.view.AltEdgeKind
+import io.github.eightbrows.navhud.core.view.AltMarkArrow
 import io.github.eightbrows.navhud.core.view.HudFormat
 import io.github.eightbrows.navhud.core.nav.AglNegative
 import io.github.eightbrows.navhud.core.view.AltTapeBuilder
@@ -649,24 +650,56 @@ class AltTapeTest {
         }
         // WP がテープの中なら、前と同じくマゼンタの三角も描く
         assertEquals(cy - 20 * h / 100, draw(alt = 30.0, agl = 20.0, wpElev = 50.0)!!.wpMark!!, 0.01f)
-        // テープの外: WP は上なら上の端、AGL・SEA は下の端（高度 1250・AGL 930・WP 1400）。端に止めても「名前 数字 ▶」
+        // テープの外: WP は上なら上の端、AGL・SEA は下の端（高度 1250・AGL 930・WP 1400）。20261212-D04 から端に止めた印は ▲ / ▼
         val out = marks(draw(alt = 1250.4, agl = 930.0, wpElev = 1400.0)!!)
         assertEquals(frameTop, out.getValue(AltEdgeKind.WP).y, 0.01f)
         assertEquals(frameBottom, out.getValue(AltEdgeKind.SEA).y, 0.01f)
         assertEquals(frameBottom - lh, out.getValue(AltEdgeKind.AGL).y, 0.01f)
-        assertEquals(listOf("AGL 930 ▶", "SEA ▶", "WP 1400 ▶"), listOf(AltEdgeKind.AGL, AltEdgeKind.SEA, AltEdgeKind.WP).map { AltTapeBuilder.markText(out.getValue(it)) })
+        assertEquals(listOf("AGL 930 ▼", "SEA ▼", "WP 1400 ▲"), listOf(AltEdgeKind.AGL, AltEdgeKind.SEA, AltEdgeKind.WP).map { AltTapeBuilder.markText(out.getValue(it)) })
         // WP がテープより下なら下の端
         assertEquals(frameBottom, marks(draw(alt = 500.0, agl = 20.0, wpElev = 300.0, c = cfg { it.copy(sea = false) })!!).getValue(AltEdgeKind.WP).y, 0.01f)
         // SEA は海面より下にいるとき（海面がテープより上）は上の端
         val under = marks(draw(alt = -200.0)!!).getValue(AltEdgeKind.SEA)
         assertEquals(frameTop, under.y, 0.01f)
-        assertEquals("SEA ▶", AltTapeBuilder.markText(under))
+        assertEquals("SEA ▲", AltTapeBuilder.markText(under))
         // 標高のデータがない: AGL は出さない。地表面・海面・WP の印が OFF・NO FIX は出さない
         assertEquals(setOf(AltEdgeKind.SEA), marks(draw(alt = 30.0, agl = null)!!).keys)
         assertEquals(setOf(AltEdgeKind.SEA), marks(draw(c = cfg { it.copy(ground = false) }, alt = 30.0, agl = 20.0)!!).keys)
         assertEquals(setOf(AltEdgeKind.AGL), marks(draw(c = cfg { it.copy(sea = false) }, alt = 30.0, agl = 20.0)!!).keys)
         assertEquals(setOf(AltEdgeKind.AGL, AltEdgeKind.SEA), marks(draw(c = cfg { it.copy(wpMark = false) }, alt = 30.0, agl = 20.0, wpElev = 50.0)!!).keys)
         assertTrue(draw(alt = 30.0, agl = 20.0, wpElev = 50.0, noFix = true)!!.edges.isEmpty())
+    }
+
+    /**
+     * 20261212-D04: 印の三角は、指す高さがテープの範囲の中なら ▶、上の端を越えたら ▲（上の端に止める）、下の端を越えたら ▼（下の端に止める）。
+     * 中央の枠の近くから押し出した印は範囲の中なので ▶。SEA も同じ。重なって 1 行ずらした印も、越えた向きの三角のまま
+     */
+    @Test
+    fun markArrowsShowWhetherTheHeightIsOnTheTape() {
+        fun arrows(d: AltTapeDraw) = d.edges.associate { it.kind to it.arrow }
+        // 範囲の中: 全部 ▶
+        assertEquals(mapOf(AltEdgeKind.AGL to AltMarkArrow.RIGHT, AltEdgeKind.SEA to AltMarkArrow.RIGHT, AltEdgeKind.WP to AltMarkArrow.RIGHT),
+            arrows(draw(alt = 30.0, agl = 20.0, wpElev = 50.0)!!))
+        // 上の端を越える: WP ▲（上の端）。下の端を越える: AGL・SEA ▼（下の端と 1 行上）
+        val out = draw(alt = 1250.0, agl = 930.0, wpElev = 1400.0)!!
+        assertEquals(mapOf(AltEdgeKind.AGL to AltMarkArrow.DOWN, AltEdgeKind.SEA to AltMarkArrow.DOWN, AltEdgeKind.WP to AltMarkArrow.UP), arrows(out))
+        assertEquals(frameTop, out.edges.single { it.kind == AltEdgeKind.WP }.y, 0.01f)
+        // WP が下の端を越える: 「WP 300 ▼」（SEA・AGL の上に 1 行ずつずらしても ▼）
+        val low = draw(alt = 1250.0, agl = 930.0, wpElev = 300.0)!!
+        assertEquals("WP 300 ▼", AltTapeBuilder.markText(low.edges.single { it.kind == AltEdgeKind.WP }))
+        assertEquals(frameBottom - 2 * lh, low.edges.single { it.kind == AltEdgeKind.WP }.y, 0.01f)
+        // 内陸で海面が下の端を越える: 「SEA ▼」。0 m 未満にいて海面が上の端を越える: 「SEA ▲」
+        assertEquals("SEA ▼", AltTapeBuilder.markText(draw(alt = 500.0)!!.edges.single()))
+        assertEquals("SEA ▲", AltTapeBuilder.markText(draw(alt = -200.0)!!.edges.single()))
+        // 上の端のすぐ内側（高度 500・幅 100 で WP 549）は範囲の中なので ▶
+        assertEquals(AltMarkArrow.RIGHT, draw(alt = 500.0, wpElev = 549.0, c = cfg { it.copy(sea = false) })!!.edges.single().arrow)
+        // 中央の枠の近くから押し出した印は ▶（上・下とも。SEA・AGL のマイナスも）
+        val c = cfg { it.copy(auto = false, spanM = 500) }
+        val pushed = draw(c = c, span = 500, alt = 410.0, agl = 3.0, wpElev = 412.0)!!
+        assertTrue(pushed.edges.filter { it.kind != AltEdgeKind.SEA }.all { it.pushed && it.arrow == AltMarkArrow.RIGHT })
+        assertEquals("SEA ▶", AltTapeBuilder.markText(draw(c = c, span = 500, alt = 2.0)!!.edges.single()))
+        assertEquals("AGL -29 ▶", AltTapeBuilder.markText(draw(alt = 500.0, agl = -29.0, aglNeg = AglNegative.SHOW)!!.edges.single { it.kind == AltEdgeKind.AGL }))
+        assertEquals("AGL 0 ▶", AltTapeBuilder.markText(draw(alt = 500.0, agl = -29.0)!!.edges.single { it.kind == AltEdgeKind.AGL }))
     }
 
     /** 20261212-D03: 重なるとき、SEA は AGL のすぐ下（下の端より下なら SEA が下の端・AGL がその上）、WP は空いている行へ 1 行ずつ。下の端では下から SEA・AGL・WP */

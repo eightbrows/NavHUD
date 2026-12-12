@@ -12,16 +12,16 @@ class WaypointClearStateTest {
     @Test
     fun clearedStateIsTheSameAsNoList() {
         val loaded = WaypointUiState(
-            listName = "wp_profile.csv", dirty = true, hasSavedList = true, startupPending = false,
+            listName = "wp_profile.csv", dirty = true, hasSavedList = true,
             message = UiText(1),
         )
         val msg = UiText(2)
         val cleared = loaded.cleared(msg)
-        // 起動時に「リストなし」を選んだとき（startupPending = false）と同じ。メッセージ（クリアしました）だけ違う
-        assertEquals(WaypointUiState(startupPending = false, message = msg), cleared)
+        // リストなしで起動したとき（20261212-D04 から起動のときのダイアログはない）と同じ。メッセージ（クリアしました）だけ違う
+        assertEquals(WaypointUiState(message = msg), cleared)
         assertNull(cleared.listName)
         assertFalse(cleared.dirty)
-        // 前回のリストはない（起動時の選択の「前回のリスト」は押せない）
+        // 前回のリストはない（次の起動で開かない）
         assertFalse(cleared.hasSavedList)
     }
 

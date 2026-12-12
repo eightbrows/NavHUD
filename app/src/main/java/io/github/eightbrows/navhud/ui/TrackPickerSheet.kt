@@ -324,7 +324,7 @@ private fun PreviewCanvas(pv: PreviewUi, show: PreviewShow) {
 
 /**
  * 中央のブロック（20261212-D03）: 上の行に選び方のモード「履歴優先」「選択優先」（枠線のボタン。選んでいる方をシアン。間は狭く）と、
- * 12dp 空けて「読み込む」（シアンの地の塗りのボタン。少し広め。押せないのは前と同じく軌跡を選んでいないとき）。
+ * 右の端に「読み込む」（20261212-D04。D03 は 12dp 空けてすぐ右）（シアンの地の塗りのボタン。少し広め。押せないのは前と同じく軌跡を選んでいないとき）。
  * 下の行に今の選択の 2 行（軌跡：… ／ WP：…。ファイル名だけを折り返して全部。履歴優先で組から選んだ WP は「（前回の組）」）と、右に ☆ / ★
  */
 @Composable
@@ -334,7 +334,9 @@ private fun SelectionBox(p: TrackPickerUi, currentWpName: String?, actions: Pick
             ModeButton(stringResource(R.string.picker_mode_history), p.mode == PickMode.HISTORY) { actions.onMode(PickMode.HISTORY) }
             Box(Modifier.width(Tuning.PICKER_MODE_GAP_DP.dp))
             ModeButton(stringResource(R.string.picker_mode_selection), p.mode == PickMode.SELECTION) { actions.onMode(PickMode.SELECTION) }
+            // 20261212-D04: 「読み込む」は右の端（間は少なくとも Tuning.PICKER_LOAD_GAP_DP）
             Box(Modifier.width(Tuning.PICKER_LOAD_GAP_DP.dp))
+            Box(Modifier.weight(1f))
             LoadButton(stringResource(R.string.picker_load), enabled = p.track != null, onClick = actions.onLoad)
         }
         SelectionLines(p, currentWpName, actions.onStar)

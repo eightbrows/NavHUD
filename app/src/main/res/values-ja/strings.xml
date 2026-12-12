@@ -17,10 +17,6 @@
 
 
     <!-- 起動時の WP リストの選択 -->
-    <string name="startup_title">WP リスト</string>
-    <string name="startup_previous">前回のリスト</string>
-    <string name="startup_choose">リストを選ぶ（CSV / GPX）</string>
-    <string name="startup_none">リストなし</string>
 
     <!-- メイン画面 -->
     <string name="side_here">現在地</string>

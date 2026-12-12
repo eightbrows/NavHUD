@@ -20,8 +20,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.AlertDialog
@@ -233,6 +231,7 @@ class MainActivity : ComponentActivity() {
                     when (screen) {
                         Screen.MAIN -> MainScreen(
                             state = state,
+                            fixBlink = vm.fixBlink,
                             replay = replay,
                             onPickTrack = onFileButton,
                             onTogglePlay = vm::togglePlay,
@@ -359,21 +358,9 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                if (wpUi.startupPending) {
-                    StartupDialog(
-                        wpUi = wpUi,
-                        onPrevious = vm::openPreviousList,
-                        onChoose = {
-                            vm.startWithoutList()
-                            onImport()
-                        },
-                        onNone = vm::startWithoutList,
-                    )
-                } else {
-                    // GpsLogger の zip を開いたとき: 中のセッションの一覧（WP リストの選択が済んでから出す）
-                    replay.sessions?.let { zip ->
-                        ZipSessionDialog(zip, java.time.ZoneId.systemDefault(), vm::onZipSessionPicked, vm::onZipSessionDismissed)
-                    }
+                // GpsLogger の zip を開いたとき: 中のセッションの一覧（20261212-D04 から起動のときの WP リストのダイアログはないので、待たずに出す）
+                replay.sessions?.let { zip ->
+                    ZipSessionDialog(zip, java.time.ZoneId.systemDefault(), vm::onZipSessionPicked, vm::onZipSessionDismissed)
                 }
                 // ファイルの画面（20261104-D03）: 軌跡（FILE）・WP リスト（WP設定のインポート）
                 fileSheet?.let { sheet ->
@@ -526,23 +513,6 @@ class MainActivity : ComponentActivity() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
-}
-
-/** 起動時の選択（§6.5）: 前回のリスト / リストを選ぶ / リストなし。 */
-@Composable
-private fun StartupDialog(wpUi: WaypointUiState, onPrevious: () -> Unit, onChoose: () -> Unit, onNone: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onNone,
-        title = { Text(stringResource(R.string.startup_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(onClick = onPrevious, enabled = wpUi.hasSavedList) { Text(stringResource(R.string.startup_previous)) }
-                TextButton(onClick = onChoose) { Text(stringResource(R.string.startup_choose)) }
-                TextButton(onClick = onNone) { Text(stringResource(R.string.startup_none)) }
-            }
-        },
-        confirmButton = {},
-    )
 }
 
 /**
