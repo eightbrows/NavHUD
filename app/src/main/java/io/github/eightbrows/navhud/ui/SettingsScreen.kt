@@ -95,6 +95,7 @@ import io.github.eightbrows.navhud.core.nav.editReach
 import io.github.eightbrows.navhud.core.nav.selectTravelMode
 import io.github.eightbrows.navhud.core.view.HudFormat
 import io.github.eightbrows.navhud.core.view.SettingKey
+import io.github.eightbrows.navhud.core.view.SettingsGroupId
 import io.github.eightbrows.navhud.core.view.SettingsOutline
 import io.github.eightbrows.navhud.core.view.SettingsSectionId
 import io.github.eightbrows.navhud.source.AppPermission
@@ -468,9 +469,6 @@ fun SettingsScreen(
             SettingKey.HUD_WP_COUNT -> Stepper(
                 stringResource(R.string.hud_wp_count), count(s.hudWpCount), defaultText = count(def.hudWpCount), changed = s.hudWpCount != def.hudWpCount,
             ) { d -> onChange { it.copy(hudWpCount = (it.hudWpCount + d).coerceIn(NavSettings.HUD_WP_COUNT_RANGE)) } }
-            SettingKey.AUTO_OPEN_LAST -> Toggle(
-                stringResource(R.string.auto_open_last), s.autoOpenLastList, default = def.autoOpenLastList, changed = s.autoOpenLastList != def.autoOpenLastList,
-            ) { v -> onChange { it.copy(autoOpenLastList = v) } }
 
             // ---- 到達の判定（プリセットの値）----
             SettingKey.ARRIVAL_RADIUS -> Choice(
@@ -841,26 +839,36 @@ fun SettingsScreen(
                     ) {
                         // 縮尺の見出しのすぐ下に 1 回だけ: 「自動縮尺」は画面の AUTO のこと
                         if (sec.id == SettingsSectionId.RANGE) Text(stringResource(R.string.range_auto_meaning), style = RowNote)
+                        // 20261212-D06: どの欄も 共通の値 → プリセットの値 → 試験 の順。ないまとまりの小見出しは出さない
+                        // 共通の値（小さな見出しのまとまり・細かい調整はその下）
+                        if (sec.hasCommon) {
+                            SubHeading(stringResource(R.string.settings_common_values), first = true)
+                            // 共通の値で変えた値は黄色の枠と黄色の文字（20261121-D04。プリセットの値は黄色の反転）
+                            CompositionLocalProvider(LocalCommonValue provides true) {
+                                for (k in sec.common) item(k)
+                                for (g in sec.commonGroups) {
+                                    MiniHeading(groupTitle(g.id))
+                                    for (k in g.items) item(k)
+                                }
+                                if (sec.commonFine.isNotEmpty()) {
+                                    MiniHeading(stringResource(R.string.settings_fine))
+                                    for (k in sec.commonFine) item(k)
+                                }
+                            }
+                        }
                         // プリセットの値（小見出し「自動車の値」など。プリセットの色）
                         if (sec.preset.isNotEmpty()) {
-                            SubHeading(stringResource(R.string.settings_preset_values, presetName(s.travelMode)), first = true, color = presetColor)
+                            SubHeading(stringResource(R.string.settings_preset_values, presetName(s.travelMode)), first = !sec.hasCommon, color = presetColor)
                             for (k in sec.preset) renderKey(k)
                             if (sec.presetFine.isNotEmpty()) {
                                 MiniHeading(stringResource(R.string.settings_fine))
                                 for (k in sec.presetFine) renderKey(k)
                             }
                         }
-                        // 共通の値
-                        if (sec.common.isNotEmpty()) {
-                            SubHeading(stringResource(R.string.settings_common_values), first = sec.preset.isEmpty())
-                            // 共通の値で変えた値は黄色の枠と黄色の文字（20261121-D04。プリセットの値は黄色の反転）
-                            CompositionLocalProvider(LocalCommonValue provides true) {
-                                for (k in sec.common) item(k)
-                                if (sec.commonFine.isNotEmpty()) {
-                                    MiniHeading(stringResource(R.string.settings_fine))
-                                    for (k in sec.commonFine) item(k)
-                                }
-                            }
+                        // 試験（20261212-D06。プリセットの値）
+                        if (sec.experimental.isNotEmpty()) {
+                            SubHeading(stringResource(R.string.settings_experimental), first = !sec.hasCommon && sec.preset.isEmpty())
+                            for (k in sec.experimental) renderKey(k)
                         }
                         for (k in sec.plain) item(k)
                     }
@@ -894,13 +902,27 @@ private fun sectionTitle(id: SettingsSectionId): String = stringResource(
         SettingsSectionId.REACH -> R.string.sec_reach
         SettingsSectionId.RANGE -> R.string.sec_range
         SettingsSectionId.WP -> R.string.sec_wp
-        SettingsSectionId.DISPLAY -> R.string.sec_display
-        SettingsSectionId.RINGS_TRACK -> R.string.sec_rings_track
+        SettingsSectionId.NUMBERS -> R.string.sec_display
+        SettingsSectionId.TRACK -> R.string.sec_rings_track
         SettingsSectionId.MAP -> R.string.sec_map_layers
         SettingsSectionId.LANDMARKS -> R.string.sec_landmarks
+        SettingsSectionId.ALT -> R.string.sec_alt
+        SettingsSectionId.PREDICT -> R.string.sec_predict
+        SettingsSectionId.LOOK -> R.string.sec_look
         SettingsSectionId.OTHER -> R.string.sec_other
         SettingsSectionId.FILES -> R.string.sec_files
         SettingsSectionId.INFO -> R.string.sec_info
+    },
+)
+
+/** 見え方の欄の小さな見出し（20261212-D06） */
+@Composable
+private fun groupTitle(id: SettingsGroupId): String = stringResource(
+    when (id) {
+        SettingsGroupId.COLOR -> R.string.group_color
+        SettingsGroupId.OPACITY -> R.string.group_opacity
+        SettingsGroupId.BRIGHTNESS -> R.string.group_brightness
+        SettingsGroupId.SIZE -> R.string.group_size
     },
 )
 

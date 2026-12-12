@@ -2,7 +2,6 @@ package io.github.eightbrows.navhud.ui
 
 import io.github.eightbrows.navhud.core.view.SelectionText
 import androidx.compose.foundation.layout.FlowRow
-import io.github.eightbrows.navhud.core.view.WpOps
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,6 +65,7 @@ import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.io.FavoriteKey
 import io.github.eightbrows.navhud.core.io.FolderRole
+import io.github.eightbrows.navhud.core.io.PickLoad
 import io.github.eightbrows.navhud.core.io.PickMode
 import io.github.eightbrows.navhud.core.io.PickerSource
 import io.github.eightbrows.navhud.core.io.PickerTab
@@ -110,17 +110,12 @@ class PickerActions(
     val onLoad: () -> Unit,
     /** 選び方のモード（20261212-D03。履歴優先 / 選択優先） */
     val onMode: (PickMode) -> Unit = {},
-    val onClearTrack: () -> Unit,
+    /** 軌跡の一覧の先頭の「軌跡なし」（20261212-D06。前の「クリア」のかわり） */
+    val onSelectTrackNone: () -> Unit = {},
     val onDismiss: () -> Unit,
-    /**
-     * WP タブのいちばん上の「WP の操作」（20261211-D02。前は WP ボタン列の左端の「WP」から）: 一覧・編集（WP設定の画面を開く）・貼り付け・
-     * 読み込み・書き出し・クリア（確認を出す）。core の WpOps
-     */
-    val onWpOp: (WpOps.Op) -> Unit = {},
+    /** WP タブのいちばん下の「WP の一覧・編集…」（20261212-D06。WP設定の画面を開く。前の「WP の操作」の行） */
+    val onWpList: () -> Unit = {},
 )
-
-/** 「WP の操作」の行に出す今の WP リスト（20261211-D02）: WP の数・リストの名前・書き出していない変更・知らせ */
-data class WpOpsUi(val count: Int = 0, val listName: String? = null, val dirty: Boolean = false, val message: UiText? = null)
 
 /**
  * 軌跡と WP を選ぶ画面（20261209-D06。FILE で開く。20261209-D07 に作り直した）: 上から
@@ -133,11 +128,11 @@ data class WpOpsUi(val count: Int = 0, val listName: String? = null, val dirty: 
 fun TrackPickerSheet(
     picker: TrackPickerUi,
     dot: Color,
-    current: SheetCurrentFile?,
+    /** 読み込み中の軌跡のファイルの名前（なければ null） */
+    currentTrack: String?,
     currentWpName: String?,
     zone: ZoneId,
     actions: PickerActions,
-    wpOps: WpOpsUi = WpOpsUi(),
 ) {
     ModalBottomSheet(
         onDismissRequest = actions.onDismiss,
@@ -158,15 +153,9 @@ fun TrackPickerSheet(
                 Text(stringResource(R.string.picker_title), style = Title, modifier = Modifier.weight(1f))
                 HudButton(stringResource(R.string.close), actions.onDismiss, small = true)
             }
-            // 読み込み中の軌跡（クリアはここ）
-            if (current != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        stringResource(R.string.picker_loaded, current.name), style = Small,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                    )
-                    HudButton(stringResource(R.string.sheet_clear), actions.onClearTrack, small = true)
-                }
+            // 読み込み中の軌跡（20261212-D06 からクリアはない。軌跡のタブの「軌跡なし」で読み込む）
+            if (currentTrack != null) {
+                Text(stringResource(R.string.picker_loaded, currentTrack), style = Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             // 20261211-D01: プレビューの左に、出すもの（軌跡＋WP・軌跡のみ・WP のみ）を替える縦長のボタン（プレビューと同じ高さ）
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -179,7 +168,7 @@ fun TrackPickerSheet(
             when (picker.tab) {
                 PickerTab.FAVORITES -> FavoritesList(picker, actions, Modifier.weight(1f))
                 PickerTab.TRACKS -> TrackList(picker, zone, actions, Modifier.weight(1f))
-                PickerTab.WPS -> WpList(picker, currentWpName, zone, actions, wpOps, Modifier.weight(1f))
+                PickerTab.WPS -> WpList(picker, currentWpName, zone, actions, Modifier.weight(1f))
             }
             picker.message?.let { Text(it.asString(), style = Small.copy(color = HudColors.Caution)) }
         }
@@ -337,7 +326,8 @@ private fun SelectionBox(p: TrackPickerUi, currentWpName: String?, actions: Pick
             // 20261212-D04: 「読み込む」は右の端（間は少なくとも Tuning.PICKER_LOAD_GAP_DP）
             Box(Modifier.width(Tuning.PICKER_LOAD_GAP_DP.dp))
             Box(Modifier.weight(1f))
-            LoadButton(stringResource(R.string.picker_load), enabled = p.track != null, onClick = actions.onLoad)
+            // 20261212-D06: 「軌跡なし」を選んでいても押せる（今の軌跡を外す）
+            LoadButton(stringResource(R.string.picker_load), enabled = PickLoad.canLoad(p.track, p.trackNone), onClick = actions.onLoad)
         }
         SelectionLines(p, currentWpName, actions.onStar)
     }
@@ -386,7 +376,8 @@ private fun SelectionLines(p: TrackPickerUi, currentWpName: String?, onStar: () 
     ) {
         Column(Modifier.weight(1f).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             // 20261211-D02: ファイル名だけ（日付は出さない）。長い名前は省かずに折り返して全部出す（core の SelectionText）
-            Text(SelectionText.track(stringResource(R.string.picker_sel_track, p.trackName ?: none)), style = Name, softWrap = true)
+            val trackText = if (p.trackNone) stringResource(R.string.picker_track_none) else p.trackName ?: none
+            Text(SelectionText.track(stringResource(R.string.picker_sel_track, trackText)), style = Name, softWrap = true)
             Text(SelectionText.wp(stringResource(R.string.picker_sel_wp, wpText)), style = Name, softWrap = true)
             if (p.wpMissing) Text(stringResource(R.string.picker_wp_missing), style = Small.copy(color = HudColors.Caution), maxLines = 1)
         }
@@ -506,6 +497,10 @@ private fun TrackList(p: TrackPickerUi, zone: ZoneId, actions: PickerActions, mo
     val cannot = stringResource(R.string.sheet_cannot_open)
     LazyColumn(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         item(key = "switch") { SourceSwitch(PickerTab.TRACKS, p.trackSource, p.trackFolder, FolderRole.TRACK, actions) }
+        // 20261212-D06: 先頭に「軌跡なし」（WP のタブの「WPなし」と同じ形）。読み込むと今の軌跡を外す
+        item(key = "none") {
+            PickRow(selected = p.trackNone, enabled = true, line1 = stringResource(R.string.picker_track_none), onClick = actions.onSelectTrackNone)
+        }
         if (p.trackSource == PickerSource.FOLDER) {
             folderHeader(p.trackFolder, FolderRole.TRACK, zone, actions)
             if (!p.trackFolder.lost) {
@@ -534,50 +529,10 @@ private fun TrackList(p: TrackPickerUi, zone: ZoneId, actions: PickerActions, mo
     }
 }
 
-/**
- * 「WP の操作」の行（20261211-D02）: 見出しと今のリスト（名前・書き出していない変更）、ボタン（一覧・編集・貼り付け・読み込み・書き出し・クリア）、
- * 知らせ（貼り付けの結果など）。押せるかは WP設定の画面と同じ（core の WpOps.enabled）
- */
 @Composable
-private fun WpOpsRow(ui: WpOpsUi, onOp: (WpOps.Op) -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().border(1.dp, HudColors.WpDisabled, RoundedCornerShape(6.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.wp_ops_title), style = Name)
-            Text(
-                stringResource(
-                    R.string.wp_list_label,
-                    ui.listName ?: stringResource(R.string.wp_list_none),
-                    if (ui.dirty) stringResource(R.string.wp_list_dirty) else "",
-                ),
-                style = Small.copy(color = if (ui.dirty) HudColors.Caution else HudColors.ScaleDim),
-                modifier = Modifier.weight(1f),
-            )
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (op in WpOps.ROW) {
-                val label = when (op) {
-                    WpOps.Op.LIST -> R.string.wp_ops_list
-                    WpOps.Op.PASTE -> R.string.wp_paste
-                    WpOps.Op.IMPORT -> R.string.wp_ops_import
-                    WpOps.Op.EXPORT -> R.string.wp_ops_export
-                    WpOps.Op.CLEAR -> R.string.wp_clear
-                }
-                HudButton(stringResource(label), { onOp(op) }, enabled = WpOps.enabled(op, ui.count, ui.listName != null), small = true)
-            }
-        }
-        ui.message?.let { Text(it.asString(), style = Small.copy(color = HudColors.Caution)) }
-    }
-}
-
-@Composable
-private fun WpList(p: TrackPickerUi, currentWpName: String?, zone: ZoneId, actions: PickerActions, wpOps: WpOpsUi, modifier: Modifier) {
+private fun WpList(p: TrackPickerUi, currentWpName: String?, zone: ZoneId, actions: PickerActions, modifier: Modifier) {
     val cannot = stringResource(R.string.sheet_cannot_open)
     LazyColumn(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        // 20261211-D02: いちばん上に「WP の操作」（前は WP ボタン列の左端の「WP」から開いた WP設定の画面の操作）
-        item(key = "ops") { WpOpsRow(wpOps, actions.onWpOp) }
         item(key = "switch") { SourceSwitch(PickerTab.WPS, p.wpSource, p.wpFolder, FolderRole.WP, actions) }
         // いちばん上はいつも「WPを変えない（今：…）」「WPなし」
         item(key = "keep") {
@@ -621,6 +576,8 @@ private fun WpList(p: TrackPickerUi, currentWpName: String?, zone: ZoneId, actio
             }
         }
         item(key = "other") { OtherRow(actions.onOtherWp) }
+        // 20261212-D06: いちばん下に「WP の一覧・編集…」（WP設定の画面。前の「WP の操作」の行。見た目は「ほかの場所から選ぶ…」と同じ）
+        item(key = "list") { AccentButton("✎", stringResource(R.string.wp_list_edit), actions.onWpList) }
     }
 }
 
@@ -746,20 +703,26 @@ private fun PickRow(
 private fun OtherRow(onClick: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(HudColors.WpDisabled))
-        val shape = RoundedCornerShape(6.dp)
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .border(1.5.dp, HudColors.PickerAccent, shape)
-                .clip(shape)
-                .clickable(onClick = onClick)
-                .heightIn(min = 44.dp)
-                .padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text("📁", style = Name, modifier = Modifier.padding(end = 8.dp))
-            Text(stringResource(R.string.picker_other), style = Name.copy(color = HudColors.PickerAccent))
-        }
+        AccentButton("📁", stringResource(R.string.picker_other), onClick)
+    }
+}
+
+/** 「ほかの場所から選ぶ…」と同じ見た目のボタン（シアンの枠線・左にアイコン・中央寄せの文字。20261212-D06。区切りの線はない） */
+@Composable
+private fun AccentButton(icon: String, text: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(6.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .border(1.5.dp, HudColors.PickerAccent, shape)
+            .clip(shape)
+            .clickable(onClick = onClick)
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(icon, style = Name.copy(color = HudColors.PickerAccent), modifier = Modifier.padding(end = 8.dp))
+        Text(text, style = Name.copy(color = HudColors.PickerAccent))
     }
 }

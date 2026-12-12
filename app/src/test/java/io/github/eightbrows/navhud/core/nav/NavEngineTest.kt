@@ -70,7 +70,6 @@ class NavEngineTest {
         assertEquals(0.5, s.autoMaxRangeKm, 0.0)
         assertEquals(125, s.ringLabelScalePct)
         assertEquals(100, s.trackBrightnessPct)
-        assertTrue(s.autoOpenLastList)
         assertTrue(s.autoRange)
         assertTrue(s.rangeStepsKm.all { it in RangeAuto.ALL_STEPS_KM })
         assertTrue(s.reachRadiusM in NavSettings.REACH_RADIUS_CHOICES_M)

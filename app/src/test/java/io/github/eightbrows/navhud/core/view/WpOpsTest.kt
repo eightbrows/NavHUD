@@ -1,50 +1,58 @@
 package io.github.eightbrows.navhud.core.view
 
+import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.ui.NavViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 20261211-D02: WP の操作を、WP ボタン列の左端の「WP」から FILE の画面の WP タブ（いちばん上の「WP の操作」）に移した。
- * 前の操作がどれも FILE から行えること、押せる決まりが WP設定の画面と同じこと、「WP」のボタンがないこと、LIVE でも FILE があること
+ * WP の操作（20261211-D02。20261212-D06 に整理した）: 読み込みは FILE の画面の WP タブの一覧から選んで「読み込む」だけ。
+ * ほかの操作は WP設定の画面にまとめ（インポートはない）、WP タブのいちばん下の「WP の一覧・編集…」から開く。前の「WP の操作」の行と古いファイルの画面はない
  */
 class WpOpsTest {
 
     @Test
-    fun rowOrder() {
-        assertEquals(listOf(WpOps.Op.LIST, WpOps.Op.PASTE, WpOps.Op.IMPORT, WpOps.Op.EXPORT, WpOps.Op.CLEAR), WpOps.ROW)
+    fun wpSettingsButtons() {
+        // 上の行: 追加・貼り付け・書き出し・WP エディタ・逆順・時刻の一括調整・クリア（インポートはない）
+        assertEquals(
+            listOf(WpOps.Op.ADD, WpOps.Op.PASTE, WpOps.Op.EXPORT, WpOps.Op.EDITOR, WpOps.Op.REVERSE, WpOps.Op.ADJUST_TIMES, WpOps.Op.CLEAR),
+            WpOps.BUTTONS,
+        )
+        assertTrue(WpOps.Op.entries.none { it.name.contains("IMPORT") || it.name == "LIST" })
+        // 一覧の編集（編集・削除・並べ替え・有効 / 無効）も WP設定の画面
+        assertEquals(
+            setOf(WpOps.Op.EDIT, WpOps.Op.DELETE, WpOps.Op.MOVE, WpOps.Op.ENABLE),
+            WpOps.Op.entries.toSet() - WpOps.BUTTONS.toSet(),
+        )
     }
 
     @Test
-    fun everyFormerOperationIsReachableFromFile() {
-        // 前の WP設定の画面の 12 の操作は、どれも行のボタンか、行の「一覧・編集」（WP設定の画面）から
-        assertEquals(12, WpOps.Former.entries.size)
-        for (f in WpOps.Former.entries) assertTrue("$f", WpOps.where(f) in WpOps.ROW)
-        // よく使う 4 つは行に直接
-        assertEquals(WpOps.Op.PASTE, WpOps.where(WpOps.Former.PASTE))
-        assertEquals(WpOps.Op.IMPORT, WpOps.where(WpOps.Former.IMPORT))
-        assertEquals(WpOps.Op.EXPORT, WpOps.where(WpOps.Former.EXPORT))
-        assertEquals(WpOps.Op.CLEAR, WpOps.where(WpOps.Former.CLEAR))
-        // 残りは WP設定の画面（一覧・編集）
-        for (f in listOf(
-            WpOps.Former.ADD, WpOps.Former.EDIT, WpOps.Former.DELETE, WpOps.Former.MOVE, WpOps.Former.ENABLE,
-            WpOps.Former.EDITOR, WpOps.Former.REVERSE, WpOps.Former.ADJUST_TIMES,
-        )) assertEquals("$f", WpOps.Op.LIST, WpOps.where(f))
-    }
-
-    @Test
-    fun enabledLikeTheWpSettingsScreen() {
-        // WP がない・リストも覚えていない: 書き出し・クリアは押せない。一覧・貼り付け・読み込みはいつも
-        assertFalse(WpOps.enabled(WpOps.Op.EXPORT, 0, false))
-        assertFalse(WpOps.enabled(WpOps.Op.CLEAR, 0, false))
-        for (op in listOf(WpOps.Op.LIST, WpOps.Op.PASTE, WpOps.Op.IMPORT)) assertTrue(WpOps.enabled(op, 0, false))
+    fun enabledLikeBefore() {
+        // WP がない・リストも覚えていない: 書き出し・逆順・時刻の一括調整・クリアは押せない。追加・貼り付け・WP エディタはいつも
+        for (op in listOf(WpOps.Op.EXPORT, WpOps.Op.REVERSE, WpOps.Op.ADJUST_TIMES, WpOps.Op.CLEAR)) assertFalse("$op", WpOps.enabled(op, 0, false, false))
+        for (op in listOf(WpOps.Op.ADD, WpOps.Op.PASTE, WpOps.Op.EDITOR)) assertTrue("$op", WpOps.enabled(op, 0, false, false))
         // 前回のリストを覚えているだけでもクリアは押せる（書き出しは WP が要る）
-        assertTrue(WpOps.enabled(WpOps.Op.CLEAR, 0, true))
-        assertFalse(WpOps.enabled(WpOps.Op.EXPORT, 0, true))
-        // WP があれば全部
-        assertTrue(WpOps.ROW.all { WpOps.enabled(it, 3, false) })
+        assertTrue(WpOps.enabled(WpOps.Op.CLEAR, 0, false, true))
+        assertFalse(WpOps.enabled(WpOps.Op.EXPORT, 0, false, true))
+        // 逆順は 2 つから、時刻の一括調整は目標時刻の入った WP があるとき
+        assertFalse(WpOps.enabled(WpOps.Op.REVERSE, 1, false, false))
+        assertTrue(WpOps.enabled(WpOps.Op.REVERSE, 2, false, false))
+        assertFalse(WpOps.enabled(WpOps.Op.ADJUST_TIMES, 3, false, false))
+        assertTrue(WpOps.enabled(WpOps.Op.ADJUST_TIMES, 3, true, false))
+    }
+
+    /** 古いファイルの画面（FileSheet）・WP のインポート・「WP の操作」の行の文字がない */
+    @Test
+    fun oldFileScreenIsGone() {
+        assertTrue(runCatching { Class.forName("io.github.eightbrows.navhud.ui.FileSheetKt") }.isFailure)
+        assertTrue(NavViewModel::class.java.methods.none { it.name in setOf("openFileSheet", "importWaypoints", "openRecent", "getFileSheet") })
+        val strings = R.string::class.java.fields.map { it.name }.toSet()
+        for (n in listOf("wp_import", "wp_ops_title", "wp_ops_import", "wp_ops_export", "wp_ops_list", "sheet_recent", "sheet_choose")) assertFalse(n, n in strings)
+        // 新しい文字
+        for (n in listOf("wp_list_edit", "picker_track_none", "wp_dirty_band")) assertTrue(n, n in strings)
     }
 
     @Test
@@ -56,7 +64,7 @@ class WpOpsTest {
         for (k in SourceKind.entries) assertTrue("$k", MainLayout.TrackControl.FILE in MainLayout.trackControls(k))
     }
 
-    /** 20261212-D01: 「一覧・編集」から開いた WP設定の画面から戻ると FILE の画面の WP タブ。ほかの所から開いたときは今のまま地図 */
+    /** 20261212-D01: 「WP の一覧・編集…」から開いた WP設定の画面から戻ると FILE の画面の WP タブ。ほかの所から開いたときは今のまま地図 */
     @Test
     fun backFromTheList() {
         assertEquals(WpOps.Back.PICKER_WPS, WpOps.backFrom(WpOps.ListFrom.PICKER))

@@ -1,24 +1,48 @@
 package io.github.eightbrows.navhud.core.io
 
 import io.github.eightbrows.navhud.R
+import io.github.eightbrows.navhud.core.nav.NavSettings
+import io.github.eightbrows.navhud.core.nav.SettingsCodec
+import io.github.eightbrows.navhud.core.view.SettingKey
 import io.github.eightbrows.navhud.ui.NavViewModel
 import io.github.eightbrows.navhud.ui.WaypointUiState
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
  * 起動のときの WP リスト（20261212-D04）: 「前回のリスト / リストを選ぶ / リストなし」のダイアログは出さない。
- * 設定「前回の WP リストを自動で開く」が ON で前回のリストがあれば開き、そうでなければリストなしで始める（前と同じ）
+ * 20261212-D06 から設定「前回の WP リストを自動で開く」をなくし、軌跡と同じく、いつも前回のリストを開く（なければ WP なしで始める）
  */
 class StartupWaypointsTest {
 
     @Test
-    fun opensThePreviousListOnlyWhenOnAndRemembered() {
-        assertTrue(StartupWaypoints.openPrevious(autoOpenLastList = true, hasSavedList = true))
-        assertFalse(StartupWaypoints.openPrevious(autoOpenLastList = true, hasSavedList = false))
-        assertFalse(StartupWaypoints.openPrevious(autoOpenLastList = false, hasSavedList = true))
-        assertFalse(StartupWaypoints.openPrevious(autoOpenLastList = false, hasSavedList = false))
+    fun alwaysOpensThePreviousListWhenRemembered() {
+        assertTrue(StartupWaypoints.openPrevious(hasSavedList = true))
+        assertFalse(StartupWaypoints.openPrevious(hasSavedList = false))
+    }
+
+    /** 設定がなくなった: 設定の値・設定画面の項目・文字がない */
+    @Test
+    fun theSettingIsGone() {
+        assertTrue(NavSettings::class.java.declaredFields.none { it.name == "autoOpenLastList" })
+        assertTrue(SettingKey.entries.none { it.name == "AUTO_OPEN_LAST" })
+        assertTrue(R.string::class.java.fields.none { it.name == "auto_open_last" })
+        assertFalse("autoOpenLastList" in SettingsCodec.encode(NavSettings()))
+    }
+
+    /** 前の版の保存・設定ファイルに値が入っていても読み飛ばす（ほかの値は変わらない。保存からは消す。設定ファイルの読めない項目に数えない） */
+    @Test
+    fun oldSavedValueIsSkipped() {
+        for (v in listOf("false", "true")) {
+            val saved = SettingsCodec.encode(NavSettings(panReturnSec = 45)) + ("autoOpenLastList" to v)
+            assertEquals(NavSettings(panReturnSec = 45), SettingsCodec.decode(saved))
+            assertTrue(SettingsCodec.isObsoleteKey("autoOpenLastList"))
+            assertTrue(SettingsCodec.importIssues(mapOf("autoOpenLastList" to v, "panReturnSec" to "45")).isEmpty())
+        }
+        // 書くときは書かない
+        assertFalse(SettingsCodec.encode(SettingsCodec.decode(mapOf("settingsFormat" to "2", "autoOpenLastList" to "false"))).containsKey("autoOpenLastList"))
     }
 
     @Test

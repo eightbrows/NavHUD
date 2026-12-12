@@ -1,7 +1,7 @@
 package io.github.eightbrows.navhud
 
-import io.github.eightbrows.navhud.ui.WpOpsUi
 import io.github.eightbrows.navhud.core.view.WpOps
+import io.github.eightbrows.navhud.core.io.PickLoad
 import io.github.eightbrows.navhud.core.io.PickerTab
 import android.Manifest
 import android.content.ClipboardManager
@@ -62,10 +62,7 @@ import io.github.eightbrows.navhud.ui.SettingsFileActions
 import io.github.eightbrows.navhud.ui.SettingsFilesDialog
 import io.github.eightbrows.navhud.ui.SettingsFileEditDialog
 import io.github.eightbrows.navhud.core.nav.SettingsLibrary
-import io.github.eightbrows.navhud.ui.FileSheet
-import io.github.eightbrows.navhud.ui.FileSheetKind
 import io.github.eightbrows.navhud.ui.ReplayUiState
-import io.github.eightbrows.navhud.ui.SheetCurrentFile
 import io.github.eightbrows.navhud.ui.HudColors
 import io.github.eightbrows.navhud.ui.HudPalette
 import io.github.eightbrows.navhud.ui.LocationPermission
@@ -113,16 +110,12 @@ class MainActivity : ComponentActivity() {
                 var wpListFrom by rememberSaveable { mutableStateOf(WpOps.ListFrom.OTHER) }
                 val context = LocalContext.current
 
-                val pickTrack = rememberLauncherForActivityResult(TrackDocumentStore.OpenTrackDocument()) {
-                    vm.onTrackPicked(it)
-                }
-                val importWaypoints = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) {
-                    vm.importWaypoints(it)
-                }
+                // 開発用の画面の「軌跡を選ぶ」（ファイル選択で直接読み込む）
+                val pickTrack = rememberLauncherForActivityResult(TrackDocumentStore.OpenTrackDocument()) { vm.onTrackPicked(it) }
+                val onPickTrack = { pickTrack.launch(TrackDocumentStore.MIME_TYPES) }
                 val exportWaypoints = rememberLauncherForActivityResult(
                     ActivityResultContracts.CreateDocument(WaypointDocumentStore.EXPORT_MIME_TYPE),
                 ) { vm.exportWaypoints(it) }
-                val onPickTrack = { pickTrack.launch(TrackDocumentStore.MIME_TYPES) }
                 // 設定ファイル（20261209-D04）: 読み込みはファイル選択（どの種類も選べる。JSON でなければ理由を出して止める）。
                 // 20261209-D05: 書き出しは Android のファイル保存の画面（保存先とファイル名を選ぶ。前は共有メニュー）
                 val filesUi by vm.files.collectAsState()
@@ -142,10 +135,8 @@ class MainActivity : ComponentActivity() {
                     exportId = null
                 }
                 // FILE（20261104-D03。20261209-D06 から軌跡と WP を選ぶ画面。20261209-D07 からプレビュー・タブ・フォルダ・お気に入り）
-                val fileSheet by vm.fileSheet.collectAsState()
                 val picker by vm.picker.collectAsState()
                 var confirmTrackClear by remember { mutableStateOf(false) }
-                var confirmWpClear by remember { mutableStateOf(false) }
                 // 20261211-D02: WP の操作も FILE の WP タブに移したので、開くときに前の WP の知らせを消す
                 val onFileButton = {
                     vm.clearWaypointMessage()
@@ -206,9 +197,6 @@ class MainActivity : ComponentActivity() {
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     onDispose {}
                 }
-                val onImport = { importWaypoints.launch(WaypointDocumentStore.IMPORT_MIME_TYPES) }
-                // WP設定のインポート（20261104-D03）: ファイルの画面（WP リスト）を開く
-                val onImportSheet = { vm.openFileSheet(FileSheetKind.WAYPOINTS) }
 
                 // WP設定の画面から戻る（20261212-D01）: 「一覧・編集」から開いたなら FILE の画面（WP タブ）を開き直す。ほかは地図
                 val backFromWaypoints = {
@@ -277,7 +265,6 @@ class MainActivity : ComponentActivity() {
                             onMove = vm::moveWaypoint,
                             onSetEnabled = vm::setWaypointEnabled,
                             onPaste = { vm.pasteCoordinates(clipboardText(context)) },
-                            onImport = onImportSheet,
                             onExport = { exportWaypoints.launch(WaypointDocumentStore.EXPORT_DEFAULT_NAME) },
                             onReverse = vm::reverseWaypoints,
                             onAdjustTimes = vm::adjustWaypointTimes,
@@ -362,37 +349,13 @@ class MainActivity : ComponentActivity() {
                 replay.sessions?.let { zip ->
                     ZipSessionDialog(zip, java.time.ZoneId.systemDefault(), vm::onZipSessionPicked, vm::onZipSessionDismissed)
                 }
-                // ファイルの画面（20261104-D03）: 軌跡（FILE）・WP リスト（WP設定のインポート）
-                fileSheet?.let { sheet ->
-                    val zone = java.time.ZoneId.systemDefault()
-                    val isTrack = sheet.kind == FileSheetKind.TRACK
-                    val current = if (isTrack) trackCurrent(replay, zone) else waypointCurrent(wpUi, state.waypoints)
-                    FileSheet(
-                        sheet = sheet,
-                        dot = if (isTrack) HudColors.trackFull(state.settings.trackColor) else HudColors.Active,
-                        current = current,
-                        zone = zone,
-                        onOpen = { vm.openRecent(sheet.kind, it) },
-                        onRemove = { vm.removeRecent(sheet.kind, it) },
-                        // クリアは今までと同じ確認を出す（画面は閉じる）
-                        onClear = {
-                            vm.closeFileSheet()
-                            if (isTrack) confirmTrackClear = true else confirmWpClear = true
-                        },
-                        onChoose = {
-                            vm.closeFileSheet()
-                            if (isTrack) onPickTrack() else onImport()
-                        },
-                        onDismiss = vm::closeFileSheet,
-                    )
-                }
                 // 軌跡と WP を選ぶ画面（20261209-D06）
                 picker?.let { p ->
                     val zone = java.time.ZoneId.systemDefault()
                     TrackPickerSheet(
                         picker = p,
                         dot = HudColors.trackFull(state.settings.trackColor),
-                        current = trackCurrent(replay, zone),
+                        currentTrack = replay.file,
                         currentWpName = currentWpName(wpUi, state.waypoints),
                         zone = zone,
                         actions = PickerActions(
@@ -421,47 +384,21 @@ class MainActivity : ComponentActivity() {
                             },
                             onRemoveFavorite = vm::removeFavorite,
                             onDialogDismiss = vm::dismissPickerDialog,
-                            onLoad = vm::loadPicked,
+                            // 20261212-D06:「軌跡なし」で読み込むときは、前の軌跡のクリアと同じ確かめを出す（今の軌跡があるとき）
+                            onLoad = { if (PickLoad.confirm(p.trackNone, replay.fileName != null)) confirmTrackClear = true else vm.loadPicked() },
                             onMode = vm::setPickMode,
-                            // クリアは今までと同じ確認を出す（画面は閉じる）
-                            onClearTrack = {
-                                vm.closeTrackPicker()
-                                confirmTrackClear = true
-                            },
+                            onSelectTrackNone = vm::selectPickerTrackNone,
                             onDismiss = vm::closeTrackPicker,
-                            // WP の操作（20261211-D02。前は WP ボタン列の左端の「WP」から開いた WP設定の画面）。一覧・編集は WP設定の画面を開く
-                            onWpOp = { op ->
-                                when (op) {
-                                    WpOps.Op.LIST -> {
-                                        vm.closeTrackPicker()
-                                        vm.clearWaypointMessage()
-                                        wpListFrom = WpOps.ListFrom.PICKER
-                                        screen = Screen.WAYPOINTS
-                                    }
-                                    WpOps.Op.PASTE -> vm.pasteCoordinates(clipboardText(context))
-                                    WpOps.Op.IMPORT -> onImport()
-                                    WpOps.Op.EXPORT -> exportWaypoints.launch(WaypointDocumentStore.EXPORT_DEFAULT_NAME)
-                                    WpOps.Op.CLEAR -> confirmWpClear = true
-                                }
+                            // WP の一覧・編集…（20261212-D06。WP タブのいちばん下）: WP設定の画面を開く。戻ると FILE の WP タブ
+                            onWpList = {
+                                vm.closeTrackPicker()
+                                vm.clearWaypointMessage()
+                                wpListFrom = WpOps.ListFrom.PICKER
+                                screen = Screen.WAYPOINTS
                             },
                         ),
-                        wpOps = WpOpsUi(state.waypoints.size, wpUi.listName, wpUi.dirty, wpUi.message),
                     )
                     p.zip?.let { zip -> ZipSessionDialog(zip, zone, vm::addPickerZipSession, vm::dismissPickerZip) }
-                }
-                if (confirmWpClear) {
-                    AlertDialog(
-                        onDismissRequest = { confirmWpClear = false },
-                        title = { Text(stringResource(R.string.wp_clear_title)) },
-                        text = { Text(stringResource(R.string.wp_clear_confirm)) },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                vm.clearWaypoints()
-                                confirmWpClear = false
-                            }) { Text(stringResource(R.string.wp_clear)) }
-                        },
-                        dismissButton = { TextButton(onClick = { confirmWpClear = false }) { Text(stringResource(R.string.cancel)) } },
-                    )
                 }
                 if (confirmTrackClear) {
                     AlertDialog(
@@ -469,8 +406,9 @@ class MainActivity : ComponentActivity() {
                         title = { Text(stringResource(R.string.track_clear_title)) },
                         text = { Text(stringResource(R.string.track_clear_confirm, replay.fileName.orEmpty())) },
                         confirmButton = {
+                            // 20261212-D06:「軌跡なし」で読み込む（今の軌跡を外し、WP は選んだとおり。前の「クリア」と同じ確かめ）
                             TextButton(onClick = {
-                                vm.clearTrack()
+                                vm.loadPicked()
                                 confirmTrackClear = false
                             }) { Text(stringResource(R.string.track_clear)) }
                         },
@@ -513,35 +451,6 @@ class MainActivity : ComponentActivity() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
-}
-
-/**
- * ファイルの画面の「読み込み中」（軌跡。20261104-D03）: ファイルの名前と「11,172 点・2026-10-17 7:52〜11:02」。
- * zip はその上にセッションの名前。読み込んでいなければ null（「なし」）
- */
-@Composable
-private fun trackCurrent(replay: ReplayUiState, zone: java.time.ZoneId): SheetCurrentFile? {
-    val file = replay.file ?: return null
-    val start = replay.startMs
-    val end = replay.endMs
-    val lines = listOfNotNull(
-        replay.session?.let { stringResource(R.string.sheet_session, it) },
-        if (start != null && end != null) stringResource(R.string.sheet_track_summary, LoadSummary.points(replay.fixCount), LoadSummary.trackSpan(start, end, zone)) else null,
-    )
-    return SheetCurrentFile(file, lines)
-}
-
-/**
- * ファイルの画面の「読み込み中」（WP リスト。20261104-D03）: ファイルの名前と「6 件（うち無効 1）」（今の WP の数。編集したあとはその数）。
- * リストを読み込んでいなくて WP もなければ null（「なし」）
- */
-@Composable
-private fun waypointCurrent(wpUi: WaypointUiState, wps: List<io.github.eightbrows.navhud.core.model.Waypoint>): SheetCurrentFile? {
-    if (wpUi.listName == null && wps.isEmpty()) return null
-    val sum = LoadSummary.waypoints(wps)
-    val line = if (sum.disabled > 0) stringResource(R.string.sheet_wp_summary_disabled, sum.count.toString(), sum.disabled.toString())
-    else stringResource(R.string.sheet_wp_summary, sum.count.toString())
-    return SheetCurrentFile(wpUi.listName ?: stringResource(R.string.sheet_no_file), listOf(line))
 }
 
 /**

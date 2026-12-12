@@ -197,9 +197,9 @@ class WpRingTest {
         // 前の 2 つの名前は書かない
         val enc = SettingsCodec.encode(NavSettings().editReach { it.copy(wpRing = WpRingMode.OWN) })
         assertTrue(enc.keys.none { it.endsWith("predictWpRing") || it.endsWith("predictWpCenterRing") })
-        // 設定画面: 予測の距離環の囲みの外、そのすぐ下（「距離環と軌跡」の欄のプリセットの値）
-        val preset = SettingsOutline.SECTIONS.single { SettingKey.PREDICT_RINGS_GROUP in it.preset }.preset
-        assertEquals(preset.indexOf(SettingKey.PREDICT_RINGS_GROUP) + 1, preset.indexOf(SettingKey.WP_RING))
+        // 設定画面: 20261212-D06 から「WP」の欄のプリセットの値（前は予測の距離環の囲みのすぐ下）。予測の距離環の囲みの中ではない
+        val wp = SettingsOutline.SECTIONS.single { SettingKey.WP_RING in it.preset }
+        assertEquals(io.github.eightbrows.navhud.core.view.SettingsSectionId.WP, wp.id)
         assertFalse(SettingKey.WP_RING in SettingsOutline.PREDICT_RINGS_ITEMS)
     }
 

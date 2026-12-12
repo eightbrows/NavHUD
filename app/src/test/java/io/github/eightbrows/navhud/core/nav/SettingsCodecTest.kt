@@ -39,7 +39,6 @@ class SettingsCodecTest {
             ownshipPosition = OwnshipPosition.STANDARD,
             profileSize = ProfileSize.LARGE,
             panReturnSec = 45,
-            autoOpenLastList = false,
             keepScreenOn = false,
             baseMap = false,
             mapItems = NavSettings.DEFAULT_MAP_ITEMS + mapOf(MapItem.MOTORWAY to MapRange.UPTO_100KM, MapItem.WATER to MapRange.UPTO_25KM),
@@ -69,7 +68,7 @@ class SettingsCodecTest {
         // 共通の値は、全部初期値と違うので全部書く
         val common = listOf(
             "maxGpsAccM", "noFixTimeoutSec", "altOffsetM", "aglNegative", "displayMode", "wpButtonsMax", "hudWpCount", "uiTheme", "mapTheme",
-            "ownshipPosition", "panReturnSec", "autoOpenLastList", "keepScreenOn", "baseMap", "landmarkBrightnessLevel", "mapLineWidthLevel",
+            "ownshipPosition", "panReturnSec", "keepScreenOn", "baseMap", "landmarkBrightnessLevel", "mapLineWidthLevel",
             "mapLineBrightnessLevel", "buttonOpacityPct", "numbersOpacityPct", "trackColor", "trackBrightnessPct", "ringLabelScalePct", "ringLineBrightnessPct",
         )
         val enc = SettingsCodec.encode(s)

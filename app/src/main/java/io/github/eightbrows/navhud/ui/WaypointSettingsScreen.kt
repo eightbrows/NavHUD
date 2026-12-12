@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,6 +61,7 @@ import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.WaypointTimes
 import io.github.eightbrows.navhud.core.view.HudFormat
 import io.github.eightbrows.navhud.core.view.ItemWrap
+import io.github.eightbrows.navhud.core.view.WpOps
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
@@ -71,7 +74,8 @@ private val Small get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize 
 
 /**
  * WP設定画面（§6.5）。≡ のドラッグで並べ替え、有効/無効スイッチ、タップで編集。
- * 追加・貼り付け・インポート・エクスポート。アプリ内には保存しない。
+ * 追加・貼り付け・エクスポート・WP エディタ・逆順・時刻の一括調整・クリア（20261212-D06 から WP の操作はここにまとめ、インポートはなくした。
+ * 読み込むのは FILE の画面の WP タブから）。アプリ内には保存しない。書き出していない変更があるときは、上に目立つ帯を出す（自動で保存はしない）
  */
 @Composable
 fun WaypointSettingsScreen(
@@ -85,7 +89,6 @@ fun WaypointSettingsScreen(
     onMove: (Int, Int) -> Unit,
     onSetEnabled: (Int, Boolean) -> Unit,
     onPaste: () -> Unit,
-    onImport: () -> Unit,
     onExport: () -> Unit,
     onReverse: () -> Unit,
     onAdjustTimes: (Int, LocalTime) -> Unit,
@@ -111,17 +114,25 @@ fun WaypointSettingsScreen(
             HudButton(stringResource(R.string.back), onBack)
             Text(stringResource(R.string.wp_settings_title), style = Body.copy(fontSize = 18.sp))
         }
+        // 書き出していない変更の印（20261212-D06）: 見落とさないように、上に黄色の地の帯（自動で保存はしない）
+        if (wpUi.dirty) DirtyBand()
+        // 上の行のボタン（core の WpOps.BUTTONS。20261212-D06 からインポートはない）
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            HudButton(stringResource(R.string.wp_add), { editing = -1 })
-            HudButton(stringResource(R.string.wp_paste), onPaste)
-            HudButton(stringResource(R.string.wp_import), onImport)
-            HudButton(stringResource(R.string.wp_export), onExport, enabled = wps.isNotEmpty())
-            // WP エディタ（20261102-D01）: ブラウザで開く（開けるアプリがない端末では何もしない）
-            HudButton(stringResource(R.string.wp_editor) + " ↗", { runCatching { uriHandler.openUri(WP_EDITOR_URL) } })
-            HudButton(stringResource(R.string.wp_reverse), { confirmReverse = true }, enabled = wps.size >= 2)
-            HudButton(stringResource(R.string.wp_adjust_times), { adjusting = true }, enabled = wps.any { it.targetTime != null })
-            // クリア（20261102-D01）: リストを外し、前回のリストの覚えも消す。確認を出す
-            HudButton(stringResource(R.string.wp_clear), { confirmClear = true }, enabled = wps.isNotEmpty() || wpUi.listName != null)
+            for (op in WpOps.BUTTONS) {
+                val enabled = WpOps.enabled(op, wps.size, wps.any { it.targetTime != null }, wpUi.listName != null)
+                when (op) {
+                    WpOps.Op.ADD -> HudButton(stringResource(R.string.wp_add), { editing = -1 })
+                    WpOps.Op.PASTE -> HudButton(stringResource(R.string.wp_paste), onPaste)
+                    WpOps.Op.EXPORT -> HudButton(stringResource(R.string.wp_export), onExport, enabled = enabled)
+                    // WP エディタ（20261102-D01）: ブラウザで開く（開けるアプリがない端末では何もしない）
+                    WpOps.Op.EDITOR -> HudButton(stringResource(R.string.wp_editor) + " ↗", { runCatching { uriHandler.openUri(WP_EDITOR_URL) } })
+                    WpOps.Op.REVERSE -> HudButton(stringResource(R.string.wp_reverse), { confirmReverse = true }, enabled = enabled)
+                    WpOps.Op.ADJUST_TIMES -> HudButton(stringResource(R.string.wp_adjust_times), { adjusting = true }, enabled = enabled)
+                    // クリア（20261102-D01）: リストを外し、前回のリストの覚えも消す。確認を出す
+                    WpOps.Op.CLEAR -> HudButton(stringResource(R.string.wp_clear), { confirmClear = true }, enabled = enabled)
+                    else -> Unit
+                }
+            }
         }
         Text(
             stringResource(
@@ -207,6 +218,18 @@ fun WaypointSettingsScreen(
                 onDismiss = { editing = null },
             )
         }
+    }
+}
+
+/** 書き出していない変更の帯（20261212-D06）: 黄色の地に黒の太字「⚠ 書き出していない変更があります」と、下に小さく「エクスポートで保存します」 */
+@Composable
+private fun DirtyBand() {
+    Column(
+        Modifier.fillMaxWidth().background(HudColors.Caution, RoundedCornerShape(6.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        Text(stringResource(R.string.wp_dirty_band), style = Body.copy(color = HudColors.Background, fontWeight = FontWeight.Bold))
+        Text(stringResource(R.string.wp_dirty_band_note), style = Small.copy(color = HudColors.Background))
     }
 }
 

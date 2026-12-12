@@ -21,45 +21,40 @@ class SettingsOutlineTest {
 
     private val sections = SettingsOutline.SECTIONS
 
+    /** 20261212-D06: 14 の欄（A〜N）。目次と本文は同じ並び（セクションの enum の並びとも同じ） */
     @Test
-    fun elevenSectionsInOrder() {
-        // 20261121-D03: 測位と方位・到達の判定・縮尺・地図・ランドマーク・画面・WP・距離環と軌跡・その他・権限…（移動のプリセットの欄はやめて、帯にした）
-        // 20261209-D04: 「設定ファイル」（今の設定ファイルのまとまりだけ）。20261209-D05 からいちばん上（前はその他と権限…の間）
+    fun fourteenSectionsInOrder() {
         assertEquals(
             listOf(
-                SettingsSectionId.FILES,
-                SettingsSectionId.POSITION_HEADING, SettingsSectionId.REACH, SettingsSectionId.RANGE, SettingsSectionId.MAP, SettingsSectionId.LANDMARKS,
-                SettingsSectionId.DISPLAY, SettingsSectionId.WP, SettingsSectionId.RINGS_TRACK, SettingsSectionId.OTHER,
-                SettingsSectionId.INFO,
+                SettingsSectionId.FILES, SettingsSectionId.POSITION_HEADING, SettingsSectionId.REACH, SettingsSectionId.RANGE, SettingsSectionId.MAP,
+                SettingsSectionId.LANDMARKS, SettingsSectionId.ALT, SettingsSectionId.PREDICT, SettingsSectionId.WP, SettingsSectionId.TRACK,
+                SettingsSectionId.NUMBERS, SettingsSectionId.LOOK, SettingsSectionId.OTHER, SettingsSectionId.INFO,
             ),
             sections.map { it.id },
         )
-        // 目次と本文は同じ並び（セクションの enum の並びとも同じ）
         assertEquals(SettingsSectionId.entries.toList(), sections.map { it.id })
         assertEquals(listOf(SettingKey.SETTINGS_FILE), sections.single { it.id == SettingsSectionId.FILES }.plain)
     }
 
-    /** 20261121-D03: 欄の中は、プリセットの値（上）と共通の値（下）。片方しかない欄はその小見出しだけ */
+    /**
+     * 20261212-D06: 欄の構成。どの欄も 共通の値（common・commonGroups・commonFine）→ プリセットの値（preset・presetFine）→ 試験（experimental）。
+     * ないまとまりは空（小見出しを出さない）
+     */
     @Test
-    fun presetAndCommonItemsOfEachSection() {
+    fun itemsOfEachSection() {
         fun sec(id: SettingsSectionId) = sections.single { it.id == id }
+        // B 測位と方位: 共通は細かい調整の 2 つ、プリセットは方位の出し方と 2 つの囲み
         with(sec(SettingsSectionId.POSITION_HEADING)) {
-            // 方位の出し方の下に、GPS の向き・位置から求める向きの 2 つの囲み
-            // 20261208-D01: 方位の囲みのあとに予測の線（試験）のまとまり（20261122-D03 の平均した方位線・平均する秒数は外した）
-            assertEquals(listOf(SettingKey.HEADING_METHOD, SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP), preset)
-            assertEquals(
-                listOf(SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_AHEAD),
-                SettingsOutline.boxItems(SettingKey.PREDICT_GROUP),
-            )
-            // オフのとき薄くするのは、オン / オフを除く 4 つ
-            assertEquals(SettingsOutline.PREDICT_ITEMS.drop(1), SettingsOutline.PREDICT_DETAIL_ITEMS)
-            assertEquals(listOf(SettingKey.HOLD_ENTER, SettingKey.HOLD_EXIT, SettingKey.MAX_GPS_BEARING_ACC), SettingsOutline.boxItems(SettingKey.GPS_BOX))
-            assertEquals(listOf(SettingKey.TRACK_DISTANCE), SettingsOutline.boxItems(SettingKey.TRK_BOX))
-            assertEquals(listOf(SettingKey.AGL_NEGATIVE), common)
-            assertEquals(listOf(SettingKey.MAX_GPS_ACC, SettingKey.NO_FIX_TIMEOUT, SettingKey.ALT_OFFSET), commonFine)
+            assertTrue(common.isEmpty())
+            assertEquals(listOf(SettingKey.MAX_GPS_ACC, SettingKey.NO_FIX_TIMEOUT), commonFine)
+            assertEquals(listOf(SettingKey.HEADING_METHOD, SettingKey.GPS_BOX, SettingKey.TRK_BOX), preset)
+            assertTrue(experimental.isEmpty())
+            assertTrue(hasCommon)
         }
+        assertEquals(listOf(SettingKey.HOLD_ENTER, SettingKey.HOLD_EXIT, SettingKey.MAX_GPS_BEARING_ACC), SettingsOutline.boxItems(SettingKey.GPS_BOX))
+        assertEquals(listOf(SettingKey.TRACK_DISTANCE), SettingsOutline.boxItems(SettingKey.TRK_BOX))
+        // C 到達の判定は前と同じ
         with(sec(SettingsSectionId.REACH)) {
-            // 到達の判定は前と同じ並び
             assertEquals(
                 listOf(
                     SettingKey.ARRIVAL_RADIUS, SettingKey.SIDE_PASS, SettingKey.SIDE_PASS_MAX, SettingKey.SIDE_PASS_DEPART, SettingKey.SIDE_PASS_MIN_SPEED,
@@ -67,43 +62,40 @@ class SettingsOutlineTest {
                 ),
                 preset,
             )
-            assertTrue(common.isEmpty())
+            assertFalse(hasCommon)
         }
+        // D 縮尺: 共通（地図を動かしたあと戻るまで）が先
         with(sec(SettingsSectionId.RANGE)) {
+            assertEquals(listOf(SettingKey.PAN_RETURN), common)
             assertEquals(listOf(SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX), preset)
             assertEquals(listOf(SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO), presetFine)
-            assertEquals(listOf(SettingKey.PAN_RETURN), common)
         }
+        // E 地図・F ランドマーク（線の太さ・明るさは L へ）
         with(sec(SettingsSectionId.MAP)) {
+            assertEquals(listOf(SettingKey.BASE_MAP), common)
             assertEquals(listOf(SettingKey.MAP_TABLE), preset)
-            assertEquals(listOf(SettingKey.BASE_MAP, SettingKey.MAP_LINE_WIDTH, SettingKey.MAP_LINE_BRIGHTNESS), common)
         }
         with(sec(SettingsSectionId.LANDMARKS)) {
+            assertFalse(hasCommon)
             assertEquals(listOf(SettingKey.LANDMARK_TABLE), preset)
-            assertEquals(listOf(SettingKey.LANDMARK_BRIGHTNESS), common)
         }
-        with(sec(SettingsSectionId.DISPLAY)) {
-            // 標高プロファイル・GS の平均・ETA の平均速度はプリセットの値（20261121-D03。前は WP・画面の細かい調整）
-            // 20261210-D03: 高度の表示（試験）の囲みはいちばん下
-            assertEquals(listOf(SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR, SettingKey.ALT_TAPE_GROUP), preset)
-            // 20261105-D01: 表示モードはなくした（上部バーだけ）
-            assertEquals(listOf(SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY, SettingKey.OWNSHIP_POSITION), common)
+        // G 高度の表示: 共通は AGL のマイナス・標高オフセット、プリセットは高度の表示の囲み（試験ではない）
+        with(sec(SettingsSectionId.ALT)) {
+            assertEquals(listOf(SettingKey.AGL_NEGATIVE, SettingKey.ALT_OFFSET), common)
+            assertEquals(listOf(SettingKey.ALT_TAPE_GROUP), preset)
+            assertTrue(experimental.isEmpty())
         }
-        // WP は共通の値だけ
-        with(sec(SettingsSectionId.WP)) {
-            assertTrue(preset.isEmpty())
-            assertEquals(listOf(SettingKey.AUTO_OPEN_LAST, SettingKey.WP_BUTTONS, SettingKey.HUD_WP_COUNT), common)
+        // H 予測: プリセットは予測の距離環の囲み、試験は予測の線の囲み
+        with(sec(SettingsSectionId.PREDICT)) {
+            assertFalse(hasCommon)
+            assertEquals(listOf(SettingKey.PREDICT_RINGS_GROUP), preset)
+            assertEquals(listOf(SettingKey.PREDICT_GROUP), experimental)
         }
         assertEquals(
-            listOf(SettingKey.RING_BRIGHTNESS, SettingKey.RING_LABEL_SIZE, SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS),
-            sec(SettingsSectionId.RINGS_TRACK).common,
+            listOf(SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_AHEAD),
+            SettingsOutline.boxItems(SettingKey.PREDICT_GROUP),
         )
-        // 20261122-D03: 軌跡の点の間隔、20261122-D04: 軌跡のなめらかさ（その下）はプリセットの値。
-        // 20261209-D01: その上に予測の距離環の囲み（全体の ON / OFF と 1〜5 本目。全体が OFF のとき薄くするのは 5 本の枠）。
-        // 20261209-D03: 画面に 1 本残す・次の WP の環と、1〜10 本目（全体が OFF のとき薄くするのは全体の下の全部）
-        // 20261210-D01: 全体の下に 形（時間の環 / 距離環に分）・文字の大きさ
-        // 20261211-D02: 次の WP の環・WP 中心の環を WP の環 1 つにして、囲みのすぐ下（囲みの外）に置いた
-        assertEquals(listOf(SettingKey.PREDICT_RINGS_GROUP, SettingKey.WP_RING, SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH), sec(SettingsSectionId.RINGS_TRACK).preset)
+        assertEquals(SettingsOutline.PREDICT_ITEMS.drop(1), SettingsOutline.PREDICT_DETAIL_ITEMS)
         assertEquals(
             listOf(
                 SettingKey.PREDICT_RINGS, SettingKey.PREDICT_RING_STYLE, SettingKey.PREDICT_TEXT_SIZE, SettingKey.PREDICT_KEEP_RING,
@@ -114,23 +106,48 @@ class SettingsOutlineTest {
         )
         assertEquals(SettingsOutline.PREDICT_RINGS_ITEMS.drop(1), SettingsOutline.PREDICT_RINGS_DETAIL_ITEMS)
         assertEquals(SettingsOutline.PREDICT_RINGS_ITEMS.drop(4), SettingsOutline.PREDICT_RING_SLOT_ITEMS)
+        // I WP: 共通は WP ボタン列に見せる数・HUD に描く数（前回の WP リストを自動で開くはない）、プリセットは WP の環
+        with(sec(SettingsSectionId.WP)) {
+            assertEquals(listOf(SettingKey.WP_BUTTONS, SettingKey.HUD_WP_COUNT), common)
+            assertEquals(listOf(SettingKey.WP_RING), preset)
+        }
+        // J 軌跡
+        with(sec(SettingsSectionId.TRACK)) {
+            assertFalse(hasCommon)
+            assertEquals(listOf(SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH), preset)
+        }
+        // K 数値の表示
+        with(sec(SettingsSectionId.NUMBERS)) {
+            assertEquals(listOf(SettingKey.OWNSHIP_POSITION), common)
+            assertEquals(listOf(SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR), preset)
+        }
+        // L 見え方: 共通の値だけを 4 つの小さな見出しで
+        with(sec(SettingsSectionId.LOOK)) {
+            assertTrue(common.isEmpty())
+            assertTrue(preset.isEmpty())
+            assertEquals(
+                listOf(
+                    SettingsGroup(SettingsGroupId.COLOR, listOf(SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.TRACK_COLOR)),
+                    SettingsGroup(SettingsGroupId.OPACITY, listOf(SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY)),
+                    SettingsGroup(
+                        SettingsGroupId.BRIGHTNESS,
+                        listOf(SettingKey.MAP_LINE_BRIGHTNESS, SettingKey.LANDMARK_BRIGHTNESS, SettingKey.RING_BRIGHTNESS, SettingKey.TRACK_BRIGHTNESS),
+                    ),
+                    SettingsGroup(SettingsGroupId.SIZE, listOf(SettingKey.MAP_LINE_WIDTH, SettingKey.RING_LABEL_SIZE)),
+                ),
+                commonGroups,
+            )
+            assertEquals(SettingsGroupId.entries.toList(), commonGroups.map { it.id })
+        }
+        // M その他・N 権限…は前のまま
         assertEquals(listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE), sec(SettingsSectionId.OTHER).common)
         assertEquals(listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES), sec(SettingsSectionId.INFO).plain)
-        // プリセットの値がある欄・共通の値がある欄
-        assertEquals(
-            listOf(
-                SettingsSectionId.POSITION_HEADING, SettingsSectionId.REACH, SettingsSectionId.RANGE, SettingsSectionId.MAP, SettingsSectionId.LANDMARKS, SettingsSectionId.DISPLAY,
-                SettingsSectionId.RINGS_TRACK,
-            ),
-            sections.filter { it.preset.isNotEmpty() }.map { it.id },
-        )
-        assertEquals(
-            listOf(
-                SettingsSectionId.POSITION_HEADING, SettingsSectionId.RANGE, SettingsSectionId.MAP, SettingsSectionId.LANDMARKS, SettingsSectionId.DISPLAY,
-                SettingsSectionId.WP, SettingsSectionId.RINGS_TRACK, SettingsSectionId.OTHER,
-            ),
-            sections.filter { it.common.isNotEmpty() }.map { it.id },
-        )
+        // 試験があるのは予測だけ。commonGroups があるのは見え方だけ
+        assertEquals(listOf(SettingsSectionId.PREDICT), sections.filter { it.experimental.isNotEmpty() }.map { it.id })
+        assertEquals(listOf(SettingsSectionId.LOOK), sections.filter { it.commonGroups.isNotEmpty() }.map { it.id })
+        // 共通の値の項目はどれも共通の値（プリセットの値の項目と重ならない）
+        val presetSet = sections.flatMap { it.presetItems }.toSet()
+        assertTrue(sections.flatMap { it.commonItems }.none { it in presetSet })
     }
 
     /** プリセットの値の項目は、プリセットの値の数え方（PresetFields）と合う（表は行ごと、止める / 戻す速度は 2 つ） */
@@ -200,8 +217,9 @@ class SettingsOutlineTest {
         // 知らない名前・空白は読み飛ばす
         assertEquals(setOf(SettingsSectionId.WP, SettingsSectionId.OTHER), SettingsOutline.decodeClosed(" wp ,old,,other,+files"))
         // 保存の名前は変えない（前のバージョンで閉じたセクションがそのまま戻るように）
+        // 20261212-D06: 名前を変えた欄（軌跡・数値の表示）は前の名前のまま。新しい欄は alt・predict・look
         assertEquals(
-            listOf("files", "position", "reach", "range", "map", "landmarks", "display", "wp", "ringsTrack", "other", "info"),
+            listOf("files", "position", "reach", "range", "map", "landmarks", "alt", "predict", "wp", "ringsTrack", "display", "look", "other", "info"),
             SettingsSectionId.entries.map { it.key },
         )
         // 20261121-D03: 前の版の「移動のプリセット」の欄の覚え（travelPreset）は読み飛ばす。新しい到達の判定の欄は、前の覚えでは開いている
@@ -212,6 +230,29 @@ class SettingsOutlineTest {
         assertTrue(SettingsSectionId.REACH in SettingsOutline.closeAll())
         // 設定の保存（NavSettings）とは別: 設定を初期値に戻しても変わらない（SettingsCodec の保存の名前に入っていない）
         assertFalse(io.github.eightbrows.navhud.core.nav.SettingsCodec.encode(NavSettings()).keys.any { it.contains("Closed") || it.contains("closed") })
+    }
+
+    /**
+     * 20261212-D06: 前の版（11 の欄）の閉じた欄の覚えを読む: 知っている名前（名前を変えた欄も前の名前）はそのまま閉じ、新しい欄（高度の表示・予測・見え方）は開いて始まる。
+     * 新しい欄も閉じれば覚え、全部閉じるにも入る
+     */
+    @Test
+    fun closedSectionsFromThePreviousVersion() {
+        val old = "+files,position,display,ringsTrack,info"
+        assertEquals(
+            setOf(SettingsSectionId.POSITION_HEADING, SettingsSectionId.NUMBERS, SettingsSectionId.TRACK, SettingsSectionId.INFO),
+            SettingsOutline.decodeClosed(old),
+        )
+        // 前の版で全部閉じていた
+        val oldAll = "files,position,reach,range,map,landmarks,display,wp,ringsTrack,other,info"
+        assertEquals(SettingsSectionId.entries.toSet() - setOf(SettingsSectionId.ALT, SettingsSectionId.PREDICT, SettingsSectionId.LOOK), SettingsOutline.decodeClosed(oldAll))
+        // 新しい欄を閉じて読み戻す
+        val closed = setOf(SettingsSectionId.ALT, SettingsSectionId.PREDICT, SettingsSectionId.LOOK)
+        assertEquals("+files,alt,predict,look", SettingsOutline.encodeClosed(closed))
+        assertEquals(closed, SettingsOutline.decodeClosed(SettingsOutline.encodeClosed(closed)))
+        assertTrue(closed.all { it in SettingsOutline.closeAll() })
+        // 目次のボタン: 閉じた新しい欄も開く
+        assertEquals(closed - SettingsSectionId.LOOK, SettingsOutline.openForJump(closed, SettingsSectionId.LOOK))
     }
 
     @Test
@@ -228,7 +269,7 @@ class SettingsOutlineTest {
         // 全て開く・全て閉じる
         assertEquals(emptySet<SettingsSectionId>(), SettingsOutline.openAll())
         assertEquals(SettingsSectionId.entries.toSet(), SettingsOutline.closeAll())
-        assertEquals("files,position,reach,range,map,landmarks,display,wp,ringsTrack,other,info", SettingsOutline.encodeClosed(SettingsOutline.closeAll()))
+        assertEquals("files,position,reach,range,map,landmarks,alt,predict,wp,ringsTrack,display,look,other,info", SettingsOutline.encodeClosed(SettingsOutline.closeAll()))
     }
 
     @Test

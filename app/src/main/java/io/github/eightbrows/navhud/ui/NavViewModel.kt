@@ -70,6 +70,7 @@ import io.github.eightbrows.navhud.core.io.FolderRole
 import io.github.eightbrows.navhud.core.io.LatLon
 import io.github.eightbrows.navhud.core.io.PickerMemory
 import io.github.eightbrows.navhud.core.io.PickMode
+import io.github.eightbrows.navhud.core.io.PickLoad
 import io.github.eightbrows.navhud.core.io.PickModes
 import io.github.eightbrows.navhud.core.io.PickerSource
 import io.github.eightbrows.navhud.core.io.StartupWaypoints
@@ -140,8 +141,8 @@ data class WaypointUiState(
         WaypointUiState(hasSavedList = false, message = message)
 }
 
-/** ファイルの画面（20261104-D03）: 軌跡か WP リストか */
-enum class FileSheetKind { TRACK, WAYPOINTS }
+/** 最近のファイル（履歴）の種類: 軌跡か WP リストか（20261212-D06 に前のファイルの画面の RecentKind から名前を変えた） */
+enum class RecentKind { TRACK, WAYPOINTS }
 
 /**
  * 最近のファイルの 1 行。openable: 開けるか（確かめている間は null。押せる）。
@@ -161,9 +162,6 @@ data class RecentFileRow(
 }
 
 private fun RecentFile.row(): RecentFileRow = RecentFileRow(uri, name, openedAtMs, null, entry, startMs, comment, count)
-
-/** 開いているファイルの画面。recent は新しい順 */
-data class FileSheetState(val kind: FileSheetKind, val recent: List<RecentFileRow>)
 
 /**
  * NavState を StateFlow で公開する。NavEngine への入力（Fix・tick）はすべてメインスレッドから行う。
@@ -214,10 +212,6 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** ファイルの画面（20261104-D03）。閉じていれば null */
-    private val _fileSheet = MutableStateFlow<FileSheetState?>(null)
-    val fileSheet: StateFlow<FileSheetState?> = _fileSheet.asStateFlow()
-
     private val _live = MutableStateFlow(LiveUiState())
     val live: StateFlow<LiveUiState> = _live.asStateFlow()
 
@@ -245,9 +239,9 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         }
         // 前回のファイル。zip なら前回選んだセッションを開く（見つからなければ一覧を出す）
         store.savedUri?.let { load(it, isSaved = true, entryName = store.savedEntry) }
-        // 設定「前回のリストを自動で開く」: ON で前回のリストがあれば読み込む。20261212-D04 から起動のときの WP リストのダイアログ
-        // （前回のリスト / リストを選ぶ / リストなし）は出さない。開かないときはリストなしで始める（core の StartupWaypoints）
-        if (StartupWaypoints.openPrevious(engine.settings.autoOpenLastList, wpStore.savedUri != null)) openPreviousList()
+        // 前回の WP リスト（20261212-D06 から軌跡と同じく、いつも開く。設定「前回の WP リストを自動で開く」はなくした）。
+        // 前回のリストがなければ WP なしで始める（core の StartupWaypoints）
+        if (StartupWaypoints.openPrevious(wpStore.savedUri != null)) openPreviousList()
         // 時計の tick。Fix が来ない欠損区間でも NO FIX とカウントダウンを進める
         viewModelScope.launch {
             while (isActive) {
@@ -291,49 +285,6 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** ファイル選択の結果。キャンセルなら null。 */
-    // ---- ファイルの画面と最近のファイル（20261104-D03）----
-
-    /** ファイルの画面を開く。最近のファイルを出し、開けるかどうかを IO スレッドで確かめる（開けないものはグレー） */
-    fun openFileSheet(kind: FileSheetKind) {
-        _fileSheet.value = FileSheetState(kind, recentRows(kind))
-        checkRecent(kind)
-    }
-
-    fun closeFileSheet() {
-        _fileSheet.value = null
-    }
-
-    private fun recentRows(kind: FileSheetKind): List<RecentFileRow> =
-        (if (kind == FileSheetKind.TRACK) store.recent else wpStore.recent).map { it.row() }
-
-    private fun checkRecent(kind: FileSheetKind) {
-        val rows = _fileSheet.value?.takeIf { it.kind == kind }?.recent ?: return
-        viewModelScope.launch {
-            val checked = withContext(Dispatchers.IO) { rows.map { it.copy(openable = FileAccess.canOpen(getApplication(), it.uri)) } }
-            val now = _fileSheet.value ?: return@launch
-            if (now.kind != kind) return@launch
-            val ok = checked.associate { it.uri to it.openable }
-            _fileSheet.value = now.copy(recent = now.recent.map { r -> r.copy(openable = ok[r.uri] ?: r.openable) })
-        }
-    }
-
-    /** 最近のファイルを押した: 画面を閉じて、そのファイルを開く（選んだときと同じ。zip ならセッションの一覧、違う種類なら読み込まない） */
-    fun openRecent(kind: FileSheetKind, uri: String) {
-        closeFileSheet()
-        when (kind) {
-            FileSheetKind.TRACK -> onTrackPicked(uri.toUri())
-            FileSheetKind.WAYPOINTS -> loadWaypoints(uri.toUri(), isSaved = false)
-        }
-    }
-
-    /** ✕: 最近のファイルから消す。どこにも使っていなければ（読み込み中・前回のファイル・もう一方の履歴でもなければ）権限を返す */
-    fun removeRecent(kind: FileSheetKind, uri: String) {
-        if (kind == FileSheetKind.TRACK) store.removeRecent(uri) else wpStore.removeRecent(uri)
-        store.pairs.prune(store.recent.map { TrackKey(it.uri, it.entry) })
-        releaseUnused(listOf(uri))
-        _fileSheet.value = _fileSheet.value?.let { s -> s.copy(recent = s.recent.filter { it.uri != uri }) }
-    }
-
     // ---- 軌跡と WP を選ぶ画面（20261209-D06。FILE で開く。20261209-D07 に作り直した: プレビュー・タブ・フォルダ・お気に入り）----
 
     private val _picker = MutableStateFlow<TrackPickerUi?>(null)
@@ -426,7 +377,16 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 軌跡を選ぶ: 履歴優先なら WP はその軌跡と組にした WP を選び直す。選択優先なら WP は変えない（20261212-D03） */
     fun selectPickerTrack(key: TrackKey, name: String) {
-        updatePicker { withAutoWp(it.copy(track = key, trackName = name, wpTouched = false, message = null)) }
+        updatePicker { withAutoWp(it.copy(track = key, trackName = name, trackNone = false, wpTouched = false, message = null)) }
+        refreshPreview()
+    }
+
+    /**
+     * 軌跡の一覧の先頭の「軌跡なし」（20261212-D06。WP の「WPなし」と同じ形）: 読み込むと今の軌跡を外す（前の「クリア」）。
+     * 組はないので、履歴優先でも WP は「WPを変えない」（自分で選んだ WP はそのまま）
+     */
+    fun selectPickerTrackNone() {
+        updatePicker { withAutoWp(it.copy(track = null, trackName = null, trackNone = true, message = null)) }
         refreshPreview()
     }
 
@@ -443,7 +403,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         updatePicker {
             withStar(
                 it.copy(
-                    track = TrackKey(t, row.fav.session), trackName = row.fav.track,
+                    track = TrackKey(t, row.fav.session), trackName = row.fav.track, trackNone = false,
                     wp = row.wpUri?.let(WpChoice::File) ?: WpChoice.None, wpName = row.fav.wp,
                     wpMissing = false, wpTouched = true, wpFromPair = false, message = null,
                 ),
@@ -1014,24 +974,36 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun loadPicked() {
         val p = _picker.value ?: return
-        val track = p.track ?: return
+        val plan = PickLoad.plan(p.track, p.trackNone, p.wp) ?: return
         previewJob?.cancel()
         _picker.value = null
-        if (p.wp != WpChoice.Keep) {
+        // 20261212-D06:「軌跡なし」は WP を選んだとおりにして、今の軌跡を外す（前の軌跡のタブの「クリア」と同じ。確かめは画面が出す）。組は覚えない
+        if (plan.clearTrack) {
+            applyPickedWp(p.wp)
+            clearTrack()
+            return
+        }
+        val track = plan.track ?: return
+        if (plan.rememberPair) {
             // 組を覚えるのは、選び方のモードによらず同じ（20261212-D03）
             if (track.entry == null && isZipRow(track, p.trackName)) pendingPairWp = p.wp else PickModes.remember(store.pairs, track, p.wp)
         } else {
             pendingPairWp = null
         }
-        when (val w = p.wp) {
-            WpChoice.Keep -> Unit
-            WpChoice.None -> clearWaypointsForPicker()
-            is WpChoice.File -> loadWaypoints(w.uri.toUri(), isSaved = false)
-        }
+        applyPickedWp(p.wp)
         val uri = track.uri.toUri()
         store.remember(uri)
         track.entry?.let(store::rememberEntry)
         load(uri, isSaved = false, entryName = track.entry)
+    }
+
+    /** 選んだ WP にする（WPを変えない / WPなし / ファイル） */
+    private fun applyPickedWp(wp: WpChoice) {
+        when (wp) {
+            WpChoice.Keep -> Unit
+            WpChoice.None -> clearWaypointsForPicker()
+            is WpChoice.File -> loadWaypoints(wp.uri.toUri(), isSaved = false)
+        }
     }
 
     /** zip の行か（名前で見る。開くまで中身は分からないので、.zip で終わるもの） */
@@ -1051,12 +1023,12 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
      * WP は数も入れる。軌跡の履歴から外れた軌跡の組（軌跡 → WP）は忘れる
      */
     private fun recordRecent(
-        kind: FileSheetKind, uri: Uri, name: String, error: Throwable? = null,
+        kind: RecentKind, uri: Uri, name: String, error: Throwable? = null,
         entry: String? = null, startMs: Long? = null, comment: String? = null, count: Int? = null,
     ) {
         val file = RecentFile(uri.toString(), name, System.currentTimeMillis(), entry, startMs, comment?.ifEmpty { null }, count)
-        val out = if (kind == FileSheetKind.TRACK) store.recordRecent(file, error) else wpStore.recordRecent(file, error)
-        if (kind == FileSheetKind.TRACK) store.pairs.prune(store.recent.map { TrackKey(it.uri, it.entry) })
+        val out = if (kind == RecentKind.TRACK) store.recordRecent(file, error) else wpStore.recordRecent(file, error)
+        if (kind == RecentKind.TRACK) store.pairs.prune(store.recent.map { TrackKey(it.uri, it.entry) })
         releaseUnused(out)
     }
 
@@ -1075,6 +1047,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     /** 前回の WP リストを忘れる（読めなかったとき・クリアしたとき）。使っていなければ権限も返す */
     private fun forgetWaypointFile() = releaseUnused(listOf(wpStore.forget()))
 
+    /** 開発用の画面の「軌跡を選ぶ」: 選んだファイルを読み込む */
     fun onTrackPicked(uri: Uri?) {
         if (uri == null) return
         store.remember(uri)
@@ -1529,12 +1502,6 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         addWaypoint(Waypoint(defaultWaypointName(), ll.lat, ll.lon))
     }
 
-    /** インポート（CSV / GPX）。リストを置き換える。キャンセルなら null。 */
-    fun importWaypoints(uri: Uri?) {
-        if (uri == null) return
-        loadWaypoints(uri, isSaved = false)
-    }
-
     /** エクスポート（CSV）。キャンセルなら null。 */
     fun exportWaypoints(uri: Uri?) {
         if (uri == null) return
@@ -1552,7 +1519,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** 起動のとき: 前回のリストを開く（設定「前回の WP リストを自動で開く」が ON のとき） */
+    /** 起動のとき: 前回のリストを開く */
     private fun openPreviousList() {
         wpStore.savedUri?.let { loadWaypoints(it, isSaved = true) }
     }
@@ -1564,7 +1531,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                 .onSuccess { loaded ->
                     wpStore.remember(uri, writable = false)
                     // 最近のファイル（20261104-D03）: 読み込めた（WP リストだった）ファイルだけ入れる
-                    recordRecent(FileSheetKind.WAYPOINTS, uri, loaded.displayName, count = loaded.result.waypoints.size)
+                    recordRecent(RecentKind.WAYPOINTS, uri, loaded.displayName, count = loaded.result.waypoints.size)
                     publish(engine.setWaypoints(loaded.result.waypoints))
                     // ひとこと（20261103-D01）: 「WP 6 件（うち無効 1）を読み込みました（wp_profile.csv）」
                     val sum = LoadSummary.waypoints(loaded.result.waypoints)
@@ -1584,7 +1551,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                 .onFailure { e ->
                     if (isSaved) forgetWaypointFile()
                     // 違う種類のファイルだったら、最近のファイルに入れない（入っていれば消す）
-                    if (e is FileKindException) recordRecent(FileSheetKind.WAYPOINTS, uri, e.fileName, e)
+                    if (e is FileKindException) recordRecent(RecentKind.WAYPOINTS, uri, e.fileName, e)
                     val what = uiText(if (isSaved) R.string.what_last_list else R.string.what_chosen_file)
                     // 軌跡のファイルだった（20261103-D01）: 読み込まずに知らせる（前回のリストのときも同じ）
                     val message = (e as? FileKindException)?.let { uiText(R.string.msg_not_wp_list, it.fileName) }
@@ -1636,10 +1603,10 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                     // その zip の行がまだなければ入れる（あればそのまま。セッションを選んだら、その行に替わる）
                     when (opened) {
                         is OpenedTrack.Track -> recordRecent(
-                            FileSheetKind.TRACK, uri, opened.track.fileName,
+                            RecentKind.TRACK, uri, opened.track.fileName,
                             entry = opened.track.entry, startMs = opened.track.result.fixes.minOfOrNull { it.timeMs }, comment = opened.track.comment,
                         )
-                        is OpenedTrack.Sessions -> if (store.recent.none { it.uri == uri.toString() }) recordRecent(FileSheetKind.TRACK, uri, opened.zip.displayName)
+                        is OpenedTrack.Sessions -> if (store.recent.none { it.uri == uri.toString() }) recordRecent(RecentKind.TRACK, uri, opened.zip.displayName)
                     }
                     when (opened) {
                         is OpenedTrack.Track -> start(opened.track)
@@ -1653,7 +1620,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 .onFailure { e ->
                     forgetTrackFile()
-                    if (e is FileKindException) recordRecent(FileSheetKind.TRACK, uri, e.fileName, e)
+                    if (e is FileKindException) recordRecent(RecentKind.TRACK, uri, e.fileName, e)
                     // 読み込めなかった: トラックを読み込んでいないときと同じにする（前のトラックの線も消す。20261103-D01。前は線だけ残っていた）
                     trackFixes = emptyList()
                     publish(engine.clearReplayTrack())

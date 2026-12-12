@@ -88,6 +88,8 @@ data class TrackPickerUi(
     val favorites: FavoritesUi = FavoritesUi(),
     val track: TrackKey? = null,
     val trackName: String? = null,
+    /** 軌跡の一覧の先頭の「軌跡なし」を選んでいる（20261212-D06。読み込むと今の軌跡を外す。track は null） */
+    val trackNone: Boolean = false,
     val wp: WpChoice = WpChoice.Keep,
     val wpName: String? = null,
     val wpMissing: Boolean = false,

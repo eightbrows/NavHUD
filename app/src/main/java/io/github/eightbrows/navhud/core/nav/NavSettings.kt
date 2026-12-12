@@ -315,8 +315,6 @@ data class NavSettings(
     val mapTheme: ColorTheme = ColorTheme.GREEN,
     /** ARC の自機の位置（5段）。既定は下から4段目（NEAR_CENTER。保存がない・読めない値も同じ。20261025-D01 で実機の設定に合わせた。前は HIGHER） */
     val ownshipPosition: OwnshipPosition = OwnshipPosition.NEAR_CENTER,
-    /** 起動時に前回の WP リストを自動で開く（起動時の選択を出さない） */
-    val autoOpenLastList: Boolean = true,
     /** 標高プロファイルの表示サイズ（§6.6） */
     val profileSize: ProfileSize = ProfileSize.OFF,
     /** PAN（ドラッグで地図を動かす）のあと、操作がないまま現在地へ戻るまで [秒] */

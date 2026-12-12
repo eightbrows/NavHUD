@@ -81,9 +81,9 @@
     <string name="back_to_toc">▲ 目次</string>
     <string name="default_value">（初期値：%1$s）</string>
     <string name="sec_position_heading">測位と方位</string>
-    <string name="sec_rings_track">距離環と軌跡</string>
+    <string name="sec_rings_track">軌跡</string>
     <string name="sec_info">権限・情報・データの出典</string>
-    <string name="sec_display">画面</string>
+    <string name="sec_display">数値の表示</string>
     <string name="color_white">白</string>
     <string name="color_green">緑</string>
     <string name="color_amber">琥珀</string>
@@ -154,6 +154,15 @@
     <string name="sec_reach">到達の判定</string>
     <string name="settings_preset_values">%1$sの値</string>
     <string name="settings_common_values">共通の値</string>
+    <!-- 20261212-D06: 設定の画面の並べ直し（試験の小見出し・新しい欄・見え方の小さな見出し） -->
+    <string name="settings_experimental">試験</string>
+    <string name="sec_alt">高度の表示</string>
+    <string name="sec_predict">予測</string>
+    <string name="sec_look">見え方</string>
+    <string name="group_color">色</string>
+    <string name="group_opacity">不透明度</string>
+    <string name="group_brightness">明るさ</string>
+    <string name="group_size">大きさと太さ</string>
     <string name="settings_mark_changed">黄色の反転 ＝ 初期値から変えたプリセットの値</string>
     <string name="settings_mark_changed_common">黄色の枠 ＝ 初期値から変えた共通の値</string>
     <string name="band_now">今：%1$s</string>
@@ -207,9 +216,9 @@
     <string name="wp_ring_mid">中点中心</string>
     <string name="wp_ring_note">WP の色の細い破線の環を 1 つ描く（文字はなし）。自機中心: 自機を中心に次の WP を通る。WP 中心: 次の WP を中心に自機を通る。中点中心: 自機と次の WP の真ん中を中心に両方を通る。WP が画面の外でも、画面にかかる所だけ描く。予測の距離環の全体が OFF でも、この設定だけで描く（次の WP があって、NO FIX でないとき）。見た目だけ</string>
     <!-- 高度の表示（試験。20261210-D03） -->
-    <string name="alt_tape_box">高度の表示（試験）</string>
+    <string name="alt_tape_box">高度の表示</string>
     <string name="alt_tape">高度の表示</string>
-    <string name="alt_tape_note">試験中の表示。画面の右端に縦の高度テープを出す。高さは数値の欄の下から右の操作列の上まで、中央の枠が今の高度。高度・V/S・AGL は数値の欄と同じ値（過去の点だけ）。見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定は変えない。高度のない記録では出さない。OFF のときも下の項目は変えられる</string>
+    <string name="alt_tape_note">画面の右端に縦の高度テープを出す。高さは数値の欄の下から右の操作列の上まで、中央の枠が今の高度。高度・V/S・AGL は数値の欄と同じ値（過去の点だけ）。見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定は変えない。高度のない記録では出さない。OFF のときも下の項目は変えられる</string>
     <string name="alt_tape_tape">テープ</string>
     <string name="alt_tape_tape_note">目盛りと中央の枠（今の高度。整数 m）。NO FIX は灰色で「---」</string>
     <string name="alt_tape_vs_bar">V/S のバー</string>
@@ -281,8 +290,8 @@
     <string name="sec_map_layers">地図</string>
     <string name="map_layers_note">国土地理院「地球地図日本」（1/100万相当）の線を、地図のいちばん下に暗く描きます。項目ごとに、どの縮尺まで描くかを選びます（R1 ＝ 自機から 1 つ目の距離環の距離が、その値以下のときに描く）。空港と山頂は、下のランドマークの欄で選びます。</string>
     <string name="base_map">背景地図</string>
-    <string name="map_line_width">線の太さ</string>
-    <string name="map_line_brightness">線の明るさ</string>
+    <string name="map_line_width">地図の線の太さ</string>
+    <string name="map_line_brightness">地図の線の明るさ</string>
     <string name="map_range_off">OFF</string>
     <string name="map_range_5">〜5k</string>
     <string name="map_range_10">〜10k</string>
@@ -302,7 +311,7 @@
     <string name="map_layer_ferry">フェリーの航路</string>
     <string name="sec_landmarks">ランドマーク</string>
     <string name="landmarks_note">空港と山頂の記号（名前は出さず、空港は ICAO の略号だけ）。背景地図の ON・OFF とは別に選べ、線の太さ・明るさの段は効きません。空港の民間は国土数値情報の空港（自衛隊との共用を含む。塗りつぶしの飛行機）、軍用は自衛隊・米軍の専用の飛行場（白抜きの飛行機）。大はいちばん長い滑走路が 2,000 m 以上、小は 600 m 以上（600 m 未満は描きません）。略号・滑走路・滑走路の延長線（破線）は、記号が出ている空港にだけ出ます。滑走路は両端の位置が分かるものだけです。山頂の高・中は目印になる山（標高 1,500 m 以上が高）、低はほかの山。</string>
-    <string name="landmark_brightness">明るさ</string>
+    <string name="landmark_brightness">ランドマークの明るさ</string>
     <string name="landmark_airport_civil_large">空港・民間（大）</string>
     <string name="landmark_airport_civil_small">空港・民間（小）</string>
     <string name="landmark_airport_mil_large">空港・軍用（大）</string>
@@ -316,7 +325,6 @@
     <string name="landmark_peak_low">山頂（低）</string>
     <string name="sec_other">その他</string>
     <string name="keep_screen_on">画面常時点灯</string>
-    <string name="auto_open_last">前回の WP リストを自動で開く</string>
     <string name="reset_settings">設定を初期値に戻す</string>
     <string name="app_language">アプリの言語</string>
     <string name="language_system">端末に合わせる</string>
@@ -374,7 +382,6 @@
     <string name="wp_settings_title">WP設定</string>
     <string name="wp_add">追加</string>
     <string name="wp_paste">貼り付け</string>
-    <string name="wp_import">インポート</string>
     <string name="wp_export">エクスポート</string>
     <string name="wp_reverse">逆順にする</string>
     <string name="wp_adjust_times">時刻を一括調整</string>
@@ -394,19 +401,10 @@
     <string name="track_clear">クリア</string>
     <string name="track_clear_title">軌跡をクリア</string>
     <string name="track_clear_confirm">読み込んでいる軌跡（%1$s）を外します。次の起動でも、前回のファイルは開きません。</string>
-    <string name="sheet_track">軌跡</string>
-    <string name="sheet_wp">WP リスト</string>
-    <string name="sheet_loaded">読み込み中</string>
     <string name="sheet_none">なし</string>
-    <string name="sheet_recent">最近のファイル</string>
-    <string name="sheet_choose">ファイルを選ぶ…</string>
     <string name="sheet_cannot_open">開けません</string>
-    <string name="sheet_clear">クリア</string>
     <string name="sheet_remove">履歴から消す</string>
-    <string name="sheet_track_summary">%1$s 点・%2$s</string>
-    <string name="sheet_session">セッション %1$s</string>
     <string name="sheet_wp_summary">%1$s 件</string>
-    <string name="sheet_wp_summary_disabled">%1$s 件（うち無効 %2$s）</string>
     <string name="sheet_no_file">（ファイルなし）</string>
     <string name="close">閉じる</string>
     <string name="about_wp_editor">WP エディタ</string>
@@ -531,6 +529,11 @@
     <string name="picker_keep">WPを変えない</string>
     <string name="picker_keep_now">（今：%1$s）</string>
     <string name="picker_none">WPなし</string>
+    <!-- 20261212-D06: 軌跡のタブの先頭の「軌跡なし」・WP タブのいちばん下の「WP の一覧・編集…」・WP設定の書き出していない変更の帯 -->
+    <string name="picker_track_none">軌跡なし</string>
+    <string name="wp_list_edit">WP の一覧・編集…</string>
+    <string name="wp_dirty_band">⚠ 書き出していない変更があります</string>
+    <string name="wp_dirty_band_note">アプリの中には保存しません。残すときは「エクスポート」で書き出してください</string>
     <string name="picker_wp_missing">前回の WP が見つかりません</string>
     <string name="picker_load">読み込む</string>
     <string name="picker_mode_history">履歴優先</string>
@@ -539,10 +542,6 @@
     <string name="picker_tab_favorites">お気に入り</string>
     <string name="picker_tab_tracks">軌跡</string>
     <string name="picker_tab_wps">WP</string>
-    <string name="wp_ops_title">WP の操作</string>
-    <string name="wp_ops_list">一覧・編集</string>
-    <string name="wp_ops_import">読み込み…</string>
-    <string name="wp_ops_export">書き出し…</string>
     <string name="picker_src_folder">フォルダ</string>
     <string name="picker_src_history">履歴</string>
     <string name="picker_other">ほかの場所から選ぶ…</string>

@@ -543,9 +543,10 @@ class AltTapeTest {
 
     @Test
     fun settingsBox() {
-        // 「画面」の欄のプリセットの値のいちばん下に囲み。囲みの中は全体・部品 7 つ・目盛り・幅と秒数・矢印の秒数・振れ幅・警告の高さ
-        val display = SettingsOutline.SECTIONS.single { it.id == SettingsSectionId.DISPLAY }
-        assertEquals(SettingKey.ALT_TAPE_GROUP, display.preset.last())
+        // 20261212-D06 から「高度の表示」の欄のプリセットの値の囲み（前は「画面」の欄の試験）。囲みの中は全体・部品 7 つ・目盛り・幅と秒数・矢印の秒数・振れ幅・警告の高さ
+        val display = SettingsOutline.SECTIONS.single { it.id == SettingsSectionId.ALT }
+        assertEquals(listOf(SettingKey.ALT_TAPE_GROUP), display.preset)
+        assertTrue(display.experimental.isEmpty())
         assertEquals(SettingKey.ALT_TAPE, SettingsOutline.ALT_TAPE_ITEMS.first())
         assertEquals(15, SettingsOutline.ALT_TAPE_ITEMS.size)
         assertTrue(display.presetItems.containsAll(SettingsOutline.ALT_TAPE_ITEMS))

@@ -35,7 +35,12 @@ object SettingsCodec {
         OLD_KEY_SOURCE_MODE,
         // 20261121-D01: 方位精度の上限を移動のプリセットの値にした。前の全体の値は読まずに消す（自動車は 20°）
         OLD_KEY_MAX_BEARING_ACC,
+        // 20261212-D06: 設定「前回の WP リストを自動で開く」をなくした（起動のときはいつも前回の WP リストを開く）。読まずに消す
+        OLD_KEY_AUTO_OPEN_LAST,
     )
+
+    /** 20261212-D06 でなくした「前回の WP リストを自動で開く」。設定ファイルにあっても読めない項目には数えない（読み飛ばす） */
+    const val OLD_KEY_AUTO_OPEN_LAST = "autoOpenLastList"
 
     /**
      * もう使わないプリセットの値の名前（頭 car. / walk. / custom1〜3. のあと。読まない。読み込みのときに消す）。
@@ -75,7 +80,6 @@ object SettingsCodec {
         "mapTheme" to s.mapTheme.name,
         "ownshipPosition" to s.ownshipPosition.name,
         "panReturnSec" to s.panReturnSec.toString(),
-        "autoOpenLastList" to s.autoOpenLastList.toString(),
         "keepScreenOn" to s.keepScreenOn.toString(),
         "baseMap" to s.baseMap.toString(),
         "landmarkBrightnessLevel" to s.landmarkBrightness.toString(),
@@ -317,7 +321,6 @@ object SettingsCodec {
             mapTheme = r.enum("mapTheme", ColorTheme.entries.toTypedArray(), oldTheme ?: d.mapTheme),
             ownshipPosition = r.enum("ownshipPosition", OwnshipPosition.entries.toTypedArray(), d.ownshipPosition),
             panReturnSec = r.int("panReturnSec", d.panReturnSec).coerceIn(NavSettings.PAN_RETURN_SEC_RANGE),
-            autoOpenLastList = r.bool("autoOpenLastList", d.autoOpenLastList),
             keepScreenOn = r.bool("keepScreenOn", d.keepScreenOn),
             baseMap = r.bool("baseMap", d.baseMap),
             landmarkBrightness = r.int("landmarkBrightnessLevel", d.landmarkBrightness).takeIf { it in NavSettings.MAP_LINE_LEVELS } ?: d.landmarkBrightness,
@@ -535,6 +538,8 @@ object SettingsCodec {
             }
             // 20261211-D02: 前の次の WP の環・WP 中心の環は wpRing に移して読む
             if (f == OLD_FIELD_WP_RING || f == OLD_FIELD_WP_CENTER_RING) continue
+            // 20261212-D06: なくした「前回の WP リストを自動で開く」は読み飛ばす
+            if (k == OLD_KEY_AUTO_OPEN_LAST) continue
             val used = full[k]
             if (used == null) out += ImportIssue(k, v, null) else if (!sameValue(v, used)) out += ImportIssue(k, v, used)
         }

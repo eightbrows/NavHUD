@@ -484,7 +484,6 @@ private val FIELD_LABELS: Map<String, Int> = mapOf(
     "mapTheme" to R.string.map_color,
     "ownshipPosition" to R.string.ownship_position,
     "panReturnSec" to R.string.pan_return,
-    "autoOpenLastList" to R.string.auto_open_last,
     "keepScreenOn" to R.string.keep_screen_on,
     "baseMap" to R.string.base_map,
     "landmarkBrightnessLevel" to R.string.landmark_brightness,

@@ -8,11 +8,11 @@ interface KeyValueStore {
 }
 
 /**
- * 起動のときの WP リスト（20261212-D04）: 設定「前回の WP リストを自動で開く」が ON で前回のリストを覚えていれば開く。そうでなければリストなしで始める。
- * 前の「前回のリスト / リストを選ぶ / リストなし」のダイアログ（§6.5）は出さない（選ぶ・聞くの答えはない）
+ * 起動のときの WP リスト（20261212-D04。20261212-D06 から軌跡と同じく、いつも開く）: 前回のリストを覚えていれば開く。そうでなければリストなしで始める。
+ * 前の「前回のリスト / リストを選ぶ / リストなし」のダイアログ（§6.5）は出さない。設定「前回の WP リストを自動で開く」はなくした
  */
 object StartupWaypoints {
-    fun openPrevious(autoOpenLastList: Boolean, hasSavedList: Boolean): Boolean = autoOpenLastList && hasSavedList
+    fun openPrevious(hasSavedList: Boolean): Boolean = hasSavedList
 }
 
 /**

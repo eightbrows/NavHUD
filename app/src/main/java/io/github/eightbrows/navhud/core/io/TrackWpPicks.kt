@@ -53,6 +53,26 @@ object PickModes {
 }
 
 /**
+ * 「読み込む」で何をするか（20261212-D06）: 軌跡の一覧の先頭の「軌跡なし」を選んでいれば、今の軌跡を外す（前の軌跡のタブの「クリア」と同じ）。
+ * WP は選んだとおり（WPを変えない / WPなし / ファイル）。軌跡なしのときは組を覚えない。軌跡も軌跡なしも選んでいなければ読み込めない
+ */
+object PickLoad {
+    /** clearTrack: 今の軌跡を外す。track: 読み込む軌跡。rememberPair: 軌跡と WP の組を覚える（「WPを変えない」は覚えない） */
+    data class Plan(val clearTrack: Boolean, val track: TrackKey?, val wp: WpChoice, val rememberPair: Boolean)
+
+    fun canLoad(track: TrackKey?, trackNone: Boolean): Boolean = trackNone || track != null
+
+    fun plan(track: TrackKey?, trackNone: Boolean, wp: WpChoice): Plan? = when {
+        trackNone -> Plan(clearTrack = true, track = null, wp = wp, rememberPair = false)
+        track != null -> Plan(clearTrack = false, track = track, wp = wp, rememberPair = wp != WpChoice.Keep)
+        else -> null
+    }
+
+    /** 確かめ（前のクリアと同じ）を出すか: 軌跡なしで、今読み込んでいる軌跡があるとき */
+    fun confirm(trackNone: Boolean, trackLoaded: Boolean): Boolean = trackNone && trackLoaded
+}
+
+/**
  * 軌跡と WP の組の記憶（20261209-D06。軌跡と WP を選ぶ画面）: 「読み込む」で読み込んだ軌跡 → WP（WP ファイル / WPなし）を覚える。
  * 「WPを変えない」で読み込んだときは覚え直さない（前の組のまま）。覚えておくのは軌跡の履歴にある軌跡の分だけ（prune）。Android に依存しない
  */
