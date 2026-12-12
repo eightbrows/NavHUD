@@ -30,6 +30,7 @@ import io.github.eightbrows.navhud.core.replay.ReplayClock
 import io.github.eightbrows.navhud.core.replay.ReplaySpeed
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.core.view.LoadSummary
+import io.github.eightbrows.navhud.core.nav.SettingsSession
 import io.github.eightbrows.navhud.core.view.SettingsOutline
 import io.github.eightbrows.navhud.core.view.SettingsSectionId
 import io.github.eightbrows.navhud.source.AppLanguage
@@ -1131,6 +1132,54 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         if (map != null && next.mapLayersInUse() != before) viewModelScope.launch(Dispatchers.IO) { map.preload(next.mapLayersInUse()) }
     }
 
+    // ---- 設定を変えた回数（20261212-D07。core の SettingsSession・ChangeCounts）----
+
+    /** 設定画面を開いている間の数え方（開いていなければ null） */
+    private var settingsSession: SettingsSession? = null
+
+    /** 設定画面の項目の操作で変える（数える。プリセットの切り替え・初期値に戻すなどは updateSettings で、数えない） */
+    fun updateSettingItem(item: String, transform: (NavSettings) -> NavSettings) {
+        val before = engine.settings
+        updateSettings(transform)
+        settingsSession?.record(item, before, engine.settings)
+    }
+
+    /** 設定画面を開いた */
+    fun beginSettingsSession() {
+        settingsSession = SettingsSession(engine.settings)
+    }
+
+    /** 設定画面を閉じた: 操作して値が変わった項目に 1 を足す（今使っている設定ファイルに） */
+    fun endSettingsSession() {
+        val s = settingsSession ?: return
+        settingsSession = null
+        library.addCounts(s.finish(engine.settings))
+        refreshFiles()
+    }
+
+    /** 設定ファイルが替わるとき（切り替え・使っている設定ファイルを消した）: それまでの分を前の設定ファイルに数え、新しい設定ファイルで数え直す */
+    private inline fun aroundFileChange(block: () -> Unit) {
+        val open = settingsSession != null
+        endSettingsSession()
+        block()
+        if (open) beginSettingsSession()
+    }
+
+    /** 開発者モードの「回数を 0 に戻す」: 今使っている設定ファイルの回数を全部 0 にする（今開いている画面の分は、閉じたときに数える） */
+    fun resetChangeCounts() {
+        library.resetCounts()
+        refreshFiles()
+    }
+
+    /** 開発者モード（20261212-D07。端末の設定。設定ファイルには入れない） */
+    private val _developerMode = MutableStateFlow(settingsStore.developerMode)
+    val developerMode: StateFlow<Boolean> = _developerMode.asStateFlow()
+
+    fun setDeveloperMode(on: Boolean) {
+        settingsStore.developerMode = on
+        _developerMode.value = on
+    }
+
     /** 移動のプリセットを選ぶ（20261209-D05。上部バーの一覧から。設定画面の帯のボタンと同じ） */
     fun selectTravelMode(m: io.github.eightbrows.navhud.core.nav.TravelMode) = updateSettings { it.selectTravelMode(m) }
 
@@ -1176,6 +1225,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             activeComment = f?.doc?.comment ?: fileStore.mineComment,
             full = library.isFull,
             message = message,
+            counts = library.counts(),
         )
     }
 
@@ -1183,7 +1233,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 切り替える（すぐその設定で動かす。移動のプリセットの選択は変えない） */
     fun switchSettingsFile(id: String) {
-        applySettings(library.switchTo(id, engine.settings.travelMode))
+        aroundFileChange { applySettings(library.switchTo(id, engine.settings.travelMode)) }
         refreshFiles(null)
     }
 
@@ -1219,7 +1269,8 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteSettingsFile(id: String) {
-        library.delete(id, engine.settings.travelMode)?.let(::applySettings)
+        if (id == library.activeId) aroundFileChange { library.delete(id, engine.settings.travelMode)?.let(::applySettings) }
+        else library.delete(id, engine.settings.travelMode)?.let(::applySettings)
         refreshFiles(null)
     }
 
@@ -1355,15 +1406,10 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         _diff.value = null
     }
 
-    /** 設定画面のスクロール位置（20261023-D01。閉じたときの位置を覚える。設定を初期値に戻しても変わらない） */
-    var settingsScrollY: Int
-        get() = settingsStore.settingsScrollY
-        set(v) { settingsStore.settingsScrollY = v }
-
-    /** 設定画面の閉じたセクション（20261104-D02。スクロール位置と同じく覚える。設定を初期値に戻しても変わらない） */
-    var settingsClosedSections: Set<SettingsSectionId>
-        get() = SettingsOutline.decodeClosed(settingsStore.settingsClosedSections)
-        set(v) { settingsStore.settingsClosedSections = SettingsOutline.encodeClosed(v) }
+    /** 設定画面の最後に選んだ欄（20261212-D07。初めては数値の表示。設定を初期値に戻しても変わらない） */
+    var settingsSection: SettingsSectionId
+        get() = SettingsOutline.decodeSection(settingsStore.settingsSection)
+        set(v) { settingsStore.settingsSection = SettingsOutline.encodeSection(v) }
 
     /** 設定を初期値に戻す（20261121-D03 から全部のプリセットと共通の値。前はカスタム1〜3 の値を残した）。 */
     fun resetSettings() = updateSettings { it.resetAll() }

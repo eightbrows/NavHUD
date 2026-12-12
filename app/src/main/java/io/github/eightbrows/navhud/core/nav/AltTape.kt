@@ -41,6 +41,29 @@ data class AltTapeConfig(
     }
 }
 
+/**
+ * 高度のテープの塗り（地表面の茶・海面の青）の濃さ（20261212-D07。共通の値。選べる値はボタンの不透明度と同じ。初期値 100% は不透明）。
+ * D04〜D06 の決まり（D03 までの濃さの 60%）はこの設定に置き換えた。60% が D06 と同じ濃さ（alpha60）で、100% が不透明。
+ * そのあいだと 60% より下はまっすぐにつなぐ（0% は透明）
+ */
+object AltFill {
+    const val DEFAULT_PCT = 100
+
+    /** D06 と同じ濃さになる値 [%] */
+    const val D06_PCT = 60
+
+    val CHOICES_PCT: List<Int> = Tuning.PCT_CHOICES
+
+    /** pct の濃さの不透明度。alpha60 は D06 の不透明度（地表面・海面で違う） */
+    fun alpha(pct: Int, alpha60: Float): Float = when {
+        pct >= 100 -> 1f
+        pct == D06_PCT -> alpha60
+        pct > D06_PCT -> alpha60 + (1f - alpha60) * (pct - D06_PCT) / (100 - D06_PCT)
+        pct <= 0 -> 0f
+        else -> alpha60 * pct / D06_PCT
+    }
+}
+
 /** 高度の表示の決まり（20261210-D03）。Android に依存しない */
 object AltTape {
     /** テープ全体の幅の選べる値 [m]（手動の幅・自動の最小の幅） */

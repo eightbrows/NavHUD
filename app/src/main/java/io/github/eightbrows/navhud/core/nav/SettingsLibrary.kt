@@ -27,6 +27,9 @@ interface SettingsLibraryBackend {
     /** 自分の設定の識別名（20261209-D05。値ではない。null は初期値（画面の言語の「自端末」。20261209-D05 は「自分」）） */
     var mineShortName: String?
 
+    /** 自端末の設定の、設定を変えた回数（20261212-D07。値ではない） */
+    var mineCounts: Map<String, Int>
+
     /** 使っている設定ファイルの id（null は自分の設定） */
     var activeId: String?
 
@@ -111,7 +114,7 @@ class SettingsLibrary(private val b: SettingsLibraryBackend) {
      * 自分の設定も複製できる（識別名は今の自分の設定の識別名。mineShort は覚えていないときの「自分」）
      */
     fun duplicate(id: String, copyName: (String) -> String, mineName: String, mineShort: String): AddResult {
-        val src = if (id == MINE) SettingsFileDoc(mineName, mineShortName(mineShort), b.mineComment, valuesOf(b.loadMine()))
+        val src = if (id == MINE) SettingsFileDoc(mineName, mineShortName(mineShort), b.mineComment, valuesOf(b.loadMine()), counts = b.mineCounts)
         else file(id)?.doc?.copy(source = SettingsFileSource()) ?: return AddResult.Full
         return add(src.copy(name = copyName(src.name)), mineName)
     }
@@ -130,7 +133,10 @@ class SettingsLibrary(private val b: SettingsLibraryBackend) {
         b.writeFile(
             StoredSettingsFile(
                 id,
-                doc.copy(name = name, shortName = short, comment = SettingsFileNames.cleanComment(doc.comment), values = valuesOf(settingsOf(doc.values, TravelMode.CAR))),
+                doc.copy(
+                    name = name, shortName = short, comment = SettingsFileNames.cleanComment(doc.comment), values = valuesOf(settingsOf(doc.values, TravelMode.CAR)),
+                    counts = ChangeCounts.clean(doc.counts),
+                ),
             ),
         )
         return AddResult.Added(id, name)
@@ -179,9 +185,28 @@ class SettingsLibrary(private val b: SettingsLibraryBackend) {
      * id の設定ファイルがなければ null
      */
     fun exportDoc(id: String, mineName: String, mineShort: String, source: SettingsFileSource): SettingsFileDoc? {
-        if (id == MINE) return SettingsFileDoc(mineName, mineShortName(mineShort), b.mineComment, valuesOf(b.loadMine()), source)
+        if (id == MINE) return SettingsFileDoc(mineName, mineShortName(mineShort), b.mineComment, valuesOf(b.loadMine()), source, b.mineCounts)
         val f = file(id) ?: return null
-        return SettingsFileDoc(f.doc.name, f.doc.shortName, f.doc.comment, valuesOf(settingsOf(f.doc.values, TravelMode.CAR)), source)
+        return SettingsFileDoc(f.doc.name, f.doc.shortName, f.doc.comment, valuesOf(settingsOf(f.doc.values, TravelMode.CAR)), source, f.doc.counts)
+    }
+
+    // ---- 設定を変えた回数（20261212-D07。設定ファイルごと。自端末の設定も）----
+
+    /** 今使っている設定ファイルの回数 */
+    fun counts(): Map<String, Int> = activeId?.let(::file)?.doc?.counts ?: b.mineCounts
+
+    /** 今使っている設定ファイルの、items のそれぞれに 1 を足す（値は書き換えない） */
+    fun addCounts(items: Collection<String>) {
+        if (items.isEmpty()) return
+        setCounts(ChangeCounts.add(counts(), items))
+    }
+
+    /** 今使っている設定ファイルの回数を全部 0 にする（開発者モードの「回数を 0 に戻す」） */
+    fun resetCounts() = setCounts(emptyMap())
+
+    private fun setCounts(c: Map<String, Int>) {
+        val f = activeId?.let(::file)
+        if (f == null) b.mineCounts = c else b.writeFile(f.copy(doc = f.doc.copy(counts = c)))
     }
 
     /** 書き出すファイルの名前に使う設定ファイル名（20261209-D06。自分の設定は mineName。なければ null） */

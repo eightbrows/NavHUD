@@ -340,6 +340,8 @@ data class NavSettings(
     val buttonOpacityPct: Int = Tuning.BUTTON_OPACITY_DEFAULT_PCT,
     /** 数値（4行）の不透明度 [%]。20〜100、10 刻み。警告の表示は常に 100% */
     val numbersOpacityPct: Int = Tuning.NUMBERS_OPACITY_DEFAULT_PCT,
+    /** 高度のテープの塗り（地表面・海面）の濃さ [%]（20261212-D07。選べる値はボタンの不透明度と同じ。100% は不透明。core の AltFill） */
+    val altFillPct: Int = AltFill.DEFAULT_PCT,
     /** 読み込んだ軌跡（REPLAY のトラック全体の線）の色。既定は黄 */
     val trackColor: TrackColor = TrackColor.YELLOW,
     /** 読み込んだ軌跡の明るさ [%]。25 / 50 / 75 / 100（100 がいちばん明るい）。どの色にも掛ける */

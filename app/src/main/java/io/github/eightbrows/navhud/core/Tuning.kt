@@ -563,8 +563,12 @@ object Tuning {
     const val ALT_TAPE_VALUE_SP = 16f
     const val ALT_TAPE_EDGE_SP = 12f
 
-    /** 地表面（茶）と海面（青）の塗りの不透明度の倍率（20261212-D04。D03 までの濃さの 60%） */
-    const val ALT_TAPE_FILL_ALPHA_SCALE = 0.6f
+    /**
+     * 地表面（茶）と海面（青）の塗りの、設定「塗りの濃さ」60% のときの不透明度（20261212-D07。D04〜D06 の濃さ = D03 までの地表面 0x80・海面 0x66 の 60%）。
+     * 100% は不透明（core の AltFill.alpha）
+     */
+    const val ALT_TAPE_GROUND_FILL_ALPHA_60 = 0x80 / 255f * 0.6f
+    const val ALT_TAPE_SEA_FILL_ALPHA_60 = 0x66 / 255f * 0.6f
 
     /**
      * 中央の枠: 幅 [dp]（テープの右の縁から左へ。「-999」「12345」が入る幅。テープより左は地図の上に張り出す）・上下の余白 [dp]・

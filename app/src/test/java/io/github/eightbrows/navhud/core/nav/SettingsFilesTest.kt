@@ -31,6 +31,7 @@ class SettingsFilesTest {
         override fun saveTravelMode(m: TravelMode) { mine = mine.selectTravelMode(m) }
         override var mineComment: String = ""
         override var mineShortName: String? = null
+        override var mineCounts: Map<String, Int> = emptyMap()
         override var activeId: String? = null
         override fun files() = stored.values.toList()
         override fun writeFile(f: StoredSettingsFile) { stored[f.id] = f }

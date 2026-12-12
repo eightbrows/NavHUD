@@ -1,28 +1,55 @@
 package io.github.eightbrows.navhud.ui
 
+import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.nav.AltFill
+import io.github.eightbrows.navhud.core.nav.NavSettings
+import io.github.eightbrows.navhud.core.nav.SettingsCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 20261211-D02: 高度のテープの地表面は茶色の半透明の塗り（前は斜線）。色は地表面の線と同じ茶色、海面の塗りは青のまま。20261212-D04 から濃さは前の 60% */
+/**
+ * 20261211-D02: 高度のテープの地表面は茶色の半透明の塗り（前は斜線）。色は地表面の線と同じ茶色、海面の塗りは青のまま。
+ * 20261212-D07: 濃さは設定「塗りの濃さ」（共通の値。ボタンの不透明度と同じ並び・初期値 100% は不透明。60% が D06 と同じ濃さ）
+ */
 class AltGroundFillColorTest {
     @Test
-    fun groundFillIsTranslucentBrown() {
-        val fill = HudColors.AltGroundFill
+    fun groundFillIsBrownAndSeaFillIsBlue() {
+        val fill = HudColors.altGroundFill(60)
         val line = HudColors.AltGround
-        // 線と同じ茶色（RGB は同じ）、半分くらい透ける
+        // 線と同じ茶色（RGB は同じ）
         assertEquals(line.red, fill.red, 0.001f)
         assertEquals(line.green, fill.green, 0.001f)
         assertEquals(line.blue, fill.blue, 0.001f)
-        // 20261212-D04 から前の濃さ（0x80）の 60%（約 0.30）
-        assertEquals(0x80 / 255f * 0.6f, fill.alpha, 0.001f)
         assertEquals(1f, line.alpha, 0f)
-        // 茶色（赤 > 緑 > 青）。海面の塗りは青（青がいちばん大きい）
         assertTrue(fill.red > fill.green && fill.green > fill.blue)
-        val sea = HudColors.AltSeaFill
+        val sea = HudColors.altSeaFill(60)
         assertTrue(sea.blue > sea.red && sea.blue > sea.green)
-        // 海面の塗りも前の濃さ（0x66）の 60%（約 0.24）。色は海面の線と同じ青
-        assertEquals(0x66 / 255f * 0.6f, sea.alpha, 0.001f)
         assertEquals(HudColors.AltSea.copy(alpha = sea.alpha), sea)
+    }
+
+    @Test
+    fun densityFollowsTheSetting() {
+        // 初期値 100%: 不透明
+        assertEquals(100, NavSettings().altFillPct)
+        assertEquals(1f, HudColors.altGroundFill(NavSettings().altFillPct).alpha, 0f)
+        assertEquals(1f, HudColors.altSeaFill(100).alpha, 0f)
+        // 60%: D06 と同じ色（D06 の式 AltGround.copy(alpha = 0x80 / 255f * 0.6f)・海面 0x66 の 60% と同じ値。色の不透明度は 8 ビットに丸まる）
+        assertEquals(HudColors.AltGround.copy(alpha = 0x80 / 255f * 0.6f), HudColors.altGroundFill(60))
+        assertEquals(HudColors.AltSea.copy(alpha = 0x66 / 255f * 0.6f), HudColors.altSeaFill(60))
+        assertEquals(0x80 / 255f * 0.6f, Tuning.ALT_TAPE_GROUND_FILL_ALPHA_60, 0f)
+        assertEquals(Tuning.ALT_TAPE_GROUND_FILL_ALPHA_60, AltFill.alpha(AltFill.D06_PCT, Tuning.ALT_TAPE_GROUND_FILL_ALPHA_60), 0f)
+        // 選べる値はボタンの不透明度と同じ。低いほど薄い（20% < 40% < 60% < 80% < 100%）
+        assertEquals(NavSettings.OPACITY_CHOICES_PCT, AltFill.CHOICES_PCT)
+        val g = AltFill.CHOICES_PCT.map { HudColors.altGroundFill(it).alpha }
+        val s = AltFill.CHOICES_PCT.map { HudColors.altSeaFill(it).alpha }
+        assertEquals(g.sorted(), g)
+        assertEquals(s.sorted(), s)
+        assertTrue(g.zipWithNext().all { (a, b) -> a < b })
+        // 保存（共通の値）。読めない値は初期値、前の版の値（20〜100）は近い値
+        assertEquals(40, SettingsCodec.decode(SettingsCodec.encode(NavSettings(altFillPct = 40))).altFillPct)
+        assertEquals(100, SettingsCodec.decode(mapOf("settingsFormat" to "2", "altFillPct" to "x")).altFillPct)
+        assertEquals(40, SettingsCodec.decode(mapOf("settingsFormat" to "2", "altFillPct" to "45")).altFillPct)
+        assertTrue("altFillPct" in SettingsCodec.commonChanges(NavSettings(altFillPct = 20)))
     }
 }

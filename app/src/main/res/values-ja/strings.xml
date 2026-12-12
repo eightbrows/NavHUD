@@ -73,8 +73,6 @@
     <string name="settings_title">設定</string>
     <string name="settings_note">変更はすぐ画面に反映され、保存されます。</string>
     <string name="settings_toc">目次</string>
-    <string name="settings_open_all">▼ 全て開く</string>
-    <string name="settings_close_all">▲ 全て閉じる</string>
     <string name="settings_fine">細かい調整</string>
     <string name="settings_mark_default">塗り・灰色のマス ＝ 初期値</string>
     <string name="settings_mark_selected">水色の枠・水色の丸 ＝ 選んでいる値</string>
@@ -188,9 +186,9 @@
     <string name="box_gps">GPS の向き</string>
     <string name="box_trk">位置から求める向き</string>
     <string name="box_not_used">使わない</string>
-    <string name="predict_box">予測の線（試験）</string>
+    <string name="predict_box">予測の線（廃止予定）</string>
     <string name="predict_line">予測の線</string>
-    <string name="predict_line_note">試験中の表示。今の曲がり方が続いたら、この先どの向きへ進むかを、自機から 4 つ目の距離環までのシアンの曲線で描き、先にシアンの三角印を付ける（点は何秒先かの目印）。方位を止めている間（HLD）は描かない。見た目だけで、HDG・地図の向き・到達の判定・GS・ETA には使わない</string>
+    <string name="predict_line_note">今の曲がり方が続いたら、この先どの向きへ進むかを、自機から 4 つ目の距離環までのシアンの曲線で描き、先にシアンの三角印を付ける（点は何秒先かの目印）。方位を止めている間（HLD）は描かない。見た目だけで、HDG・地図の向き・到達の判定・GS・ETA には使わない</string>
     <string name="predict_response">反応の速さ</string>
     <string name="predict_response_note">1 = 落ち着き重視（線が揺れにくい）〜 5 = 反応重視（向きの変わりにすぐ付いていく）</string>
     <string name="predict_turn_smooth">曲がり方をならす時間</string>
@@ -202,7 +200,7 @@
     <string name="predict_rings_box">予測の距離環</string>
     <string name="predict_rings">予測の距離環</string>
     <string name="predict_rings_note">自機を中心にしたシアンの破線の円。半径は 速さ × 時間 × 進み具合の係数。速さと係数は ETA と同じ（その速さがまだないときと、ETA が出ないほど遅いときは描かない。WP がなくても描く）。見た目だけで、HDG・GS・ETA・自動縮尺・到達の判定には使わない。
-速さには「画面」の欄の「進み具合の係数」が掛かる</string>
+速さには「数値の表示」の欄の「進み具合の係数」が掛かる</string>
     <string name="predict_ring_slot">%1$d 本目</string>
     <string name="predict_ring_label">%1$d分</string>
     <string name="predict_keep_ring_label">約%1$d分</string>
@@ -325,6 +323,15 @@
     <string name="landmark_peak_low">山頂（低）</string>
     <string name="sec_other">その他</string>
     <string name="keep_screen_on">画面常時点灯</string>
+    <!-- 20261212-D07: 開発者モード・設定を変えた回数・高度のテープの塗りの濃さ -->
+    <string name="dev_mode">開発者モード</string>
+    <string name="dev_mode_note">ON のとき、各項目の名前の横に今の設定ファイルで設定を変えた回数（×3 など）を出し、メイン画面の ⚙ の長押しで開発用の画面を開けます。端末の設定で、設定ファイルには入りません</string>
+    <string name="dev_reset_counts">回数を 0 に戻す</string>
+    <string name="dev_reset_counts_note">今の設定ファイルの、設定を変えた回数を全部 0 にします</string>
+    <string name="dev_reset_counts_confirm">今の設定ファイルの、設定を変えた回数を全部 0 に戻します。設定の値は変わりません。</string>
+    <string name="dev_reset_counts_ok">0 に戻す</string>
+    <string name="alt_fill">塗りの濃さ</string>
+    <string name="alt_fill_note">高度のテープの地面（茶）と海（青）の塗り。100% は不透明で、目盛り・数字・印・V/S のバー・矢印は塗りの上に描きます</string>
     <string name="reset_settings">設定を初期値に戻す</string>
     <string name="app_language">アプリの言語</string>
     <string name="language_system">端末に合わせる</string>
@@ -480,7 +487,7 @@
     <string name="files_err_not_json">JSON のファイルではありません。読み込みませんでした。</string>
     <string name="files_err_format">NavHUD の設定ファイルでないか、形式が分かりません。読み込みませんでした。</string>
     <string name="files_export_title">設定を書き出す</string>
-    <string name="files_export_confirm">このファイルには次の情報が入ります：設定の変えた所・設定ファイル名・識別名・コメント・アプリの版・端末の機種・Android の版。位置や記録は入りません。次の画面で保存先とファイル名を選びます。</string>
+    <string name="files_export_confirm">このファイルには次の情報が入ります：設定の変えた所・設定を変えた回数・設定ファイル名・識別名・コメント・アプリの版・端末の機種・Android の版。位置や記録は入りません。次の画面で保存先とファイル名を選びます。</string>
     <string name="files_export_save">保存先を選ぶ…</string>
     <string name="files_short">識別名</string>
     <string name="files_short_note">1〜%1$d 文字（全角・半角とも 1 文字）。上部バーの設定ファイルのボタンに出ます。</string>

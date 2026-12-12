@@ -36,6 +36,10 @@ class SettingsFileStore(context: Context, private val store: SettingsStore) : Se
         get() = store.mineShortName
         set(v) { store.mineShortName = v }
 
+    override var mineCounts: Map<String, Int>
+        get() = store.mineCounts
+        set(v) { store.mineCounts = v }
+
     override var activeId: String?
         get() = store.activeSettingsFile
         set(v) { store.activeSettingsFile = v }

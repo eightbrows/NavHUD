@@ -75,8 +75,6 @@
     <string name="settings_title">Settings</string>
     <string name="settings_note">Changes apply and are saved immediately.</string>
     <string name="settings_toc">Contents</string>
-    <string name="settings_open_all">▼ Open all</string>
-    <string name="settings_close_all">▲ Close all</string>
     <string name="settings_fine">Fine tuning</string>
     <string name="settings_mark_default">Filled / gray cell = default</string>
     <string name="settings_mark_selected">Blue border / blue circle = selected</string>
@@ -190,9 +188,9 @@
     <string name="box_gps">GPS direction</string>
     <string name="box_trk">Direction from positions</string>
     <string name="box_not_used">Not used</string>
-    <string name="predict_box">Predicted path (trial)</string>
+    <string name="predict_box">Predicted path (to be removed)</string>
     <string name="predict_line">Predicted path</string>
-    <string name="predict_line_note">Trial display. Draws which way you will head if the current turn continues, as a cyan curve from you to the 4th range ring, with a cyan triangle at the tip (dots mark seconds ahead). Not drawn while the heading is held (HLD). Display only: not used for HDG, map direction, arrival, GS or ETA</string>
+    <string name="predict_line_note">Draws which way you will head if the current turn continues, as a cyan curve from you to the 4th range ring, with a cyan triangle at the tip (dots mark seconds ahead). Not drawn while the heading is held (HLD). Display only: not used for HDG, map direction, arrival, GS or ETA</string>
     <string name="predict_response">Responsiveness</string>
     <string name="predict_response_note">1 = steady (less wobble) to 5 = responsive (follows turns quickly)</string>
     <string name="predict_turn_smooth">Turn smoothing time</string>
@@ -204,7 +202,7 @@
     <string name="predict_rings_box">Predicted range rings</string>
     <string name="predict_rings">Predicted range rings</string>
     <string name="predict_rings_note">Dashed cyan circles around you, radius = speed × time × progress factor. The speed and factor are the same as for ETA (not drawn until that speed is known, or when it is too slow for an ETA; drawn even without a WP). Display only: not used for HDG, GS, ETA, AUTO range or arrival.
-The speed is multiplied by the “Progress factor” in the Display section</string>
+The speed is multiplied by the “Progress factor” in the Numbers section</string>
     <string name="predict_ring_slot">Ring %1$d</string>
     <string name="predict_ring_label">%1$d min</string>
     <string name="predict_keep_ring_label">≈%1$d min</string>
@@ -327,6 +325,15 @@ The speed is multiplied by the “Progress factor” in the Display section</str
     <string name="landmark_peak_low">Peaks (low)</string>
     <string name="sec_other">Other</string>
     <string name="keep_screen_on">Keep screen on</string>
+    <!-- 20261212-D07 -->
+    <string name="dev_mode">Developer mode</string>
+    <string name="dev_mode_note">When on, each item shows how many times it was changed in the current settings file (×3 etc.), and long-pressing ⚙ on the main screen opens the developer screen. A device setting, not stored in settings files</string>
+    <string name="dev_reset_counts">Reset counts to 0</string>
+    <string name="dev_reset_counts_note">Sets all change counts of the current settings file to 0</string>
+    <string name="dev_reset_counts_confirm">All change counts of the current settings file are set to 0. Setting values do not change.</string>
+    <string name="dev_reset_counts_ok">Reset</string>
+    <string name="alt_fill">Fill density</string>
+    <string name="alt_fill_note">Fill of the ground (brown) and the sea (blue) on the altitude tape. 100% is opaque; ticks, numbers, marks, the V/S bar and the arrow are drawn on top of it</string>
     <string name="reset_settings">Reset settings</string>
     <string name="app_language">App language</string>
     <string name="language_system">System default</string>
@@ -482,7 +489,7 @@ The speed is multiplied by the “Progress factor” in the Display section</str
     <string name="files_err_not_json">The file is not JSON. It was not imported.</string>
     <string name="files_err_format">The file is not a NavHUD settings file, or its format is unknown. It was not imported.</string>
     <string name="files_export_title">Export settings</string>
-    <string name="files_export_confirm">This file contains the following: the settings you changed, the settings file name, the short name, the comment, the app version, the device model and the Android version. No position or records are included. On the next screen, choose where to save the file and its name.</string>
+    <string name="files_export_confirm">This file contains the following: the settings you changed, how many times you changed them, the settings file name, the short name, the comment, the app version, the device model and the Android version. No position or records are included. On the next screen, choose where to save the file and its name.</string>
     <string name="files_export_save">Choose where to save…</string>
     <string name="files_short">Short name</string>
     <string name="files_short_note">Length: 1–%1$d. Full-width and half-width characters each count as one. Shown on the settings file button in the top bar.</string>

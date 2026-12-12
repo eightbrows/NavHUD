@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.nav.AltFill
 import io.github.eightbrows.navhud.core.nav.ColorTheme
 import io.github.eightbrows.navhud.core.nav.TrackColor
 import io.github.eightbrows.navhud.core.view.Ink
@@ -216,9 +217,9 @@ object HudColors {
     val AltGround = Color(0xFFA0703C)
     val AltSea = Color(0xFF3A8EE6)
 
-    /** 地表面と海面の塗り（20261212-D04 から前の不透明度（地表面 0x80・海面 0x66）の Tuning.ALT_TAPE_FILL_ALPHA_SCALE 倍） */
-    val AltGroundFill = AltGround.copy(alpha = 0x80 / 255f * Tuning.ALT_TAPE_FILL_ALPHA_SCALE)
-    val AltSeaFill = AltSea.copy(alpha = 0x66 / 255f * Tuning.ALT_TAPE_FILL_ALPHA_SCALE)
+    /** 地表面と海面の塗り（20261212-D07 から設定「塗りの濃さ」pct。60% が D06 と同じ・100% が不透明。core の AltFill） */
+    fun altGroundFill(pct: Int) = AltGround.copy(alpha = AltFill.alpha(pct, Tuning.ALT_TAPE_GROUND_FILL_ALPHA_60))
+    fun altSeaFill(pct: Int) = AltSea.copy(alpha = AltFill.alpha(pct, Tuning.ALT_TAPE_SEA_FILL_ALPHA_60))
 
     /** 上部バーなどの枠 */
     val Frame = Color(0xFF2A2A2A)

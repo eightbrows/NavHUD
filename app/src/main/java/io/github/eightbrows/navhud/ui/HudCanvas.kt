@@ -154,7 +154,7 @@ fun HudCanvas(
                     )
                 }
                 // 高度の表示（試験。20261210-D03）: 地図のものより上（いちばん上）
-                it.altTape?.let { t -> drawAltTape(t, textMeasurer, density, altEdgeText) }
+                it.altTape?.let { t -> drawAltTape(t, textMeasurer, density, altEdgeText, state.settings.altFillPct) }
             }
         }
         // 地図の操作を受け付ける所（20261024-D01）: 描画の枠の全体ではなく、この枠だけに指の操作を付ける。
@@ -655,7 +655,7 @@ internal fun DrawScope.drawLabel(tm: TextMeasurer, text: String, at: P, color: C
  * 高度の表示（試験。20261210-D03）: 地（半分透ける黒）→ 地表面の塗り（20261211-D02 から。前は斜線）→ 海面（青の塗りと線）→ 地表面の線 → 目盛り → 枠 →
  * WP の標高の印 → V/S のバー → 矢印 → 中央の枠 → 端の文字と AGL / MSL の印（20261212-D01）。NO FIX はテープを灰色で（目盛りの線と「---」だけ）
  */
-private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Float, edgeText: (AltEdge) -> String) {
+private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Float, edgeText: (AltEdge) -> String, fillPct: Int) {
     val f = t.frame
     val ink = if (t.stale) HudColors.Stale else HudColors.AltTape
     val line = Tuning.LINE_THIN_DP * density
@@ -668,10 +668,10 @@ private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Flo
     if (t.tape) drawRect(HudColors.AltTapeBg, topLeft = Offset(f.left, f.top), size = Size(f.width, f.height))
     clipRect(f.left, f.top, f.right, f.bottom) {
         // 地表面の塗り → 海面（青の塗りは地表面の塗りの上。0 m より下の地面は海の色で見せる）→ 海面の線 → 地表面の線（いちばん上。黄・赤が見えるように）
-        // 20261211-D02: 地表面から下は茶色の半透明の塗り（前は斜線）
-        t.ground?.let { g -> drawRect(HudColors.AltGroundFill, topLeft = Offset(f.left, g.fillTop), size = Size(f.width, f.bottom - g.fillTop)) }
+        // 20261211-D02: 地表面から下は茶色の半透明の塗り（前は斜線）。20261212-D07 から濃さは設定（不透明でも、目盛り・文字・印・V/S のバー・矢印はこのあとに描く）
+        t.ground?.let { g -> drawRect(HudColors.altGroundFill(fillPct), topLeft = Offset(f.left, g.fillTop), size = Size(f.width, f.bottom - g.fillTop)) }
         t.sea?.let { sea ->
-            drawRect(HudColors.AltSeaFill, topLeft = Offset(f.left, sea.fillTop), size = Size(f.width, f.bottom - sea.fillTop))
+            drawRect(HudColors.altSeaFill(fillPct), topLeft = Offset(f.left, sea.fillTop), size = Size(f.width, f.bottom - sea.fillTop))
             sea.lineY?.let { drawLine(HudColors.AltSea, Offset(f.left, it), Offset(f.right, it), edgeLine) }
         }
         t.ground?.let { g -> g.lineY?.let { drawLine(groundColor(g.ink), Offset(f.left, it), Offset(f.right, it), edgeLine) } }

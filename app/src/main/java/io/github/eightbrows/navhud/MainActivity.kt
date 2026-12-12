@@ -2,6 +2,7 @@ package io.github.eightbrows.navhud
 
 import io.github.eightbrows.navhud.core.view.WpOps
 import io.github.eightbrows.navhud.core.io.PickLoad
+import io.github.eightbrows.navhud.core.view.SettingsOutline
 import io.github.eightbrows.navhud.core.io.PickerTab
 import android.Manifest
 import android.content.ClipboardManager
@@ -119,6 +120,7 @@ class MainActivity : ComponentActivity() {
                 // 設定ファイル（20261209-D04）: 読み込みはファイル選択（どの種類も選べる。JSON でなければ理由を出して止める）。
                 // 20261209-D05: 書き出しは Android のファイル保存の画面（保存先とファイル名を選ぶ。前は共有メニュー）
                 val filesUi by vm.files.collectAsState()
+                val developerMode by vm.developerMode.collectAsState()
                 val settingsDiff by vm.diff.collectAsState()
                 val fileEdit by vm.edit.collectAsState()
                 var showFilesList by rememberSaveable { mutableStateOf(false) }
@@ -224,7 +226,8 @@ class MainActivity : ComponentActivity() {
                             onPickTrack = onFileButton,
                             onTogglePlay = vm::togglePlay,
                             onToggleDisplay = vm::toggleDisplayMode,
-                            onOpenDebug = { screen = Screen.DEBUG },
+                            // 開発用の画面は ⚙ の長押しで。20261212-D07 から開発者モードのときだけ（OFF なら長押しでは何も起きない）
+                            onOpenDebug = if (SettingsOutline.debugOnLongPress(developerMode)) ({ screen = Screen.DEBUG }) else null,
                             onToggleReached = vm::toggleReached,
                             onPanToWaypoint = vm::panToWaypoint,
                             live = live,
@@ -271,24 +274,31 @@ class MainActivity : ComponentActivity() {
                             onClear = vm::clearWaypoints,
                             modifier = modifier,
                         )
-                        Screen.SETTINGS -> SettingsScreen(
+                        Screen.SETTINGS -> {
+                        // 設定を変えた回数（20261212-D07）: 開いている間の操作を数え、閉じたときに今の設定ファイルに足す
+                        DisposableEffect(Unit) {
+                            vm.beginSettingsSession()
+                            onDispose { vm.endSettingsSession() }
+                        }
+                        SettingsScreen(
                             settings = state.settings,
                             // 言語と権限は、画面に戻ってきたとき（端末の設定で変えたあとなど）に読み直す
                             language = remember(resumeCount) { AppLanguage.current(context) },
                             permissions = remember(resumeCount) { AppPermissions.statuses(context) },
                             versionName = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() },
                             onChange = vm::updateSettings,
+                            onItemChange = { item, f -> vm.updateSettingItem(item, f) },
                             onReset = vm::resetSettings,
                             onLanguage = { AppLanguage.set(this@MainActivity, it) },
                             onOpenAppSettings = ::openAppSettings,
                             onBack = { screen = Screen.MAIN },
                             modifier = modifier,
-                            // 前に閉じたときのスクロール位置から出す（20261023-D01）
-                            initialScrollY = remember { vm.settingsScrollY },
-                            onScrollY = { vm.settingsScrollY = it },
-                            // 閉じたセクションも、前に閉じたときのまま出す（20261104-D02）
-                            initialClosed = remember { vm.settingsClosedSections },
-                            onClosedChange = { vm.settingsClosedSections = it },
+                            // 最後に選んだ欄を出す（20261212-D07。初めては数値の表示）
+                            initialSection = remember { vm.settingsSection },
+                            onSection = { vm.settingsSection = it },
+                            devMode = developerMode,
+                            onDevMode = vm::setDeveloperMode,
+                            onResetCounts = vm::resetChangeCounts,
                             files = filesUi,
                             fileActions = SettingsFileActions(
                                 onRename = vm::renameActiveSettingsFile,
@@ -297,6 +307,7 @@ class MainActivity : ComponentActivity() {
                                 onOpenList = { vm.clearFilesMessage(); showFilesList = true },
                             ),
                         )
+                        }
                         Screen.DEBUG -> DebugScreen(
                             state = state,
                             replay = replay,

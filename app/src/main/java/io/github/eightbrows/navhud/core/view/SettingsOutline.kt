@@ -1,6 +1,7 @@
 package io.github.eightbrows.navhud.core.view
 
 import io.github.eightbrows.navhud.core.nav.AltTapeConfig
+import io.github.eightbrows.navhud.core.nav.ChangeCounts
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
@@ -9,32 +10,31 @@ import kotlin.math.abs
 
 /**
  * 設定画面のセクション（20261104-D02。20261121-D03 で並べ直し、到達の判定の欄を足し、移動のプリセットの欄をなくした。
- * 20261212-D06 に 14 の欄に並べ直した（高度の表示・予測・見え方を足し、距離環と軌跡を「軌跡」、画面を「数値の表示」にした）。
- * この並びで目次と本文を作る。key は閉じたセクションを覚えるときの名前（保存に使うので、前からの名前は変えない。名前を変えた欄も前の key のまま）。
+ * 20261212-D06 に 14 の欄に分け直した（高度の表示・予測・見え方を足し、距離環と軌跡を「軌跡」、画面を「数値の表示」にした）。
+ * 20261212-D07 に並べ直した（数値の表示を 2 番目、測位と方位を後ろへ）。この並びで目次を作る。設定画面は目次で選んだ欄だけを出す。
+ * key は最後に選んだ欄を覚えるときの名前（保存に使うので変えない。名前を変えた欄も前の key のまま）
  */
 enum class SettingsSectionId(val key: String) {
-    /**
-     * 設定ファイル（20261209-D04。今の設定ファイルのまとまり。値ではないので小見出しなし）。
-     * 20261209-D05 からいちばん上（前は「その他」と「権限」の間）。初めは閉じている（CLOSED_BY_DEFAULT）
-     */
+    /** A 設定ファイル（20261209-D04。今の設定ファイルのまとまり。値ではないので小見出しなし） */
     FILES("files"),
-    POSITION_HEADING("position"),
-    /** 到達の判定（20261121-D03。前は WP の欄の細かい調整、20261121-D02 は移動のプリセットの欄） */
-    REACH("reach"),
+    /** B 数値の表示（20261212-D06 に「画面」から名前を変えた。key は前のまま）。初めて設定画面を開いたときの欄（DEFAULT_SECTION） */
+    NUMBERS("display"),
     RANGE("range"),
     MAP("map"),
     LANDMARKS("landmarks"),
-    /** 高度の表示（20261212-D06。前は画面の欄の試験の囲みと、測位と方位の共通の値の 2 つ） */
-    ALT("alt"),
-    /** 予測（20261212-D06。予測の距離環と、試験の予測の線） */
-    PREDICT("predict"),
     WP("wp"),
-    /** 軌跡（20261212-D06 に「距離環と軌跡」から名前を変えた。key は前のまま） */
+    /** G 到達の判定（20261121-D03。前は WP の欄の細かい調整、20261121-D02 は移動のプリセットの欄） */
+    REACH("reach"),
+    /** H 予測（20261212-D06。予測の距離環と、試験の予測の線（20261212-D07 から廃止予定）） */
+    PREDICT("predict"),
+    /** I 高度の表示（20261212-D06。前は画面の欄の試験の囲みと、測位と方位の共通の値の 2 つ） */
+    ALT("alt"),
+    /** J 軌跡（20261212-D06 に「距離環と軌跡」から名前を変えた。key は前のまま） */
     TRACK("ringsTrack"),
-    /** 数値の表示（20261212-D06 に「画面」から名前を変えた。key は前のまま） */
-    NUMBERS("display"),
-    /** 見え方（20261212-D06。色・不透明度・明るさ・大きさと太さの共通の値） */
+    /** K 見え方（20261212-D06。色・不透明度・明るさ・大きさと太さの共通の値） */
     LOOK("look"),
+    /** L 測位と方位 */
+    POSITION_HEADING("position"),
     OTHER("other"),
     INFO("info"),
 }
@@ -91,8 +91,11 @@ enum class SettingKey {
     // 軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）。プリセットの値
     TRACK_STEP, TRACK_SMOOTH,
 
-    // その他
-    KEEP_SCREEN_ON, APP_LANGUAGE,
+    // その他（20261212-D07 から開発者モードと、ON のときの「回数を 0 に戻す」。端末の設定で、設定ファイルには入れない）
+    KEEP_SCREEN_ON, APP_LANGUAGE, DEV_MODE, DEV_RESET_COUNTS,
+
+    // 高度の表示の共通の値（20261212-D07）: 高度のテープの塗りの濃さ
+    ALT_FILL,
 
     // 設定ファイル（20261209-D04）: 今の設定ファイルの名前・コメント・書き出す・複製する・一覧と読み込み
     SETTINGS_FILE,
@@ -207,18 +210,35 @@ object SettingsOutline {
     }
 
     /**
-     * 欄と項目の並び（20261212-D06 に作り直した。欄の並びは仮）。どの欄も 共通の値 → プリセットの値 → 試験 の順
+     * 欄と項目の並び（20261212-D06 に作り直した。20261212-D07 に欄を並べ直した）。どの欄も 共通の値 → プリセットの値 → 試験 の順
      */
     val SECTIONS: List<SettingsSectionDef> = listOf(
         // A 設定ファイル（20261209-D05 からいちばん上）
         SettingsSectionDef(SettingsSectionId.FILES, plain = listOf(SettingKey.SETTINGS_FILE)),
-        // B 測位と方位: 共通は細かい調整の 2 つだけ。プリセットは方位の出し方と 2 つの囲み
+        // B 数値の表示（前の画面）: 共通は ARC の自機の位置、プリセットは標高プロファイル・GS の平均・ETA の平均速度・進み具合の係数
         SettingsSectionDef(
-            SettingsSectionId.POSITION_HEADING,
-            commonFine = listOf(SettingKey.MAX_GPS_ACC, SettingKey.NO_FIX_TIMEOUT),
-            preset = listOf(SettingKey.HEADING_METHOD, SettingKey.GPS_BOX, SettingKey.TRK_BOX),
+            SettingsSectionId.NUMBERS,
+            common = listOf(SettingKey.OWNSHIP_POSITION),
+            preset = listOf(SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR),
         ),
-        // C 到達の判定（並び・名前は 20261104-D01 までと同じ。20261119-D01 で真横通過の後ろに「判定を始める速さ」を足した）
+        // C 縮尺
+        SettingsSectionDef(
+            SettingsSectionId.RANGE,
+            common = listOf(SettingKey.PAN_RETURN),
+            preset = listOf(SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX),
+            presetFine = listOf(SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO),
+        ),
+        // D 地図（線の太さ・明るさは見え方の欄）
+        SettingsSectionDef(SettingsSectionId.MAP, common = listOf(SettingKey.BASE_MAP), preset = listOf(SettingKey.MAP_TABLE)),
+        // E ランドマーク（明るさは見え方の欄）
+        SettingsSectionDef(SettingsSectionId.LANDMARKS, preset = listOf(SettingKey.LANDMARK_TABLE)),
+        // F WP: 共通は WP ボタン列に見せる数・HUD に描く数、プリセットは WP の環
+        SettingsSectionDef(
+            SettingsSectionId.WP,
+            common = listOf(SettingKey.WP_BUTTONS, SettingKey.HUD_WP_COUNT),
+            preset = listOf(SettingKey.WP_RING),
+        ),
+        // G 到達の判定（並び・名前は 20261104-D01 までと同じ。20261119-D01 で真横通過の後ろに「判定を始める速さ」を足した）
         SettingsSectionDef(
             SettingsSectionId.REACH,
             preset = listOf(
@@ -226,44 +246,21 @@ object SettingsOutline {
                 SettingKey.PASS_DETECTION, SettingKey.PASS_MAX, SettingKey.PASS_DEPART, SettingKey.PASS_HOLD,
             ),
         ),
-        // D 縮尺
-        SettingsSectionDef(
-            SettingsSectionId.RANGE,
-            common = listOf(SettingKey.PAN_RETURN),
-            preset = listOf(SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX),
-            presetFine = listOf(SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO),
-        ),
-        // E 地図（線の太さ・明るさは見え方の欄）
-        SettingsSectionDef(SettingsSectionId.MAP, common = listOf(SettingKey.BASE_MAP), preset = listOf(SettingKey.MAP_TABLE)),
-        // F ランドマーク（明るさは見え方の欄）
-        SettingsSectionDef(SettingsSectionId.LANDMARKS, preset = listOf(SettingKey.LANDMARK_TABLE)),
-        // G 高度の表示（20261212-D06）: 共通は AGL のマイナス・標高オフセット（前は測位と方位）、プリセットは高度の表示の囲み（前は画面の欄の試験）
-        SettingsSectionDef(
-            SettingsSectionId.ALT,
-            common = listOf(SettingKey.AGL_NEGATIVE, SettingKey.ALT_OFFSET),
-            preset = listOf(SettingKey.ALT_TAPE_GROUP),
-        ),
-        // H 予測（20261212-D06）: プリセットは予測の距離環の囲み（前は距離環と軌跡）、試験は予測の線の囲み（前は測位と方位）
+        // H 予測: プリセットは予測の距離環の囲み、試験は予測の線の囲み（20261212-D07 から「予測の線（廃止予定）」）
         SettingsSectionDef(
             SettingsSectionId.PREDICT,
             preset = listOf(SettingKey.PREDICT_RINGS_GROUP),
             experimental = listOf(SettingKey.PREDICT_GROUP),
         ),
-        // I WP: 共通は WP ボタン列に見せる数・HUD に描く数、プリセットは WP の環（前は距離環と軌跡）
+        // I 高度の表示: 共通は AGL のマイナス・標高オフセット・塗りの濃さ（20261212-D07）、プリセットは高度の表示の囲み
         SettingsSectionDef(
-            SettingsSectionId.WP,
-            common = listOf(SettingKey.WP_BUTTONS, SettingKey.HUD_WP_COUNT),
-            preset = listOf(SettingKey.WP_RING),
+            SettingsSectionId.ALT,
+            common = listOf(SettingKey.AGL_NEGATIVE, SettingKey.ALT_OFFSET, SettingKey.ALT_FILL),
+            preset = listOf(SettingKey.ALT_TAPE_GROUP),
         ),
         // J 軌跡（前の距離環と軌跡）: 軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）
         SettingsSectionDef(SettingsSectionId.TRACK, preset = listOf(SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH)),
-        // K 数値の表示（前の画面）: 共通は ARC の自機の位置、プリセットは標高プロファイル・GS の平均・ETA の平均速度・進み具合の係数
-        SettingsSectionDef(
-            SettingsSectionId.NUMBERS,
-            common = listOf(SettingKey.OWNSHIP_POSITION),
-            preset = listOf(SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR),
-        ),
-        // L 見え方（20261212-D06）: 共通の値を 色・不透明度・明るさ・大きさと太さ の小さな見出しで分ける
+        // K 見え方（20261212-D06）: 共通の値を 色・不透明度・明るさ・大きさと太さ の小さな見出しで分ける
         SettingsSectionDef(
             SettingsSectionId.LOOK,
             commonGroups = listOf(
@@ -276,11 +273,45 @@ object SettingsOutline {
                 SettingsGroup(SettingsGroupId.SIZE, listOf(SettingKey.MAP_LINE_WIDTH, SettingKey.RING_LABEL_SIZE)),
             ),
         ),
-        // M その他
-        SettingsSectionDef(SettingsSectionId.OTHER, common = listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE)),
+        // L 測位と方位: 共通は細かい調整の 2 つだけ。プリセットは方位の出し方と 2 つの囲み
+        SettingsSectionDef(
+            SettingsSectionId.POSITION_HEADING,
+            commonFine = listOf(SettingKey.MAX_GPS_ACC, SettingKey.NO_FIX_TIMEOUT),
+            preset = listOf(SettingKey.HEADING_METHOD, SettingKey.GPS_BOX, SettingKey.TRK_BOX),
+        ),
+        // M その他（20261212-D07 から開発者モード。「回数を 0 に戻す」は開発者モードが ON のときだけ出す）
+        SettingsSectionDef(
+            SettingsSectionId.OTHER,
+            common = listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS),
+        ),
         // N 権限・情報・データの出典
         SettingsSectionDef(SettingsSectionId.INFO, plain = listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES)),
     )
+
+    /** 欄の記号（目次の並びの A〜N） */
+    fun letter(id: SettingsSectionId): Char = 'A' + SECTIONS.indexOfFirst { it.id == id }
+
+    // ---- 選んだ欄（20261212-D07。前の開く・閉じる・閉じた欄の覚えはなくした）----
+
+    /** 初めて設定画面を開いたときの欄 */
+    val DEFAULT_SECTION = SettingsSectionId.NUMBERS
+
+    /** 設定画面に出す欄（目次で選んだ欄だけ） */
+    fun shown(selected: SettingsSectionId): List<SettingsSectionDef> = SECTIONS.filter { it.id == selected }
+
+    /** 最後に選んだ欄を保存の文字から読む（覚えがない・知らない名前なら DEFAULT_SECTION） */
+    fun decodeSection(s: String?): SettingsSectionId = SettingsSectionId.entries.firstOrNull { it.key == s?.trim() } ?: DEFAULT_SECTION
+
+    fun encodeSection(id: SettingsSectionId): String = id.key
+
+    /** 項目の名前の横に出す回数の文字（開発者モードが ON で 1 以上のとき「×3」） */
+    fun countLabel(devMode: Boolean, n: Int): String? = if (devMode) ChangeCounts.label(n) else null
+
+    /** 「回数を 0 に戻す」を出すか（開発者モードが ON のとき） */
+    fun shownItem(k: SettingKey, devMode: Boolean): Boolean = k != SettingKey.DEV_RESET_COUNTS || devMode
+
+    /** メイン画面の ⚙ の長押しで開発用の画面を開くか（開発者モードが ON のとき。OFF では何も起きない） */
+    fun debugOnLongPress(devMode: Boolean): Boolean = devMode
 
     /**
      * 使う縮尺の初期値の短い書き方（20261121-D03。「（初期値：全部）」「（初期値：25〜2.5k）」）: 全部の段なら null（「全部」と書く）、
@@ -288,45 +319,6 @@ object SettingsOutline {
      */
     fun rangeStepsSpan(stepsKm: List<Double>): Pair<Double, Double>? =
         if (RangeAuto.ALL_STEPS_KM.all { a -> stepsKm.any { abs(it - a) < 1e-9 } }) null else stepsKm.min() to stepsKm.max()
-
-    // ---- 閉じたセクションの覚え（スクロール位置と同じ、画面の状態。NavSettings の外なので「設定を初期値に戻す」では変わらない）----
-
-    /** 初めは閉じているセクション（20261209-D05: 設定ファイル。開いたことを覚えるまでは閉じる） */
-    val CLOSED_BY_DEFAULT: Set<SettingsSectionId> = setOf(SettingsSectionId.FILES)
-
-    /**
-     * 閉じたセクションを保存の文字にする（セクションの並びの順に key をカンマでつなぐ）。初めは閉じているセクション（CLOSED_BY_DEFAULT）を
-     * 開いているときは「+key」と書く（20261209-D05。前の版の文字には「+」がないので、設定ファイルの欄は閉じて始まる）
-     */
-    fun encodeClosed(closed: Set<SettingsSectionId>): String =
-        SettingsSectionId.entries.mapNotNull { id ->
-            when {
-                id in closed -> id.key
-                id in CLOSED_BY_DEFAULT -> "+" + id.key
-                else -> null
-            }
-        }.joinToString(",")
-
-    /** 保存の文字から読む。覚えがなければ（初めて）CLOSED_BY_DEFAULT だけ閉じ、ほかは開く。知らない名前は読み飛ばす */
-    fun decodeClosed(s: String?): Set<SettingsSectionId> {
-        val keys = s.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
-        return SettingsSectionId.entries.filter { id ->
-            id.key in keys || (id in CLOSED_BY_DEFAULT && "+" + id.key !in keys)
-        }.toSet()
-    }
-
-    /** 見出しを押したとき: 開いていれば閉じ、閉じていれば開く */
-    fun toggle(closed: Set<SettingsSectionId>, id: SettingsSectionId): Set<SettingsSectionId> =
-        if (id in closed) closed - id else closed + id
-
-    /** 目次のボタンを押したとき: 閉じていれば開く（そのあとそのセクションへスクロールする） */
-    fun openForJump(closed: Set<SettingsSectionId>, id: SettingsSectionId): Set<SettingsSectionId> = closed - id
-
-    /** 「▼ 全て開く」 */
-    fun openAll(): Set<SettingsSectionId> = emptySet()
-
-    /** 「▲ 全て閉じる」 */
-    fun closeAll(): Set<SettingsSectionId> = SettingsSectionId.entries.toSet()
 
     // ---- 縮尺の段のマス（使用する縮尺・起動時の縮尺・自動縮尺での広域の上限）----
 

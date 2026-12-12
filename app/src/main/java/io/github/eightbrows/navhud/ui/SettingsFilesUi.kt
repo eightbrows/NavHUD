@@ -61,6 +61,8 @@ data class SettingsFilesUi(
     val activeComment: String = "",
     val full: Boolean = false,
     val message: UiText? = null,
+    /** 今使っている設定ファイルの、設定を変えた回数（20261212-D07。開発者モードのとき項目の名前の横に出す） */
+    val counts: Map<String, Int> = emptyMap(),
 )
 
 /**
@@ -490,6 +492,7 @@ private val FIELD_LABELS: Map<String, Int> = mapOf(
     "mapLineWidthLevel" to R.string.map_line_width,
     "mapLineBrightnessLevel" to R.string.map_line_brightness,
     "buttonOpacityPct" to R.string.button_opacity,
+    "altFillPct" to R.string.alt_fill,
     "numbersOpacityPct" to R.string.numbers_opacity,
     "trackColor" to R.string.track_color,
     "trackBrightnessPct" to R.string.track_brightness,

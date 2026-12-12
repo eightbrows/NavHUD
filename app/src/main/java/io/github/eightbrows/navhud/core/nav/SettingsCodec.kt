@@ -88,6 +88,8 @@ object SettingsCodec {
         "mapLineBrightnessLevel" to s.mapLineBrightness.toString(),
         "buttonOpacityPct" to s.buttonOpacityPct.toString(),
         "numbersOpacityPct" to s.numbersOpacityPct.toString(),
+        // 高度のテープの塗りの濃さ [%]（20261212-D07）
+        "altFillPct" to s.altFillPct.toString(),
         "trackColor" to s.trackColor.name,
         "trackBrightnessPct" to s.trackBrightnessPct.toString(),
         "ringLabelScalePct" to s.ringLabelScalePct.toString(),
@@ -329,6 +331,7 @@ object SettingsCodec {
             // 不透明度: 選べる値は 20 / 40 / 60 / 80 / 100（20261104-D01）。前の値（20〜100）は一番近い値（真ん中なら大きい方）に読む
             buttonOpacityPct = r.str("buttonOpacityPct")?.toIntOrNull()?.let(NavSettings::readPct) ?: d.buttonOpacityPct,
             numbersOpacityPct = r.str("numbersOpacityPct")?.toIntOrNull()?.let(NavSettings::readPct) ?: d.numbersOpacityPct,
+            altFillPct = r.str("altFillPct")?.toIntOrNull()?.let(NavSettings::readPct) ?: d.altFillPct,
             // 読み込んだ軌跡の色: 保存がない（前の版）・読めない名前なら初期値
             trackColor = r.enum("trackColor", TrackColor.entries.toTypedArray(), d.trackColor),
             trackBrightnessPct = r.str("trackBrightnessPct")?.toIntOrNull()?.let(NavSettings::readPct) ?: d.trackBrightnessPct,

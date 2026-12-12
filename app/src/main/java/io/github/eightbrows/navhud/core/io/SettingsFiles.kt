@@ -28,7 +28,8 @@ data class SettingsFileSource(
 
 /**
  * 設定ファイルの中身。name は設定ファイル名、shortName は識別名（20261209-D05。4 文字まで・空は不可。上部バーのボタンに出す）。
- * values は保存の形 2 の名前と文字（初期値から変えた所だけ。settingsFormat・travelMode は入れない）
+ * values は保存の形 2 の名前と文字（初期値から変えた所だけ。settingsFormat・travelMode は入れない）。
+ * counts は設定を変えた回数（20261212-D07。設定画面の項目の名前ごと。0 は入れない。値ではないので違いの画面には出さない）
  */
 data class SettingsFileDoc(
     val name: String,
@@ -36,6 +37,7 @@ data class SettingsFileDoc(
     val comment: String,
     val values: Map<String, String>,
     val source: SettingsFileSource = SettingsFileSource(),
+    val counts: Map<String, Int> = emptyMap(),
 )
 
 /** 読み込めなかった理由（読まずに止める） */
@@ -77,12 +79,16 @@ sealed interface SettingsFileRead {
  *   "device": { "manufacturer": "…", "model": "…", "androidVersion": "14" },
  *   "settings": { "settingsFormat": "2", "car.predictRings": "true", … } }
  * ```
+ * 20261212-D07 から "changeCounts": { "UI_COLOR": 3, … }（設定を変えた回数。settings の前。0 の項目は書かない）。
  * 入れないもの: 最後の位置・最近開いたファイル・WP や記録のファイルの名前やパス・INPUT・設定画面の閉じた欄やスクロール位置・表示言語
  * （どれも NavSettings の外。settings に入るのは SettingsCodec.encode の名前だけ）
  */
 object SettingsFileJson {
     const val KIND = "NavHUD-settings"
-    /** 形式の番号（20261209-D05 から 2。識別名を足した。1 は 20261209-D04 の形で、読み込まない） */
+    /**
+     * 形式の番号（20261209-D05 から 2。識別名を足した。1 は 20261209-D04 の形で、読み込まない）。
+     * 20261212-D07 の設定を変えた回数（changeCounts。なくてもよい）は番号を上げずに足した（前の版も読める。回数は読み飛ばされる）
+     */
     const val FILE_FORMAT = 2L
 
     /** 20261209-D04 の形式（アプリの領域に残っているファイルだけ、readStored で読み替える） */
@@ -113,6 +119,12 @@ object SettingsFileJson {
                 src.androidVersion?.let { "\"androidVersion\": ${q(it)}" },
             )
             sb.append("  \"device\": { ").append(dev.joinToString(", ")).append(" },\n")
+        }
+        val counts = doc.counts.filterValues { it > 0 }.toSortedMap()
+        if (counts.isNotEmpty()) {
+            sb.append("  \"changeCounts\": {")
+            counts.entries.forEachIndexed { i, (k, n) -> sb.append(if (i == 0) "\n" else ",\n").append("    ").append(q(k)).append(": ").append(n) }
+            sb.append("\n  },\n")
         }
         sb.append("  \"settings\": {")
         val entries = (mapOf("settingsFormat" to "2") + doc.values).entries
@@ -167,6 +179,13 @@ object SettingsFileJson {
                 else -> v.toString()
             }
         }
+        // 設定を変えた回数（20261212-D07。なければ全部 0。数でないもの・0 以下は読み飛ばす）
+        val counts = LinkedHashMap<String, Int>()
+        (root["changeCounts"] as? Map<*, *>)?.forEach { (k, v) ->
+            val key = (k as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return@forEach
+            val n = (v as? Long)?.takeIf { it in 1..Int.MAX_VALUE.toLong() }?.toInt() ?: return@forEach
+            counts[key] = n
+        }
         val device = root["device"] as? Map<*, *>
         fun str(m: Map<*, *>?, k: String) = (m?.get(k) as? String)
         return SettingsFileRead.Ok(
@@ -183,6 +202,7 @@ object SettingsFileJson {
                     model = str(device, "model"),
                     androidVersion = str(device, "androidVersion"),
                 ),
+                counts = counts,
             ),
         )
     }

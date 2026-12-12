@@ -22,19 +22,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import io.github.eightbrows.navhud.core.nav.resetAllConfirm
@@ -58,7 +58,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -98,12 +100,12 @@ import io.github.eightbrows.navhud.core.view.SettingKey
 import io.github.eightbrows.navhud.core.view.SettingsGroupId
 import io.github.eightbrows.navhud.core.view.SettingsOutline
 import io.github.eightbrows.navhud.core.view.SettingsSectionId
+import io.github.eightbrows.navhud.core.nav.AltFill
 import io.github.eightbrows.navhud.source.AppPermission
 import io.github.eightbrows.navhud.source.PermissionStatus
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 private val SectionTitle get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 15.sp, color = HudColors.Scale)
@@ -111,13 +113,19 @@ private val RowLabel get() = TextStyle(fontSize = 14.sp, color = HudColors.Scale
 private val RowNote get() = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, color = HudColors.ScaleDim)
 private val ValueText get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp, color = HudColors.Scale)
 
+/** 項目の名前の横の、設定を変えた回数（20261212-D07。開発者モードのとき。小さなシアンの文字） */
+private val CountText get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = HudColors.Predict)
+
+/** いま描いている項目の、設定を変えた回数の文字（「×3」。null は出さない） */
+private val LocalCountLabel = compositionLocalOf<String?> { null }
+
 /**
  * 設定画面。NavSettings のすべての値を変えられる。変えたらすぐ画面に反映し、保存する。
  *
  * 20261121-D03: いちばん上に、スクロールしても見える移動のプリセットの帯（PresetBand。プリセットのボタン・今のプリセット・変えた所の数・
  * 初期値に戻す / コピーする）。その下のセクション（測位と方位 / 到達の判定 / 縮尺 / 地図 / ランドマーク / 画面 / WP / 距離環と軌跡 / その他 /
  * 権限・情報・データの出典）の中を、小見出しで「自動車の値」（今のプリセットの値。プリセットの色）と「共通の値」に分ける。
- * 並びと中身の項目は core の SettingsOutline。各セクションは枠で囲み、見出しを押すと開く・閉じる（閉じたセクションは覚える）。
+ * 並びと中身の項目は core の SettingsOutline。各セクションは枠で囲む。20261212-D07 から目次で選んだ欄だけを出す（開く・閉じるはなくした。最後に選んだ欄を覚える）。
  * どの項目にも「（初期値：…）」を出す（プリセットの値は今のプリセットの元の初期値、共通の値はアプリの初期値）。
  * 初期値から変えた値は、黄色の地に黒の太字で強調する（項目名は変えない）。
  * 「設定を初期値に戻す」はいちばん下（全部のプリセットと共通の値を初期値にする）。
@@ -131,6 +139,7 @@ fun SettingsScreen(
     permissions: List<PermissionStatus>,
     /** バージョン（appVersionName） */
     versionName: String,
+    /** 項目の操作でない変更（プリセットの帯・確かめの枠。設定を変えた回数に数えない） */
     onChange: ((NavSettings) -> NavSettings) -> Unit,
     onReset: () -> Unit,
     onLanguage: (LanguageMode) -> Unit,
@@ -138,14 +147,20 @@ fun SettingsScreen(
     onOpenAppSettings: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    /** 前に閉じたときのスクロール位置 [px]（20261023-D01。SettingsStore に保存。「設定を初期値に戻す」では戻さない） */
-    initialScrollY: Int = 0,
-    /** スクロールが止まったとき・画面を閉じたときに、今のスクロール位置を渡す（保存する） */
-    onScrollY: (Int) -> Unit = {},
-    /** 前に閉じたときの、閉じていたセクション（20261104-D02。SettingsStore に保存。「設定を初期値に戻す」では変えない） */
-    initialClosed: Set<SettingsSectionId> = emptySet(),
-    /** セクションを開いた・閉じたときに、閉じているセクションを渡す（保存する） */
-    onClosedChange: (Set<SettingsSectionId>) -> Unit = {},
+    /**
+     * 項目の操作での変更（20261212-D07。設定を変えた回数に数える）。item は数える項目の名前（SettingKey の名前。地図・ランドマークの表は
+     * 「MAP_TABLE.MOTORWAY」のように行ごと）
+     */
+    onItemChange: (String, (NavSettings) -> NavSettings) -> Unit = { _, f -> onChange(f) },
+    /** 前に最後に選んだ欄（20261212-D07。SettingsStore に保存。初めては数値の表示） */
+    initialSection: SettingsSectionId = SettingsOutline.DEFAULT_SECTION,
+    /** 目次で欄を選んだ（保存する） */
+    onSection: (SettingsSectionId) -> Unit = {},
+    /** 開発者モード（20261212-D07。端末の設定）。ON なら項目の名前の横に今の設定ファイルの回数を出し、「回数を 0 に戻す」を出す */
+    devMode: Boolean = false,
+    onDevMode: (Boolean) -> Unit = {},
+    /** 「回数を 0 に戻す」（確かめのあと） */
+    onResetCounts: () -> Unit = {},
     /** 設定ファイル（20261209-D04）: 今の設定ファイルと一覧 */
     files: SettingsFilesUi = SettingsFilesUi(),
     /** 設定ファイルの操作（設定ファイル名・識別名・コメント・書き出す・複製する・一覧を開く） */
@@ -154,16 +169,18 @@ fun SettingsScreen(
     val s = settings
     // 初期値（20261121-D03）: プリセットの値は今のプリセットの元の初期値（自動車・歩行・カスタムの元）、共通の値はアプリの初期値
     val def = s.defaultsForDisplay()
-    val latestOnClosed by rememberUpdatedState(onClosedChange)
-    var closed by remember { mutableStateOf(initialClosed) }
-    fun setClosed(v: Set<SettingsSectionId>) {
-        if (v != closed) { closed = v; latestOnClosed(v) }
-    }
+    // 目次で選んだ欄（20261212-D07。この欄だけを出す）
+    var selected by remember { mutableStateOf(initialSection) }
+    // 「回数を 0 に戻す」の確かめ（20261212-D07）
+    var confirmResetCounts by remember { mutableStateOf(false) }
+    fun countLabel(item: String): String? = SettingsOutline.countLabel(devMode, files.counts[item] ?: 0)
     // 確かめの枠（初期値に戻す・コピーする。20261121-D03）
     var dialog by remember { mutableStateOf<PresetDialog?>(null) }
 
     // 1 項目を描く（項目の並びは SettingsOutline.SECTIONS）。changed: 初期値から変えた値（黄色の反転で強調）
-    val item: @Composable (SettingKey) -> Unit = { key ->
+    val itemBody: @Composable (SettingKey) -> Unit = { key ->
+        // 項目の操作は onItemChange（設定を変えた回数に数える。20261212-D07）
+        val onChange: ((NavSettings) -> NavSettings) -> Unit = { f -> onItemChange(key.name, f) }
         fun judge(f: (ReachProfile) -> ReachProfile) = onChange { it.editReach(f) }
         val colors = listOf(
             stringResource(R.string.color_white) to ColorTheme.WHITE,
@@ -559,6 +576,11 @@ fun SettingsScreen(
                 stringResource(R.string.button_opacity), percentChoices(NavSettings.OPACITY_CHOICES_PCT), s.buttonOpacityPct, default = def.buttonOpacityPct,
                 changed = s.buttonOpacityPct != def.buttonOpacityPct,
             ) { v -> onChange { it.copy(buttonOpacityPct = v) } }
+            // 高度のテープの塗りの濃さ（20261212-D07。共通の値。ボタンの不透明度と同じ並び。初期値 100% は不透明。60% が D06 と同じ濃さ）
+            SettingKey.ALT_FILL -> Choice(
+                stringResource(R.string.alt_fill), percentChoices(AltFill.CHOICES_PCT), s.altFillPct,
+                note = stringResource(R.string.alt_fill_note), default = def.altFillPct, changed = s.altFillPct != def.altFillPct,
+            ) { v -> onChange { it.copy(altFillPct = v) } }
             SettingKey.NUMBERS_OPACITY -> Choice(
                 stringResource(R.string.numbers_opacity), percentChoices(NavSettings.OPACITY_CHOICES_PCT), s.numbersOpacityPct,
                 note = stringResource(R.string.numbers_opacity_note), default = def.numbersOpacityPct, changed = s.numbersOpacityPct != def.numbersOpacityPct,
@@ -620,7 +642,8 @@ fun SettingsScreen(
                     current = rows.map { s.mapRangeOf(it) },
                     defaults = rows.map { def.mapRangeOf(it) },
                     enabled = s.baseMap,
-                ) { i, v -> onChange { it.withMapRange(rows[i], v) } }
+                    counts = rows.map { countLabel("${key.name}.${it.name}") },
+                ) { i, v -> onItemChange("${key.name}.${rows[i].name}") { it.withMapRange(rows[i], v) } }
             }
             SettingKey.BASE_MAP -> Toggle(stringResource(R.string.base_map), s.baseMap, default = def.baseMap, changed = s.baseMap != def.baseMap) { v ->
                 onChange { it.copy(baseMap = v) }
@@ -642,7 +665,8 @@ fun SettingsScreen(
                     current = rows.map { s.landmarkRangeOf(it) },
                     defaults = rows.map { def.landmarkRangeOf(it) },
                     enabled = true,
-                ) { i, v -> onChange { it.withLandmarkRange(rows[i], v) } }
+                    counts = rows.map { countLabel("${key.name}.${it.name}") },
+                ) { i, v -> onItemChange("${key.name}.${rows[i].name}") { it.withLandmarkRange(rows[i], v) } }
             }
             SettingKey.LANDMARK_BRIGHTNESS -> Choice(
                 stringResource(R.string.landmark_brightness), levels, s.landmarkBrightness, default = def.landmarkBrightness,
@@ -666,6 +690,19 @@ fun SettingsScreen(
                 changed = language != LanguageMode.SYSTEM,
                 onSelect = onLanguage,
             )
+
+            // 開発者モード（20261212-D07。端末の設定で、設定ファイルには入れない。設定を変えた回数にも数えない）
+            SettingKey.DEV_MODE -> Toggle(
+                stringResource(R.string.dev_mode), devMode, note = stringResource(R.string.dev_mode_note), default = false, changed = devMode,
+                onChange = onDevMode,
+            )
+            // 回数を 0 に戻す（開発者モードが ON のときだけ。確かめのあと、今の設定ファイルの回数を全部 0 にする）
+            SettingKey.DEV_RESET_COUNTS -> if (devMode) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    HudButton(stringResource(R.string.dev_reset_counts), { confirmResetCounts = true })
+                    Text(stringResource(R.string.dev_reset_counts_note), style = RowNote)
+                }
+            }
 
             // ---- 設定ファイル（20261209-D04。NavSettings の外）----
             SettingKey.SETTINGS_FILE -> SettingsFileBlock(
@@ -736,6 +773,13 @@ fun SettingsScreen(
     }
 
     // 囲み（測位と方位の「GPS の向き」「位置から求める向き」。20261121-D03）か、1 項目
+    // 1 項目（名前の横の回数は、開発者モードのとき。20261212-D07）
+    val item: @Composable (SettingKey) -> Unit = { key ->
+        if (SettingsOutline.shownItem(key, devMode)) {
+            CompositionLocalProvider(LocalCountLabel provides countLabel(key.name)) { itemBody(key) }
+        }
+    }
+
     val renderKey: @Composable (SettingKey) -> Unit = { k ->
         when (k) {
             // 方位の出し方が「位置だけ」のときは薄くして「使わない」（20261121-D04。変えることはできる）
@@ -765,17 +809,14 @@ fun SettingsScreen(
         }
     }
 
-    // スクロール位置は、前に閉じたときの位置から始め、止まったとき・閉じたときに保存する（目次で飛んだあとも、止まったときに保存される）。
-    // 閉じたセクションも同時に戻すので、本文の高さは前に閉じたときと同じになり、同じ位置に戻る
-    val scroll = rememberScrollState(initialScrollY)
-    val latestOnScrollY by rememberUpdatedState(onScrollY)
-    LaunchedEffect(scroll) {
-        snapshotFlow { scroll.isScrollInProgress }.filter { !it }.collect { latestOnScrollY(scroll.value) }
-    }
-    DisposableEffect(scroll) { onDispose { latestOnScrollY(scroll.value) } }
+    // 20261212-D07: 開いたときはいちばん上（目次の下に、最後に選んだ欄）から。目次で選んだら、その欄の見出しがいちばん上に来るまでスクロールする
+    val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
-    // セクションの枠の上端の位置（Column の中の y [px]）。目次を押したら、そこまでスクロールする
-    val tops = remember { mutableMapOf<SettingsSectionId, Int>() }
+    // 欄の枠の上端の位置（Column の中の y [px]）
+    var sectionTop by remember { mutableIntStateOf(0) }
+    // スクロールの見える高さ [px]（選んだ欄が短いときの下の余白に使う）
+    var viewportPx by remember { mutableIntStateOf(0) }
+    val viewportHeight = with(LocalDensity.current) { (viewportPx.toDp() - 16.dp).coerceAtLeast(0.dp) }
     val sections = SettingsOutline.SECTIONS
     val presetColor = presetColor(s.travelMode)
     // 「設定ファイル」の欄の見出し（20261209-D05）: 閉じていても、2 行目に今の設定ファイルの識別名と設定ファイル名を出す
@@ -802,6 +843,7 @@ fun SettingsScreen(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .onSizeChanged { viewportPx = it.height }
                     .verticalScroll(scroll)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -814,28 +856,32 @@ fun SettingsScreen(
                 MarkLegend()
                 Toc(
                     titles = sections.map { sectionTitle(it.id) },
+                    selected = sections.indexOfFirst { it.id == selected },
                     onJump = { i ->
                         val id = sections[i].id
-                        // 閉じていれば開いてから、そのセクションへ（開いた中身が描かれて本文が伸びてから、スクロールする）
-                        setClosed(SettingsOutline.openForJump(closed, id))
+                        if (id != selected) { selected = id; onSection(id) }
+                        // 選んだ欄が描かれてから、その見出しまで（欄が短くても、下の余白で見出しをいちばん上に出せる）
                         scope.launch {
                             withFrameNanos { }
                             withFrameNanos { }
-                            tops[id]?.let { scroll.animateScrollTo(it) }
+                            scroll.animateScrollTo(sectionTop)
                         }
                     },
-                    onOpenAll = { setClosed(SettingsOutline.openAll()) },
-                    onCloseAll = { setClosed(SettingsOutline.closeAll()) },
                 )
-                for (sec in sections) {
+                // 選んだ欄と「設定を初期値に戻す」。見える高さより短いときは下を空けて、欄の見出しをいちばん上までスクロールできるようにする
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = viewportHeight)
+                        .onGloballyPositioned { sectionTop = it.positionInParent().y.roundToInt() },
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                for (sec in SettingsOutline.shown(selected)) {
                     Section(
                         sectionTitle(sec.id),
                         subtitle = if (sec.id == SettingsSectionId.FILES) filesHead else null,
                         subtitleColor = if (files.activeId == null) HudColors.Scale else HudColors.Predict,
-                        open = sec.id !in closed,
-                        onToggle = { setClosed(SettingsOutline.toggle(closed, sec.id)) },
                         onToc = { scope.launch { scroll.animateScrollTo(0) } },
-                        modifier = Modifier.onGloballyPositioned { tops[sec.id] = it.positionInParent().y.roundToInt() },
                     ) {
                         // 縮尺の見出しのすぐ下に 1 回だけ: 「自動縮尺」は画面の AUTO のこと
                         if (sec.id == SettingsSectionId.RANGE) Text(stringResource(R.string.range_auto_meaning), style = RowNote)
@@ -878,7 +924,18 @@ fun SettingsScreen(
                 Row(Modifier.padding(top = 4.dp, bottom = 8.dp)) {
                     HudButton(stringResource(R.string.reset_settings), { if (s.resetAllConfirm() == ConfirmKind.RESET_ALL) dialog = PresetDialog.ResetAll })
                 }
+                }
             }
+        }
+        // 「回数を 0 に戻す」の確かめ（20261212-D07）
+        if (confirmResetCounts) {
+            AlertDialog(
+                onDismissRequest = { confirmResetCounts = false },
+                title = { Text(stringResource(R.string.dev_reset_counts)) },
+                text = { Text(stringResource(R.string.dev_reset_counts_confirm)) },
+                confirmButton = { TextButton(onClick = { confirmResetCounts = false; onResetCounts() }) { Text(stringResource(R.string.dev_reset_counts_ok)) } },
+                dismissButton = { TextButton(onClick = { confirmResetCounts = false }) { Text(stringResource(R.string.cancel)) } },
+            )
         }
         // 確かめの枠（画面の中。20261121-D03）
         dialog?.let { d ->
@@ -1335,36 +1392,30 @@ private fun r1Label(rangeM: Double) = HudFormat.ringLabel(rangeM / 2)
 private fun count(n: Int) = stringResource(R.string.value_count, n.toString())
 
 /**
- * 目次: セクションの見出しを、選択肢と同じ形のボタンで並べる（折り返す）。押すと、そのセクションを開いて見出しまでスクロールする。
- * 「目次」の右に「▼ 全て開く」「▲ 全て閉じる」（20261104-D02）
+ * 目次: セクションの見出しを、選択肢と同じ形のボタンで並べる（折り返す）。押すと、その欄だけを出して見出しまでスクロールする（20261212-D07）。
+ * 選んでいる欄のボタンは選択肢と同じく水色の枠
  */
 @Composable
-private fun Toc(titles: List<String>, onJump: (Int) -> Unit, onOpenAll: () -> Unit, onCloseAll: () -> Unit) {
+private fun Toc(titles: List<String>, selected: Int, onJump: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.settings_toc), style = RowNote, modifier = Modifier.weight(1f))
-            Chip(stringResource(R.string.settings_open_all), on = false, compact = true, onClick = onOpenAll)
-            Chip(stringResource(R.string.settings_close_all), on = false, compact = true, onClick = onCloseAll)
-        }
+        Text(stringResource(R.string.settings_toc), style = RowNote)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val mixed = mixedScripts(titles)
-            titles.forEachIndexed { i, t -> Chip(t, on = false, cjkHeight = mixed) { onJump(i) } }
+            titles.forEachIndexed { i, t -> Chip(t, on = i == selected, cjkHeight = mixed) { onJump(i) } }
         }
     }
 }
 
 /**
- * セクションの枠（全体を線で囲む）。見出しの左に ▼（開いている）/ ▶（閉じている）、押すと開く・閉じる（20261104-D02）。
- * 見出しの右に「▲ 目次」（押すと、いちばん上の目次に戻る）。閉じているときは見出しの行だけ
+ * セクションの枠（全体を線で囲む）。見出しの右に「▲ 目次」（押すと、いちばん上の目次に戻る）。
+ * 20261212-D07 から開く・閉じるはない（目次で選んだ欄だけを出す）
  */
 @Composable
 private fun Section(
     title: String,
-    open: Boolean,
-    onToggle: () -> Unit,
     onToc: () -> Unit,
     modifier: Modifier = Modifier,
-    /** 見出しの 2 行目（20261209-D05。「設定ファイル」の欄の、今の設定ファイル。閉じていても出す） */
+    /** 見出しの 2 行目（20261209-D05。「設定ファイル」の欄の、今の設定ファイル） */
     subtitle: String? = null,
     subtitleColor: Color = HudColors.Scale,
     content: @Composable () -> Unit,
@@ -1377,23 +1428,13 @@ private fun Section(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = 36.dp)
-                    .clickable(onClick = onToggle),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(if (open) "▼" else "▶", style = SectionTitle.copy(fontSize = 12.sp, color = HudColors.ScaleDim))
-                Column {
-                    Text(title, style = SectionTitle)
-                    subtitle?.let { Text(it, style = SectionTitle.copy(fontSize = 14.sp, color = subtitleColor)) }
-                }
+            Column(Modifier.weight(1f).heightIn(min = 36.dp), verticalArrangement = Arrangement.Center) {
+                Text(title, style = SectionTitle)
+                subtitle?.let { Text(it, style = SectionTitle.copy(fontSize = 14.sp, color = subtitleColor)) }
             }
             Chip(stringResource(R.string.back_to_toc), on = false, compact = true, onClick = onToc)
         }
-        if (open) content()
+        content()
     }
 }
 
@@ -1418,6 +1459,8 @@ private fun SubHeading(text: String, first: Boolean = false, color: Color = HudC
 private fun NameLine(text: String, defaultText: String?, enabled: Boolean) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(text, style = if (enabled) RowLabel else RowLabel.copy(color = HudColors.WpReached), modifier = Modifier.align(Alignment.CenterVertically))
+        // 設定を変えた回数（20261212-D07。開発者モードのとき。「×3」）
+        LocalCountLabel.current?.let { Text(it, style = CountText, modifier = Modifier.align(Alignment.CenterVertically)) }
         defaultText?.let { Text(stringResource(R.string.default_value, it), style = RowNote, modifier = Modifier.align(Alignment.CenterVertically)) }
     }
 }
@@ -1609,7 +1652,15 @@ private val TableCellHeight = 36.dp
  * 項目の名前は左の残りの幅で折り返す。enabled が false（背景地図が OFF）のときは暗くして押せない（値は残る）
  */
 @Composable
-private fun RangeTable(labels: List<String>, current: List<MapRange>, defaults: List<MapRange>, enabled: Boolean, onSelect: (Int, MapRange) -> Unit) {
+private fun RangeTable(
+    labels: List<String>,
+    current: List<MapRange>,
+    defaults: List<MapRange>,
+    enabled: Boolean,
+    /** 行ごとの設定を変えた回数の文字（20261212-D07。開発者モードのとき「×3」。null は出さない） */
+    counts: List<String?> = emptyList(),
+    onSelect: (Int, MapRange) -> Unit,
+) {
     val head = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 10.sp, color = if (enabled) HudColors.ScaleDim else HudColors.WpReached)
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.Bottom) {
@@ -1625,10 +1676,14 @@ private fun RangeTable(labels: List<String>, current: List<MapRange>, defaults: 
             Row(Modifier.fillMaxWidth().heightIn(min = TableCellHeight), verticalAlignment = Alignment.CenterVertically) {
                 // 項目の名前と、その下に「（初期値：〜100k）」（20261121-D03）
                 Column(Modifier.weight(1f).padding(end = 4.dp, top = 2.dp, bottom = 2.dp)) {
-                    Text(
-                        labels[i],
-                        style = RowLabel.copy(fontSize = 13.sp, lineHeight = 16.sp, color = if (enabled) HudColors.Scale else HudColors.WpReached),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            labels[i],
+                            style = RowLabel.copy(fontSize = 13.sp, lineHeight = 16.sp, color = if (enabled) HudColors.Scale else HudColors.WpReached),
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        counts.getOrNull(i)?.let { Text(it, style = CountText) }
+                    }
                     Text(stringResource(R.string.default_value, mapRangeLabel(defaults[i])), style = RowNote.copy(fontSize = 10.sp, lineHeight = 12.sp))
                 }
                 val changed = current[i] != defaults[i]

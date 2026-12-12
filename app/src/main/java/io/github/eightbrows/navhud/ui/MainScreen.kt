@@ -122,7 +122,8 @@ fun MainScreen(
     onPickTrack: () -> Unit,
     onTogglePlay: () -> Unit,
     onToggleDisplay: () -> Unit,
-    onOpenDebug: () -> Unit,
+    /** ⚙ の長押し（20261212-D07 から開発者モードのときだけ。null なら長押しでは何も起きない） */
+    onOpenDebug: (() -> Unit)?,
     onToggleReached: (Int) -> Unit,
     onPanToWaypoint: (Int) -> Unit,
     live: LiveUiState,
@@ -717,7 +718,8 @@ private fun TopBar(
     fixBlink: FixBlink,
     onToggleDisplay: () -> Unit,
     onOpenSettings: () -> Unit,
-    onOpenDebug: () -> Unit,
+    /** ⚙ の長押し（20261212-D07 から開発者モードのときだけ。null なら長押しでは何も起きない） */
+    onOpenDebug: (() -> Unit)?,
     onSelectTravelMode: (TravelMode) -> Unit,
     files: SettingsFilesUi,
     onSwitchFile: (String) -> Unit,
@@ -797,7 +799,7 @@ private fun TopBar(
                     HudButton(mode, onToggleDisplay, overlayAlpha = a, padScale = pad, textScale = scale, height = h)
                     // 設定画面。長押しで開発用画面
                     // ⚙ は 1.5 倍の幅（20261209-D06）。文字は縮めない
-                    HudButton(MainLayout.SETTINGS_LABEL, onOpenSettings, onLongClick = onOpenDebug, overlayAlpha = a, padScale = pad, height = h, width = gearW)
+                    HudButton(MainLayout.SETTINGS_LABEL, onOpenSettings, onLongClick = onOpenDebug, swallowLongClick = true, overlayAlpha = a, padScale = pad, height = h, width = gearW)
                 }
             },
             modifier = Modifier
@@ -1156,6 +1158,11 @@ internal fun HudButton(
     inverted: Boolean = false,
     fill: Boolean = false,
     onLongClick: (() -> Unit)? = null,
+    /**
+     * 長押しを受けて何もしない（20261212-D07。開発者モードが OFF の ⚙）。onLongClick が null のときだけ見る。
+     * false なら長押しは押したのと同じ（Compose の決まり）
+     */
+    swallowLongClick: Boolean = false,
     /** 地図に重ねるボタン（上部バー）ならボタンの不透明度（設定）。null は設定画面などのボタン（不透明度は変えない） */
     overlayAlpha: Float? = null,
     /** 内側の左右の余白の倍率（上部バーは Tuning.TOP_BAR_BUTTON_PAD_SCALE） */
@@ -1181,7 +1188,12 @@ internal fun HudButton(
                     Modifier.border(1.dp, color, shape).then(if (inverted) Modifier.background(color, shape) else Modifier)
                 },
             )
-            .combinedClickable(enabled = enabled, onClick = onClick, onLongClick = onLongClick)
+            .combinedClickable(
+                enabled = enabled,
+                onClick = onClick,
+                onLongClick = onLongClick ?: if (swallowLongClick) ({}) else null,
+                hapticFeedbackEnabled = onLongClick != null,
+            )
             .padding(horizontal = hudButtonPadH(small) * padScale, vertical = if (small) 3.dp else 5.dp),
         contentAlignment = Alignment.Center,
     ) {
