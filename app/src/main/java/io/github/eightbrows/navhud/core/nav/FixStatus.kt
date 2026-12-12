@@ -76,4 +76,23 @@ class FixBlink(
 
     /** 次に点く・消えるが変わるまでの時間 [ms]（点滅していなければ null） */
     fun nextChangeInMs(nowMs: Long): Long? = blinkAge(nowMs)?.let { halfMs - it % halfMs }
+
+    /** 今の見た目（FixLook.of） */
+    fun look(status: FixStatus, nowMs: Long): FixLook = FixLook.of(status, lit(nowMs))
+}
+
+/**
+ * 位置の状態の見た目（20261212-D08。見た目だけ）: inverted は地を状態の色で塗って文字を地の色にするか（反転）、textLevel は文字の明るさ
+ * （状態の色に対する割合。1 は状態の色のまま）。20261212-D08 から、点滅の「消えている」間も文字を出す:
+ * WEAK は明るい黄色と暗い黄色（Tuning.FIX_BLINK_WEAK_DIM）、NO FIX は反転（赤の地に黒の文字）と通常（暗い地に赤の文字）をくり返す
+ * （D04〜D07 は消えている間は枠だけ）。点滅が終わったら点いたまま（WEAK は明るい黄色・NO FIX は反転）
+ */
+data class FixLook(val inverted: Boolean, val textLevel: Float) {
+    companion object {
+        fun of(status: FixStatus, lit: Boolean): FixLook = when (status) {
+            FixStatus.FIX -> FixLook(inverted = false, textLevel = 1f)
+            FixStatus.WEAK -> FixLook(inverted = false, textLevel = if (lit) 1f else Tuning.FIX_BLINK_WEAK_DIM)
+            FixStatus.NO_FIX -> FixLook(inverted = lit, textLevel = 1f)
+        }
+    }
 }

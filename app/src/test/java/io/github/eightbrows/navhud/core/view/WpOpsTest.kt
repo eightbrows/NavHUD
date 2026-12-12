@@ -52,7 +52,8 @@ class WpOpsTest {
         val strings = R.string::class.java.fields.map { it.name }.toSet()
         for (n in listOf("wp_import", "wp_ops_title", "wp_ops_import", "wp_ops_export", "wp_ops_list", "sheet_recent", "sheet_choose")) assertFalse(n, n in strings)
         // 新しい文字
-        for (n in listOf("wp_list_edit", "picker_track_none", "wp_dirty_band")) assertTrue(n, n in strings)
+        // 20261212-D08: 「軌跡なし」の行はなくし、中央のブロックの ✕ に
+        for (n in listOf("wp_list_edit", "picker_clear_track", "wp_dirty_band")) assertTrue(n, n in strings)
     }
 
     @Test

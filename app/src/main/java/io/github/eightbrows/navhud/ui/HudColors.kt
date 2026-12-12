@@ -185,6 +185,8 @@ object HudColors {
     /** 移動のプリセットの色（20261121-D03。設定画面の帯の選んでいるボタンの枠・欄の小見出し「自動車の値」など） */
     val PresetCar = Color(0xFF4FC3F7)
     val PresetWalk = Color(0xFF81C784)
+    /** 航空機（20261212-D08）: 橙 */
+    val PresetAir = Color(0xFFFFB74D)
     val PresetCustom = Color(0xFFB39DDB)
 
     /** 設定画面の、初期値から変えた値の強調（黄色の地に黒の太字。20261121-D03） */
@@ -217,9 +219,9 @@ object HudColors {
     val AltGround = Color(0xFFA0703C)
     val AltSea = Color(0xFF3A8EE6)
 
-    /** 地表面と海面の塗り（20261212-D07 から設定「塗りの濃さ」pct。60% が D06 と同じ・100% が不透明。core の AltFill） */
-    fun altGroundFill(pct: Int) = AltGround.copy(alpha = AltFill.alpha(pct, Tuning.ALT_TAPE_GROUND_FILL_ALPHA_60))
-    fun altSeaFill(pct: Int) = AltSea.copy(alpha = AltFill.alpha(pct, Tuning.ALT_TAPE_SEA_FILL_ALPHA_60))
+    /** 地表面と海面の塗り（20261212-D07 から設定「塗りの濃さ」pct。20261212-D08 から % がそのまま不透明度。core の AltFill） */
+    fun altGroundFill(pct: Int) = AltGround.copy(alpha = AltFill.alpha(pct))
+    fun altSeaFill(pct: Int) = AltSea.copy(alpha = AltFill.alpha(pct))
 
     /** 上部バーなどの枠 */
     val Frame = Color(0xFF2A2A2A)

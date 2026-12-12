@@ -30,12 +30,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import io.github.eightbrows.navhud.core.nav.resetAllConfirm
 import io.github.eightbrows.navhud.core.nav.copyConfirm
@@ -57,10 +55,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -105,7 +99,6 @@ import io.github.eightbrows.navhud.source.AppPermission
 import io.github.eightbrows.navhud.source.PermissionStatus
 import java.util.Locale
 import kotlin.math.abs
-import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 private val SectionTitle get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 15.sp, color = HudColors.Scale)
@@ -809,14 +802,11 @@ fun SettingsScreen(
         }
     }
 
-    // 20261212-D07: 開いたときはいちばん上（目次の下に、最後に選んだ欄）から。目次で選んだら、その欄の見出しがいちばん上に来るまでスクロールする
+    // 20261212-D07: 開いたときはいちばん上（目次の下に、最後に選んだ欄）から。20261212-D08 から、目次で選んでもスクロールしない（欄を替えるだけ）
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
-    // 欄の枠の上端の位置（Column の中の y [px]）
-    var sectionTop by remember { mutableIntStateOf(0) }
-    // スクロールの見える高さ [px]（選んだ欄が短いときの下の余白に使う）
-    var viewportPx by remember { mutableIntStateOf(0) }
-    val viewportHeight = with(LocalDensity.current) { (viewportPx.toDp() - 16.dp).coerceAtLeast(0.dp) }
+    // 凡例のダイアログ（20261212-D08）
+    var legend by remember { mutableStateOf(false) }
     val sections = SettingsOutline.SECTIONS
     val presetColor = presetColor(s.travelMode)
     // 「設定ファイル」の欄の見出し（20261209-D05）: 閉じていても、2 行目に今の設定ファイルの識別名と設定ファイル名を出す
@@ -843,37 +833,30 @@ fun SettingsScreen(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .onSizeChanged { viewportPx = it.height }
                     .verticalScroll(scroll)
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                // 見出しの行（20261212-D08 から右の端に「凡例」。印の説明は画面に出さず、ダイアログで出す）
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    HudButton(stringResource(R.string.back), onBack)
-                    Text(stringResource(R.string.settings_title), style = SectionTitle.copy(fontSize = 18.sp))
+                    for (part in SettingsOutline.HEADER) when (part) {
+                        SettingsOutline.HeaderPart.BACK -> HudButton(stringResource(R.string.back), onBack)
+                        SettingsOutline.HeaderPart.TITLE -> Text(stringResource(R.string.settings_title), style = SectionTitle.copy(fontSize = 18.sp), modifier = Modifier.weight(1f))
+                        SettingsOutline.HeaderPart.LEGEND -> HudButton(stringResource(R.string.settings_legend), { legend = true }, small = true)
+                    }
                 }
                 Text(stringResource(R.string.settings_note), style = RowNote)
-                MarkLegend()
                 Toc(
                     titles = sections.map { sectionTitle(it.id) },
                     selected = sections.indexOfFirst { it.id == selected },
                     onJump = { i ->
                         val id = sections[i].id
                         if (id != selected) { selected = id; onSection(id) }
-                        // 選んだ欄が描かれてから、その見出しまで（欄が短くても、下の余白で見出しをいちばん上に出せる）
-                        scope.launch {
-                            withFrameNanos { }
-                            withFrameNanos { }
-                            scroll.animateScrollTo(sectionTop)
-                        }
                     },
                 )
-                // 選んだ欄と「設定を初期値に戻す」。見える高さより短いときは下を空けて、欄の見出しをいちばん上までスクロールできるようにする
+                // 選んだ欄と「設定を初期値に戻す」（20261212-D08 から、短い欄の下は空けない）
                 Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = viewportHeight)
-                        .onGloballyPositioned { sectionTop = it.positionInParent().y.roundToInt() },
+                    Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                 for (sec in SettingsOutline.shown(selected)) {
@@ -926,6 +909,15 @@ fun SettingsScreen(
                 }
                 }
             }
+        }
+        // 凡例（20261212-D08）: 印の説明の 4 行
+        if (legend) {
+            AlertDialog(
+                onDismissRequest = { legend = false },
+                title = { Text(stringResource(R.string.settings_legend)) },
+                text = { MarkLegend() },
+                confirmButton = { TextButton(onClick = { legend = false }) { Text(stringResource(R.string.close)) } },
+            )
         }
         // 「回数を 0 に戻す」の確かめ（20261212-D07）
         if (confirmResetCounts) {
@@ -1115,10 +1107,10 @@ private fun PresetDialogBox(d: PresetDialog, s: NavSettings, onDismiss: () -> Un
         is PresetDialog.ResetFixed -> stringResource(R.string.dialog_reset_fixed, name, d.count) to listOf(
             DialogButtonSpec(stringResource(R.string.band_reset), null) { onAction(PresetAction.Apply { it.resetPreset(d.mode) }) },
         )
-        is PresetDialog.ResetCustom -> stringResource(R.string.dialog_reset_custom, name) to listOf(TravelMode.CAR, TravelMode.WALK).map { base ->
+        is PresetDialog.ResetCustom -> stringResource(R.string.dialog_reset_custom, name) to TravelMode.FIXED.map { base ->
             DialogButtonSpec(stringResource(R.string.dialog_defaults_of, presetName(base)), null) { onAction(PresetAction.Apply { it.resetCustom(d.mode, base) }) }
         }
-        is PresetDialog.Copy -> stringResource(R.string.dialog_copy, name) to listOf(TravelMode.CAR, TravelMode.WALK).map { src ->
+        is PresetDialog.Copy -> stringResource(R.string.dialog_copy, name) to TravelMode.FIXED.map { src ->
             val n = s.changedCount(src)
             DialogButtonSpec(
                 stringResource(R.string.dialog_copy_now, presetName(src)),
@@ -1820,36 +1812,41 @@ private fun hasCjk(s: String): Boolean = s.any { it >= '　' }
 private fun mixedScripts(texts: List<String>): Boolean = texts.any(::hasCjk) && !texts.all(::hasCjk)
 
 /**
- * 設定画面のいちばん上の、印の説明（「塗り・灰色のマス ＝ 初期値」「水色の枠・水色の丸 ＝ 選んでいる値」）。
+ * 印の説明（凡例。「塗り・灰色のマス ＝ 初期値」「水色の枠・水色の丸 ＝ 選んでいる値」など 4 行）。20261212-D08 から「凡例」のダイアログの中だけ。
  * 見本はボタン・表のマスと同じ描き方の小さな形
  */
 @Composable
 private fun MarkLegend() {
     val shape = RoundedCornerShape(3.dp)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Box(Modifier.size(18.dp, 12.dp).background(defaultFill(HudColors.Scale), shape))
-            Box(Modifier.size(14.dp).background(HudColors.SettingsDefaultCell, shape))
-            Text(stringResource(R.string.settings_mark_default), style = RowNote)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Box {
-                Box(Modifier.padding(top = 3.dp, end = 3.dp).size(18.dp, 12.dp).border(2.dp, HudColors.SettingsSelected, shape))
-                SelectedDot(HudColors.SettingsSelected, Modifier.align(Alignment.TopEnd))
+    val note = RowNote.copy(fontSize = 14.sp, lineHeight = 18.sp)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for (m in SettingsOutline.LEGEND) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            when (m) {
+                SettingsOutline.LegendMark.DEFAULT -> {
+                    Box(Modifier.size(18.dp, 12.dp).background(defaultFill(HudColors.Scale), shape))
+                    Box(Modifier.size(14.dp).background(HudColors.SettingsDefaultCell, shape))
+                    Text(stringResource(R.string.settings_mark_default), style = note)
+                }
+                SettingsOutline.LegendMark.SELECTED -> {
+                    Box {
+                        Box(Modifier.padding(top = 3.dp, end = 3.dp).size(18.dp, 12.dp).border(2.dp, HudColors.SettingsSelected, shape))
+                        SelectedDot(HudColors.SettingsSelected, Modifier.align(Alignment.TopEnd))
+                    }
+                    Box(Modifier.size(12.dp).border(2.dp, HudColors.SettingsSelected, CircleShape), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(5.dp).background(HudColors.SettingsSelected, CircleShape))
+                    }
+                    Text(stringResource(R.string.settings_mark_selected), style = note)
+                }
+                SettingsOutline.LegendMark.CHANGED_PRESET -> {
+                    Box(Modifier.size(18.dp, 12.dp).background(HudColors.Changed, shape))
+                    Text(stringResource(R.string.settings_mark_changed), style = note)
+                }
+                // 共通の値で変えた値は黄色の枠（20261121-D04）
+                SettingsOutline.LegendMark.CHANGED_COMMON -> {
+                    Box(Modifier.size(18.dp, 12.dp).border(1.5.dp, HudColors.Changed, shape))
+                    Text(stringResource(R.string.settings_mark_changed_common), style = note)
+                }
             }
-            Box(Modifier.size(12.dp).border(2.dp, HudColors.SettingsSelected, CircleShape), contentAlignment = Alignment.Center) {
-                Box(Modifier.size(5.dp).background(HudColors.SettingsSelected, CircleShape))
-            }
-            Text(stringResource(R.string.settings_mark_selected), style = RowNote)
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Box(Modifier.size(18.dp, 12.dp).background(HudColors.Changed, shape))
-            Text(stringResource(R.string.settings_mark_changed), style = RowNote)
-        }
-        // 共通の値で変えた値は黄色の枠（20261121-D04）
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Box(Modifier.size(18.dp, 12.dp).border(1.5.dp, HudColors.Changed, shape))
-            Text(stringResource(R.string.settings_mark_changed_common), style = RowNote)
         }
     }
 }

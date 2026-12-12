@@ -15,8 +15,8 @@ class MainLayoutTest {
 
     companion object {
         /** 移動のプリセットの名前（values-ja・values の strings.xml と同じ） */
-        val JA = listOf("自動車", "歩行", "カスタム1", "カスタム2", "カスタム3")
-        val EN = listOf("Car", "Walk", "Custom 1", "Custom 2", "Custom 3")
+        val JA = listOf("自動車", "歩行", "航空機", "カスタム1", "カスタム2", "カスタム3")
+        val EN = listOf("Car", "Walk", "Air", "Custom 1", "Custom 2", "Custom 3")
 
         /** ボタンの内側の左右の余白 10dp × 0.6、枠と丸めの分 3dp（MainScreen と同じ見積もり） */
         const val PAD = 10f * 0.6f * 2 + 3f

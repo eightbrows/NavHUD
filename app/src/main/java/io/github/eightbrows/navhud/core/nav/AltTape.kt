@@ -38,30 +38,34 @@ data class AltTapeConfig(
             spanM = Tuning.WALK_ALT_TAPE_SPAN_M,
             vsFullMps = Tuning.WALK_ALT_TAPE_VS_FULL_MPS,
         )
+
+        /**
+         * 航空機の初期値（20261212-D08）: 全体 ON・地面に近づいたときの色も ON。20261210-D03 のレポートの「航空機のおすすめの値」
+         * （目盛り 自動・最小 200 m・30 秒・手動 1000 m・矢印 10 秒・振れ幅 10 m/s・警告 150 m）
+         */
+        val AIR = AltTapeConfig(
+            on = true,
+            warn = true,
+            minSpanM = Tuning.AIR_ALT_TAPE_MIN_SPAN_M,
+            autoSec = Tuning.AIR_ALT_TAPE_AUTO_SEC,
+            spanM = Tuning.AIR_ALT_TAPE_SPAN_M,
+            vsFullMps = Tuning.AIR_ALT_TAPE_VS_FULL_MPS,
+            warnM = Tuning.AIR_ALT_TAPE_WARN_M,
+        )
     }
 }
 
 /**
  * 高度のテープの塗り（地表面の茶・海面の青）の濃さ（20261212-D07。共通の値。選べる値はボタンの不透明度と同じ。初期値 100% は不透明）。
- * D04〜D06 の決まり（D03 までの濃さの 60%）はこの設定に置き換えた。60% が D06 と同じ濃さ（alpha60）で、100% が不透明。
- * そのあいだと 60% より下はまっすぐにつなぐ（0% は透明）
+ * 20261212-D08 から % がそのまま不透明度（100% は不透明・50% は半分。茶も青も同じ）。D07 の「60% が D06 と同じ濃さ」はやめた
  */
 object AltFill {
     const val DEFAULT_PCT = 100
 
-    /** D06 と同じ濃さになる値 [%] */
-    const val D06_PCT = 60
-
     val CHOICES_PCT: List<Int> = Tuning.PCT_CHOICES
 
-    /** pct の濃さの不透明度。alpha60 は D06 の不透明度（地表面・海面で違う） */
-    fun alpha(pct: Int, alpha60: Float): Float = when {
-        pct >= 100 -> 1f
-        pct == D06_PCT -> alpha60
-        pct > D06_PCT -> alpha60 + (1f - alpha60) * (pct - D06_PCT) / (100 - D06_PCT)
-        pct <= 0 -> 0f
-        else -> alpha60 * pct / D06_PCT
-    }
+    /** pct の濃さの不透明度（0〜1） */
+    fun alpha(pct: Int): Float = pct.coerceIn(0, 100) / 100f
 }
 
 /** 高度の表示の決まり（20261210-D03）。Android に依存しない */

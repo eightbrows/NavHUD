@@ -73,6 +73,7 @@
 
     <!-- 設定画面 -->
     <string name="settings_title">Settings</string>
+    <string name="settings_legend">Legend</string>
     <string name="settings_note">Changes apply and are saved immediately.</string>
     <string name="settings_toc">Contents</string>
     <string name="settings_fine">Fine tuning</string>
@@ -148,6 +149,7 @@
     <string name="sec_wp">WP</string>
     <string name="travel_car">Car</string>
     <string name="travel_walk">Walk</string>
+    <string name="travel_air">Air</string>
     <string name="travel_custom1">Custom 1</string>
     <string name="travel_custom2">Custom 2</string>
     <string name="travel_custom3">Custom 3</string>
@@ -333,7 +335,7 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="dev_reset_counts_confirm">All change counts of the current settings file are set to 0. Setting values do not change.</string>
     <string name="dev_reset_counts_ok">Reset</string>
     <string name="alt_fill">Fill density</string>
-    <string name="alt_fill_note">Fill of the ground (brown) and the sea (blue) on the altitude tape. 100% is opaque; ticks, numbers, marks, the V/S bar and the arrow are drawn on top of it</string>
+    <string name="alt_fill_note">Fill of the ground (brown) and the sea (blue) on the altitude tape. The % is the opacity itself (100% is opaque); ticks, numbers, marks, the V/S bar and the arrow are drawn on top of it</string>
     <string name="reset_settings">Reset settings</string>
     <string name="app_language">App language</string>
     <string name="language_system">System default</string>
@@ -407,10 +409,6 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="notice_steps_timebase">Steps not used (the step times use a different time base in this log)</string>
     <string name="notice_steps_no_elapsed">Steps not used (the track has no elapsed time to align them)</string>
     <string name="wp_editor">WP editor</string>
-    <string name="track_clear">Clear</string>
-    <string name="track_clear_title">Clear the track</string>
-    <string name="track_clear_confirm">Removes the loaded track (%1$s). The previous file will not be opened at the next start either.</string>
-    <string name="sheet_none">None</string>
     <string name="sheet_cannot_open">Can\'t open</string>
     <string name="sheet_remove">Remove from history</string>
     <string name="sheet_wp_summary">%1$s WPs</string>
@@ -422,7 +420,6 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="wp_list_dirty">" (unexported changes)"</string>
     <string name="wp_not_saved_note">Nothing is saved in the app. Unexported edits are lost when the app closes.</string>
     <string name="wp_empty">No WPs. Add, paste, or import some.</string>
-    <string name="wp_reverse_confirm">Reverses the list order. All reached marks are cleared.</string>
     <string name="wp_detail_elevation">Elev %1$s m</string>
     <string name="wp_detail_target">Target %1$s</string>
     <string name="wp_detail_deadline">Deadline %1$s</string>
@@ -535,19 +532,11 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="back_again_to_exit">Press back again to close</string>
     <string name="picker_title">Track &amp; WP</string>
     <string name="picker_loaded">Loaded: %1$s</string>
-    <string name="picker_keep">Keep current WP</string>
-    <string name="picker_keep_now">(now: %1$s)</string>
-    <string name="picker_none">No WP</string>
     <!-- 20261212-D06 -->
-    <string name="picker_track_none">No track</string>
     <string name="wp_list_edit">WP list / edit…</string>
     <string name="wp_dirty_band">⚠ Unexported changes</string>
     <string name="wp_dirty_band_note">Not saved in the app. Use Export to keep them</string>
-    <string name="picker_wp_missing">The previous WP file was not found</string>
     <string name="picker_load">Load</string>
-    <string name="picker_mode_history">History first</string>
-    <string name="picker_mode_selection">As selected</string>
-    <string name="picker_from_pair"> (last pair)</string>
     <string name="picker_tab_favorites">Favorites</string>
     <string name="picker_tab_tracks">Tracks</string>
     <string name="picker_tab_wps">WP</string>
@@ -563,8 +552,13 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="picker_folder_none_wp">Choose a folder to list its WP lists (CSV, GPX), newest first. Subfolders are not searched. Android does not allow choosing Download itself, so choose a folder inside it (e.g. Download/GpsLogger).</string>
     <string name="picker_folder_lost">Can\'t read the folder (permission expired or the folder is gone). Choose the folder again.</string>
     <string name="picker_folder_empty">No files found.</string>
+    <string name="picker_wp_current">Current WP (no file)</string>
+    <string name="picker_clear_track">Set the track to none</string>
+    <string name="picker_clear_wp">Set the WP to none</string>
+    <string name="picker_dirty_title">WP changes not exported</string>
+    <string name="picker_dirty_confirm">The current WP list (%1$s) has changes that have not been exported. Loading will discard them.</string>
     <string name="picker_sel_track">Track: %1$s</string>
-    <string name="picker_sel_none">(none selected)</string>
+    <string name="picker_sel_none">(none)</string>
     <string name="picker_sel_wp">WP: %1$s</string>
     <string name="picker_star_add">Add to favorites</string>
     <string name="picker_star_remove">Remove from favorites</string>

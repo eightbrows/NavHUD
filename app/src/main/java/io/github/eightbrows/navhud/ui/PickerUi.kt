@@ -4,7 +4,7 @@ import io.github.eightbrows.navhud.core.io.Favorite
 import io.github.eightbrows.navhud.core.io.FavoriteKey
 import io.github.eightbrows.navhud.core.io.FolderScanResult
 import io.github.eightbrows.navhud.core.io.LatLon
-import io.github.eightbrows.navhud.core.io.PickMode
+import io.github.eightbrows.navhud.core.io.PickSelection
 import io.github.eightbrows.navhud.core.io.PickerSource
 import io.github.eightbrows.navhud.core.io.PickerTab
 import io.github.eightbrows.navhud.core.view.PreviewShow
@@ -73,8 +73,9 @@ sealed interface PickerDialog {
 
 /**
  * 軌跡と WP を選ぶ画面（20261209-D06。20261209-D07 に作り直した）。tab は今のタブ、trackSource・wpSource は軌跡・WP のタブのフォルダ / 履歴。
- * tracks・wps は新しい順の履歴。track・wp は選んでいるもの（trackName・wpName は出す名前）、wpMissing は「前回の WP が見つかりません」を添えるか、
- * wpTouched は軌跡を選んでから WP を自分で選び直したか（自動で選び直さない）。zip は「ほかの場所から選ぶ…」で zip を選んだとき、
+ * tracks・wps は新しい順の履歴。track・wp は選んでいるもの（20261212-D08 から軌跡はファイルか null の「なし」、WP はファイルか「なし」。
+ * trackName・wpName は出す名前）、now は今読み込んでいるもの（開いたときに選んでおくもの。「読み込む」を押せるかを比べる）。
+ * zip は「ほかの場所から選ぶ…」で zip を選んだとき、
  * セッションを選んでもらっているところ。starred は今の組がお気に入りに入っているか（starKey はその組）
  */
 data class TrackPickerUi(
@@ -88,16 +89,10 @@ data class TrackPickerUi(
     val favorites: FavoritesUi = FavoritesUi(),
     val track: TrackKey? = null,
     val trackName: String? = null,
-    /** 軌跡の一覧の先頭の「軌跡なし」を選んでいる（20261212-D06。読み込むと今の軌跡を外す。track は null） */
-    val trackNone: Boolean = false,
-    val wp: WpChoice = WpChoice.Keep,
+    val wp: WpChoice = WpChoice.None,
     val wpName: String? = null,
-    val wpMissing: Boolean = false,
-    val wpTouched: Boolean = false,
-    /** 選び方のモード（20261212-D03） */
-    val mode: PickMode = PickMode.HISTORY,
-    /** 前回の組から自動で選んだ WP か（履歴優先だけ。「今選んでいる」の WP の行に「（前回の組）」。20261212-D03） */
-    val wpFromPair: Boolean = false,
+    /** 今読み込んでいるもの（20261212-D08） */
+    val now: PickSelection = PickSelection(null, WpChoice.None),
     val zip: ZipSessions? = null,
     val preview: PreviewUi = PreviewUi(),
     /** プレビューに出すもの（20261211-D01。軌跡＋WP・軌跡のみ・WP のみ） */
@@ -109,4 +104,7 @@ data class TrackPickerUi(
     val message: UiText? = null,
 ) {
     val starred: Boolean get() = starKey != null
+
+    /** 選んでいるもの（20261212-D08） */
+    val selection: PickSelection get() = PickSelection(track, wp)
 }

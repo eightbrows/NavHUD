@@ -14,15 +14,21 @@ package io.github.eightbrows.navhud.core.nav
  * @param common 共通の値の初期値（プリセットの値の所は使わない）
  * @param car 自動車の初期値
  * @param walk 歩行の初期値
+ * @param air 航空機の初期値（20261212-D08）
  */
-data class SettingsDefaults(val common: NavSettings, val car: ReachProfile, val walk: ReachProfile) {
-    /** 元のプリセット（自動車か歩行）の初期値 */
-    fun of(base: TravelMode): ReachProfile = if (base == TravelMode.WALK) walk else car
+data class SettingsDefaults(val common: NavSettings, val car: ReachProfile, val walk: ReachProfile, val air: ReachProfile = ReachProfile.AIR) {
+    /** 元のプリセット（自動車・歩行・航空機）の初期値 */
+    fun of(base: TravelMode): ReachProfile = when (base) {
+        TravelMode.WALK -> walk
+        TravelMode.AIR -> air
+        else -> car
+    }
 
     /** 初期値のままの設定（全部のプリセットが初期値、自動車を選んでいる） */
     fun initialSettings(): NavSettings = common.copy(
         carProfile = car,
         walkProfile = walk,
+        airProfile = air,
         customReach = List(3) { car },
         customBase = List(3) { TravelMode.CAR },
         customCopied = List(3) { false },
@@ -30,13 +36,13 @@ data class SettingsDefaults(val common: NavSettings, val car: ReachProfile, val 
     ).selectTravelMode(TravelMode.CAR)
 
     companion object {
-        val CURRENT: SettingsDefaults by lazy { SettingsDefaults(NavSettings(), ReachProfile.CAR, ReachProfile.WALK) }
+        val CURRENT: SettingsDefaults by lazy { SettingsDefaults(NavSettings(), ReachProfile.CAR, ReachProfile.WALK, ReachProfile.AIR) }
     }
 }
 
-/** そのプリセットの元（自動車は自動車、歩行は歩行、カスタムは customBase） */
+/** そのプリセットの元（自動車・歩行・航空機はそのもの、カスタムは customBase） */
 fun NavSettings.baseOf(m: TravelMode): TravelMode = when (m) {
-    TravelMode.CAR, TravelMode.WALK -> m
+    TravelMode.CAR, TravelMode.WALK, TravelMode.AIR -> m
     else -> customBase.getOrNull(m.customIndex!!) ?: TravelMode.CAR
 }
 
@@ -161,14 +167,14 @@ fun NavSettings.resetAllConfirm(): ConfirmKind = ConfirmKind.RESET_ALL
 
 /** 自動車・歩行を初期値に戻す（共通の値・ほかのプリセットは変えない）。カスタムは resetCustom を使う */
 fun NavSettings.resetPreset(m: TravelMode, d: SettingsDefaults = SettingsDefaults.CURRENT): NavSettings {
-    require(m == TravelMode.CAR || m == TravelMode.WALK)
+    require(m in TravelMode.FIXED)
     return withProfile(m, d.of(m))
 }
 
 /** カスタムを、元 base（自動車か歩行）の初期値にする（変えた所は消える。元も base になる） */
 fun NavSettings.resetCustom(m: TravelMode, base: TravelMode, d: SettingsDefaults = SettingsDefaults.CURRENT): NavSettings {
     val i = m.customIndex!!
-    require(base == TravelMode.CAR || base == TravelMode.WALK)
+    require(base in TravelMode.FIXED)
     return copy(
         customBase = customBase.toMutableList().also { it[i] = base },
         customCopied = customCopied.toMutableList().also { it[i] = false },
@@ -178,7 +184,7 @@ fun NavSettings.resetCustom(m: TravelMode, base: TravelMode, d: SettingsDefaults
 /** カスタムに、今の自動車・今の歩行の値（変えた所も含めて）を入れる。元はそのプリセットになる */
 fun NavSettings.copyToCustom(m: TravelMode, src: TravelMode): NavSettings {
     val i = m.customIndex!!
-    require(src == TravelMode.CAR || src == TravelMode.WALK)
+    require(src in TravelMode.FIXED)
     return copy(
         customBase = customBase.toMutableList().also { it[i] = src },
         customCopied = customCopied.toMutableList().also { it[i] = true },

@@ -350,7 +350,7 @@ internal fun SettingsDiffDialog(diff: SettingsDiffUi, onAdd: () -> Unit, onClose
                 InfoLine(stringResource(R.string.diff_exported_at), diff.source.exportedAt ?: dash)
                 Text(stringResource(if (diff.importing) R.string.diff_vs_mine else R.string.diff_vs_mine_view), style = Heading.copy(color = HudColors.Scale))
                 if (diff.rows.isEmpty()) Text(stringResource(R.string.diff_none), style = Note)
-                val groups = listOf<TravelMode?>(TravelMode.CAR, TravelMode.WALK, TravelMode.CUSTOM1, TravelMode.CUSTOM2, TravelMode.CUSTOM3, null)
+                val groups = TravelMode.entries.toList<TravelMode?>() + null
                 for (g in groups) {
                     val rows = diff.rows.filter { it.group == g }
                     if (rows.isEmpty()) continue

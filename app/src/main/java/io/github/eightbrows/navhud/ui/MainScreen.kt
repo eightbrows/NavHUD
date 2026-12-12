@@ -50,6 +50,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import kotlinx.coroutines.delay
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -885,7 +886,8 @@ private fun FixStatusBadge(status: FixStatus, blink: FixBlink, textScale: Float,
     val tm = rememberTextMeasurer()
     val w = with(LocalDensity.current) { tm.measure(MainLayout.NO_FIX_LABEL, style.copy(fontWeight = FontWeight.Bold)).size.width.toDp() }
     // 20261212-D04: WEAK・NO FIX になってから 30 秒は 0.5 秒ずつ点く・消える（core の FixBlink。時計は端末の経過時間）。
-    // WEAK は黄色の文字が点滅、NO FIX は反転（赤の地に黒の文字）が点滅し、消えている間は枠だけ。30 秒たったら点いたまま
+    // 20261212-D08 から消えている間も文字を出す（core の FixLook）: WEAK は明るい黄色 ⇔ 暗い黄色、NO FIX は反転 ⇔ 通常（暗い地に赤の文字）。
+    // 30 秒たったら点いたまま
     // 状態が変わった時刻は NavViewModel が状態を出すときに覚える（ここでは同じ状態なので何もしない。念のため）
     blink.update(status, SystemClock.elapsedRealtime())
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
@@ -896,8 +898,8 @@ private fun FixStatusBadge(status: FixStatus, blink: FixBlink, textScale: Float,
             delay(blink.nextChangeInMs(n) ?: break)
         }
     }
-    val lit = blink.lit(now)
-    val inverted = status == FixStatus.NO_FIX && lit
+    val look = blink.look(status, now)
+    val inverted = look.inverted
     Box(
         Modifier
             .height(height)
@@ -910,7 +912,7 @@ private fun FixStatusBadge(status: FixStatus, blink: FixBlink, textScale: Float,
         Text(
             status.label,
             style = style.copy(
-                color = if (!lit) Color.Transparent else if (inverted) HudColors.Background else color,
+                color = if (inverted) HudColors.Background else lerp(HudColors.Background, color, look.textLevel),
                 fontWeight = if (strong) FontWeight.Bold else FontWeight.Normal,
             ),
             maxLines = 1,

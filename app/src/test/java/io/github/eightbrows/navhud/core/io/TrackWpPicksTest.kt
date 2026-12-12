@@ -1,13 +1,26 @@
 package io.github.eightbrows.navhud.core.io
 
+import io.github.eightbrows.navhud.R
+import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.nav.NavEngine
+import io.github.eightbrows.navhud.core.nav.NavSettings
+import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.nav.TrackPoint
+import io.github.eightbrows.navhud.ui.PickerActions
+import io.github.eightbrows.navhud.ui.TrackPickerUi
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.ZoneId
 
 /**
- * 軌跡と WP を選ぶ画面（20261209-D06）: 軌跡 → WP の組の記憶、軌跡を選んだときに下の一覧で自動で選ぶもの、読めない WP、
- * 画面を開いたときの軌跡、コメントの省き方
+ * 軌跡と WP を選ぶ画面（20261212-D08 に作り直した）: 選んでいるのは「軌跡: ファイルかなし」「WP: ファイルかなし」の 2 つだけ。
+ * 開いたときは今読み込んでいるもの。軌跡のタブの行は軌跡だけ、WP タブの行は WP だけ、お気に入りの行は両方を替える。✕ でなし。
+ * 「読み込む」は変わった側だけ。何も変わっていなければ押せない。☆ は軌跡を選んでいるときだけ。コメントの省き方（20261209-D06）
  */
 class TrackWpPicksTest {
 
@@ -26,95 +39,142 @@ class TrackWpPicksTest {
     private val wp2 = "content://doc/街.gpx"
 
     @Test
-    fun pairsAreRememberedPerTrackAndSession() {
+    fun openingStartsFromWhatIsLoaded() {
+        assertEquals(PickSelection(a, WpChoice.File(wp1)), PickSelection.initial(a, wp1, hasWaypoints = true))
+        // 読み込んでいなければ「なし」
+        assertEquals(PickSelection(null, WpChoice.None), PickSelection.initial(null, null, hasWaypoints = false))
+        assertEquals(PickSelection(c, WpChoice.None), PickSelection.initial(c, null, hasWaypoints = false))
+        // ファイルのない WP（貼り付け・追加で作った）は Current。ファイルがあっても WP が空なら「なし」
+        assertEquals(PickSelection(null, WpChoice.Current), PickSelection.initial(null, null, hasWaypoints = true))
+        assertEquals(PickSelection(null, WpChoice.None), PickSelection.initial(null, wp1, hasWaypoints = false))
+    }
+
+    @Test
+    fun rowsChangeOnlyTheirSideAndFavoritesChangeBoth() {
+        val s = PickSelection(a, WpChoice.File(wp1))
+        // 軌跡のタブの行（フォルダ・履歴・ほかの場所から選ぶ…）: 軌跡だけ
+        assertEquals(PickSelection(c, WpChoice.File(wp1)), s.withTrack(c))
+        assertEquals(PickSelection(b, WpChoice.None), PickSelection(null, WpChoice.None).withTrack(b))
+        // WP タブの行: WP だけ
+        assertEquals(PickSelection(a, WpChoice.File(wp2)), s.withWp(wp2))
+        assertEquals(PickSelection(null, WpChoice.File(wp2)), PickSelection(null, WpChoice.Current).withWp(wp2))
+        // お気に入りの行: 両方（WP のない組は「なし」）
+        assertEquals(PickSelection(c, WpChoice.File(wp2)), PickSelection.favorite(c, wp2))
+        assertEquals(PickSelection(b, WpChoice.None), PickSelection.favorite(b, null))
+        // ✕ でその側を「なし」に（もう一方はそのまま）
+        assertEquals(PickSelection(null, WpChoice.File(wp1)), s.clearTrack())
+        assertEquals(PickSelection(a, WpChoice.None), s.clearWp())
+        assertEquals(PickSelection(null, WpChoice.None), s.clearTrack().clearWp())
+        assertEquals(PickSelection(a, WpChoice.None), PickSelection(a, WpChoice.Current).clearWp())
+    }
+
+    @Test
+    fun loadAppliesOnlyWhatChanged() {
+        val now = PickSelection(a, WpChoice.File(wp1))
+        // 変わっていなければ押せない
+        assertFalse(PickLoad.canLoad(now, now))
+        assertTrue(PickLoad.plan(now, now).nothing)
+        // 軌跡だけ
+        assertEquals(PickLoad.Plan(PickLoad.TrackStep.Load(c), PickLoad.WpStep.Keep), PickLoad.plan(now.withTrack(c), now))
+        // WP だけ
+        assertEquals(PickLoad.Plan(PickLoad.TrackStep.Keep, PickLoad.WpStep.Load(wp2)), PickLoad.plan(now.withWp(wp2), now))
+        // お気に入り（両方）
+        assertEquals(PickLoad.Plan(PickLoad.TrackStep.Load(b), PickLoad.WpStep.Load(wp2)), PickLoad.plan(PickSelection.favorite(b, wp2), now))
+        // なしは外す
+        assertEquals(PickLoad.Plan(PickLoad.TrackStep.Clear, PickLoad.WpStep.Keep), PickLoad.plan(now.clearTrack(), now))
+        assertEquals(PickLoad.Plan(PickLoad.TrackStep.Keep, PickLoad.WpStep.Clear), PickLoad.plan(now.clearWp(), now))
+        assertEquals(PickLoad.Plan(PickLoad.TrackStep.Clear, PickLoad.WpStep.Clear), PickLoad.plan(now.clearTrack().clearWp(), now))
+        // 何も読み込んでいないときに、なしのまま: 押せない
+        val empty = PickSelection(null, WpChoice.None)
+        assertFalse(PickLoad.canLoad(empty, empty))
+        assertTrue(PickLoad.canLoad(empty.withTrack(c), empty))
+        // 選び直して元に戻したら押せない（同じ軌跡・同じ WP）
+        assertFalse(PickLoad.canLoad(now.withTrack(c).withTrack(a).clearWp().withWp(wp1), now))
+        // ファイルのない今の WP（Current）は、そのままなら読み込まない。✕ で外せる
+        val cur = PickSelection(c, WpChoice.Current)
+        assertEquals(PickLoad.WpStep.Keep, PickLoad.plan(cur.withTrack(a), cur).wp)
+        assertEquals(PickLoad.WpStep.Clear, PickLoad.plan(cur.clearWp(), cur).wp)
+    }
+
+    @Test
+    fun confirmOnlyWhenUnexportedWpEditsWouldBeLost() {
+        val now = PickSelection(a, WpChoice.File(wp1))
+        for (dirty in listOf(false, true)) {
+            // 軌跡を外す・替えるときは出さない
+            assertFalse(PickLoad.confirm(PickLoad.plan(now.clearTrack(), now), dirty))
+            assertFalse(PickLoad.confirm(PickLoad.plan(now.withTrack(c), now), dirty))
+            // WP を外す・替える: 書き出していない編集があるときだけ
+            assertEquals(dirty, PickLoad.confirm(PickLoad.plan(now.clearWp(), now), dirty))
+            assertEquals(dirty, PickLoad.confirm(PickLoad.plan(now.withWp(wp2), now), dirty))
+            assertEquals(dirty, PickLoad.confirm(PickLoad.plan(PickSelection.favorite(b, wp2), now), dirty))
+        }
+        // WP 設定の画面のクリア・逆順、軌跡を外す
+        assertTrue(ConfirmRules.clearWaypoints(dirty = true))
+        assertFalse(ConfirmRules.clearWaypoints(dirty = false))
+        assertFalse(ConfirmRules.REVERSE_WAYPOINTS)
+        assertFalse(ConfirmRules.CLEAR_TRACK)
+    }
+
+    @Test
+    fun starNeedsATrack() {
+        assertTrue(PickSelection(a, WpChoice.File(wp1)).canStar)
+        // WP がなしの組も入れられる
+        assertTrue(PickSelection(a, WpChoice.None).canStar)
+        assertFalse(PickSelection(null, WpChoice.File(wp1)).canStar)
+        assertFalse(PickSelection(null, WpChoice.None).canStar)
+        // ファイルのない WP は組にできない
+        assertFalse(PickSelection(a, WpChoice.Current).canStar)
+        assertTrue(TrackPickerUi(track = a, wp = WpChoice.None).selection.canStar)
+    }
+
+    /** 軌跡をなしにして読み込んだあとは、読み込んでいないときと同じ（NavEngine.clearReplayTrack） */
+    @Test
+    fun afterClearingTheTrackItIsGone() {
+        val e = NavEngine(NavSettings(), ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY)
+        e.setReplayTrack(listOf(TrackPoint(TestGeo.LAT0, TestGeo.LON0, 1_000), TrackPoint(TestGeo.lat(100.0), TestGeo.LON0, 11_000)))
+        e.onFix(Fix(timeMs = 1_000, lat = TestGeo.LAT0, lon = TestGeo.LON0), 1_000)
+        val now = PickSelection(c, WpChoice.None)
+        val plan = PickLoad.plan(now.clearTrack(), now)
+        val after = if (plan.track == PickLoad.TrackStep.Clear) e.clearReplayTrack() else e.state
+        assertTrue(after.replayTrack.isEmpty())
+        assertNull(after.fix)
+    }
+
+    /** 前の選び方のモード・組の覚え・「軌跡なし」「WPなし」「WPを変えない」の行はない。前の版の覚えは読み込みのときに消す */
+    @Test
+    fun oldModesAndRowsAreGone() {
         val kv = MapStore()
-        val p = TrackWpPairs(kv, "pairs")
-        p.set(a, WpChoice.File(wp1))
-        p.set(b, WpChoice.None)
-        p.set(c, WpChoice.File(wp2))
-        assertEquals(WpChoice.File(wp1), p.get(a))
-        assertEquals(WpChoice.None, p.get(b))
-        assertEquals(WpChoice.File(wp2), p.get(c))
-        // 「WPを変えない」は組を作らない（前の組のまま）
-        p.set(a, WpChoice.Keep)
-        assertEquals(WpChoice.File(wp1), p.get(a))
-        // 覚え直す
-        p.set(a, WpChoice.None)
-        assertEquals(WpChoice.None, p.get(a))
-        // 保存の文字から読み直しても同じ
-        assertEquals(p.all(), TrackWpPairs(kv, "pairs").all())
-        // 軌跡の履歴にない軌跡の組は忘れる
-        p.prune(listOf(a, c))
-        assertNull(p.get(b))
-        assertEquals(setOf(a, c), p.all().keys)
-        p.prune(emptyList())
-        assertNull(kv.get("pairs"))
-        // 読めない行は飛ばす
-        assertEquals(mapOf(c to WpChoice.None), TrackWpPairs.decode("x\n\t\t-\ncontent://doc/track.csv\t\t-\na\tb"))
-    }
-
-    @Test
-    fun autoPickFollowsThePair() {
-        val history = listOf(wp1, wp2)
-        // 組がなければ「WPを変えない」
-        assertEquals(AutoWp(WpChoice.Keep), TrackWpPairs.autoPick(null, history) { true })
-        // 組が「WPなし」なら「WPなし」
-        assertEquals(AutoWp(WpChoice.None), TrackWpPairs.autoPick(WpChoice.None, history) { true })
-        // 組の WP（読める・確かめている間）
-        assertEquals(AutoWp(WpChoice.File(wp1)), TrackWpPairs.autoPick(WpChoice.File(wp1), history) { true })
-        assertEquals(AutoWp(WpChoice.File(wp1)), TrackWpPairs.autoPick(WpChoice.File(wp1), history) { null })
-    }
-
-    /** 組の WP ファイルが読めない（消えた・読む許可が切れた・履歴から外した）: 「WPを変えない」と「前回の WP が見つかりません」 */
-    @Test
-    fun unreadableWpFallsBackToKeep() {
-        val history = listOf(wp1, wp2)
-        assertEquals(AutoWp(WpChoice.Keep, missing = true), TrackWpPairs.autoPick(WpChoice.File(wp1), history) { it != wp1 })
-        assertEquals(AutoWp(WpChoice.Keep, missing = true), TrackWpPairs.autoPick(WpChoice.File("content://doc/消えた.csv"), history) { true })
-    }
-
-    /** 画面を開いたとき: 前回読み込んだ軌跡（なければ履歴のいちばん上）。2 回目は「読み込む」だけで済む */
-    @Test
-    fun initialTrackIsTheLastLoaded() {
-        val history = listOf(c, a, b)
-        assertEquals(a, TrackWpPairs.initialTrack(history, a))
-        assertEquals(b, TrackWpPairs.initialTrack(history, b))
-        // 前回の軌跡が履歴にない → いちばん上
-        assertEquals(c, TrackWpPairs.initialTrack(history, TrackKey("content://doc/other.csv")))
-        assertEquals(c, TrackWpPairs.initialTrack(history, null))
-        // 前回はセッションの分からない zip（前の版）で、その zip の行がある
-        assertEquals(TrackKey(zip), TrackWpPairs.initialTrack(listOf(c, TrackKey(zip)), TrackKey(zip, "x/track.csv")))
-        assertNull(TrackWpPairs.initialTrack(emptyList(), a))
-    }
-
-    /** 2 回目: 前回の軌跡と、組にした WP が選ばれている */
-    @Test
-    fun secondTimeOnlyNeedsLoad() {
-        val p = TrackWpPairs(MapStore(), "pairs")
-        // 1 回目: 軌跡 a と WP 峠.csv を選んで「読み込む」
-        p.set(a, WpChoice.File(wp1))
-        // 2 回目: 画面を開くと a と 峠.csv
-        val t = TrackWpPairs.initialTrack(listOf(a, c), a)
-        assertEquals(a, t)
-        assertEquals(AutoWp(WpChoice.File(wp1)), TrackWpPairs.autoPick(p.get(t!!), listOf(wp1)) { true })
-        // 上で別の軌跡を選ぶと、その組（なければ「WPを変えない」）
-        assertEquals(AutoWp(WpChoice.Keep), TrackWpPairs.autoPick(p.get(c), listOf(wp1)) { true })
+        kv.put("picker_pick_mode", "SELECTION")
+        kv.put("picker_tab", "WPS")
+        val m = PickerMemory(kv)
+        assertNull(kv.get("picker_pick_mode"))
+        assertEquals(PickerTab.WPS, m.tab)
+        assertEquals(listOf("picker_pick_mode"), PickerMemory.OBSOLETE_KEYS)
+        val fields = PickerActions::class.java.declaredFields.map { it.name }
+        assertTrue("onClearTrack" in fields && "onClearWp" in fields)
+        assertTrue(listOf("onMode", "onSelectTrackNone").none { it in fields })
+        assertTrue(TrackPickerUi::class.java.declaredFields.none { it.name in setOf("mode", "trackNone", "wpTouched", "wpFromPair", "wpMissing") })
+        val strings = R.string::class.java.fields.map { it.name }.toSet()
+        for (gone in listOf("picker_mode_history", "picker_mode_selection", "picker_from_pair", "picker_track_none", "picker_keep", "picker_none", "picker_wp_missing")) {
+            assertFalse(gone, gone in strings)
+        }
+        assertTrue("picker_sel_none" in strings && "picker_clear_track" in strings && "picker_clear_wp" in strings)
     }
 
     @Test
     fun commentPreview() {
         assertEquals(40, Tuning.TRACK_COMMENT_PREVIEW_MAX)
-        assertNull(TrackWpPairs.commentPreview(null))
-        assertNull(TrackWpPairs.commentPreview(""))
-        assertNull(TrackWpPairs.commentPreview("  \n "))
-        assertEquals("自動車走行ログ", TrackWpPairs.commentPreview(" 自動車走行ログ "))
+        assertNull(TrackRows.commentPreview(null))
+        assertNull(TrackRows.commentPreview(""))
+        assertNull(TrackRows.commentPreview("  \n "))
+        assertEquals("自動車走行ログ", TrackRows.commentPreview(" 自動車走行ログ "))
         // 改行・タブは空白に
-        assertEquals("1 行目 2 行目", TrackWpPairs.commentPreview("1 行目\n2 行目"))
+        assertEquals("1 行目 2 行目", TrackRows.commentPreview("1 行目\n2 行目"))
         // 40 文字ちょうどは省かない、41 文字は 40 文字と「…」
         val forty = "あ".repeat(40)
-        assertEquals(forty, TrackWpPairs.commentPreview(forty))
-        assertEquals(forty + "…", TrackWpPairs.commentPreview(forty + "い"))
+        assertEquals(forty, TrackRows.commentPreview(forty))
+        assertEquals(forty + "…", TrackRows.commentPreview(forty + "い"))
         // サロゲートの組も 1 文字
-        assertEquals("🚗".repeat(5) + "…", TrackWpPairs.commentPreview("🚗".repeat(6), max = 5))
+        assertEquals("🚗".repeat(5) + "…", TrackRows.commentPreview("🚗".repeat(6), max = 5))
     }
 }

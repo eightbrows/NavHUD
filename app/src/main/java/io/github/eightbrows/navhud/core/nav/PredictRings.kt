@@ -27,6 +27,9 @@ object PredictRings {
     /** 歩行の初期値: 5・10・15 分を ON、ほか（20・30・1・2・3・40・60 分）は OFF */
     val WALK: List<PredictRing> = Tuning.WALK_PREDICT_RING_MIN.zip(Tuning.PREDICT_RING_DEFAULT_ON) { m, on -> PredictRing(on, m) }
 
+    /** 航空機の初期値（20261212-D08）: 5・10・20 分が ON、ほかは OFF */
+    val AIR: List<PredictRing> = Tuning.AIR_PREDICT_RING_MIN.zip(Tuning.PREDICT_RING_DEFAULT_ON) { m, on -> PredictRing(on, m) }
+
     /** 描く分（ON の枠の分。同じ分が重なったら 1 本だけ。小さい順） */
     fun minutesToDraw(slots: List<PredictRing>): List<Int> = slots.filter { it.on }.map { it.min }.distinct().sorted()
 

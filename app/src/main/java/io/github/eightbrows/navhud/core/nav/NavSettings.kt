@@ -39,7 +39,20 @@ enum class ProfileSize { OFF, SMALL, MEDIUM, LARGE }
  * 自動車（Tuning.CAR_*）と歩行（Tuning.WALK_*）は値が決まっていて変えられない。カスタム1〜3 は枠ごとに値を持つ。
  * 保存は名前（並びを変えても前の保存は読める）。画面のボタンもこの並び
  */
-enum class TravelMode { CAR, WALK, CUSTOM1, CUSTOM2, CUSTOM3 }
+enum class TravelMode {
+    CAR, WALK,
+    /** 航空機（20261212-D08。歩行のあと・カスタムの前。初期値は ReachProfile.AIR） */
+    AIR,
+    CUSTOM1, CUSTOM2, CUSTOM3;
+
+    companion object {
+        /** 初期値を決めたプリセット（自動車・歩行・航空機）。カスタムの元にもなる */
+        val FIXED: List<TravelMode> = listOf(CAR, WALK, AIR)
+
+        /** カスタム 1〜3 */
+        val CUSTOMS: List<TravelMode> = listOf(CUSTOM1, CUSTOM2, CUSTOM3)
+    }
+}
 
 /**
  * 方位の出し方（20261121-D01。移動のプリセットの値）。GPS = GPS の方位だけ（遅いときは保持。前からの出し方）、
@@ -186,6 +199,42 @@ data class ReachProfile(
             // 20261210-D03: 高度の表示（試験。全体はオフ）。目盛りの最小の幅 20 m・自動の秒数 60 秒・手動の幅 50 m・振れ幅 0.5 m/s
             altTape = AltTapeConfig.WALK,
         )
+
+        /**
+         * 航空機の初期値（20261212-D08）。空を飛ぶ・地上を走る（タキシング）前提: 縮尺は広域まで（自動縮尺の広域の上限 R1 100 km）、
+         * 到着半径・真横通過・通過判定は大きく、方位は GPS（止める / 戻す速度は地上を動く速さ）、進み具合の係数 1.0、
+         * 高度の表示 ON（20261210-D03 のおすすめの値）、空港の敷地は R1 25 km まで。値は Tuning.AIR_*
+         */
+        val AIR = ReachProfile(
+            reachRadiusM = Tuning.AIR_ARRIVAL_RADIUS_M,
+            sidePass = true,
+            sidePassMaxM = Tuning.AIR_SIDE_PASS_MAX_M,
+            sidePassDepartM = Tuning.AIR_SIDE_PASS_DEPART_M,
+            passDetection = true,
+            passMaxApproachM = Tuning.AIR_PASS_MAX_APPROACH_M,
+            passDepartM = Tuning.AIR_PASS_DEPART_M,
+            passHoldSec = Tuning.AIR_PASS_HOLD_SEC,
+            sidePassMinKmh = Tuning.AIR_SIDE_PASS_MIN_SPEED_KMH,
+            holdEnterKmh = Tuning.AIR_HOLD_ENTER_KMH,
+            holdExitKmh = Tuning.AIR_HOLD_EXIT_KMH,
+            headingMethod = HeadingMethod.GPS,
+            maxBearingAccDeg = Tuning.CAR_MAX_BEARING_ACC_DEG,
+            gsAverageSec = Tuning.CAR_GS_AVERAGE_SEC,
+            etaAverageSec = Tuning.AIR_ETA_AVERAGE_SEC,
+            etaFactor = Tuning.AIR_ETA_FACTOR,
+            trackDistanceM = Tuning.TRACK_HEADING_DISTANCE_MAX_M,
+            predictAheadSec = Tuning.AIR_PREDICT_AHEAD_SEC,
+            predictRingSlots = PredictRings.AIR,
+            altTape = AltTapeConfig.AIR,
+            trackStepM = Tuning.AIR_TRACK_STEP_M,
+            initialRangeKm = Tuning.AIR_INITIAL_RANGE_KM,
+            autoMinRangeKm = Tuning.AIR_AUTO_MIN_RANGE_KM,
+            autoMaxRangeKm = Tuning.AIR_AUTO_MAX_RANGE_KM,
+            autoRangeZoomInDelaySec = Tuning.AIR_AUTO_RANGE_ZOOM_IN_DELAY_SEC,
+            autoHoldAfterWpSec = Tuning.AIR_AUTO_HOLD_AFTER_WP_SEC,
+            mapItems = NavSettings.AIR_MAP_ITEMS,
+            landmarks = NavSettings.AIR_LANDMARKS,
+        )
     }
 }
 
@@ -254,6 +303,8 @@ data class NavSettings(
      */
     val carProfile: ReachProfile = ReachProfile.CAR,
     val walkProfile: ReachProfile = ReachProfile.WALK,
+    /** 航空機の値（20261212-D08。保存は初期値 ReachProfile.AIR と違う所だけ。前の版の保存・設定ファイルにないときは初期値） */
+    val airProfile: ReachProfile = ReachProfile.AIR,
     /** カスタム1〜3 の元（自動車か歩行。20261121-D03）。変えたかどうかは元の初期値と比べる */
     val customBase: List<TravelMode> = List(3) { TravelMode.CAR },
     /** カスタム1〜3 を「今の自動車 / 今の歩行」からコピーしたか（帯の「（元：今の歩行）」の出し分け。20261121-D03） */
@@ -394,6 +445,16 @@ data class NavSettings(
          */
         val DEFAULT_LANDMARKS: Map<LandmarkItem, MapRange> = LandmarkItem.entries.associateWith {
             if (it == LandmarkItem.AIRPORT_AREA) MapRange.UPTO_5KM else MapRange.UPTO_100KM
+        }
+
+        /** 航空機の地図の線（20261212-D08）: 自動車の初期値から、市区町村の境・国道は詳細のときだけ（空から見て目印になる線を残す） */
+        val AIR_MAP_ITEMS: Map<MapItem, MapRange> = DEFAULT_MAP_ITEMS + mapOf(
+            MapItem.NATIONAL_ROAD to MapRange.UPTO_10KM,
+        )
+
+        /** 航空機のランドマーク（20261212-D08）: 空港・滑走路・山頂は全部 R1 100 km まで、空港の敷地は R1 25 km まで */
+        val AIR_LANDMARKS: Map<LandmarkItem, MapRange> = LandmarkItem.entries.associateWith {
+            if (it == LandmarkItem.AIRPORT_AREA) MapRange.UPTO_25KM else MapRange.UPTO_100KM
         }
         /** 背景地図の線の太さ・明るさの段（1〜6。1 がいちばん細い・暗い） */
         val MAP_LINE_LEVELS = 1..Tuning.BASEMAP_WIDTH_FACTORS.size
@@ -594,7 +655,7 @@ fun NavSettings.withReachValues(p: ReachProfile): NavSettings = copy(
 /** カスタムの枠の番号（0〜2）。自動車・歩行なら null。 */
 val TravelMode.customIndex: Int?
     get() = when (this) {
-        TravelMode.CAR, TravelMode.WALK -> null
+        TravelMode.CAR, TravelMode.WALK, TravelMode.AIR -> null
         TravelMode.CUSTOM1 -> 0
         TravelMode.CUSTOM2 -> 1
         TravelMode.CUSTOM3 -> 2
@@ -604,6 +665,7 @@ val TravelMode.customIndex: Int?
 fun NavSettings.profileOf(m: TravelMode): ReachProfile = when (m) {
     TravelMode.CAR -> carProfile
     TravelMode.WALK -> walkProfile
+    TravelMode.AIR -> airProfile
     else -> customReach.getOrNull(m.customIndex!!) ?: ReachProfile.CAR
 }
 
@@ -612,6 +674,7 @@ fun NavSettings.withProfile(m: TravelMode, p: ReachProfile): NavSettings {
     val next = when (m) {
         TravelMode.CAR -> copy(carProfile = p)
         TravelMode.WALK -> copy(walkProfile = p)
+        TravelMode.AIR -> copy(airProfile = p)
         else -> copy(customReach = customReach.toMutableList().also { it[m.customIndex!!] = p })
     }
     return if (m == travelMode) next.withReachValues(p) else next

@@ -296,6 +296,23 @@ object SettingsOutline {
     /** 初めて設定画面を開いたときの欄 */
     val DEFAULT_SECTION = SettingsSectionId.NUMBERS
 
+    /**
+     * 目次で欄を選んだとき（20261212-D08）: 欄を替えるだけで、スクロールはしない（D07 の「見出しがいちばん上に来るまでスクロール」はやめた）。
+     * 短い欄の下を空けることもしない
+     */
+    const val SCROLL_TO_SECTION = false
+    const val PAD_SHORT_SECTION = false
+
+    /** 印の説明（凡例）の行（20261212-D08 から、設定の見出しの行の右の「凡例」で出すダイアログの中だけ。画面には出さない） */
+    enum class LegendMark { DEFAULT, SELECTED, CHANGED_PRESET, CHANGED_COMMON }
+
+    val LEGEND: List<LegendMark> = LegendMark.entries
+
+    /** 設定の見出しの行の並び（20261212-D08）: ← 戻る・題・右の端に「凡例」 */
+    enum class HeaderPart { BACK, TITLE, LEGEND }
+
+    val HEADER: List<HeaderPart> = HeaderPart.entries
+
     /** 設定画面に出す欄（目次で選んだ欄だけ） */
     fun shown(selected: SettingsSectionId): List<SettingsSectionDef> = SECTIONS.filter { it.id == selected }
 

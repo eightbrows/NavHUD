@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import androidx.core.content.edit
 import androidx.activity.result.contract.ActivityResultContracts
 import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.io.FileKind
@@ -17,7 +18,6 @@ import io.github.eightbrows.navhud.core.io.SessionZip
 import io.github.eightbrows.navhud.core.io.StepsLoad
 import io.github.eightbrows.navhud.core.io.TrackCsv
 import io.github.eightbrows.navhud.core.io.TrackParseResult
-import io.github.eightbrows.navhud.core.io.TrackWpPairs
 import io.github.eightbrows.navhud.core.io.ZipSession
 
 /**
@@ -95,8 +95,10 @@ class TrackDocumentStore(context: Context) {
     /** 最近のファイルの行の中身を直す（20261209-D06） */
     fun updateRecent(file: RecentFile) = recentFiles.update(file)
 
-    /** 軌跡と WP の組の記憶（20261209-D06。軌跡と WP を選ぶ画面） */
-    val pairs = TrackWpPairs(PrefsKeyValueStore(appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)), KEY_PAIRS)
+    init {
+        // 20261212-D08: 軌跡と WP の組の記憶（20261209-D06〜D07）はなくしたので、前の覚えを消す
+        appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).let { p -> if (p.contains(KEY_PAIRS)) p.edit { remove(KEY_PAIRS) } }
+    }
 
     /** このストアが使っているファイル（最近のファイルと前回のファイル）。読み取りの権限を返すか決めるのに使う */
     fun inUse(): Set<String> = recent.map { it.uri }.toSet() + listOfNotNull(memory.uri)

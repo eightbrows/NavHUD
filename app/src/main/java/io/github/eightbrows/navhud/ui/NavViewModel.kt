@@ -59,7 +59,6 @@ import io.github.eightbrows.navhud.core.io.FileKindException
 import io.github.eightbrows.navhud.core.io.RecentFile
 import io.github.eightbrows.navhud.core.io.RecentFiles
 import io.github.eightbrows.navhud.core.io.TrackKey
-import io.github.eightbrows.navhud.core.io.TrackWpPairs
 import io.github.eightbrows.navhud.core.io.WpChoice
 import io.github.eightbrows.navhud.core.io.Favorite
 import io.github.eightbrows.navhud.core.io.FavoriteKey
@@ -70,9 +69,8 @@ import io.github.eightbrows.navhud.core.io.FavoritesRead
 import io.github.eightbrows.navhud.core.io.FolderRole
 import io.github.eightbrows.navhud.core.io.LatLon
 import io.github.eightbrows.navhud.core.io.PickerMemory
-import io.github.eightbrows.navhud.core.io.PickMode
+import io.github.eightbrows.navhud.core.io.PickSelection
 import io.github.eightbrows.navhud.core.io.PickLoad
-import io.github.eightbrows.navhud.core.io.PickModes
 import io.github.eightbrows.navhud.core.io.PickerSource
 import io.github.eightbrows.navhud.core.io.StartupWaypoints
 import io.github.eightbrows.navhud.core.nav.FixBlink
@@ -299,9 +297,6 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     /** 開けるかを確かめた結果（URI → 開けるか）。画面を開くたびに確かめ直す */
     private var pickerReadable: Map<String, Boolean> = emptyMap()
 
-    /** 「読み込む」で zip のセッションをまだ選んでいない軌跡を読み込んだとき、セッションを選んだら覚える組の WP */
-    private var pendingPairWp: WpChoice? = null
-
     /** お気に入りのフォルダを選んだら、続けて今の組を入れる（初めて ☆ を押したとき） */
     private var pendingFavorite = false
 
@@ -312,18 +307,16 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * 画面を開く: 前回のタブ（初めは軌跡）。前回読み込んだ軌跡（なければ履歴のいちばん上）と、その軌跡と組にした WP を選んでおく
-     * （2 回目は「読み込む」だけで済む）。開けるか（履歴）と WP の数（前の版の行）を IO スレッドで確かめ、組の WP が読めなければ
-     * 「WPを変えない」にして「前回の WP が見つかりません」。フォルダは前回のスキャンの結果を出す（スキャンは「スキャン」を押したときだけ）
+     * 画面を開く: 前回のタブ（初めは軌跡）。20261212-D08 から、今読み込んでいる軌跡と WP を選んでおく（読み込んでいなければ「なし」）。
+     * 開けるか（履歴）と WP の数（前の版の行）を IO スレッドで確かめる。フォルダは前回のスキャンの結果を出す（スキャンは「スキャン」を押したときだけ）
      */
     fun openTrackPicker() {
         pickerReadable = emptyMap()
         pendingFavorite = false
         val tracks = store.recent.map { it.row() }
-        val last = store.savedUri?.let { TrackKey(it.toString(), store.savedEntry) }
-        val track = TrackWpPairs.initialTrack(tracks.map { it.key }, last)
-        val trackRow = tracks.firstOrNull { it.key == track }
-        _picker.value = withAutoWp(
+        val now = currentPick()
+        val trackRow = tracks.firstOrNull { it.key == now.track }
+        _picker.value = withStar(
             TrackPickerUi(
                 tab = pickerMemory.tab,
                 trackSource = pickerMemory.source(PickerTab.TRACKS),
@@ -332,9 +325,10 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                 trackFolder = FolderUi(chosen = pickerMemory.folder(FolderRole.TRACK) != null),
                 wpFolder = FolderUi(chosen = pickerMemory.folder(FolderRole.WP) != null),
                 favorites = FavoritesUi(chosen = pickerMemory.folder(FolderRole.FAVORITES) != null, loading = true),
-                track = track, trackName = trackRow?.name,
+                track = now.track, trackName = trackRow?.name ?: now.track?.let { _replay.value.fileName },
+                wp = now.wp, wpName = (now.wp as? WpChoice.File)?.let { _wp.value.listName },
+                now = now,
                 previewShow = pickerMemory.previewShow,
-                mode = pickerMemory.pickMode,
             ),
         )
         checkPicker()
@@ -366,34 +360,36 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * 選び方のモード（20261212-D03）: 最後に選んだものを覚える。履歴優先に替えたときは、WP を自分で選び直していなければ組の WP を選び直す。
-     * 選択優先に替えたときは今の WP のまま（「（前回の組）」は消す）
+     * 今読み込んでいるもの（20261212-D08。core の PickSelection.initial）: 軌跡は読み込めている前回のファイル（zip はセッションも）、
+     * WP はファイルから読み込んだ・書き出したリストならそのファイル、ファイルのない WP なら Current、WP がなければ「なし」
      */
-    fun setPickMode(mode: PickMode) {
-        pickerMemory.pickMode = mode
-        val before = _picker.value?.wp
-        updatePicker { withAutoWp(it.copy(mode = mode, message = null)) }
-        if (_picker.value?.wp != before) refreshPreview()
-    }
+    private fun currentPick(): PickSelection = PickSelection.initial(
+        loadedTrack = store.savedUri?.takeIf { _replay.value.fileName != null }?.let { TrackKey(it.toString(), store.savedEntry) },
+        loadedWpFile = wpStore.savedUri?.takeIf { _wp.value.listName != null }?.toString(),
+        hasWaypoints = waypoints.isNotEmpty(),
+    )
 
-    /** 軌跡を選ぶ: 履歴優先なら WP はその軌跡と組にした WP を選び直す。選択優先なら WP は変えない（20261212-D03） */
+    /** 軌跡のタブの行（フォルダ・履歴）: 軌跡だけを替える（20261212-D08） */
     fun selectPickerTrack(key: TrackKey, name: String) {
-        updatePicker { withAutoWp(it.copy(track = key, trackName = name, trackNone = false, wpTouched = false, message = null)) }
+        updatePicker { withStar(it.copy(track = key, trackName = name, message = null)) }
         refreshPreview()
     }
 
-    /**
-     * 軌跡の一覧の先頭の「軌跡なし」（20261212-D06。WP の「WPなし」と同じ形）: 読み込むと今の軌跡を外す（前の「クリア」）。
-     * 組はないので、履歴優先でも WP は「WPを変えない」（自分で選んだ WP はそのまま）
-     */
-    fun selectPickerTrackNone() {
-        updatePicker { withAutoWp(it.copy(track = null, trackName = null, trackNone = true, message = null)) }
+    /** 中央のブロックの軌跡の ✕: 軌跡を「なし」にする（読み込むと今の軌跡を外す） */
+    fun clearPickerTrack() {
+        updatePicker { withStar(it.copy(track = null, trackName = null, message = null)) }
         refreshPreview()
     }
 
-    /** WP を選び直す（自分で選んだので、あとから自動で変えない） */
-    fun selectPickerWp(choice: WpChoice, name: String?) {
-        updatePicker { withStar(it.copy(wp = choice, wpName = name, wpMissing = false, wpTouched = true, wpFromPair = false, message = null)) }
+    /** WP のタブの行: WP だけを替える */
+    fun selectPickerWp(uri: String, name: String?) {
+        updatePicker { withStar(it.copy(wp = WpChoice.File(uri), wpName = name, message = null)) }
+        refreshPreview()
+    }
+
+    /** 中央のブロックの WP の ✕: WP を「なし」にする（読み込むと今の WP を外す） */
+    fun clearPickerWp() {
+        updatePicker { withStar(it.copy(wp = WpChoice.None, wpName = null, message = null)) }
         refreshPreview()
     }
 
@@ -403,32 +399,13 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         val t = row.trackUri ?: return
         updatePicker {
             withStar(
-                it.copy(
-                    track = TrackKey(t, row.fav.session), trackName = row.fav.track, trackNone = false,
-                    wp = row.wpUri?.let(WpChoice::File) ?: WpChoice.None, wpName = row.fav.wp,
-                    wpMissing = false, wpTouched = true, wpFromPair = false, message = null,
-                ),
+                PickSelection.favorite(TrackKey(t, row.fav.session), row.wpUri).let { s ->
+                    it.copy(track = s.track, trackName = row.fav.track, wp = s.wp, wpName = row.fav.wp, message = null)
+                },
             )
         }
         refreshPreview()
     }
-
-    /**
-     * WP で選ぶもの（core の PickModes.wpFor）: 自分で選び直していれば・選択優先ならそのまま。履歴優先なら軌跡の組から
-     * （TrackWpPairs.autoPick。見るのは履歴と WP のフォルダの一覧）
-     */
-    private fun withAutoWp(p: TrackPickerUi): TrackPickerUi {
-        val pair = p.track?.let(store.pairs::get)
-        val known = p.wps.map { it.uri } + p.wpFolder.scan?.items.orEmpty().map { it.uri }
-        val pick = PickModes.wpFor(p.mode, p.wpTouched, p.wp, pair, known) { pickerReadable[it] }
-        // 名前: 自動で選んだときは一覧から（前と同じ）。そのままのときは今の名前
-        val name = if (p.wpTouched || p.mode == PickMode.SELECTION) p.wpName else (pick.choice as? WpChoice.File)?.let { c -> wpNameOf(p, c.uri) }
-        return withStar(p.copy(wp = pick.choice, wpName = name, wpMissing = pick.missing, wpFromPair = pick.fromPair))
-    }
-
-    private fun wpNameOf(p: TrackPickerUi, uri: String): String? =
-        p.wps.firstOrNull { it.uri == uri }?.name ?: p.wpFolder.scan?.items?.firstOrNull { it.uri == uri }?.name
-            ?: p.favorites.rows.firstOrNull { it.wpUri == uri }?.fav?.wp
 
     /** 開けるか・WP の数を確かめて、一覧と自動で選ぶものを直す */
     private fun checkPicker() {
@@ -445,16 +422,12 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             }
             pickerReadable = pickerReadable + readable
             for ((uri, n) in counts) wpStore.recent.firstOrNull { it.uri == uri }?.let { wpStore.updateRecent(it.copy(count = n)) }
-            val before = _picker.value ?: return@launch
             updatePicker { now ->
-                withAutoWp(
-                    now.copy(
-                        tracks = now.tracks.map { it.copy(openable = readable[it.uri] ?: it.openable) },
-                        wps = now.wps.map { it.copy(openable = readable[it.uri] ?: it.openable, count = it.count ?: counts[it.uri]) },
-                    ),
+                now.copy(
+                    tracks = now.tracks.map { it.copy(openable = readable[it.uri] ?: it.openable) },
+                    wps = now.wps.map { it.copy(openable = readable[it.uri] ?: it.openable, count = it.count ?: counts[it.uri]) },
                 )
             }
-            if (_picker.value?.wp != before.wp) refreshPreview()
         }
     }
 
@@ -476,7 +449,6 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 updatePicker { withFolder(it, role, folderOf(it, role).copy(name = name, scan = scan)) }
             }
-            updatePicker { withAutoWp(it) }
         }
     }
 
@@ -488,13 +460,11 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             val r = runCatching { withContext(Dispatchers.IO) { pickerFiles.scan(role, tree, zone) } }
             updatePicker { p ->
                 val f = folderOf(p, role)
-                withAutoWp(
-                    withFolder(
-                        p, role,
-                        r.fold(
-                            { FolderUi(chosen = true, name = it.folderName, scan = it) },
-                            { FolderUi(chosen = true, name = f.name, scan = f.scan, lost = true) },
-                        ),
+                withFolder(
+                    p, role,
+                    r.fold(
+                        { FolderUi(chosen = true, name = it.folderName, scan = it) },
+                        { FolderUi(chosen = true, name = f.name, scan = f.scan, lost = true) },
                     ),
                 )
             }
@@ -526,32 +496,40 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- 履歴（20261209-D06 の一覧）と「ほかの場所から選ぶ…」----
 
-    /** 軌跡の履歴から消す（✕）。組も忘れ、どこにも使っていなければ権限を返す */
+    /**
+     * 軌跡の履歴から消す（✕）。どこにも使っていなければ権限を返す。選んでいた軌跡なら、選びは今読み込んでいるもの（開いたときと同じ）に戻す
+     * （20261212-D08。読み込んでいる軌跡の行を消したときは、選んでいるのはそのまま）
+     */
     fun removePickerTrack(key: TrackKey) {
         store.removeRecent(key.uri, key.entry)
-        store.pairs.prune(store.recent.map { TrackKey(it.uri, it.entry) })
         releaseUnused(listOf(key.uri))
         val p = _picker.value ?: return
         val tracks = p.tracks.filter { it.key != key }
-        val removed = p.track == key
-        _picker.value = withAutoWp(
+        val removed = p.track == key && p.now.track != key
+        _picker.value = withStar(
             p.copy(
                 tracks = tracks,
-                track = if (removed) null else p.track, trackName = if (removed) null else p.trackName,
-                wpTouched = p.wpTouched && !removed,
+                track = if (removed) p.now.track else p.track,
+                trackName = if (removed) p.now.track?.let { _replay.value.fileName } else p.trackName,
             ),
         )
         if (removed) refreshPreview()
     }
 
-    /** WP の履歴から消す（✕）。選んでいたら「WPを変えない」に戻す */
+    /** WP の履歴から消す（✕）。選んでいたリストなら、選びは今読み込んでいるもの（開いたときと同じ）に戻す（20261212-D08） */
     fun removePickerWp(uri: String) {
         wpStore.removeRecent(uri)
         releaseUnused(listOf(uri))
         val p = _picker.value ?: return
         val wps = p.wps.filter { it.uri != uri }
-        val removed = p.wp == WpChoice.File(uri)
-        _picker.value = withAutoWp(p.copy(wps = wps, wp = if (removed) WpChoice.Keep else p.wp, wpName = if (removed) null else p.wpName))
+        val removed = p.wp == WpChoice.File(uri) && p.now.wp != p.wp
+        _picker.value = withStar(
+            p.copy(
+                wps = wps,
+                wp = if (removed) p.now.wp else p.wp,
+                wpName = if (removed) (p.now.wp as? WpChoice.File)?.let { _wp.value.listName } else p.wpName,
+            ),
+        )
         if (removed) refreshPreview()
     }
 
@@ -599,11 +577,10 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun addPickerTrackRow(file: RecentFile) {
         releaseUnused(store.recordRecent(file, null))
-        store.pairs.prune(store.recent.map { TrackKey(it.uri, it.entry) })
         val p = _picker.value ?: return
         pickerReadable = pickerReadable + (file.uri to true)
         val tracks = store.recent.map { r -> r.row().copy(openable = pickerReadable[r.uri]) }
-        _picker.value = withAutoWp(p.copy(tracks = tracks, track = TrackKey(file.uri, file.entry), trackName = file.name, wpTouched = false, message = null))
+        _picker.value = withStar(p.copy(tracks = tracks, track = TrackKey(file.uri, file.entry), trackName = file.name, message = null))
         refreshPreview()
     }
 
@@ -621,7 +598,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                         withStar(
                             p.copy(
                                 wps = wpStore.recent.map { r -> r.row().copy(openable = pickerReadable[r.uri]) },
-                                wp = WpChoice.File(uri.toString()), wpName = loaded.displayName, wpMissing = false, wpTouched = true, message = null,
+                                wp = WpChoice.File(uri.toString()), wpName = loaded.displayName, message = null,
                             ),
                         )
                     }
@@ -652,8 +629,8 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     // ---- プレビュー（20261209-D07。見た目だけ。読み込む前の HUD には何も影響しない）----
 
     /**
-     * 選んでいる軌跡と WP のプレビューを描き直す: 軌跡はサムネイル（キャッシュ。なければ読んで作る）、WP は「WPを変えない」なら今の WP、
-     * 「WPなし」なら描かない、ファイルならその点（キャッシュ）
+     * 選んでいる軌跡と WP のプレビューを描き直す: 軌跡はサムネイル（キャッシュ。なければ読んで作る）、WP はファイルならその点（キャッシュ）、
+     * 「なし」なら描かない、ファイルのない今の WP なら今の WP
      */
     private fun refreshPreview() {
         val p = _picker.value ?: return
@@ -665,7 +642,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         previewJob = viewModelScope.launch {
             val t = withContext(Dispatchers.IO) { track?.let { k -> runCatching { previewTrack(k) } } }
             val w: List<LatLon>? = when (wp) {
-                WpChoice.Keep -> keep
+                WpChoice.Current -> keep
                 WpChoice.None -> null
                 is WpChoice.File -> withContext(Dispatchers.IO) {
                     runCatching {
@@ -744,28 +721,11 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** 「WPを変えない」のときに組にする WP: 今読み込んでいる WP のファイル。WP がなければ WPなし。ファイルのない WP なら組にできない */
-    private sealed interface KeepWp {
-        data class File(val uri: String) : KeepWp
-        data object None : KeepWp
-        data object NoFile : KeepWp
-    }
-
-    private fun keepWp(): KeepWp = when {
-        waypoints.isEmpty() -> KeepWp.None
-        _wp.value.listName != null && wpStore.savedUri != null -> KeepWp.File(wpStore.savedUri.toString())
-        else -> KeepWp.NoFile
-    }
-
-    /** 今の組の WP（WPなしは null）。組にできなければ Unit */
+    /** 今の組の WP（なしは null）。ファイルのない今の WP は組にできないので Unit */
     private fun pairWpUri(p: TrackPickerUi): Any? = when (val w = p.wp) {
         WpChoice.None -> null
         is WpChoice.File -> w.uri
-        WpChoice.Keep -> when (val k = keepWp()) {
-            is KeepWp.File -> k.uri
-            KeepWp.None -> null
-            KeepWp.NoFile -> Unit
-        }
+        WpChoice.Current -> Unit
     }
 
     /** 今の組がお気に入りに入っているか（★）: お気に入りの行のファイルを選んでいるか、この端末で入れた元のファイルの組か */
@@ -782,7 +742,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     /** ☆ / ★: 入っていなければ入れる（初めてならフォルダを選んでもらう）。入っていれば外す（削除と同じ確かめ） */
     fun toggleFavorite() {
         val p = _picker.value ?: return
-        if (p.favBusy || p.track == null) return
+        if (p.favBusy || !p.selection.canStar) return
         p.starKey?.let { key ->
             _picker.value = p.copy(dialog = PickerDialog.RemoveFavorite(key), message = null)
             return
@@ -860,7 +820,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * 今の組をお気に入りに入れる: 軌跡と WP のファイルをお気に入りのフォルダにコピーし（同じ中身があれば使い回す）、favorites.json に足す。
-     * 「WPを変えない」は今読み込んでいる WP と組にする。いっぱい（100 組）なら知らせて止める
+     * WP が「なし」なら WP のない組。いっぱい（100 組）なら知らせて止める
      */
     private fun addFavorite() {
         val p = _picker.value ?: return
@@ -951,7 +911,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                     now.copy(
                         favBusy = false,
                         track = if (clearTrack) null else now.track, trackName = if (clearTrack) null else now.trackName,
-                        wp = if (clearWp) WpChoice.Keep else now.wp, wpName = if (clearWp) null else now.wpName,
+                        wp = if (clearWp) WpChoice.None else now.wp, wpName = if (clearWp) null else now.wpName,
                         message = if (kept.isEmpty()) uiText(R.string.msg_fav_removed) else uiText(R.string.msg_fav_kept, kept.joinToString("、")),
                     )
                 }
@@ -968,50 +928,36 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- 読み込む ----
 
+    /** 「読み込む」で何をするか（core の PickLoad.plan）。画面が開いていなければ null */
+    fun pickerPlan(): PickLoad.Plan? = _picker.value?.let { PickLoad.plan(it.selection, it.now) }
+
     /**
-     * 「読み込む」: 選んだ軌跡と WP（または WPなし・変えない）を一度に読み込み、その組（軌跡 → WP / WPなし）を覚える。
-     * 「WPを変えない」のときは組を新しく作らない（前の組のまま）。zip でセッションの分からない行（前の版の行）は、
-     * セッションの一覧を出し、選んだセッションとの組を覚える
+     * 「読み込む」（20261212-D08）: 選んでいる軌跡と WP を、今読み込んでいるものと比べて、変わった側だけを読み込む・外す
+     * （「なし」は外す。確かめは画面が出す: WP を外す・替えるときに書き出していない編集があるときだけ）。組は覚えない
      */
     fun loadPicked() {
-        val p = _picker.value ?: return
-        val plan = PickLoad.plan(p.track, p.trackNone, p.wp) ?: return
+        val plan = pickerPlan() ?: return
+        if (plan.nothing) return
         previewJob?.cancel()
         _picker.value = null
-        // 20261212-D06:「軌跡なし」は WP を選んだとおりにして、今の軌跡を外す（前の軌跡のタブの「クリア」と同じ。確かめは画面が出す）。組は覚えない
-        if (plan.clearTrack) {
-            applyPickedWp(p.wp)
-            clearTrack()
-            return
+        when (val w = plan.wp) {
+            PickLoad.WpStep.Keep -> Unit
+            PickLoad.WpStep.Clear -> clearWaypointsForPicker()
+            is PickLoad.WpStep.Load -> loadWaypoints(w.uri.toUri(), isSaved = false)
         }
-        val track = plan.track ?: return
-        if (plan.rememberPair) {
-            // 組を覚えるのは、選び方のモードによらず同じ（20261212-D03）
-            if (track.entry == null && isZipRow(track, p.trackName)) pendingPairWp = p.wp else PickModes.remember(store.pairs, track, p.wp)
-        } else {
-            pendingPairWp = null
-        }
-        applyPickedWp(p.wp)
-        val uri = track.uri.toUri()
-        store.remember(uri)
-        track.entry?.let(store::rememberEntry)
-        load(uri, isSaved = false, entryName = track.entry)
-    }
-
-    /** 選んだ WP にする（WPを変えない / WPなし / ファイル） */
-    private fun applyPickedWp(wp: WpChoice) {
-        when (wp) {
-            WpChoice.Keep -> Unit
-            WpChoice.None -> clearWaypointsForPicker()
-            is WpChoice.File -> loadWaypoints(wp.uri.toUri(), isSaved = false)
+        when (val t = plan.track) {
+            PickLoad.TrackStep.Keep -> Unit
+            PickLoad.TrackStep.Clear -> clearTrack()
+            is PickLoad.TrackStep.Load -> {
+                val uri = t.key.uri.toUri()
+                store.remember(uri)
+                t.key.entry?.let(store::rememberEntry)
+                load(uri, isSaved = false, entryName = t.key.entry)
+            }
         }
     }
 
-    /** zip の行か（名前で見る。開くまで中身は分からないので、.zip で終わるもの） */
-    private fun isZipRow(track: TrackKey, name: String?): Boolean =
-        (store.recent.firstOrNull { it.uri == track.uri && it.entry == track.entry }?.name ?: name)?.endsWith(".zip", ignoreCase = true) == true
-
-    /** 「WPなし」で読み込んだ: WP を外す（クリアと同じ。前回の WP リストの覚えも消す） */
+    /** 「なし」で読み込んだ: WP を外す（クリアと同じ。前回の WP リストの覚えも消す） */
     private fun clearWaypointsForPicker() {
         forgetWaypointFile()
         publish(engine.setWaypoints(emptyList()))
@@ -1021,7 +967,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * 開いた結果を最近のファイルに反映する（RecentFiles.recordOpen）: 読めたら入れ、違う種類のファイルなら入れない（入っていれば消す）。
      * 履歴から外れたファイルは、どこにも使っていなければ権限を返す。20261209-D06 から、軌跡はセッション・最初の点の時刻・コメント、
-     * WP は数も入れる。軌跡の履歴から外れた軌跡の組（軌跡 → WP）は忘れる
+     * WP は数も入れる
      */
     private fun recordRecent(
         kind: RecentKind, uri: Uri, name: String, error: Throwable? = null,
@@ -1029,7 +975,6 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     ) {
         val file = RecentFile(uri.toString(), name, System.currentTimeMillis(), entry, startMs, comment?.ifEmpty { null }, count)
         val out = if (kind == RecentKind.TRACK) store.recordRecent(file, error) else wpStore.recordRecent(file, error)
-        if (kind == RecentKind.TRACK) store.pairs.prune(store.recent.map { TrackKey(it.uri, it.entry) })
         releaseUnused(out)
     }
 
@@ -1059,15 +1004,11 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     fun onZipSessionPicked(entryName: String) {
         val zip = _replay.value.sessions ?: return
         store.rememberEntry(entryName)
-        // 軌跡と WP を選ぶ画面の「読み込む」で、セッションの分からない zip の行を読み込んだとき（20261209-D06）: 選んだセッションとの組を覚える
-        pendingPairWp?.let { store.pairs.set(TrackKey(zip.uri.toString(), entryName), it) }
-        pendingPairWp = null
         load(zip.uri, isSaved = false, entryName = entryName)
     }
 
     /** zip のセッションの一覧を、選ばずに閉じた。何も読み込んでいない状態にする（次の起動でも一覧を出す）。 */
     fun onZipSessionDismissed() {
-        pendingPairWp = null
         if (_replay.value.sessions != null) _replay.value = ReplayUiState()
     }
 

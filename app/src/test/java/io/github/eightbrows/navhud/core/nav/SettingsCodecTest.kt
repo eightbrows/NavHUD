@@ -462,8 +462,12 @@ class SettingsCodecTest {
             )
             for (mode in TravelMode.entries) {
                 val s = SettingsCodec.decode(old + ("travelMode" to mode.name))
-                // 歩行（20261121-D01）は決まった値 1 / 3 km/h、ほかは 4 / 6 km/h
-                val (en, ex) = if (mode == TravelMode.WALK) 1 to 3 else 4 to 6
+                // 歩行（20261121-D01）は決まった値 1 / 3 km/h、航空機（20261212-D08）は 8 / 12 km/h、ほかは 4 / 6 km/h
+                val (en, ex) = when (mode) {
+                    TravelMode.WALK -> 1 to 3
+                    TravelMode.AIR -> 8 to 12
+                    else -> 4 to 6
+                }
                 assertEquals("$enter / $exit $mode", en / 3.6f, s.holdEnterSpeedMps, 1e-6f)
                 assertEquals("$enter / $exit $mode", ex / 3.6f, s.holdExitSpeedMps, 1e-6f)
                 assertEquals(listOf(4, 4, 4), s.customReach.map { it.holdEnterKmh })

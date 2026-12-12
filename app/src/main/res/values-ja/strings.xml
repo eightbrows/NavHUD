@@ -71,6 +71,7 @@
 
     <!-- 設定画面 -->
     <string name="settings_title">設定</string>
+    <string name="settings_legend">凡例</string>
     <string name="settings_note">変更はすぐ画面に反映され、保存されます。</string>
     <string name="settings_toc">目次</string>
     <string name="settings_fine">細かい調整</string>
@@ -146,6 +147,7 @@
     <string name="sec_wp">WP</string>
     <string name="travel_car">自動車</string>
     <string name="travel_walk">歩行</string>
+    <string name="travel_air">航空機</string>
     <string name="travel_custom1">カスタム1</string>
     <string name="travel_custom2">カスタム2</string>
     <string name="travel_custom3">カスタム3</string>
@@ -175,9 +177,9 @@
     <string name="band_copy">コピーする…</string>
     <string name="dialog_cancel">やめる</string>
     <string name="dialog_reset_fixed">%1$sの変えた所 %2$d か所を消して、%1$sの初期値にします。共通の値は変わりません。</string>
-    <string name="dialog_reset_custom">%1$sを、どちらの初期値にしますか。%1$sの変えた所は消えます。共通の値は変わりません。</string>
+    <string name="dialog_reset_custom">%1$sを、どのプリセットの初期値にしますか。%1$sの変えた所は消えます。共通の値は変わりません。</string>
     <string name="dialog_defaults_of">%1$sの初期値</string>
-    <string name="dialog_copy">%1$sに、どちらの今の値をコピーしますか。共通の値は変わりません。</string>
+    <string name="dialog_copy">%1$sに、どのプリセットの今の値をコピーしますか。共通の値は変わりません。</string>
     <string name="dialog_copy_now">今の%1$s</string>
     <string name="dialog_copy_with">変えた所 %1$d も入れる</string>
     <string name="dialog_copy_plain">初期値のまま</string>
@@ -331,7 +333,7 @@
     <string name="dev_reset_counts_confirm">今の設定ファイルの、設定を変えた回数を全部 0 に戻します。設定の値は変わりません。</string>
     <string name="dev_reset_counts_ok">0 に戻す</string>
     <string name="alt_fill">塗りの濃さ</string>
-    <string name="alt_fill_note">高度のテープの地面（茶）と海（青）の塗り。100% は不透明で、目盛り・数字・印・V/S のバー・矢印は塗りの上に描きます</string>
+    <string name="alt_fill_note">高度のテープの地面（茶）と海（青）の塗り。% がそのまま不透明度（100% は不透明・40% は 4 割の濃さ）で、目盛り・数字・印・V/S のバー・矢印は塗りの上に描きます</string>
     <string name="reset_settings">設定を初期値に戻す</string>
     <string name="app_language">アプリの言語</string>
     <string name="language_system">端末に合わせる</string>
@@ -405,10 +407,6 @@
     <string name="notice_steps_timebase">歩数は使いません（歩数の時刻の基準が合わない記録です）</string>
     <string name="notice_steps_no_elapsed">歩数は使いません（軌跡に経過時間がなく、時刻を合わせられません）</string>
     <string name="wp_editor">WP エディタ</string>
-    <string name="track_clear">クリア</string>
-    <string name="track_clear_title">軌跡をクリア</string>
-    <string name="track_clear_confirm">読み込んでいる軌跡（%1$s）を外します。次の起動でも、前回のファイルは開きません。</string>
-    <string name="sheet_none">なし</string>
     <string name="sheet_cannot_open">開けません</string>
     <string name="sheet_remove">履歴から消す</string>
     <string name="sheet_wp_summary">%1$s 件</string>
@@ -420,7 +418,6 @@
     <string name="wp_list_dirty">（未エクスポートの変更あり）</string>
     <string name="wp_not_saved_note">アプリ内には保存しません。未エクスポートの編集はアプリ終了で失われます。</string>
     <string name="wp_empty">WP がありません。追加・貼り付け・インポートで作ってください。</string>
-    <string name="wp_reverse_confirm">リストの順番を反転します。到達済みはすべて解除します。</string>
     <string name="wp_detail_elevation">標高 %1$s m</string>
     <string name="wp_detail_target">目標 %1$s</string>
     <string name="wp_detail_deadline">締切 %1$s</string>
@@ -533,19 +530,11 @@
     <string name="back_again_to_exit">もう一度戻ると閉じます</string>
     <string name="picker_title">軌跡と WP</string>
     <string name="picker_loaded">読み込み中：%1$s</string>
-    <string name="picker_keep">WPを変えない</string>
-    <string name="picker_keep_now">（今：%1$s）</string>
-    <string name="picker_none">WPなし</string>
-    <!-- 20261212-D06: 軌跡のタブの先頭の「軌跡なし」・WP タブのいちばん下の「WP の一覧・編集…」・WP設定の書き出していない変更の帯 -->
-    <string name="picker_track_none">軌跡なし</string>
+    <!-- 20261212-D06: WP タブのいちばん下の「WP の一覧・編集…」・WP設定の書き出していない変更の帯 -->
     <string name="wp_list_edit">WP の一覧・編集…</string>
     <string name="wp_dirty_band">⚠ 書き出していない変更があります</string>
     <string name="wp_dirty_band_note">アプリの中には保存しません。残すときは「エクスポート」で書き出してください</string>
-    <string name="picker_wp_missing">前回の WP が見つかりません</string>
     <string name="picker_load">読み込む</string>
-    <string name="picker_mode_history">履歴優先</string>
-    <string name="picker_mode_selection">選択優先</string>
-    <string name="picker_from_pair">（前回の組）</string>
     <string name="picker_tab_favorites">お気に入り</string>
     <string name="picker_tab_tracks">軌跡</string>
     <string name="picker_tab_wps">WP</string>
@@ -561,8 +550,13 @@
     <string name="picker_folder_none_wp">フォルダを選ぶと、その中の WP リスト（CSV・GPX）を新しい順に出します（下のフォルダは見ません）。Download そのものは Android の決まりで選べないので、Download の中のフォルダ（例：Download/GpsLogger）を選んでください。</string>
     <string name="picker_folder_lost">フォルダを読めません（許可が切れたか、フォルダがなくなりました）。フォルダを選び直してください。</string>
     <string name="picker_folder_empty">ファイルが見つかりませんでした。</string>
+    <string name="picker_wp_current">今の WP（ファイルなし）</string>
+    <string name="picker_clear_track">軌跡をなしにする</string>
+    <string name="picker_clear_wp">WP をなしにする</string>
+    <string name="picker_dirty_title">書き出していない WP の変更</string>
+    <string name="picker_dirty_confirm">今の WP リスト（%1$s）には、書き出していない変更があります。読み込むと、その変更は消えます。</string>
     <string name="picker_sel_track">軌跡：%1$s</string>
-    <string name="picker_sel_none">（選んでいません）</string>
+    <string name="picker_sel_none">（なし）</string>
     <string name="picker_sel_wp">WP：%1$s</string>
     <string name="picker_star_add">お気に入りに入れる</string>
     <string name="picker_star_remove">お気に入りから外す</string>

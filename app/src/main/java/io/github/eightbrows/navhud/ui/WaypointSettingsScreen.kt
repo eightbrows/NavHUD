@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import io.github.eightbrows.navhud.R
+import io.github.eightbrows.navhud.core.io.ConfirmRules
 import io.github.eightbrows.navhud.core.io.CoordinateText
 import io.github.eightbrows.navhud.core.io.TimeText
 import io.github.eightbrows.navhud.core.model.ReachReason
@@ -98,7 +99,6 @@ fun WaypointSettingsScreen(
     val wps = state.waypoints
     // 編集中の WP の番号。-1 は新規
     var editing by remember { mutableStateOf<Int?>(null) }
-    var confirmReverse by remember { mutableStateOf(false) }
     var confirmClear by remember { mutableStateOf(false) }
     var adjusting by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
@@ -126,10 +126,15 @@ fun WaypointSettingsScreen(
                     WpOps.Op.EXPORT -> HudButton(stringResource(R.string.wp_export), onExport, enabled = enabled)
                     // WP エディタ（20261102-D01）: ブラウザで開く（開けるアプリがない端末では何もしない）
                     WpOps.Op.EDITOR -> HudButton(stringResource(R.string.wp_editor) + " ↗", { runCatching { uriHandler.openUri(WP_EDITOR_URL) } })
-                    WpOps.Op.REVERSE -> HudButton(stringResource(R.string.wp_reverse), { confirmReverse = true }, enabled = enabled)
+                    // 20261212-D08: 確かめは出さない（もう一度押せば戻る。core の ConfirmRules）
+                    WpOps.Op.REVERSE -> HudButton(stringResource(R.string.wp_reverse), onReverse, enabled = enabled)
                     WpOps.Op.ADJUST_TIMES -> HudButton(stringResource(R.string.wp_adjust_times), { adjusting = true }, enabled = enabled)
-                    // クリア（20261102-D01）: リストを外し、前回のリストの覚えも消す。確認を出す
-                    WpOps.Op.CLEAR -> HudButton(stringResource(R.string.wp_clear), { confirmClear = true }, enabled = enabled)
+                    // クリア（20261102-D01）: リストを外し、前回のリストの覚えも消す。20261212-D08 から確かめは書き出していない編集があるときだけ
+                    WpOps.Op.CLEAR -> HudButton(
+                        stringResource(R.string.wp_clear),
+                        { if (ConfirmRules.clearWaypoints(wpUi.dirty)) confirmClear = true else onClear() },
+                        enabled = enabled,
+                    )
                     else -> Unit
                 }
             }
@@ -159,20 +164,6 @@ fun WaypointSettingsScreen(
         )
     }
 
-    if (confirmReverse) {
-        AlertDialog(
-            onDismissRequest = { confirmReverse = false },
-            title = { Text(stringResource(R.string.wp_reverse)) },
-            text = { Text(stringResource(R.string.wp_reverse_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    onReverse()
-                    confirmReverse = false
-                }) { Text(stringResource(R.string.wp_reverse)) }
-            },
-            dismissButton = { TextButton(onClick = { confirmReverse = false }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
     if (confirmClear) {
         AlertDialog(
             onDismissRequest = { confirmClear = false },

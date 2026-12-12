@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
                 }
                 // FILE（20261104-D03。20261209-D06 から軌跡と WP を選ぶ画面。20261209-D07 からプレビュー・タブ・フォルダ・お気に入り）
                 val picker by vm.picker.collectAsState()
-                var confirmTrackClear by remember { mutableStateOf(false) }
+                var confirmPickerWp by remember { mutableStateOf(false) }
                 // 20261211-D02: WP の操作も FILE の WP タブに移したので、開くときに前の WP の知らせを消す
                 val onFileButton = {
                     vm.clearWaypointMessage()
@@ -367,7 +367,6 @@ class MainActivity : ComponentActivity() {
                         picker = p,
                         dot = HudColors.trackFull(state.settings.trackColor),
                         currentTrack = replay.file,
-                        currentWpName = currentWpName(wpUi, state.waypoints),
                         zone = zone,
                         actions = PickerActions(
                             onTab = vm::setPickerTab,
@@ -395,10 +394,13 @@ class MainActivity : ComponentActivity() {
                             },
                             onRemoveFavorite = vm::removeFavorite,
                             onDialogDismiss = vm::dismissPickerDialog,
-                            // 20261212-D06:「軌跡なし」で読み込むときは、前の軌跡のクリアと同じ確かめを出す（今の軌跡があるとき）
-                            onLoad = { if (PickLoad.confirm(p.trackNone, replay.fileName != null)) confirmTrackClear = true else vm.loadPicked() },
-                            onMode = vm::setPickMode,
-                            onSelectTrackNone = vm::selectPickerTrackNone,
+                            // 20261212-D08: 確かめは、WP を外す・替えるときに書き出していない編集があるときだけ（軌跡を外すときは出さない）
+                            onLoad = {
+                                val plan = vm.pickerPlan()
+                                if (plan != null && PickLoad.confirm(plan, wpUi.dirty)) confirmPickerWp = true else vm.loadPicked()
+                            },
+                            onClearTrack = vm::clearPickerTrack,
+                            onClearWp = vm::clearPickerWp,
                             onDismiss = vm::closeTrackPicker,
                             // WP の一覧・編集…（20261212-D06。WP タブのいちばん下）: WP設定の画面を開く。戻ると FILE の WP タブ
                             onWpList = {
@@ -411,19 +413,19 @@ class MainActivity : ComponentActivity() {
                     )
                     p.zip?.let { zip -> ZipSessionDialog(zip, zone, vm::addPickerZipSession, vm::dismissPickerZip) }
                 }
-                if (confirmTrackClear) {
+                if (confirmPickerWp) {
+                    // 20261212-D08: 書き出していない WP の編集があるのに、WP を外す・ほかのリストに替える（元に戻せないので確かめる）
                     AlertDialog(
-                        onDismissRequest = { confirmTrackClear = false },
-                        title = { Text(stringResource(R.string.track_clear_title)) },
-                        text = { Text(stringResource(R.string.track_clear_confirm, replay.fileName.orEmpty())) },
+                        onDismissRequest = { confirmPickerWp = false },
+                        title = { Text(stringResource(R.string.picker_dirty_title)) },
+                        text = { Text(stringResource(R.string.picker_dirty_confirm, wpUi.listName ?: stringResource(R.string.sheet_no_file))) },
                         confirmButton = {
-                            // 20261212-D06:「軌跡なし」で読み込む（今の軌跡を外し、WP は選んだとおり。前の「クリア」と同じ確かめ）
                             TextButton(onClick = {
                                 vm.loadPicked()
-                                confirmTrackClear = false
-                            }) { Text(stringResource(R.string.track_clear)) }
+                                confirmPickerWp = false
+                            }) { Text(stringResource(R.string.picker_load)) }
                         },
-                        dismissButton = { TextButton(onClick = { confirmTrackClear = false }) { Text(stringResource(R.string.cancel)) } },
+                        dismissButton = { TextButton(onClick = { confirmPickerWp = false }) { Text(stringResource(R.string.cancel)) } },
                     )
                 }
             }
@@ -462,17 +464,6 @@ class MainActivity : ComponentActivity() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
-}
-
-/**
- * 軌跡と WP を選ぶ画面の「WPを変えない」に添える今の WP（20261209-D06）: ファイルの名前。ファイルなしで WP があれば「（ファイルなし）」、
- * 何もなければ null（「今：なし」）
- */
-@Composable
-private fun currentWpName(wpUi: WaypointUiState, wps: List<io.github.eightbrows.navhud.core.model.Waypoint>): String? = when {
-    wpUi.listName != null -> wpUi.listName
-    wps.isNotEmpty() -> stringResource(R.string.sheet_no_file)
-    else -> null
 }
 
 /** クリップボードの文字列（なければ null）。 */

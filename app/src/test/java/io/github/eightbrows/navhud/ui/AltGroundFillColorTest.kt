@@ -1,6 +1,5 @@
 package io.github.eightbrows.navhud.ui
 
-import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.nav.AltFill
 import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.SettingsCodec
@@ -10,7 +9,8 @@ import org.junit.Test
 
 /**
  * 20261211-D02: 高度のテープの地表面は茶色の半透明の塗り（前は斜線）。色は地表面の線と同じ茶色、海面の塗りは青のまま。
- * 20261212-D07: 濃さは設定「塗りの濃さ」（共通の値。ボタンの不透明度と同じ並び・初期値 100% は不透明。60% が D06 と同じ濃さ）
+ * 20261212-D07: 濃さは設定「塗りの濃さ」（共通の値。ボタンの不透明度と同じ並び・初期値 100% は不透明）。
+ * 20261212-D08: % がそのまま不透明度（茶も青も。50% は半分）
  */
 class AltGroundFillColorTest {
     @Test
@@ -34,11 +34,18 @@ class AltGroundFillColorTest {
         assertEquals(100, NavSettings().altFillPct)
         assertEquals(1f, HudColors.altGroundFill(NavSettings().altFillPct).alpha, 0f)
         assertEquals(1f, HudColors.altSeaFill(100).alpha, 0f)
-        // 60%: D06 と同じ色（D06 の式 AltGround.copy(alpha = 0x80 / 255f * 0.6f)・海面 0x66 の 60% と同じ値。色の不透明度は 8 ビットに丸まる）
-        assertEquals(HudColors.AltGround.copy(alpha = 0x80 / 255f * 0.6f), HudColors.altGroundFill(60))
-        assertEquals(HudColors.AltSea.copy(alpha = 0x66 / 255f * 0.6f), HudColors.altSeaFill(60))
-        assertEquals(0x80 / 255f * 0.6f, Tuning.ALT_TAPE_GROUND_FILL_ALPHA_60, 0f)
-        assertEquals(Tuning.ALT_TAPE_GROUND_FILL_ALPHA_60, AltFill.alpha(AltFill.D06_PCT, Tuning.ALT_TAPE_GROUND_FILL_ALPHA_60), 0f)
+        // 20261212-D08: % がそのまま不透明度。茶も青も同じ（色の不透明度は 8 ビットに丸まる）
+        for (pct in AltFill.CHOICES_PCT) {
+            assertEquals(pct / 100f, AltFill.alpha(pct), 0f)
+            assertEquals(HudColors.AltGround.copy(alpha = pct / 100f), HudColors.altGroundFill(pct))
+            assertEquals(HudColors.AltSea.copy(alpha = pct / 100f), HudColors.altSeaFill(pct))
+            assertEquals(HudColors.altGroundFill(pct).alpha, HudColors.altSeaFill(pct).alpha, 0f)
+        }
+        assertEquals(0.5f, AltFill.alpha(50), 0f)
+        assertEquals(HudColors.AltGround.copy(alpha = 0.5f), HudColors.altGroundFill(50))
+        assertEquals(HudColors.AltSea.copy(alpha = 0.5f), HudColors.altSeaFill(50))
+        assertEquals(0f, AltFill.alpha(0), 0f)
+        assertEquals(1f, AltFill.alpha(120), 0f)
         // 選べる値はボタンの不透明度と同じ。低いほど薄い（20% < 40% < 60% < 80% < 100%）
         assertEquals(NavSettings.OPACITY_CHOICES_PCT, AltFill.CHOICES_PCT)
         val g = AltFill.CHOICES_PCT.map { HudColors.altGroundFill(it).alpha }

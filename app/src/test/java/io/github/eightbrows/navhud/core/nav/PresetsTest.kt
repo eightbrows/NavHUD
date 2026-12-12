@@ -176,8 +176,9 @@ class PresetsTest {
             "reachRadiusM" to "50.0",
         )
         val s = SettingsCodec.decode(legacy)
-        // 全体の値は全部のプリセットに入る
-        for (m in TravelMode.entries) {
+        // 全体の値は全部のプリセットに入る（20261212-D08 の航空機は前の版になかったので初期値のまま）
+        assertEquals(ReachProfile.AIR, s.airProfile)
+        for (m in TravelMode.entries - TravelMode.AIR) {
             val p = s.profileOf(m)
             assertEquals(m.name, listOf(0.1, 0.2, 0.5, 1.0, 2.0), p.rangeStepsKm)
             assertEquals(1.0, p.initialRangeKm, 0.0)

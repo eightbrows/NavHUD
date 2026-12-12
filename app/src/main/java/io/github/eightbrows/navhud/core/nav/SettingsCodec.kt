@@ -62,8 +62,10 @@ object SettingsCodec {
     /** プリセットの頭（カスタムは 1〜3） */
     private const val CAR = "car."
     private const val WALK = "walk."
+    /** 航空機（20261212-D08） */
+    private const val AIR = "air."
     private fun customPrefix(i: Int) = "custom${i + 1}."
-    private val PRESET_PREFIXES = listOf(CAR, WALK) + (0..2).map(::customPrefix)
+    private val PRESET_PREFIXES = listOf(CAR, WALK, AIR) + (0..2).map(::customPrefix)
 
     // ---- 書く ----
 
@@ -191,6 +193,7 @@ object SettingsCodec {
         val st = s.storeActive()
         out += encodeProfileDiff(CAR, st.carProfile, d.car)
         out += encodeProfileDiff(WALK, st.walkProfile, d.walk)
+        out += encodeProfileDiff(AIR, st.airProfile, d.air)
         for (i in 0..2) {
             val base = st.customBase.getOrNull(i) ?: TravelMode.CAR
             val pre = customPrefix(i)
@@ -261,11 +264,13 @@ object SettingsCodec {
         val savedMode = r.str("travelMode")
         val s = if (format2) {
             val travelMode = TravelMode.entries.firstOrNull { it.name == savedMode } ?: TravelMode.CAR
-            val bases = (0..2).map { i -> r.enum(customPrefix(i) + "base", arrayOf(TravelMode.CAR, TravelMode.WALK), TravelMode.CAR) }
+            val bases = (0..2).map { i -> r.enum(customPrefix(i) + "base", TravelMode.FIXED.toTypedArray(), TravelMode.CAR) }
             common.copy(
                 travelMode = travelMode,
                 carProfile = readProfile(r, CAR, d.car),
                 walkProfile = readProfile(r, WALK, d.walk),
+                // 航空機（20261212-D08）: 前の版の保存・設定ファイルには「air.」がないので初期値
+                airProfile = readProfile(r, AIR, d.air),
                 customBase = bases,
                 customCopied = (0..2).map { i -> r.bool(customPrefix(i) + "copied", false) },
                 customReach = (0..2).map { i -> readProfile(r, customPrefix(i), d.of(bases[i])) },
@@ -298,6 +303,8 @@ object SettingsCodec {
             travelMode = travelMode,
             carProfile = global(d.car),
             walkProfile = global(d.walk),
+            // 航空機は前の形のころはなかったので初期値（全体の値も入れない）
+            airProfile = d.air,
             customBase = List(3) { TravelMode.CAR },
             customCopied = List(3) { false },
             customReach = (0..2).map { i -> readProfile(r, customPrefix(i), if (i == 0 && noSlots) flat else global(d.car)) },
@@ -464,7 +471,7 @@ object SettingsCodec {
 
     /** プリセットの頭と、そのプリセット（違いの画面の分け方。自動車・歩行・カスタム1〜3 の順） */
     private val PRESET_GROUPS: List<Pair<String, TravelMode>> =
-        listOf(CAR to TravelMode.CAR, WALK to TravelMode.WALK) + (0..2).map { customPrefix(it) to TravelMode.entries[2 + it] }
+        listOf(CAR to TravelMode.CAR, WALK to TravelMode.WALK, AIR to TravelMode.AIR) + (0..2).map { customPrefix(it) to TravelMode.CUSTOMS[it] }
 
     /**
      * 全部の値（初期値と同じ値も）。名前は保存と同じ（プリセットの値は頭 car. など）。カスタムは元（base）とコピーしたか（copied）も。

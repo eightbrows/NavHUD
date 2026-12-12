@@ -90,10 +90,9 @@ object Tuning {
     /** 軌跡と WP を選ぶ画面（20261209-D06）: 軌跡の行の 2 行目に出すコメントの長さ（文字。長い分は「…」） */
     const val TRACK_COMMENT_PREVIEW_MAX = 40
 
-    /** 軌跡と WP を選ぶ画面の中央のブロック（20261212-D03）: 「履歴優先」と「選択優先」の間（狭く）・「選択優先」と「読み込む」の間・「読み込む」の左右の余白（少し広め） */
-    const val PICKER_MODE_GAP_DP = 4f
-    const val PICKER_LOAD_GAP_DP = 12f
+    /** 軌跡と WP を選ぶ画面の中央のブロック: 「読み込む」の左右の余白（少し広め。20261212-D03）・✕ の押せる四角の辺（20261212-D08） */
     const val PICKER_LOAD_PAD_DP = 22f
+    const val PICKER_CLEAR_DP = 36f
 
     /** 軌跡と WP を選ぶ画面の「フォルダ」（20261209-D07）: 出す行の数（新しい順） */
     const val PICKER_FOLDER_MAX = 100
@@ -273,6 +272,35 @@ object Tuning {
     /** GS の平均 [秒]・ETA の平均速度 [秒] */
     const val WALK_GS_AVERAGE_SEC = 5
     const val WALK_ETA_AVERAGE_SEC = 60
+
+    // ---- 航空機の初期値（20261212-D08。ReachProfile.AIR。空を飛ぶ・地上を走る前提の案）----
+    /** 到着半径 [m]（選べる値のいちばん大きい値） */
+    const val AIR_ARRIVAL_RADIUS_M = 500.0
+    /** 真横通過: WP までの距離の上限 [m]・離れたとみなす距離 [m]・判定を始める速さ [km/h]（地上を走る速さより上） */
+    const val AIR_SIDE_PASS_MAX_M = 500.0
+    const val AIR_SIDE_PASS_DEPART_M = 50.0
+    const val AIR_SIDE_PASS_MIN_SPEED_KMH = 30
+    /** 通過判定: 最接近距離の上限 [m]・離れたとみなす距離 [m]・続く時間 [秒] */
+    const val AIR_PASS_MAX_APPROACH_M = 2000.0
+    const val AIR_PASS_DEPART_M = 200.0
+    const val AIR_PASS_HOLD_SEC = 3
+    /** 方位を止める / 戻す速度 [km/h]（地上を走る（タキシング）速さに合わせる） */
+    const val AIR_HOLD_ENTER_KMH = 8
+    const val AIR_HOLD_EXIT_KMH = 12
+    /** ETA の平均速度を測る時間 [秒]・進み具合の係数（まっすぐ飛ぶので 1.0） */
+    const val AIR_ETA_AVERAGE_SEC = 30
+    const val AIR_ETA_FACTOR = 1.0
+    /** 予測の線の秒数 [秒]（線は OFF） */
+    const val AIR_PREDICT_AHEAD_SEC = 60
+    /** 軌跡の点の間隔 [m] */
+    const val AIR_TRACK_STEP_M = 20
+    /** 縮尺: 起動時 R1 2.5 km・自動縮尺の詳細の下限 R1 250 m・広域の上限 R1 100 km（いちばん広域の段） */
+    const val AIR_INITIAL_RANGE_KM = 5.0
+    const val AIR_AUTO_MIN_RANGE_KM = 0.5
+    const val AIR_AUTO_MAX_RANGE_KM = 200.0
+    /** 自動縮尺: 詳細に切り替える待機時間 [秒]・WP を過ぎてから縮尺を保つ時間 [秒] */
+    const val AIR_AUTO_RANGE_ZOOM_IN_DELAY_SEC = 10
+    const val AIR_AUTO_HOLD_AFTER_WP_SEC = 20
 
     // ---- 地図の描画（HudMetrics の既定値。dp） ----
 
@@ -470,6 +498,7 @@ object Tuning {
      */
     val CAR_PREDICT_RING_MIN = listOf(30, 60, 120, 240, 480, 5, 10, 15, 90, 180)
     val WALK_PREDICT_RING_MIN = listOf(5, 10, 15, 20, 30, 1, 2, 3, 40, 60)
+    val AIR_PREDICT_RING_MIN = listOf(5, 10, 20, 30, 60, 1, 2, 3, 15, 40)
     val PREDICT_RING_DEFAULT_ON = listOf(true, true, true) + List(PREDICT_RING_SLOTS - 3) { false }
 
     /** 予測の距離環の線の太さ [dp] と破線（線・すき間 [dp]）。WP の破線（6 / 5dp）・次の WP への長い破線（18 / 12dp）とは違う、短い線と長いすき間 */
@@ -530,6 +559,13 @@ object Tuning {
     const val WALK_ALT_TAPE_SPAN_M = 50
     const val WALK_ALT_TAPE_VS_FULL_MPS = 0.5
 
+    /** 航空機の高度の表示（20261212-D08。20261210-D03 の航空機のおすすめの値） */
+    const val AIR_ALT_TAPE_MIN_SPAN_M = 200
+    const val AIR_ALT_TAPE_AUTO_SEC = 30
+    const val AIR_ALT_TAPE_SPAN_M = 1000
+    const val AIR_ALT_TAPE_VS_FULL_MPS = 10.0
+    const val AIR_ALT_TAPE_WARN_M = 150
+
     /** 矢印の秒数の初期値 [秒]・警告の高さの初期値 [m]（どのプリセットも） */
     const val ALT_TAPE_ARROW_SEC = 10
     const val ALT_TAPE_WARN_M = 30
@@ -562,13 +598,6 @@ object Tuning {
     const val ALT_TAPE_LABEL_SP = 12f
     const val ALT_TAPE_VALUE_SP = 16f
     const val ALT_TAPE_EDGE_SP = 12f
-
-    /**
-     * 地表面（茶）と海面（青）の塗りの、設定「塗りの濃さ」60% のときの不透明度（20261212-D07。D04〜D06 の濃さ = D03 までの地表面 0x80・海面 0x66 の 60%）。
-     * 100% は不透明（core の AltFill.alpha）
-     */
-    const val ALT_TAPE_GROUND_FILL_ALPHA_60 = 0x80 / 255f * 0.6f
-    const val ALT_TAPE_SEA_FILL_ALPHA_60 = 0x66 / 255f * 0.6f
 
     /**
      * 中央の枠: 幅 [dp]（テープの右の縁から左へ。「-999」「12345」が入る幅。テープより左は地図の上に張り出す）・上下の余白 [dp]・
@@ -838,6 +867,9 @@ object Tuning {
     /** 位置の状態の点滅（20261212-D04）: WEAK・NO FIX になってから点滅する時間 [ms]（そのあとは点灯のまま）と、点く・消えるそれぞれの時間 [ms] */
     const val FIX_BLINK_DURATION_MS = 30_000L
     const val FIX_BLINK_HALF_MS = 500L
+
+    /** 位置の状態の点滅の「消えている」間の WEAK の文字の明るさ（20261212-D08。明るい黄色に対する割合。暗い黄色） */
+    const val FIX_BLINK_WEAK_DIM = 0.4f
 
     /**
      * PAN のときの地図の中心の十字（20261023-D01。仮）: 腕の外の端までの長さ（中心から）・中心のすき間（中心から）・線の太さ・黒のふちの幅 [dp]。

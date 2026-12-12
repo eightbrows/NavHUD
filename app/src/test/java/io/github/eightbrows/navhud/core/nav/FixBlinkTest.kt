@@ -93,4 +93,32 @@ class FixBlinkTest {
         assertEquals(500L, b.nextChangeInMs(500))
         assertNull(b.nextChangeInMs(30_000))
     }
+
+    /**
+     * 20261212-D08: 点滅の「消えている」間も文字を出す。WEAK は明るい黄色と暗い黄色（40%）、NO FIX は反転（赤の地に黒の文字）と
+     * 通常（暗い地に赤の文字）。点滅のあとは点いたまま（WEAK は明るい黄色・NO FIX は反転）。速さ・30 秒・状態が変わると始め直すのは前と同じ
+     */
+    @Test
+    fun offPhaseStillShowsTheText() {
+        assertEquals(0.4f, io.github.eightbrows.navhud.core.Tuning.FIX_BLINK_WEAK_DIM, 0f)
+        assertEquals(FixLook(inverted = false, textLevel = 1f), FixLook.of(FixStatus.WEAK, lit = true))
+        assertEquals(FixLook(inverted = false, textLevel = 0.4f), FixLook.of(FixStatus.WEAK, lit = false))
+        assertEquals(FixLook(inverted = true, textLevel = 1f), FixLook.of(FixStatus.NO_FIX, lit = true))
+        assertEquals(FixLook(inverted = false, textLevel = 1f), FixLook.of(FixStatus.NO_FIX, lit = false))
+        assertEquals(FixLook(inverted = false, textLevel = 1f), FixLook.of(FixStatus.FIX, lit = true))
+        // どの見た目も文字は見える（0 にならない）
+        for (s in FixStatus.entries) for (lit in listOf(true, false)) assertTrue(FixLook.of(s, lit).textLevel > 0f)
+        val b = FixBlink()
+        b.update(FixStatus.WEAK, 0)
+        assertEquals(1f, b.look(FixStatus.WEAK, 0).textLevel, 0f)
+        assertEquals(0.4f, b.look(FixStatus.WEAK, 500).textLevel, 0f)
+        assertEquals(1f, b.look(FixStatus.WEAK, 1_000).textLevel, 0f)
+        assertEquals(1f, b.look(FixStatus.WEAK, 30_500).textLevel, 0f)
+        b.update(FixStatus.NO_FIX, 40_000)
+        assertTrue(b.look(FixStatus.NO_FIX, 40_000).inverted)
+        assertFalse(b.look(FixStatus.NO_FIX, 40_500).inverted)
+        assertTrue(b.look(FixStatus.NO_FIX, 41_000).inverted)
+        // 30 秒たったら反転のまま
+        assertTrue(b.look(FixStatus.NO_FIX, 70_500).inverted)
+    }
 }

@@ -147,10 +147,12 @@ class TravelModeTest {
         assertEquals(NavSettings.kmhToMps(20), c1.holdExitSpeedMps, 1e-6f)
     }
 
-    /** 20261121-D01: 移動のプリセットは 自動車 / 歩行 / カスタム1〜3 の並び（画面のボタンの並び） */
+    /** 20261121-D01: 移動のプリセットは 自動車 / 歩行 / カスタム1〜3 の並び（画面のボタンの並び）。20261212-D08 から歩行のあとに航空機 */
     @Test
     fun presetOrder() {
-        assertEquals(listOf(TravelMode.CAR, TravelMode.WALK, TravelMode.CUSTOM1, TravelMode.CUSTOM2, TravelMode.CUSTOM3), TravelMode.entries)
+        assertEquals(listOf(TravelMode.CAR, TravelMode.WALK, TravelMode.AIR, TravelMode.CUSTOM1, TravelMode.CUSTOM2, TravelMode.CUSTOM3), TravelMode.entries)
+        assertEquals(listOf(TravelMode.CAR, TravelMode.WALK, TravelMode.AIR), TravelMode.FIXED)
+        assertEquals(listOf(TravelMode.CUSTOM1, TravelMode.CUSTOM2, TravelMode.CUSTOM3), TravelMode.CUSTOMS)
     }
 
     /** 20261121-D01: 歩行のプリセットの初期値（20261121-D03 から変えられる。足した値は自動車と同じ） */
