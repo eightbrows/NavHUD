@@ -164,7 +164,7 @@ class SettingsFilesTest {
         val walk = lib.switchTo(added.id, TravelMode.WALK)
         assertEquals(TravelMode.WALK, walk.travelMode)
         assertEquals(added.id, lib.activeId)
-        assertFalse(lib.isMineActive)
+        assertNotNull(lib.activeId)
         assertMine("切り替え")
         // ほかの設定ファイルを使っている間に設定画面で変えた所は、その設定ファイルに書く
         lib.save(walk.editReach { it.copy(reachRadiusM = 500.0) })
@@ -192,7 +192,7 @@ class SettingsFilesTest {
         // 使用中の設定ファイルを消すと自分の設定に戻る
         val back = lib.delete(added.id, TravelMode.CAR)
         assertNotNull(back)
-        assertTrue(lib.isMineActive)
+        assertNull(lib.activeId)
         assertEquals(mineValues, SettingsCodec.fullValues(back!!))
         // 自分の設定は消せない
         assertNull(lib.delete(SettingsLibrary.MINE, TravelMode.CAR))
@@ -301,7 +301,7 @@ class SettingsFilesTest {
         val otherValues = SettingsLibrary.valuesOf(NavSettings().editReach { it.copy(reachRadiusM = 200.0) }.storeActive())
         val id = (lib.add(SettingsFileDoc("他", "識別", "他のメモ", otherValues), "自端末の設定") as SettingsLibrary.AddResult.Added).id
         // 自端末の設定を使ったまま、ほかの設定ファイルを書き出す
-        assertTrue(lib.isMineActive)
+        assertNull(lib.activeId)
         val doc = lib.exportDoc(id, "自端末の設定", "自端末", source)!!
         assertEquals("他", doc.name)
         assertEquals("識別", doc.shortName)

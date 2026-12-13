@@ -4,7 +4,7 @@ import io.github.eightbrows.navhud.core.Tuning
 import kotlin.math.abs
 
 /**
- * 高度の表示（試験。20261210-D03）の設定（移動のプリセットの値）。Android に依存しない。見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定には使わない。
+ * 高度の表示（20261210-D03）の設定（移動のプリセットの値）。Android に依存しない。見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定には使わない。
  * - on: 全体の ON / OFF（初期値はどのプリセットも OFF）
  * - 部品の ON / OFF: テープ（目盛りと中央の枠）・V/S のバー・矢印・WP の標高の印・地表面・海面・地面に近づいたときの色（これだけ初期値 OFF）
  * - 目盛り: 自動（auto）/ 手動。手動の幅 spanM、自動の最小の幅 minSpanM と秒数 autoSec（テープ全体の幅 [m]。AltTape.SPAN_CHOICES_M から選ぶ）

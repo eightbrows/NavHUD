@@ -86,9 +86,6 @@ object SettingsFilter {
         SettingsTag.PREDICT to (PREDICT_RINGS_ALL + SettingsOutline.PREDICT_ITEMS + setOf(SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR)).toSet(),
     )
 
-    /** 項目に付いたタグ */
-    fun tagsOf(k: SettingKey): Set<SettingsTag> = TAG_ITEMS.filterValues { k in it }.keys
-
     // ---- 試験・廃止予定 ----
 
     /** 名前に（廃止予定）が付いた項目（予測の線の囲み。囲みの中の項目も） */
@@ -320,7 +317,4 @@ class SettingsSelection(initial: SettingsView, private val compute: (SettingsVie
         view = v
         shown = compute(v)
     }
-
-    /** 囲みの中で出す項目か（欄を選んでいるときは全部） */
-    fun innerShown(k: SettingKey): Boolean = view is SettingsView.Section || k in shown
 }

@@ -1,7 +1,7 @@
 package io.github.eightbrows.navhud.core.nav
 
 import io.github.eightbrows.navhud.core.TestGeo
-import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.fixSec
 import io.github.eightbrows.navhud.core.model.Waypoint
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -17,14 +17,7 @@ import kotlin.math.sin
  */
 class EtaFactorTest {
 
-    private val t0 = 1_800_000_000_000L
     private val zone = ZoneId.of("Asia/Tokyo")
-
-    private fun fix(sec: Double, east: Double, north: Double, speed: Double, bearing: Double) = Fix(
-        timeMs = t0 + Math.round(sec * 1000),
-        lat = TestGeo.lat(north), lon = TestGeo.lon(east),
-        speedMps = speed.toFloat(), bearingDeg = bearing.toFloat(), horizAccM = 4f, bearingAccDeg = 5f,
-    )
 
     @Test
     fun defaultsAndChoices() {
@@ -67,7 +60,7 @@ class EtaFactorTest {
         val e = NavEngine(NavSettings().selectTravelMode(mode).editReach(edit), zone, SourceKind.REPLAY)
         e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(5000.0))))
         return (0..60).map { i ->
-            val f = fix(i.toDouble(), v * i, 0.3 * sin(i.toDouble()), v, 90.0 + 3 * sin(i * 0.7))
+            val f = fixSec(i.toDouble(), v * i, 0.3 * sin(i.toDouble()), v, 90.0 + 3 * sin(i * 0.7))
             e.onFix(f, f.timeMs)
         }
     }

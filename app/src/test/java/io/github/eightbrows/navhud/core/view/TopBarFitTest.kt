@@ -41,7 +41,7 @@ class TopBarFitTest {
         for (names in listOf(MainLayoutTest.JA, MainLayoutTest.EN)) {
             for (avail in listOf(360f, 230f)) {
                 val scales = names.map { _ ->
-                    val labels = MainLayout.topBarLabels(DisplayMode.NORTH_UP, MainLayout.longestBy(names, MainLayoutTest::w), MainLayout.SHORT_NAME_REFERENCE)
+                    val labels = MainLayoutTest.topBarLabels(DisplayMode.NORTH_UP, MainLayout.longestBy(names, MainLayoutTest::w), MainLayout.SHORT_NAME_REFERENCE)
                     val textDp = labels.sumOf { MainLayoutTest.w(it).toDouble() }.toFloat()
                     val fixedDp = labels.size * MainLayoutTest.PAD + 2f * 2 + 4f * (labels.size - 1) + 8f * 2
                     TopBarFit.textScale(avail, textDp, fixedDp)
@@ -63,7 +63,7 @@ class TopBarFitTest {
             for (avail in listOf(360f, 592f, 640f)) {
                 val scales = listOf("全角四字", "自分", "Mine", "AB", "ABCD", "峠").map { short ->
                     val widestShort = MainLayout.longestBy(listOf(MainLayout.SHORT_NAME_REFERENCE, short), MainLayoutTest::w)
-                    val labels = MainLayout.topBarLabels(DisplayMode.NORTH_UP, MainLayout.longestBy(names, MainLayoutTest::w), widestShort)
+                    val labels = MainLayoutTest.topBarLabels(DisplayMode.NORTH_UP, MainLayout.longestBy(names, MainLayoutTest::w), widestShort)
                     val textDp = labels.sumOf { MainLayoutTest.w(it).toDouble() }.toFloat()
                     val fixedDp = labels.size * MainLayoutTest.PAD + 2f * 2 + 4f * (labels.size - 1) + 8f * 2
                     // 入る（全部の幅が使える幅以下）
@@ -120,3 +120,6 @@ class TopBarFitTest {
         assertEquals(300f, w.totalDp(s), 1e-3f)
     }
 }
+
+/** 倍率 scale のときの上部バーの全部の幅 */
+private fun MainLayout.TopBarWidths.totalDp(scale: Float = 1f) = scaledTextDp * scale + fixedDp

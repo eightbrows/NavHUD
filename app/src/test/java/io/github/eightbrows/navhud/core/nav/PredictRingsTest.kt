@@ -1,7 +1,8 @@
 package io.github.eightbrows.navhud.core.nav
 
+import io.github.eightbrows.navhud.core.FIX_T0
 import io.github.eightbrows.navhud.core.TestGeo
-import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.fixSec
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
@@ -21,15 +22,9 @@ import kotlin.math.sin
  */
 class PredictRingsTest {
 
-    private val t0 = 1_800_000_000_000L
+    private val t0 = FIX_T0
     private val zone = ZoneId.of("Asia/Tokyo")
     private val rect = HudRect(0f, 0f, 720f, 1280f)
-
-    private fun fix(sec: Double, east: Double, north: Double, speed: Double, bearing: Double) = Fix(
-        timeMs = t0 + Math.round(sec * 1000),
-        lat = TestGeo.lat(north), lon = TestGeo.lon(east),
-        speedMps = speed.toFloat(), bearingDeg = bearing.toFloat(), horizAccM = 4f, bearingAccDeg = 5f,
-    )
 
     private fun engine(mode: TravelMode = TravelMode.WALK, on: Boolean = true, display: DisplayMode = DisplayMode.ARC): NavEngine =
         NavEngine(NavSettings(displayMode = display).selectTravelMode(mode).editReach { it.copy(predictRings = on) }, zone, SourceKind.REPLAY)
@@ -38,7 +33,7 @@ class PredictRingsTest {
     private fun goEast(e: NavEngine, n: Int, v: Double = 1.5): NavState {
         var st: NavState? = null
         for (i in 0..n) {
-            val f = fix(i.toDouble(), v * i, 0.0, v, 90.0)
+            val f = fixSec(i.toDouble(), v * i, 0.0, v, 90.0)
             st = e.onFix(f, f.timeMs)
         }
         return st!!
@@ -124,7 +119,7 @@ class PredictRingsTest {
 
     @Test
     fun drawnAroundTheOwnship() {
-        val f = fix(0.0, 0.0, 0.0, 1.5, 90.0)
+        val f = fixSec(0.0, 0.0, 0.0, 1.5, 90.0)
         for (mode in DisplayMode.entries) {
             val rings = PredictRingsState(1.5, listOf(PredictRingM(5, 450.0), PredictRingM(10, 900.0), PredictRingM(600, 1e7)))
             val st = NavState(fix = f, noFix = false, settings = NavSettings(displayMode = mode), rangeM = 1000.0, predictRings = rings)
@@ -167,7 +162,7 @@ class PredictRingsTest {
             val e = NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editReach(f), zone, SourceKind.REPLAY)
             e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(60.0))))
             return (0..40).map { i ->
-                val fx = fix(i.toDouble(), 1.5 * i, 0.3 * sin(i.toDouble()), 1.5, 90.0 + 5 * sin(i * 0.7))
+                val fx = fixSec(i.toDouble(), 1.5 * i, 0.3 * sin(i.toDouble()), 1.5, 90.0 + 5 * sin(i * 0.7))
                 val st = e.onFix(fx, fx.timeMs)
                 "${st.heading.deg} ${st.groundSpeedMps} ${st.etaMs} ${st.rangeM} ${st.rangeAuto} ${st.nextWpIndex} ${st.waypoints.map { it.reached }}"
             }

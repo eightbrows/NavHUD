@@ -83,7 +83,7 @@ enum class SettingKey {
     PREDICT_RINGS_GROUP, PREDICT_RINGS, PREDICT_RING_STYLE, PREDICT_TEXT_SIZE, PREDICT_KEEP_RING,
     // WP の環（20261211-D02。プリセットの値。予測の距離環の囲みのすぐ下。前の次の WP の環・WP 中心の環をまとめた）
     WP_RING,
-    // 高度の表示（試験。20261210-D03）: 囲み・全体・部品 7 つ・目盛り（自動 / 手動）・最小の幅・自動の秒数・手動の幅・矢印の秒数・振れ幅・警告の高さ
+    // 高度の表示（20261210-D03）: 囲み・全体・部品 7 つ・目盛り（自動 / 手動）・最小の幅・自動の秒数・手動の幅・矢印の秒数・振れ幅・警告の高さ
     ALT_TAPE_GROUP, ALT_TAPE, ALT_TAPE_TAPE, ALT_TAPE_VS_BAR, ALT_TAPE_ARROW, ALT_TAPE_WP, ALT_TAPE_GROUND, ALT_TAPE_SEA, ALT_TAPE_WARN,
     ALT_TAPE_SCALE, ALT_TAPE_MIN_SPAN, ALT_TAPE_AUTO_SEC, ALT_TAPE_SPAN, ALT_TAPE_ARROW_SEC, ALT_TAPE_VS_FULL, ALT_TAPE_WARN_M,
     PREDICT_RING_1, PREDICT_RING_2, PREDICT_RING_3, PREDICT_RING_4, PREDICT_RING_5,
@@ -131,10 +131,6 @@ data class SettingsSectionDef(
     /** この欄の全部の項目（並びのとおり。囲みの中の項目も入れる） */
     val allItems: List<SettingKey>
         get() = (commonItems + preset + presetFine + experimental + plain).flatMap { k -> listOf(k) + SettingsOutline.boxItems(k) }
-
-    /** プリセットの値の項目（試験の表示も。囲みの中の項目も入れる） */
-    val presetItems: List<SettingKey>
-        get() = (preset + presetFine + experimental).flatMap { k -> listOf(k) + SettingsOutline.boxItems(k) }.filter { it !in SettingsOutline.BOXES }
 }
 
 object SettingsOutline {
@@ -289,20 +285,10 @@ object SettingsOutline {
         SettingsSectionDef(SettingsSectionId.INFO, plain = listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES)),
     )
 
-    /** 欄の記号（目次の並びの A〜N） */
-    fun letter(id: SettingsSectionId): Char = 'A' + SECTIONS.indexOfFirst { it.id == id }
-
     // ---- 選んだ欄（20261212-D07。前の開く・閉じる・閉じた欄の覚えはなくした）----
 
     /** 初めて設定画面を開いたときの欄 */
     val DEFAULT_SECTION = SettingsSectionId.NUMBERS
-
-    /**
-     * 目次で欄を選んだとき（20261212-D08）: 欄を替えるだけで、スクロールはしない（D07 の「見出しがいちばん上に来るまでスクロール」はやめた）。
-     * 短い欄の下を空けることもしない
-     */
-    const val SCROLL_TO_SECTION = false
-    const val PAD_SHORT_SECTION = false
 
     /** 印の説明（凡例）の行（20261212-D08 から、設定の見出しの行の右の「凡例」で出すダイアログの中だけ。画面には出さない） */
     enum class LegendMark { DEFAULT, SELECTED, CHANGED_PRESET, CHANGED_COMMON }
@@ -314,13 +300,11 @@ object SettingsOutline {
 
     val HEADER: List<HeaderPart> = HeaderPart.entries
 
-    /** 設定画面に出す欄（目次で選んだ欄だけ） */
+    /** 設定画面に出す欄（目次で選んだ欄だけ。20261212-D08 から、選んでもスクロールしない・短い欄の下を空けない） */
     fun shown(selected: SettingsSectionId): List<SettingsSectionDef> = SECTIONS.filter { it.id == selected }
 
     /** 最後に選んだ欄を保存の文字から読む（覚えがない・知らない名前なら DEFAULT_SECTION） */
     fun decodeSection(s: String?): SettingsSectionId = SettingsSectionId.entries.firstOrNull { it.key == s?.trim() } ?: DEFAULT_SECTION
-
-    fun encodeSection(id: SettingsSectionId): String = id.key
 
     /** 項目の名前の横に出す回数の文字（開発者モードが ON で 1 以上のとき「×3」） */
     fun countLabel(devMode: Boolean, n: Int): String? = if (devMode) ChangeCounts.label(n) else null

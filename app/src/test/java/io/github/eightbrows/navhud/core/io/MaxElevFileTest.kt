@@ -83,8 +83,6 @@ class MaxElevFileTest {
         ))
         val g5340 = grid(fill = 99)
         val f = MaxElevFile.decode(build(mapOf(5340 to g5340, 5339 to g5339)))
-        assertEquals(2, f.blockCount)
-        assertEquals(listOf(5339, 5340), f.meshCodes)
         assertEquals(10, f.step)
         fun at(code: Int, r: Int, c: Int) = center(code, r, c).let { f.lookup(it.first, it.second) }
         // 行 0 = 南、列 0 = 西（値 × 刻み 10 m）
@@ -143,9 +141,11 @@ class MaxElevFileTest {
         // アプリに入れたファイル（assets/maxelev.bin）。富士山頂・東京湾・沖縄・日本の外
         val file = listOf("src/main/assets/maxelev.bin", "app/src/main/assets/maxelev.bin").map(::File).firstOrNull { it.exists() }
         assumeTrue("maxelev.bin がない", file != null)
-        val f = MaxElevFile.decode(file!!.readBytes())
+        val bytes = file!!.readBytes()
+        val f = MaxElevFile.decode(bytes)
         assertEquals(10, f.step)
-        assertEquals(169, f.blockCount)
+        // ブロックの数（ファイルの 6 バイト目からの 2 バイト。小さい桁が先）
+        assertEquals(169, (bytes[6].toInt() and 0xFF) or ((bytes[7].toInt() and 0xFF) shl 8))
         // 富士山頂（剣ヶ峰 3,776 m）のメッシュの最高標高は 3,780 m（10 m に切り上げ）
         val fuji = f.maxElevationM(35.3606, 138.7274)!!
         assertTrue("富士山 $fuji", fuji in 3_770..3_780)

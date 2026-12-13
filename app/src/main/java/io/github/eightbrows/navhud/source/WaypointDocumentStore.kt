@@ -18,7 +18,7 @@ import io.github.eightbrows.navhud.core.model.Waypoint
 import java.time.ZoneId
 
 /** 読み込んだ WP リスト。 */
-data class LoadedWaypoints(val uri: Uri, val displayName: String, val result: WaypointParseResult, val isGpx: Boolean)
+data class LoadedWaypoints(val uri: Uri, val displayName: String, val result: WaypointParseResult)
 
 /**
  * WP リストのファイル（§6.5, §7）。アプリ内に DB は持たない。
@@ -82,9 +82,8 @@ class WaypointDocumentStore(context: Context) {
             ?: error(AppLanguage.localized(appContext).getString(R.string.err_file_open))
         // 中身が軌跡（track.csv・zip・<trk> だけの GPX）なら読み込まない（20261103-D01）
         if (FileKinds.detect(bytes) == FileKind.TRACK) throw FileKindException(FileKind.TRACK, displayName(uri))
-        val gpx = WaypointGpx.looksLikeGpx(bytes)
-        val result = if (gpx) WaypointGpx.parse(bytes, zone) else WaypointCsv.parse(bytes)
-        return LoadedWaypoints(uri, displayName(uri), result, gpx)
+        val result = if (WaypointGpx.looksLikeGpx(bytes)) WaypointGpx.parse(bytes, zone) else WaypointCsv.parse(bytes)
+        return LoadedWaypoints(uri, displayName(uri), result)
     }
 
     /** CSV で書き出す（UTF-8 BOM 付き、CRLF）。ブロッキングなので IO スレッドで呼ぶ。 */

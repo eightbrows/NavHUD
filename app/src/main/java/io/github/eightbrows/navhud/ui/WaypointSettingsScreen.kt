@@ -135,7 +135,6 @@ fun WaypointSettingsScreen(
                         { if (ConfirmRules.clearWaypoints(wpUi.dirty)) confirmClear = true else onClear() },
                         enabled = enabled,
                     )
-                    else -> Unit
                 }
             }
         }

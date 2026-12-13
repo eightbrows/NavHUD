@@ -3,12 +3,11 @@ package io.github.eightbrows.navhud.core.io
 /** 歩数の記録の種類（steps.csv の type 列。20261124-D01） */
 enum class StepType { DETECTOR, COUNTER }
 
-/** steps.csv の 1 行（時刻は端末の起動からの経過時間 [ns]。epoch_ms は参考で、時刻合わせには使わない） */
+/** steps.csv の 1 行（時刻は端末の起動からの経過時間 [ns]。epoch_ms は時刻合わせに使わないので読まない） */
 data class StepEvent(
     val type: StepType,
     val eventElapsedNs: Long,
     val recvElapsedNs: Long? = null,
-    val epochMs: Long? = null,
     /** counter の累計歩数（detector は null） */
     val count: Long? = null,
 )
@@ -40,7 +39,6 @@ object StepsCsv {
         val iType = col["type"]
         val iEvent = col["event_elapsed_ns"]
         val iRecv = col["recv_elapsed_ns"]
-        val iEpoch = col["epoch_ms"]
         val iCount = col["count"]
         val det = ArrayList<StepEvent>()
         val cnt = ArrayList<StepEvent>()
@@ -62,7 +60,7 @@ object StepsCsv {
                 skipped++
                 continue
             }
-            val e = StepEvent(type, event, long(iRecv), long(iEpoch), if (type == StepType.COUNTER) count else null)
+            val e = StepEvent(type, event, long(iRecv), if (type == StepType.COUNTER) count else null)
             if (type == StepType.DETECTOR) det += e else cnt += e
         }
         // 届いた順 → 時刻の順（同じ時刻は届いた順のまま）
@@ -77,9 +75,6 @@ object StepsCsv {
  * counter の基準値が 1 件数えられていることがある。counter の値が 1 なら問題ないことが多い」により、counter の 1 は許す
  */
 data class StepsMeta(val status: String?, val detectorAnomalies: Long, val counterAnomalies: Long = 0) {
-    /** detector・counter の合計 */
-    val timebaseAnomalies: Long get() = detectorAnomalies + counterAnomalies
-
     /** 時刻合わせに使えるか（detector は 0、counter は 1 まで） */
     val usable: Boolean get() = detectorAnomalies <= 0 && counterAnomalies <= 1
 

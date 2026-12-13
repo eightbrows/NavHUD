@@ -13,7 +13,7 @@ import kotlin.math.pow
 import kotlin.math.roundToLong
 
 /**
- * 高度の表示（試験。20261210-D03）の画面の位置。Android に依存しない。見た目だけ。
+ * 高度の表示（20261210-D03）の画面の位置。Android に依存しない。見た目だけ。
  * テープは画面の右端（20261211-D01 から。幅 10dp（20261211-D02。D01 は 20dp）。前は右の操作列のすぐ内側で幅 50dp）。高さは数値の欄の下端から
  * 右の操作列の上の端の少し上まで（20261212-D01 から。操作列はテープのすぐ下の右端。前は下の重ねた表示（WP ボタン列など）の上端まで）。
  * 中央の高さが今の高度で、上が高い（px/m = テープの高さ ÷ 目盛りの幅）。
@@ -292,9 +292,6 @@ object AltTapeBuilder {
      * 三角は AltEdge.arrow（範囲の中 ▶・上の端を越えた ▲・下の端を越えた ▼）。日本語・英語とも同じ書き方（前は「AGL 80 ▶」）
      */
     fun markParts(e: AltEdge): AltMarkParts = AltMarkParts(e.value?.toString(), e.kind.name, e.arrow.glyph)
-
-    /** 印の文字を 1 行にしたもの（「80 AGL ▶」） */
-    fun markText(e: AltEdge): String = markParts(e).let { listOfNotNull(it.number, it.name, it.arrow).joinToString(" ") }
 
     /**
      * 印の部品の置き場所（20261212-D10）: 三角の右の縁がテープの左の縁 right、名前はその左の決まった幅の列（nameW は AGL・SEA・WP のいちばん長い幅）の

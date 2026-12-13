@@ -2,12 +2,13 @@ package io.github.eightbrows.navhud.core.nav
 
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.markText
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.presetItems
 import io.github.eightbrows.navhud.core.view.AltEdgeKind
 import io.github.eightbrows.navhud.core.view.AltMarkArrow
 import io.github.eightbrows.navhud.core.view.HudFormat
-import io.github.eightbrows.navhud.core.nav.AglNegative
 import io.github.eightbrows.navhud.core.view.AltTapeBuilder
 import io.github.eightbrows.navhud.core.view.AltTapeDraw
 import io.github.eightbrows.navhud.core.view.HudInsets

@@ -36,7 +36,6 @@ import io.github.eightbrows.navhud.core.view.SettingsView
 import io.github.eightbrows.navhud.core.io.LaunchVersions
 import io.github.eightbrows.navhud.source.AppLanguage
 import io.github.eightbrows.navhud.source.BaseMapStore
-import io.github.eightbrows.navhud.source.LiveGpsSource
 import io.github.eightbrows.navhud.source.MaxElevStore
 import io.github.eightbrows.navhud.source.MslAltitude
 import io.github.eightbrows.navhud.source.LiveLocationBus
@@ -165,7 +164,7 @@ private fun RecentFile.row(): RecentFileRow = RecentFileRow(uri, name, openedAtM
 
 /**
  * NavState を StateFlow で公開する。NavEngine への入力（Fix・tick）はすべてメインスレッドから行う。
- * LIVE は GPS（フォアグラウンドサービス）とコンパス、REPLAY は track.csv。
+ * LIVE は GPS（フォアグラウンドサービス）、REPLAY は track.csv。
  */
 class NavViewModel(app: Application) : AndroidViewModel(app) {
 

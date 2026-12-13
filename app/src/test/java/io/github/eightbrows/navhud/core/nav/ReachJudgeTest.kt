@@ -1,8 +1,9 @@
 package io.github.eightbrows.navhud.core.nav
 
-import io.github.eightbrows.navhud.core.TestGeo
+import io.github.eightbrows.navhud.core.fixAt
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -16,10 +17,10 @@ import java.time.ZoneId
 class ReachJudgeTest {
 
     private fun wp(northM: Double, eastM: Double, radiusM: Double? = null) =
-        Waypoint("W", TestGeo.lat(northM), TestGeo.lon(eastM), radiusM = radiusM)
+        wpAt("W", northM, eastM, radiusM = radiusM)
 
     private fun fix(t: Long, northM: Double, eastM: Double = 0.0, speed: Float? = 15f, bearing: Float? = 0f) =
-        Fix(timeMs = t * 1_000, lat = TestGeo.lat(northM), lon = TestGeo.lon(eastM), speedMps = speed, bearingDeg = bearing)
+        fixAt(t * 1_000, northM, eastM, speed, bearing)
 
     /** 1 秒ごとの Fix を流し、WP が到達になった秒を返す（ならなければ null）。 */
     private fun reachedAt(w: Waypoint, fixes: List<Fix>, s: NavSettings = NavSettings()): Long? {

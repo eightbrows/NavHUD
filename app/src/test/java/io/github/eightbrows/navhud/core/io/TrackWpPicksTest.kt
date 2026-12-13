@@ -1,6 +1,5 @@
 package io.github.eightbrows.navhud.core.io
 
-import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.model.Fix
@@ -8,7 +7,6 @@ import io.github.eightbrows.navhud.core.nav.NavEngine
 import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.TrackPoint
-import io.github.eightbrows.navhud.ui.PickerActions
 import io.github.eightbrows.navhud.ui.TrackPickerUi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -108,11 +106,9 @@ class TrackWpPicksTest {
             assertEquals(dirty, PickLoad.confirm(PickLoad.plan(now.withWp(wp2), now), dirty))
             assertEquals(dirty, PickLoad.confirm(PickLoad.plan(PickSelection.favorite(b, wp2), now), dirty))
         }
-        // WP 設定の画面のクリア・逆順、軌跡を外す
+        // WP 設定の画面のクリア
         assertTrue(ConfirmRules.clearWaypoints(dirty = true))
         assertFalse(ConfirmRules.clearWaypoints(dirty = false))
-        assertFalse(ConfirmRules.REVERSE_WAYPOINTS)
-        assertFalse(ConfirmRules.CLEAR_TRACK)
     }
 
     @Test
@@ -140,9 +136,9 @@ class TrackWpPicksTest {
         assertNull(after.fix)
     }
 
-    /** 前の選び方のモード・組の覚え・「軌跡なし」「WPなし」「WPを変えない」の行はない。前の版の覚えは読み込みのときに消す */
+    /** 前の版の選び方のモードの覚えは、読み込みのときに消す */
     @Test
-    fun oldModesAndRowsAreGone() {
+    fun oldModeMemoryIsRemoved() {
         val kv = MapStore()
         kv.put("picker_pick_mode", "SELECTION")
         kv.put("picker_tab", "WPS")
@@ -150,15 +146,6 @@ class TrackWpPicksTest {
         assertNull(kv.get("picker_pick_mode"))
         assertEquals(PickerTab.WPS, m.tab)
         assertEquals(listOf("picker_pick_mode"), PickerMemory.OBSOLETE_KEYS)
-        val fields = PickerActions::class.java.declaredFields.map { it.name }
-        assertTrue("onClearTrack" in fields && "onClearWp" in fields)
-        assertTrue(listOf("onMode", "onSelectTrackNone").none { it in fields })
-        assertTrue(TrackPickerUi::class.java.declaredFields.none { it.name in setOf("mode", "trackNone", "wpTouched", "wpFromPair", "wpMissing") })
-        val strings = R.string::class.java.fields.map { it.name }.toSet()
-        for (gone in listOf("picker_mode_history", "picker_mode_selection", "picker_from_pair", "picker_track_none", "picker_keep", "picker_none", "picker_wp_missing")) {
-            assertFalse(gone, gone in strings)
-        }
-        assertTrue("picker_sel_none" in strings && "picker_clear_track" in strings && "picker_clear_wp" in strings)
     }
 
     @Test
@@ -178,3 +165,9 @@ class TrackWpPicksTest {
         assertEquals("🚗".repeat(5) + "…", TrackRows.commentPreview("🚗".repeat(6), max = 5))
     }
 }
+
+// 画面の操作と同じ選び直し（NavViewModel は PickSelection の copy で書いている）: 軌跡の行・WP の行・それぞれの ✕
+private fun PickSelection.withTrack(key: TrackKey) = copy(track = key)
+private fun PickSelection.withWp(uri: String) = copy(wp = WpChoice.File(uri))
+private fun PickSelection.clearTrack() = copy(track = null)
+private fun PickSelection.clearWp() = copy(wp = WpChoice.None)

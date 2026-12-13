@@ -153,13 +153,6 @@ object SessionZip {
         ((runCatching { MiniJson.parse(metaText) }.getOrNull() as? Map<*, *>)?.get("comment") as? String).orEmpty().trim()
 
     /**
-     * フォルダの中のセッション（track.csv と同じフォルダの steps.csv・meta.json。20261124-D01）。zip と同じ決まりで、フォルダの名前が
-     * session_yyyyMMdd_HHmmss でなければ歩数は読まない。stepsText・metaText はそのファイルの中身（なければ null）
-     */
-    fun stepsForFolder(folderName: String, stepsText: String?, metaText: String?, track: TrackParseResult): StepsLoad =
-        if (STEPS_ENTRY.matches("$folderName/$STEPS_FILE")) StepsLoad.of(stepsText, metaText, track.fixes.map { it.elapsedNs }, track.resumeElapsedNs) else StepsLoad.NONE
-
-    /**
      * セッションのフォルダの名前（session_yyyyMMdd_HHmmss）から「yyyy-MM-dd HH:mm」（20261209-D07。お気に入りの行に出す。記録した端末の時刻のまま）。
      * 形が違えば null
      */

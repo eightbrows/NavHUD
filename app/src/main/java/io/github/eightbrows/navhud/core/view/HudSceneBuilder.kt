@@ -99,7 +99,7 @@ object HudSceneBuilder {
             else -> buildCompassCard(proj, rect, range, ringInterval, headingDeg, m, ringSp(s), arcs, segments, labels, pointers)
         }
 
-        // 高度の表示（試験。20261210-D03）: 出すときは、テープ（V/S のバー・中央の枠も）の所に WP の名前・矢印の文字・予測の距離環の文字を置かない
+        // 高度の表示（20261210-D03）: 出すときは、テープ（V/S のバー・中央の枠も）の所に WP の名前・矢印の文字・予測の距離環の文字を置かない
         // 20261211-D01 から、テープ（と V/S のバー）と中央の枠は別の箱（テープは細く画面の右端、中央の枠は左へ張り出す）。目盛りのラベルは操作列のボタンにかけない
         val altTape = AltTapeBuilder.build(state, rect, reserved, numberBands, m, avoid = buttonBoxes)
         val tapeBoxes = altTape?.let { t -> AltTapeBuilder.keepOut(t, m.density).map { Box(P(it.centerX, it.centerY), it.width / 2, it.height / 2) } }.orEmpty()
@@ -774,10 +774,6 @@ object HudSceneBuilder {
         fun overlaps(o: Box): Boolean =
             kotlin.math.abs(c.x - o.c.x) < hw + o.hw && kotlin.math.abs(c.y - o.c.y) < hh + o.hh
     }
-
-    /** WP の名前（1行）の位置。placeWpLines の1行の場合。 */
-    internal fun placeWpName(name: String, at: P, ownShip: Box, m: HudMetrics, allowBelow: Boolean = true): P? =
-        placeWpLines(listOf(name), at, ownShip, m, allowBelow)
 
     /**
      * WP の文字の塊（lines）の中心: 印の上（いちばん下の行の中心が印から wpNameOffset）。自機の記号と重なるなら下

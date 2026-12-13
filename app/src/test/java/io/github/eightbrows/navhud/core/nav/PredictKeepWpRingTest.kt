@@ -1,7 +1,7 @@
 package io.github.eightbrows.navhud.core.nav
 
 import io.github.eightbrows.navhud.core.TestGeo
-import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.fixSec
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudRect
@@ -9,7 +9,6 @@ import io.github.eightbrows.navhud.core.view.HudSceneBuilder
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.core.view.PredictRingKind
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -22,15 +21,8 @@ import kotlin.math.roundToInt
  */
 class PredictKeepWpRingTest {
 
-    private val t0 = 1_800_000_000_000L
     private val zone = ZoneId.of("Asia/Tokyo")
     private val rect = HudRect(0f, 0f, 720f, 1280f)
-
-    private fun fix(sec: Double, east: Double, north: Double, speed: Double, bearing: Double) = Fix(
-        timeMs = t0 + Math.round(sec * 1000),
-        lat = TestGeo.lat(north), lon = TestGeo.lon(east),
-        speedMps = speed.toFloat(), bearingDeg = bearing.toFloat(), horizAccM = 4f, bearingAccDeg = 5f,
-    )
 
     private fun engine(mode: TravelMode = TravelMode.CAR, display: DisplayMode = DisplayMode.ARC, f: (ReachProfile) -> ReachProfile = { it }): NavEngine =
         NavEngine(NavSettings(displayMode = display).selectTravelMode(mode).editReach { f(it.copy(predictRings = true)) }, zone, SourceKind.REPLAY)
@@ -39,7 +31,7 @@ class PredictKeepWpRingTest {
     private fun goEast(e: NavEngine, n: Int, v: Double): NavState {
         var st: NavState? = null
         for (i in 0..n) {
-            val fx = fix(i.toDouble(), v * i, 0.0, v, 90.0)
+            val fx = fixSec(i.toDouble(), v * i, 0.0, v, 90.0)
             st = e.onFix(fx, fx.timeMs)
         }
         return st!!
@@ -122,7 +114,7 @@ class PredictKeepWpRingTest {
 
     /** 画面の自機の位置（HudSceneBuilder の投影の原点） */
     private fun ownShipAt(r: HudRect, st: NavSettings) =
-        HudSceneBuilder.build(NavState(fix = fix(0.0, 0.0, 0.0, 10.0, 0.0), noFix = false, settings = st, rangeM = 1000.0), r).ownShip!!.at
+        HudSceneBuilder.build(NavState(fix = fixSec(0.0, 0.0, 0.0, 10.0, 0.0), noFix = false, settings = st, rangeM = 1000.0), r).ownShip!!.at
 
     @Test
     fun engineGivesTheKeepRing() {
@@ -153,7 +145,7 @@ class PredictKeepWpRingTest {
 
     @Test
     fun keepRingOnlyWhenNoSetRingIsOnScreen() {
-        val f = fix(0.0, 0.0, 0.0, 10.0, 90.0)
+        val f = fixSec(0.0, 0.0, 0.0, 10.0, 90.0)
         fun scene(rings: List<PredictRingM>) = HudSceneBuilder.build(
             NavState(fix = f, noFix = false, settings = NavSettings(), rangeM = 1000.0,
                 predictRings = PredictRingsState(10.0, rings, keep = PredictRingM(1, 600.0))),
@@ -194,7 +186,7 @@ class PredictKeepWpRingTest {
     @Test
     fun overlappingLabelsDropTheShorterTime() {
         // 近い半径の環（10 分と 15 分が 30 px ほど）: 短い 10 分の文字を省く（環は描く）
-        val f = fix(0.0, 0.0, 0.0, 1.0, 90.0)
+        val f = fixSec(0.0, 0.0, 0.0, 1.0, 90.0)
         val rings = listOf(PredictRingM(10, 400.0), PredictRingM(15, 420.0), PredictRingM(30, 900.0))
         val sc = HudSceneBuilder.build(NavState(fix = f, noFix = false, settings = NavSettings(), rangeM = 1000.0, predictRings = PredictRingsState(1.0, rings)), rect)
         val by = sc.predictRings.associateBy { it.minutes }

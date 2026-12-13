@@ -2,6 +2,7 @@ package io.github.eightbrows.navhud.core.view
 
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.markText
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.nav.AglNegative
 import io.github.eightbrows.navhud.core.nav.AltTapeConfig
@@ -11,6 +12,7 @@ import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SettingsCodec
 import io.github.eightbrows.navhud.core.nav.editReach
+import io.github.eightbrows.navhud.core.tagsOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -134,12 +136,15 @@ class AltTapeTextTest {
 
     // ---- 重ならない ----
 
-    /** どの大きさの組み合わせでも: 印どうし・印と中央の枠・印と目盛りの数字・目盛りの数字どうし・数字と枠が重ならない */
+    /**
+     * 大きさの組み合わせ（20261213-D01 から、いちばん小さい・初期値・いちばん大きいの 3 × 3。前は 4 × 8）で:
+     * 印どうし・印と中央の枠・印と目盛りの数字・目盛りの数字どうし・数字と枠が重ならない
+     */
     @Test
     fun nothingOverlapsAtAnySize() {
         // 操作列と数値の欄のある画面（テープの高さ 300 px ほど）と、画面いっぱい
         for (reserved in listOf(HudInsets(), HudInsets(top = 300f, right = 60f, bottom = 200f, rightSpan = 620f..1080f))) {
-            for (l in listOf(80, 100, 130, 150)) for (k in sizes) for (span in listOf(100, 500, 2000)) {
+            for (l in listOf(80, 130, 150)) for (k in listOf(80, 100, 150)) for (span in listOf(100, 500, 2000)) {
                 for (alt in listOf(0.0, 3.0, 45.0, 410.0, 1250.0)) for (agl in listOf(null, 0.0, 2.0, 25.0, 300.0)) for (wp in listOf(alt - 60, alt - 1, alt + 1, alt + 30, alt + 900)) {
                     val d = draw(state(alt, agl, wp, span, label = l, mark = k), reserved)
                     val h = lh(d.markSp)

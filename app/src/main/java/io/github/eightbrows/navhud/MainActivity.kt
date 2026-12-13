@@ -27,7 +27,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -40,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
 import io.github.eightbrows.navhud.core.nav.SourceKind
@@ -55,7 +53,6 @@ import io.github.eightbrows.navhud.source.AppLanguage
 import io.github.eightbrows.navhud.source.AppPermissions
 import io.github.eightbrows.navhud.source.TrackDocumentStore
 import io.github.eightbrows.navhud.source.WaypointDocumentStore
-import io.github.eightbrows.navhud.core.view.LoadSummary
 import io.github.eightbrows.navhud.ui.DebugScreen
 import io.github.eightbrows.navhud.ui.SettingsDiffDialog
 import io.github.eightbrows.navhud.ui.SettingsExportConfirm
@@ -63,7 +60,6 @@ import io.github.eightbrows.navhud.ui.SettingsFileActions
 import io.github.eightbrows.navhud.ui.SettingsFilesDialog
 import io.github.eightbrows.navhud.ui.SettingsFileEditDialog
 import io.github.eightbrows.navhud.core.nav.SettingsLibrary
-import io.github.eightbrows.navhud.ui.ReplayUiState
 import io.github.eightbrows.navhud.ui.HudColors
 import io.github.eightbrows.navhud.ui.HudPalette
 import io.github.eightbrows.navhud.ui.LocationPermission
@@ -71,7 +67,6 @@ import io.github.eightbrows.navhud.ui.MainScreen
 import io.github.eightbrows.navhud.ui.NavViewModel
 import io.github.eightbrows.navhud.ui.SettingsScreen
 import io.github.eightbrows.navhud.ui.WaypointSettingsScreen
-import io.github.eightbrows.navhud.ui.WaypointUiState
 import io.github.eightbrows.navhud.ui.ZipSessionDialog
 import io.github.eightbrows.navhud.ui.theme.NavHUDTheme
 
@@ -433,7 +428,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // フォアグラウンドのみで動作する（§6.8）。前面に来たら GPS・コンパスを開始し、裏に回ったら止める
+    // フォアグラウンドのみで動作する（§6.8）。前面に来たら GPS を開始し、裏に回ったら止める
     override fun onStart() {
         super.onStart()
         // 設定画面から戻ったときなど、今の許可を反映する（まだ聞いていなければ聞くまで待つ）

@@ -13,13 +13,9 @@ class BackExitTest {
     fun twiceWithinTwoSecondsCloses() {
         assertEquals(2_000L, Tuning.BACK_EXIT_WINDOW_MS)
         val b = BackExit()
-        assertFalse(b.hintVisible(0))
         assertFalse(b.onBack(1_000))
-        assertTrue(b.hintVisible(1_000))
-        assertTrue(b.hintVisible(3_000))
         assertTrue(b.onBack(3_000))
         // 閉じたあとは、また 1 回目から
-        assertFalse(b.hintVisible(3_100))
         assertFalse(b.onBack(3_100))
     }
 
@@ -27,10 +23,8 @@ class BackExitTest {
     fun afterTwoSecondsItIsTheFirstAgain() {
         val b = BackExit()
         assertFalse(b.onBack(0))
-        assertFalse(b.hintVisible(2_001))
         // 2 秒を過ぎた「戻る」は 1 回目（閉じない。案内を出し直す）
         assertFalse(b.onBack(2_001))
-        assertTrue(b.hintVisible(2_001))
         assertTrue(b.onBack(3_500))
     }
 }

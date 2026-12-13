@@ -43,12 +43,6 @@ class MaxElevFile private constructor(
         data object OutOfRange : Result
     }
 
-    /** ブロックの数 */
-    val blockCount: Int get() = codes.size
-
-    /** 入っている 1 次メッシュコード（昇順） */
-    val meshCodes: List<Int> get() = codes.toList()
-
     private var cachedCode = -1
     private var cached: ShortArray? = null
 

@@ -4,16 +4,15 @@ import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Fix
 
-/** RATE の結果（§5.3）。altDiffM は base か最新の高度がなければ null。 */
+/** RATE の結果（§5.3）。 */
 data class Rate(
     val windowSec: Int,
     val distanceM: Double,
-    val altDiffM: Double?,
     val avgSpeedMps: Double,
 )
 
 /**
- * 直近の Fix を保持して、窓ごとの移動距離・高度差・平均速度を出す（§5.3）。
+ * 直近の Fix を保持して、窓ごとの移動距離・平均速度を出す（§5.3）。
  * @param maxWindowSec 求める窓の最大（これ + 余裕分だけ履歴を持つ）
  */
 class RateTracker(private val maxWindowSec: Int = 60) {
@@ -45,8 +44,7 @@ class RateTracker(private val maxWindowSec: Int = 60) {
             dist += segmentM(history[i], history[i + 1])
         }
         val durSec = (latest.timeMs - base.timeMs) / 1000.0
-        val altDiff = if (latest.altRawM != null && base.altRawM != null) latest.altRawM - base.altRawM else null
-        return Rate(windowSec, dist, altDiff, if (durSec > 0) dist / durSec else 0.0)
+        return Rate(windowSec, dist, if (durSec > 0) dist / durSec else 0.0)
     }
 
     /**

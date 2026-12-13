@@ -7,7 +7,7 @@ plugins {
 
 // バージョン名: yyyyMMdd-Xnn（X = D:開発版 / R:リリース版, nn = その日の通し番号 01..99）
 // ここだけ変更すれば versionCode は自動で追従する。コミットメッセージの先頭にも使われる（.githooks）。
-val appVersionName = "20261212-D10"
+val appVersionName = "20261213-D01"
 
 // versionCode = yyyyMMdd * 100 + nn
 // 最大は 20991231 * 100 + 99 = 2,099,123,199（Int 上限 2,147,483,647、Google Play 上限 2,100,000,000 未満）
@@ -102,6 +102,15 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    testOptions {
+        unitTests.all {
+            // 調べ用のテスト（core/StudyTest の印）は、ふだんは動かさない。-Pstudy を付けると、調べ用だけを動かす
+            it.useJUnit {
+                val study = "io.github.eightbrows.navhud.core.StudyTest"
+                if (providers.gradleProperty("study").isPresent) includeCategories(study) else excludeCategories(study)
+            }
+        }
     }
     androidResources {
         // 英語（values、初期値）と日本語（values-ja）だけを入れる。ライブラリのほかの言語の文字列は入れない。

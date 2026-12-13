@@ -11,15 +11,6 @@ interface RandomAccessBytes {
     fun read(pos: Long, len: Int): ByteArray
 }
 
-/** バイト列をそのまま（テスト・小さいファイル） */
-class ByteArrayAccess(private val bytes: ByteArray) : RandomAccessBytes {
-    override val size: Long get() = bytes.size.toLong()
-    override fun read(pos: Long, len: Int): ByteArray {
-        if (pos >= bytes.size) return ByteArray(0)
-        return bytes.copyOfRange(pos.toInt(), minOf(bytes.size.toLong(), pos + len).toInt())
-    }
-}
-
 /** zip の目次の 1 項目（名前・圧縮の方法・大きさ・中身の場所） */
 data class ZipIndexEntry(val name: String, val method: Int, val compressedSize: Long, val size: Long, val localHeaderOffset: Long) {
     val isDirectory: Boolean get() = name.endsWith("/")

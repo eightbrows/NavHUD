@@ -2,14 +2,12 @@ package io.github.eightbrows.navhud.core.view
 
 import io.github.eightbrows.navhud.core.MeasuredScreen
 import io.github.eightbrows.navhud.core.TestGeo
-import io.github.eightbrows.navhud.core.model.Fix
-import io.github.eightbrows.navhud.core.model.HeadingSrc
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.nav.DisplayMode
-import io.github.eightbrows.navhud.core.nav.Heading
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.PanView
+import io.github.eightbrows.navhud.core.stateAt
+import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -38,21 +36,8 @@ class OverlayFrameTest {
         HudRect(0f, 1035f, 720f, 1103f),
     )
 
-    private fun wp(name: String, northM: Double, eastM: Double = 0.0, reached: Boolean = false) = Waypoint(
-        name, TestGeo.lat(northM), TestGeo.lon(eastM), reached = reached,
-    )
-
-    private fun state(wps: List<Waypoint>, next: Int, rangeM: Double, mode: DisplayMode = DisplayMode.ARC) = NavState(
-        nowMs = 0,
-        fix = Fix(timeMs = 0, lat = lat0, lon = lon0),
-        noFix = false,
-        heading = Heading(0f, HeadingSrc.GPS),
-        waypoints = wps,
-        nextWpIndex = next,
-        // 寸法は自機の位置「標準」（24dp）で測った値（既定は D01 から「高め」）
-        settings = NavSettings(displayMode = mode, ownshipPosition = io.github.eightbrows.navhud.core.nav.OwnshipPosition.STANDARD),
-        rangeM = rangeM,
-    )
+    private fun state(wps: List<Waypoint>, next: Int, rangeM: Double, mode: DisplayMode = DisplayMode.ARC) =
+        stateAt(wps, next, mode, rangeM = rangeM)
 
     private fun build(s: NavState) = HudSceneBuilder.build(s, rect, m, reserved, bands, buttons)
 
@@ -89,11 +74,11 @@ class OverlayFrameTest {
     fun nextWaypointUnderTheNumbersGetsAnArrowAndNoName() {
         // 縮尺 200m（1 m = 1.8 px）。自機は (360, 1011)（WP 列の上端 1035 から 24）。
         // 北 400m の WP は y = 291 … 数値（〜211）の下端より下で見えている → 印だけ
-        val visible = build(state(listOf(wp("A", 400.0)), 0, 200.0))
+        val visible = build(state(listOf(wpAt("A", 400.0)), 0, 200.0))
         assertTrue(visible.arrows.isEmpty())
         assertEquals(1, visible.wpMarks.size)
         // 北 450m は y = 201（数値の下）→ 矢印を出す。印も描くが、名前は数値の表示に重なるので出さない
-        val hidden = build(state(listOf(wp("A", 450.0)), 0, 200.0))
+        val hidden = build(state(listOf(wpAt("A", 450.0)), 0, 200.0))
         assertEquals(1, hidden.arrows.size)
         assertEquals(211f + m.edgeInset, hidden.arrows.single().at.y, 1e-3f)
         assertNull(hidden.wpMarks.single().nameAt)
@@ -102,7 +87,7 @@ class OverlayFrameTest {
     @Test
     fun nextWaypointUnderTheColumnGetsAnArrow() {
         // 東 155.6m・北 228.3m の WP は (640, 600) … 操作列の下 → 矢印を出す（印も描く、名前は操作列に重なるので出さない）
-        val s = build(state(listOf(wp("C", 228.3, 155.6)), 0, 200.0))
+        val s = build(state(listOf(wpAt("C", 228.3, 155.6)), 0, 200.0))
         assertEquals(1, s.arrows.size)
         assertTrue(s.arrows.single().at.x <= 618f - m.edgeInset + 1e-3f)
         assertNull(s.wpMarks.single().nameAt)
@@ -111,7 +96,7 @@ class OverlayFrameTest {
     @Test
     fun nextWaypointNearTheLeftEdgeIsOnlyAMark() {
         // 西 190m（x = 18、画面の縁から 22 以内だが見えている）→ 印だけで矢印なし
-        val s = build(state(listOf(wp("W", 0.0, -190.0)), 0, 200.0))
+        val s = build(state(listOf(wpAt("W", 0.0, -190.0)), 0, 200.0))
         assertTrue(s.arrows.isEmpty())
         assertEquals(1, s.wpMarks.size)
     }
@@ -121,27 +106,27 @@ class OverlayFrameTest {
         // 南 60m（y = 1119、プロファイルの下。矢印の枠の中）→ 下に重ねた表示の下も見えている扱いで、矢印は出さない（D02 の確認 1-A）。
         // 次の WP の文字（印の上 y = 1101）は WP 列に重なるが、消さずに WP 列の上（見える範囲）に寄せて出す（D01 の 1。
         // ほかの WP の名前は今まで通り出さない: D02 の確認 2-A）
-        val s = build(state(listOf(wp("S", -60.0)), 0, 200.0))
+        val s = build(state(listOf(wpAt("S", -60.0)), 0, 200.0))
         assertTrue(s.arrows.isEmpty())
         val mark = s.wpMarks.single()
         val box = HudSceneBuilder.wpTextBox(mark.lines, mark.nameAt!!, m)
         assertEquals(rect.bottom - reserved.bottom, box.c.y + box.hh, 1e-2f)
         // ボタン類を渡さなければ名前を出す
-        val plain = HudSceneBuilder.build(state(listOf(wp("S", -60.0)), 0, 200.0), rect, m, reserved, bands)
+        val plain = HudSceneBuilder.build(state(listOf(wpAt("S", -60.0)), 0, 200.0), rect, m, reserved, bands)
         assertNotNull(plain.wpMarks.single().nameAt)
     }
 
     @Test
     fun namesOverTheNumbersAndButtonsAreHidden() {
         // 到達済みの WP（北 450m、印は y = 201、名前は y = 183 … 数値の範囲）: 印は描くが名前は出さない
-        val wps = listOf(wp("R", 450.0, reached = true), wp("N", 300.0))
+        val wps = listOf(wpAt("R", 450.0, reached = true), wpAt("N", 300.0))
         val s = build(state(wps, 1, 200.0))
         assertNull(s.wpMarks.single { it.name == "R" }.nameAt)
         // 数値の範囲を渡さなければ名前を出す
         val plain = HudSceneBuilder.build(state(wps, 1, 200.0), rect, m, reserved)
         assertNotNull(plain.wpMarks.single { it.name == "R" }.nameAt)
         // 操作列に重なる名前（到達済みの WP を (640, 600) に）も出さない
-        val col = listOf(wp("R", 228.3, 155.6, reached = true), wp("N", 300.0))
+        val col = listOf(wpAt("R", 228.3, 155.6, reached = true), wpAt("N", 300.0))
         assertNull(build(state(col, 1, 200.0)).wpMarks.single { it.name == "R" }.nameAt)
         assertNotNull(HudSceneBuilder.build(state(col, 1, 200.0), rect, m, reserved, bands).wpMarks.single { it.name == "R" }.nameAt)
     }
@@ -149,9 +134,9 @@ class OverlayFrameTest {
     @Test
     fun centersAreTheScreenCenterHorizontally() {
         // North Up: 中心は (360, 回避枠の縦中央 (211 + 1035) / 2 = 623)。PAN も同じ点
-        val nu = build(state(listOf(wp("A", 100.0)), 0, 1_000.0, DisplayMode.NORTH_UP))
+        val nu = build(state(listOf(wpAt("A", 100.0)), 0, 1_000.0, DisplayMode.NORTH_UP))
         assertEquals(P(360f, 623f), nu.ownShip!!.at)
-        val pan = build(state(listOf(wp("A", 100.0)), 0, 1_000.0).copy(pan = PanView(lat0, lon0, 0.0)))
+        val pan = build(state(listOf(wpAt("A", 100.0)), 0, 1_000.0).copy(pan = PanView(lat0, lon0, 0.0)))
         assertEquals(360f, pan.ownShip!!.at.x, 1e-3f)
         assertEquals(623f, pan.ownShip!!.at.y, 1e-3f)
     }
@@ -159,7 +144,7 @@ class OverlayFrameTest {
     @Test
     fun northUpScaleRingReachesTheScreenEdge() {
         // 縮尺の距離環の半径 = min(画面の幅の半分 360, 回避枠の高さの半分 412) − 8 = 352。操作列とは重なってよい
-        val nu = build(state(listOf(wp("A", 100.0)), 0, 1_000.0, DisplayMode.NORTH_UP))
+        val nu = build(state(listOf(wpAt("A", 100.0)), 0, 1_000.0, DisplayMode.NORTH_UP))
         assertTrue(nu.arcs.any { kotlin.math.abs(it.radius - 352f) < 1e-2f })
         // 方位サークルは1つ外側の距離環（528 px）。E の文字はその内側（x = 360 + 528 − 目盛り − 間隔 = 860、画面の外で切れる）
         assertEquals(360f + 528f - m.tickMajor - m.labelGap, nu.labels.single { it.text == "E" }.at.x, 1e-2f)
@@ -169,7 +154,7 @@ class OverlayFrameTest {
     fun arcRubberLineReachesTheTopEdge() {
         // ラバーラインは自機 (360, 1011) から描画の枠の上端 (360, 0) まで（上部バー・数値の下も）。
         // 上部の三角は今のまま、回避枠の上端（211）から目盛り・文字の分だけ下
-        val s = build(state(listOf(wp("A", 100.0)), 0, 1_000.0))
+        val s = build(state(listOf(wpAt("A", 100.0)), 0, 1_000.0))
         val rubber = s.segments.single { it.ink == Ink.OWNSHIP }
         assertEquals(P(360f, 1011f), rubber.a)
         assertEquals(P(360f, 0f), rubber.b)
@@ -179,12 +164,12 @@ class OverlayFrameTest {
     @Test
     fun northUpCompassLabelsOverTheNumbersAreHidden() {
         // 方位サークルは 528 px（縮尺 1km の 1.5 倍）。N の文字は y = 623 − 528 + 28 = 123、33 は (110, 190) … 数値の範囲（68..211）
-        val s = build(state(listOf(wp("A", 100.0)), 0, 1_000.0, DisplayMode.NORTH_UP))
+        val s = build(state(listOf(wpAt("A", 100.0)), 0, 1_000.0, DisplayMode.NORTH_UP))
         assertTrue(s.labels.none { it.text == "N" || it.text == "33" || it.text == "3" })
         // 目盛りの線は 36 本とも描く
         assertEquals(36, s.segments.count { it.ink == Ink.SCALE })
         // 数値・ボタン類を渡さなければ文字を出す
-        val plain = HudSceneBuilder.build(state(listOf(wp("A", 100.0)), 0, 1_000.0, DisplayMode.NORTH_UP), rect, m, reserved)
+        val plain = HudSceneBuilder.build(state(listOf(wpAt("A", 100.0)), 0, 1_000.0, DisplayMode.NORTH_UP), rect, m, reserved)
         assertTrue(plain.labels.any { it.text == "N" })
         // S（y = 1123）は WP 列（〜1103）より下のプロファイルの範囲なので出す
         assertTrue(s.labels.any { it.text == "S" })
@@ -194,12 +179,12 @@ class OverlayFrameTest {
     fun overlappingNamesKeepOnlyTheNextWaypoint() {
         // 次の WP（北 300m）と、その先の WP（北 310m・東 5m）は 1km の段で 4 px ほどしか離れず、名前が重なる:
         // 次の WP の名前だけ出し、もう一方は印と線だけ（D05 の回答 1-B）
-        val s = build(state(listOf(wp("NEXT", 300.0), wp("AFTER", 310.0, 5.0)), 0, 1_000.0))
+        val s = build(state(listOf(wpAt("NEXT", 300.0), wpAt("AFTER", 310.0, 5.0)), 0, 1_000.0))
         assertNotNull(s.wpMarks.single { it.name == "NEXT" }.nameAt)
         assertNull(s.wpMarks.single { it.name == "AFTER" }.nameAt)
         assertEquals(2, s.wpMarks.size)
         // 並びが逆（次の WP がルートの後ろ）でも、次の WP の名前を残す
-        val r = build(state(listOf(wp("BEFORE", 310.0, 5.0, reached = true), wp("NEXT", 300.0)), 1, 1_000.0))
+        val r = build(state(listOf(wpAt("BEFORE", 310.0, 5.0, reached = true), wpAt("NEXT", 300.0)), 1, 1_000.0))
         assertNotNull(r.wpMarks.single { it.name == "NEXT" }.nameAt)
         assertNull(r.wpMarks.single { it.name == "BEFORE" }.nameAt)
     }

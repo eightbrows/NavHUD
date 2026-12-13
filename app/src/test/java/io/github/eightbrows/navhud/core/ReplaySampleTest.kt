@@ -1,8 +1,6 @@
 package io.github.eightbrows.navhud.core
 
 import io.github.eightbrows.navhud.core.model.Fix
-import io.github.eightbrows.navhud.core.model.HeadingSrc
-import io.github.eightbrows.navhud.core.nav.Heading
 import io.github.eightbrows.navhud.core.nav.NavEngine
 import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.SourceKind

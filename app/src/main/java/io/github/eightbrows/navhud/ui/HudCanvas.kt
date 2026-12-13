@@ -151,7 +151,7 @@ fun HudCanvas(
                         m,
                     )
                 }
-                // 高度の表示（試験。20261210-D03）: 地図のものより上（いちばん上）
+                // 高度の表示（20261210-D03）: 地図のものより上（いちばん上）
                 it.altTape?.let { t -> drawAltTape(t, textMeasurer, density, state.settings.altFillPct) }
             }
         }
@@ -650,7 +650,7 @@ internal fun DrawScope.drawLabel(tm: TextMeasurer, text: String, at: P, color: C
 }
 
 /**
- * 高度の表示（試験。20261210-D03）: 地（半分透ける黒）→ 地表面の塗り（20261211-D02 から。前は斜線）→ 海面（青の塗りと線）→ 地表面の線 → 目盛り → 枠 →
+ * 高度の表示（20261210-D03）: 地（半分透ける黒）→ 地表面の塗り（20261211-D02 から。前は斜線）→ 海面（青の塗りと線）→ 地表面の線 → 目盛り → 枠 →
  * 目盛りのラベル → WP の標高の印 → V/S のバー → 矢印 → 中央の枠 → 印（core の AltTapeLayer。20261212-D10）。NO FIX はテープを灰色で（目盛りの線と「---」だけ）
  */
 private fun DrawScope.drawAltTape(t: AltTapeDraw, tm: TextMeasurer, density: Float, fillPct: Int) {

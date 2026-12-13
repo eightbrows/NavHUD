@@ -27,18 +27,6 @@ sealed interface WpChoice {
  */
 data class PickSelection(val track: TrackKey?, val wp: WpChoice) {
 
-    /** 軌跡のタブの行（フォルダ・履歴・ほかの場所から選ぶ…）: 軌跡だけが変わる */
-    fun withTrack(key: TrackKey): PickSelection = copy(track = key)
-
-    /** WP のタブの行: WP だけが変わる */
-    fun withWp(uri: String): PickSelection = copy(wp = WpChoice.File(uri))
-
-    /** 中央のブロックの軌跡の ✕: 軌跡を「なし」に */
-    fun clearTrack(): PickSelection = copy(track = null)
-
-    /** 中央のブロックの WP の ✕: WP を「なし」に */
-    fun clearWp(): PickSelection = copy(wp = WpChoice.None)
-
     /** ☆ を押せるか: 軌跡を選んでいるとき（WP が「なし」の組も入れられる。ファイルのない WP は組にできないので押せない） */
     val canStar: Boolean get() = track != null && wp != WpChoice.Current
 
@@ -108,17 +96,11 @@ object PickLoad {
 }
 
 /**
- * 確かめのダイアログを出すか（20261212-D08）: あとから元に戻せる操作では出さない。元に戻せない操作では出す
+ * 確かめのダイアログを出すか（20261212-D08）: あとから元に戻せる操作（WP の逆順・軌跡を外す）では出さない。元に戻せない操作では出す
  */
 object ConfirmRules {
     /** WP リストを外す（WP設定の画面の「クリア」）: 書き出していない編集があるときだけ */
     fun clearWaypoints(dirty: Boolean): Boolean = dirty
-
-    /** WP の逆順: 出さない（もう一度押せば戻る） */
-    const val REVERSE_WAYPOINTS = false
-
-    /** 軌跡を外す: 出さない（また選べば戻る） */
-    const val CLEAR_TRACK = false
 }
 
 /** 軌跡の行の文字（20261209-D06。前の TrackWpPairs から移した） */

@@ -8,7 +8,7 @@ import io.github.eightbrows.navhud.ui.HudColors
 
 /**
  * アプリのテーマ: HudColors に合わせた固定の暗い配色。端末の壁紙の色（ダイナミックカラー）やライト / ダークの設定は使わない。
- * Material の部品（起動時のダイアログ、WP 設定の入力欄・確認のダイアログなど）の色がここで決まる。
+ * Material の部品（WP 設定の入力欄・確かめのダイアログなど）の色がここで決まる。
  * 文字や枠の色は UI の色（白 / 緑 / 琥珀）に合わせる。
  */
 @Composable

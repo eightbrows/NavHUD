@@ -24,9 +24,6 @@ object MslAltitude {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, Double>?): Boolean = size > CACHE_MAX
     }
 
-    /** AltitudeConverter が使える端末か（API 34 以上） */
-    val available: Boolean get() = Build.VERSION.SDK_INT >= 34
-
     /** 海抜高度を入れた Fix。求められなければそのまま */
     fun withMsl(context: Context, fix: Fix): Fix {
         val h = fix.altRawM ?: return fix

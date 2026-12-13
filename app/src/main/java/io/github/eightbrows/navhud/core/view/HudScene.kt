@@ -206,7 +206,7 @@ data class HudScene(
      */
     val wpRing: List<List<P>> = emptyList(),
     /**
-     * 高度の表示（試験。20261210-D03。AltTapeBuilder）: 画面の右の縦の高度テープ。全体が OFF・高度がないときは null。
+     * 高度の表示（20261210-D03。AltTapeBuilder）: 画面の右の縦の高度テープ。全体が OFF・高度がないときは null。
      * 地図のものより上（いちばん上）に描く。見た目だけ
      */
     val altTape: AltTapeDraw? = null,

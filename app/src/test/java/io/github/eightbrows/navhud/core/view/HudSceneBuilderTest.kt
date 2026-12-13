@@ -2,13 +2,11 @@ package io.github.eightbrows.navhud.core.view
 
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
-import io.github.eightbrows.navhud.core.model.Fix
-import io.github.eightbrows.navhud.core.model.HeadingSrc
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.nav.DisplayMode
-import io.github.eightbrows.navhud.core.nav.Heading
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.NavState
+import io.github.eightbrows.navhud.core.stateAt
+import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -24,34 +22,13 @@ class HudSceneBuilderTest {
     private val lat0 = TestGeo.LAT0
     private val lon0 = TestGeo.LON0
 
-    /** 自機から北へ northM、東へ eastM の地点。 */
-    private fun wp(name: String, northM: Double, eastM: Double = 0.0, enabled: Boolean = true, reached: Boolean = false) =
-        Waypoint(
-            name,
-            TestGeo.lat(northM),
-            TestGeo.lon(eastM),
-            enabled = enabled,
-            reached = reached,
-        )
-
     private fun state(
         headingDeg: Float? = 0f,
         wps: List<Waypoint> = emptyList(),
         next: Int? = null,
         mode: DisplayMode = DisplayMode.ARC,
         noFix: Boolean = false,
-    ) = NavState(
-        nowMs = 0,
-        fix = Fix(timeMs = 0, lat = lat0, lon = lon0),
-        noFix = noFix,
-        heading = if (headingDeg == null) Heading.NONE else Heading(headingDeg, HeadingSrc.GPS),
-        waypoints = wps,
-        nextWpIndex = next,
-        // 座標は自機の位置「標準」（24）で確かめる（既定は D01 から「高め」）
-        settings = NavSettings(displayMode = mode, ownshipPosition = io.github.eightbrows.navhud.core.nav.OwnshipPosition.STANDARD),
-        // 2km 縮尺（ステップ4の既定）で座標を確かめる
-        rangeM = 2_000.0,
-    )
+    ) = stateAt(wps, next, mode, headingDeg, noFix = noFix)
 
     private fun build(s: NavState) = HudSceneBuilder.build(s, rect, m)
 
@@ -119,7 +96,7 @@ class HudSceneBuilderTest {
     @Test
     fun northWaypointBecomesLeftEdgeArrowWhenHeadingEast() {
         // 機首 090 で北 5km の WP → 左端の矢印
-        val scene = build(state(headingDeg = 90f, wps = listOf(wp("WP1", 5_000.0)), next = 0))
+        val scene = build(state(headingDeg = 90f, wps = listOf(wpAt("WP1", 5_000.0)), next = 0))
         assertTrue(scene.wpMarks.isEmpty())
         val arrow = scene.arrows.single()
         // 自機（360, 876）から真左の線が縁に当たる点（三角は描かないので、方位目盛りの「N」があってもずらさない）
@@ -134,7 +111,7 @@ class HudSceneBuilderTest {
     @Test
     fun nearbyWaypointIsDrawnOnScreen() {
         // 機首 000 で北 1km → 自機の真上、1km 環の上
-        val scene = build(state(headingDeg = 0f, wps = listOf(wp("WP1", 1_000.0)), next = 0))
+        val scene = build(state(headingDeg = 0f, wps = listOf(wpAt("WP1", 1_000.0)), next = 0))
         val mark = scene.wpMarks.single()
         assertEquals(360f, mark.at.x, 0.5f)
         assertEquals(876f - 180f, mark.at.y, 0.5f)
@@ -149,10 +126,10 @@ class HudSceneBuilderTest {
     @Test
     fun routeStyles() {
         val wps = listOf(
-            wp("A", 300.0, reached = true),
-            wp("B", 600.0),
-            wp("C", 900.0, enabled = false),
-            wp("D", 1_200.0),
+            wpAt("A", 300.0, reached = true),
+            wpAt("B", 600.0),
+            wpAt("C", 900.0, enabled = false),
+            wpAt("D", 1_200.0),
         )
         val scene = build(state(wps = wps, next = 1))
         val route = scene.segments.filter { it.ink in setOf(Ink.WP, Ink.WP_DISABLED, Ink.WP_REACHED) }
@@ -172,9 +149,9 @@ class HudSceneBuilderTest {
     @Test
     fun offScreenArrowsOnlyForEnabledUnreached() {
         val wps = listOf(
-            wp("A", 20_000.0, reached = true),
-            wp("B", 20_000.0, enabled = false),
-            wp("C", -20_000.0),
+            wpAt("A", 20_000.0, reached = true),
+            wpAt("B", 20_000.0, enabled = false),
+            wpAt("C", -20_000.0),
         )
         val scene = build(state(headingDeg = 0f, wps = wps, next = 2))
         val arrow = scene.arrows.single()
@@ -225,7 +202,7 @@ class HudSceneBuilderTest {
 
     @Test
     fun noFixMakesPositionDependentPartsGray() {
-        val scene = build(state(wps = listOf(wp("WP1", 1_000.0)), next = 0, noFix = true))
+        val scene = build(state(wps = listOf(wpAt("WP1", 1_000.0)), next = 0, noFix = true))
         assertEquals(Ink.STALE, scene.ownShip!!.ink)
         assertEquals(Ink.STALE, scene.wpMarks.single().ink)
         assertTrue(scene.segments.none { it.ink == Ink.ACTIVE || it.ink == Ink.OWNSHIP })
@@ -239,12 +216,12 @@ class HudSceneBuilderTest {
         val reserved = HudInsets(left = 84f, bottom = 46f)
         fun arrow(w: Waypoint) = HudSceneBuilder.build(state(headingDeg = 90f, wps = listOf(w), next = 0), rect, m, reserved).arrows.single()
         // 機首 090 で北 → 左端。ボタン列の内側
-        assertEquals(84f + m.edgeInset, arrow(wp("N", 5_000.0)).at.x, 1e-3f)
+        assertEquals(84f + m.edgeInset, arrow(wpAt("N", 5_000.0)).at.x, 1e-3f)
         // 機首 090 で南 → 右端（下の帯は関係ない）
-        assertEquals(720f - m.edgeInset, arrow(wp("S", -5_000.0)).at.x, 1e-3f)
+        assertEquals(720f - m.edgeInset, arrow(wpAt("S", -5_000.0)).at.x, 1e-3f)
         // 真後ろ → 下端。矢印の枠の下端は下に重ねた表示の上端（900 − 46 = 854）。自機（854 − 24）のすぐ下だが、
         // 文字は自機の記号に重ねない
-        val behind = HudSceneBuilder.build(state(headingDeg = 0f, wps = listOf(wp("B", -5_000.0)), next = 0), rect, m, reserved)
+        val behind = HudSceneBuilder.build(state(headingDeg = 0f, wps = listOf(wpAt("B", -5_000.0)), next = 0), rect, m, reserved)
         val b = behind.arrows.single()
         assertP(P(360f, 854f - m.edgeInset), b.at)
         assertFalse(HudSceneBuilder.Box(behind.ownShip!!.at, m.ownShipClear, m.ownShipClear).overlaps(HudSceneBuilder.arrowTextBox(b.lines, b.textAt, m)))
@@ -253,7 +230,7 @@ class HudSceneBuilderTest {
     @Test
     fun arrowTextIsInsideAndDoesNotOverlap() {
         // ほぼ同じ方向の画面外の WP 3つ: 矢印は次の WP（AAA）の分だけ
-        val wps = listOf(wp("AAA", 5_000.0, 5_000.0), wp("BBB", 6_000.0, 6_100.0), wp("CCC", 7_000.0, 7_000.0))
+        val wps = listOf(wpAt("AAA", 5_000.0, 5_000.0), wpAt("BBB", 6_000.0, 6_100.0), wpAt("CCC", 7_000.0, 7_000.0))
         val arrows = build(state(headingDeg = 0f, wps = wps, next = 0)).arrows
         assertEquals(1, arrows.size)
         assertEquals("AAA", arrows.single().lines[2])
@@ -275,8 +252,8 @@ class HudSceneBuilderTest {
 
     @Test
     fun visibleWaypointsAreNextNPlusLastReached() {
-        val r = { n: String -> wp(n, 100.0, reached = true) }
-        val u = { n: String -> wp(n, 100.0) }
+        val r = { n: String -> wpAt(n, 100.0, reached = true) }
+        val u = { n: String -> wpAt(n, 100.0) }
         val wps = listOf(r("A"), r("B"), u("C"), u("D"), u("E"), u("F"))
         assertEquals(listOf(1, 2, 3, 4), HudSceneBuilder.visibleWaypoints(wps, 2, 3))
         assertEquals(listOf(1, 2), HudSceneBuilder.visibleWaypoints(wps, 2, 1))
@@ -287,10 +264,10 @@ class HudSceneBuilderTest {
         // 全部到達したら、最後に到達した WP だけ
         assertEquals(listOf(5), HudSceneBuilder.visibleWaypoints(wps.map { it.copy(reached = true) }, null, 3))
         // 直前の WP が無効なら、その前の到達済みを探す
-        val withDisabled = listOf(r("A"), wp("B", 100.0, enabled = false), u("C"))
+        val withDisabled = listOf(r("A"), wpAt("B", 100.0, enabled = false), u("C"))
         assertEquals(listOf(0, 2), HudSceneBuilder.visibleWaypoints(withDisabled, 2, 1))
         // 数えるのは目標（有効かつ未到達）だけ。間の無効 WP は数えずに描き、最後の目標の後ろの無効 WP は描かない
-        val gap = listOf(u("C"), wp("X", 100.0, enabled = false), u("D"), wp("Y", 100.0, enabled = false), u("E"))
+        val gap = listOf(u("C"), wpAt("X", 100.0, enabled = false), u("D"), wpAt("Y", 100.0, enabled = false), u("E"))
         assertEquals(listOf(0, 1, 2), HudSceneBuilder.visibleWaypoints(gap, 0, 2))
         assertEquals(listOf(0), HudSceneBuilder.visibleWaypoints(gap, 0, 1))
     }
@@ -298,8 +275,8 @@ class HudSceneBuilderTest {
     @Test
     fun sceneDrawsOnlyVisibleWaypoints() {
         val wps = listOf(
-            wp("A", 100.0, reached = true), wp("B", 200.0, reached = true),
-            wp("C", 300.0), wp("D", 400.0), wp("E", 500.0), wp("F", 600.0),
+            wpAt("A", 100.0, reached = true), wpAt("B", 200.0, reached = true),
+            wpAt("C", 300.0), wpAt("D", 400.0), wpAt("E", 500.0), wpAt("F", 600.0),
         )
         val s = state(wps = wps, next = 2).let { it.copy(settings = it.settings.copy(hudWpCount = 3)) }
         val scene = build(s)
@@ -311,7 +288,7 @@ class HudSceneBuilderTest {
 
     @Test
     fun noFixNoWaypoints() {
-        val s = state(wps = listOf(wp("WP1", 1_000.0)), next = 0).copy(fix = null)
+        val s = state(wps = listOf(wpAt("WP1", 1_000.0)), next = 0).copy(fix = null)
         val scene = build(s)
         assertTrue(scene.wpMarks.isEmpty())
         assertTrue(scene.arrows.isEmpty())
@@ -331,15 +308,15 @@ class HudSceneBuilderTest {
         val own = P(360f, 900f - m.arcOriginFromBottom)
         val ownBox = HudSceneBuilder.Box(own, m.ownShipClear, m.ownShipClear)
         // 離れた WP: 名前は印の上
-        assertEquals(P(360f, 100f - m.wpNameOffset), HudSceneBuilder.placeWpName("A", P(360f, 100f), ownBox, m))
+        assertEquals(P(360f, 100f - m.wpNameOffset), HudSceneBuilder.placeWpLines(listOf("A"), P(360f, 100f), ownBox, m))
         // 自機のすぐ下の WP: 上に置くと自機に重なるので下
         val below = P(360f, own.y + 20f)
-        assertEquals(P(360f, below.y + m.wpNameOffset), HudSceneBuilder.placeWpName("A", below, ownBox, m))
+        assertEquals(P(360f, below.y + m.wpNameOffset), HudSceneBuilder.placeWpLines(listOf("A"), below, ownBox, m))
         // 自機とほぼ同じ位置（到達直後の WP）: 名前は描かない
-        assertNull(HudSceneBuilder.placeWpName("峠の入口", P(own.x + 2f, own.y + 3f), ownBox, m))
+        assertNull(HudSceneBuilder.placeWpLines(listOf("峠の入口"), P(own.x + 2f, own.y + 3f), ownBox, m))
 
         // シーン全体: 到達済みの WP が自機の 10m 後ろにあっても、名前は自機に重ならない
-        val scene = build(state(wps = listOf(wp("峠の入口", -10.0, reached = true), wp("B", 5_000.0)), next = 1))
+        val scene = build(state(wps = listOf(wpAt("峠の入口", -10.0, reached = true), wpAt("B", 5_000.0)), next = 1))
         val mark = scene.wpMarks.single { it.name == "峠の入口" }
         assertNull(mark.nameAt)
     }
@@ -349,12 +326,12 @@ class HudSceneBuilderTest {
         // 西・東・後方・真上に遠い WP を1つずつ次の WP にする（画面外の矢印は次の WP の分だけ）:
         // 文字は方位目盛りの文字（W など）・自機・上部の三角と重ならない
         val wps = listOf(
-            wp("ダム", 200.0, -9_000.0),
-            wp("道の駅", -9_000.0, 300.0),
-            wp("終点", -3_000.0, -20_000.0),
-            wp("東", -100.0, 9_000.0),
+            wpAt("ダム", 200.0, -9_000.0),
+            wpAt("道の駅", -9_000.0, 300.0),
+            wpAt("終点", -3_000.0, -20_000.0),
+            wpAt("東", -100.0, 9_000.0),
             // 真上の遠い WP: 文字は上部の三角（機首方位の印）にも重ならない
-            wp("北", 30_000.0, 800.0),
+            wpAt("北", 30_000.0, 800.0),
         )
         for (mode in DisplayMode.entries) for (next in wps.indices) {
             val scene = build(state(wps = wps, next = next, mode = mode))
@@ -379,7 +356,7 @@ class HudSceneBuilderTest {
         val r = HudRect(0f, 0f, 720f, 690f)
         val reserved = HudInsets(right = 102f, bottom = 81.6f)
         // 東 20km の遠い WP（画面外の矢印）
-        val scene = HudSceneBuilder.build(state(headingDeg = 0f, wps = listOf(wp("E", 0.0, 20_000.0)), next = 0), r, m, reserved)
+        val scene = HudSceneBuilder.build(state(headingDeg = 0f, wps = listOf(wpAt("E", 0.0, 20_000.0)), next = 0), r, m, reserved)
         // 自機は画面の横中央、回避枠の下端（WP ボタン列の上端）から 24
         val own = P(360f, 608.4f - m.arcOriginFromBottom)
         assertP(own, scene.ownShip!!.at)
@@ -437,7 +414,7 @@ class HudSceneBuilderTest {
     fun panMovesTheViewAndFixesTheUpDirection() {
         // North Up・2km: PAN の中心は自機の北 1km。表示枠の中心 (360, 450) に置き、自機は 1km 南（1 m = 352 / 2000 = 0.176 px）
         val center = io.github.eightbrows.navhud.core.nav.PanView(TestGeo.lat(1_000.0), lon0, 0.0)
-        val s = state(headingDeg = 0f, mode = DisplayMode.NORTH_UP, wps = listOf(wp("A", 1_500.0)), next = 0).copy(pan = center)
+        val s = state(headingDeg = 0f, mode = DisplayMode.NORTH_UP, wps = listOf(wpAt("A", 1_500.0)), next = 0).copy(pan = center)
         val scene = build(s)
         val own = scene.ownShip!!.at
         assertP(P(360f, 450f + 176f), own, 0.2f)
@@ -452,7 +429,7 @@ class HudSceneBuilderTest {
         assertTrue(scene.pointers.isEmpty())
 
         // ARC で東向きに固定した PAN: 機首が 180 になっても、自機の記号は PAN の上（090）から見て 90° 右
-        val arcPan = state(headingDeg = 180f, wps = listOf(wp("A", 1_500.0)), next = 0)
+        val arcPan = state(headingDeg = 180f, wps = listOf(wpAt("A", 1_500.0)), next = 0)
             .copy(pan = io.github.eightbrows.navhud.core.nav.PanView(lat0, lon0, 90.0))
         val arcScene = build(arcPan)
         assertEquals(90f, arcScene.ownShip!!.angleDeg!!, 1e-3f)
@@ -525,11 +502,11 @@ class HudSceneBuilderTest {
         val ownBox = HudSceneBuilder.Box(own, m.ownShipClear, m.ownShipClear)
         val below = P(360f, own.y + 20f)
         // 未到達の WP は下へ、到達済みは描かない
-        assertEquals(P(360f, below.y + m.wpNameOffset), HudSceneBuilder.placeWpName("A", below, ownBox, m))
-        assertNull(HudSceneBuilder.placeWpName("A", below, ownBox, m, allowBelow = false))
+        assertEquals(P(360f, below.y + m.wpNameOffset), HudSceneBuilder.placeWpLines(listOf("A"), below, ownBox, m))
+        assertNull(HudSceneBuilder.placeWpLines(listOf("A"), below, ownBox, m, allowBelow = false))
         // PAN 中も同じ: 到達済みの WP が自機のすぐ後ろ
         val pan = io.github.eightbrows.navhud.core.nav.PanView(TestGeo.lat(500.0), lon0, 0.0)
-        val s = state(headingDeg = 0f, wps = listOf(wp("峠", -40.0, reached = true), wp("B", 3_000.0)), next = 1).copy(pan = pan)
+        val s = state(headingDeg = 0f, wps = listOf(wpAt("峠", -40.0, reached = true), wpAt("B", 3_000.0)), next = 1).copy(pan = pan)
         assertNull(build(s).wpMarks.single { it.name == "峠" }.nameAt)
     }
 
@@ -561,7 +538,7 @@ class HudSceneBuilderTest {
     fun edgePointStaysOnTheLineToTheNextWaypoint() {
         // 三角をやめたので、縁の点（文字の位置の基準）は方位目盛りの文字や方位マーカーがあってもずらさず、
         // いつも自機から次の WP への線（マゼンタ）の上にある
-        val wps = listOf(wp("W", 0.0, -20_000.0), wp("NW", 20_000.0, -20_000.0), wp("N", 30_000.0, 300.0), wp("NE", 20_000.0, 20_000.0), wp("S", -20_000.0, 500.0))
+        val wps = listOf(wpAt("W", 0.0, -20_000.0), wpAt("NW", 20_000.0, -20_000.0), wpAt("N", 30_000.0, 300.0), wpAt("NE", 20_000.0, 20_000.0), wpAt("S", -20_000.0, 500.0))
         for (mode in DisplayMode.entries) for (next in wps.indices) {
             val scene = build(state(headingDeg = 0f, wps = wps, next = next, mode = mode))
             val arrow = scene.arrows.single()
@@ -581,7 +558,7 @@ class HudSceneBuilderTest {
         val (n1, e1) = at(78.0, 2_550.0)
         val (n2, e2) = at(70.0, 15_100.0)
         // 道の駅は到達済み（直前の WP として薄く描く）、次の WP はダム（画面外の矢印）
-        val s = state(headingDeg = 30f, wps = listOf(wp("道の駅", n1, e1, reached = true), wp("ダム", n2, e2)), next = 1).copy(rangeM = 5_000.0)
+        val s = state(headingDeg = 30f, wps = listOf(wpAt("道の駅", n1, e1, reached = true), wpAt("ダム", n2, e2)), next = 1).copy(rangeM = 5_000.0)
         val scene = build(s)
         val mark = scene.wpMarks.single()
         val name = HudSceneBuilder.Box(mark.nameAt!!, HudSceneBuilder.textHalfWidth(mark.name, m) * 13f / 11f, m.arrowLabelLine / 2)
@@ -595,7 +572,7 @@ class HudSceneBuilderTest {
     @Test
     fun onlyTheNextWaypointGetsAnArrow() {
         // 次の WP（1km 先）は画面内、ほかの WP は画面外: 矢印は1つも出ない（ARC・North Up・PAN とも）
-        val wps = listOf(wp("A", 1_000.0), wp("B", 30_000.0), wp("C", -30_000.0, 5_000.0))
+        val wps = listOf(wpAt("A", 1_000.0), wpAt("B", 30_000.0), wpAt("C", -30_000.0, 5_000.0))
         val pan = io.github.eightbrows.navhud.core.nav.PanView(TestGeo.lat(200.0), lon0, 0.0)
         for (s in listOf(
             state(wps = wps, next = 0),
@@ -638,7 +615,7 @@ class HudSceneBuilderTest {
     fun nextWaypointLabelHasThreeLines() {
         // 次の WP（画面内、東 800m）: 距離・名前・方位の3行（矢印と同じ）。方位は自機から WP への方位（真北基準の3桁）。
         // ほかの WP は名前だけ
-        val s = build(state(headingDeg = 0f, wps = listOf(wp("東", 0.0, 800.0), wp("北", 1_500.0)), next = 0))
+        val s = build(state(headingDeg = 0f, wps = listOf(wpAt("東", 0.0, 800.0), wpAt("北", 1_500.0)), next = 0))
         val east = s.wpMarks.single { it.name == "東" }
         val north = s.wpMarks.single { it.name == "北" }
         assertEquals(listOf("", "800 m", "東", "090°"), east.lines)
@@ -656,7 +633,7 @@ class HudSceneBuilderTest {
     @Test
     fun offScreenNextWaypointArrowHasThreeLines() {
         // 画面外の次の WP（南西 9km）: 矢印の文字は 距離・名前・方位 の3行
-        val s = build(state(headingDeg = 0f, wps = listOf(wp("ダム", -6_000.0, -6_000.0)), next = 0))
+        val s = build(state(headingDeg = 0f, wps = listOf(wpAt("ダム", -6_000.0, -6_000.0)), next = 0))
         val a = s.arrows.single()
         assertEquals(listOf("", "8.49 km", "ダム", "225°"), a.lines)
         assertEquals(HudSceneBuilder.lineHeight(Tuning.WP_ARROW_LABEL_SP, m), a.linePx, 1e-3f)
@@ -672,7 +649,7 @@ class HudSceneBuilderTest {
         val pxPerM = 360.0 / 2_000.0
         fun names(gapLines: Double): Map<String, P?> {
             val gapM = gapLines * line / pxPerM
-            val s = build(state(headingDeg = 0f, wps = listOf(wp("A", 1_000.0), wp("B", 1_000.0 + gapM)), next = 0))
+            val s = build(state(headingDeg = 0f, wps = listOf(wpAt("A", 1_000.0), wpAt("B", 1_000.0 + gapM)), next = 0))
             return s.wpMarks.associate { it.name to it.nameAt }
         }
         val close = names(2.0)
@@ -688,7 +665,7 @@ class HudSceneBuilderTest {
 
     @Test
     fun nextWaypointLineIsLongDashedAndRubberLineIsSolid() {
-        val s = build(state(headingDeg = 0f, wps = listOf(wp("A", 1_000.0, 300.0)), next = 0))
+        val s = build(state(headingDeg = 0f, wps = listOf(wpAt("A", 1_000.0, 300.0)), next = 0))
         val active = s.segments.single { it.ink == Ink.ACTIVE }
         assertTrue(active.longDash)
         assertFalse(active.dashed)

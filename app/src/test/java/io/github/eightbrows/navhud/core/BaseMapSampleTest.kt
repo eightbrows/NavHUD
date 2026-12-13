@@ -4,6 +4,7 @@ import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.io.BaseMapFile
 import io.github.eightbrows.navhud.core.io.MapLayer
+import io.github.eightbrows.navhud.core.io.lines
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.HeadingSrc
 import io.github.eightbrows.navhud.core.nav.DisplayMode
@@ -17,6 +18,7 @@ import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import java.io.File
 import java.util.Locale
 import kotlin.math.hypot
@@ -27,7 +29,10 @@ import kotlin.math.hypot
  *   R1 100 km・25 km・2.5 km・250 m で、海岸線と県境だけ（初期値）と、全部のレイヤ
  * - 軌跡（実際に走った道）と海岸線・県境の近さ
  * track.csv は git 管理外なので、ファイルがなければスキップする。
+ *
+ * 20261213-D01: 調べ用（StudyTest。`gradlew test -Pstudy` のときだけ動く）
  */
+@Category(StudyTest::class)
 class BaseMapSampleTest {
 
     private val map: BaseMap = BaseMapFile.decode(File("src/main/assets/basemap.bin").readBytes()).also { it.preload(MapLayer.entries.toSet()) }

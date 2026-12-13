@@ -335,7 +335,7 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="dev_reset_counts_confirm">All change counts of the current settings file are set to 0. Setting values do not change.</string>
     <string name="dev_reset_counts_ok">Reset</string>
     <string name="alt_fill">Fill density</string>
-    <string name="alt_fill_note">Fill of the ground (brown) and the sea (blue) on the altitude tape. The % is the opacity itself (100% is opaque); ticks, numbers, marks, the V/S bar and the arrow are drawn on top of it</string>
+    <string name="alt_fill_note" formatted="false">Fill of the ground (brown) and the sea (blue) on the altitude tape. The % is the opacity itself (100% is opaque); ticks, numbers, marks, the V/S bar and the arrow are drawn on top of it</string>
     <string name="alt_label_size">Tick text size</string>
     <string name="alt_label_size_note">Tick numbers of the altitude tape. Does not change the center box (current altitude)</string>
     <string name="alt_mark_size">Mark text size</string>

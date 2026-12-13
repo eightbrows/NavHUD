@@ -9,22 +9,22 @@ import io.github.eightbrows.navhud.core.io.AirportKind
 import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.io.MapLayer
 import io.github.eightbrows.navhud.core.io.MapLevel
-import io.github.eightbrows.navhud.core.io.MapLine
 import io.github.eightbrows.navhud.core.io.MapPoint
 import io.github.eightbrows.navhud.core.io.PeakKind
 import io.github.eightbrows.navhud.core.io.RailKind
 import io.github.eightbrows.navhud.core.io.RoadKind
 import io.github.eightbrows.navhud.core.io.WaterKind
-import io.github.eightbrows.navhud.core.model.Fix
-import io.github.eightbrows.navhud.core.model.HeadingSrc
+import io.github.eightbrows.navhud.core.io.baseMap
+import io.github.eightbrows.navhud.core.io.lines
+import io.github.eightbrows.navhud.core.io.mapLevel
+import io.github.eightbrows.navhud.core.io.mapLine
 import io.github.eightbrows.navhud.core.nav.DisplayMode
-import io.github.eightbrows.navhud.core.nav.Heading
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
 import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.PanView
+import io.github.eightbrows.navhud.core.stateAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -50,13 +50,13 @@ class BaseMapBuilderTest {
 
     /** 基準の地点から 東 e・北 n [m] の点を並べた線（試験では細かい単位で持つ） */
     private fun line(layer: MapLayer, vararg en: Pair<Double, Double>) =
-        MapLine.of(layer, DoubleArray(en.size) { TestGeo.lat(en[it].second) }, DoubleArray(en.size) { TestGeo.lon(en[it].first) }, unit = 10_000_000)
+        mapLine(layer, DoubleArray(en.size) { TestGeo.lat(en[it].second) }, DoubleArray(en.size) { TestGeo.lon(en[it].first) }, unit = 10_000_000)
 
     private fun point(layer: MapLayer, e: Double, n: Double) = MapPoint(layer, 0, TestGeo.lat(n), TestGeo.lon(e), "")
 
     /** 道路の線（レイヤの中の種類 = rtt） */
     private fun road(kind: Int, vararg en: Pair<Double, Double>) =
-        MapLine.of(MapLayer.ROAD, DoubleArray(en.size) { TestGeo.lat(en[it].second) }, DoubleArray(en.size) { TestGeo.lon(en[it].first) }, kind, unit = 10_000_000)
+        mapLine(MapLayer.ROAD, DoubleArray(en.size) { TestGeo.lat(en[it].second) }, DoubleArray(en.size) { TestGeo.lon(en[it].first) }, kind, unit = 10_000_000)
 
     private fun build(
         map: BaseMap,
@@ -91,7 +91,7 @@ class BaseMapBuilderTest {
         val crossing = line(MapLayer.COASTLINE, -10_000.0 to 1000.0, 10_000.0 to 1000.0)   // 画面を横切る（両端は外）
         val farEast = line(MapLayer.COASTLINE, 20_000.0 to 0.0, 21_000.0 to 0.0)
         val farNorth = line(MapLayer.PREF_BOUNDARY, 0.0 to 30_000.0, 500.0 to 31_000.0)
-        val out = build(BaseMap(listOf(inside, crossing, farEast, farNorth))).lines
+        val out = build(baseMap(listOf(inside, crossing, farEast, farNorth))).lines
         assertEquals(2, out.size)
         // 地図から画面への直し方は、軌跡・WP と同じ（基準の地点 = 自機の画面の位置）
         val first = proj().toScreen(Geo.toEN(TestGeo.LAT0, TestGeo.LON0, inside.lat(0), inside.lon(0)))
@@ -107,7 +107,7 @@ class BaseMapBuilderTest {
         // 地図の中の順番によらず、描く順（DRAW_ORDER）に並ぶ: 湖沼などの輪郭 → 水 → 境 → 交通
         val layers = listOf(MapLayer.FERRY, MapLayer.ROAD, MapLayer.RAILWAY, MapLayer.PREF_BOUNDARY, MapLayer.MUNI_BOUNDARY,
             MapLayer.COASTLINE, MapLayer.RIVER, MapLayer.INLAND_WATER)
-        val out = build(BaseMap(layers.map { line(it, 0.0 to 0.0, 100.0 to 100.0) })).lines
+        val out = build(baseMap(layers.map { line(it, 0.0 to 0.0, 100.0 to 100.0) })).lines
         assertEquals(
             listOf(Ink.MAP_WATER, Ink.MAP_WATER, Ink.COASTLINE, Ink.MUNI_BOUNDARY, Ink.PREF_BOUNDARY, Ink.MAP_NATIONAL_ROAD, Ink.MAP_RAIL, Ink.MAP_FERRY),
             out.map { it.ink },
@@ -138,7 +138,7 @@ class BaseMapBuilderTest {
         fun airport(e: Double, n: Double, kind: Int, code: String) = MapPoint(MapLayer.AIRPORT, kind, TestGeo.lat(n), TestGeo.lon(e), code)
         val oa = AirportKind.OURAIRPORTS
         val map = BaseMap(
-            listOf(MapLevel(0.0, emptyList<MapLine>())),
+            listOf(MapLevel(0.0, emptyList())),
             listOf(
                 // 伊江島: 米軍の補助飛行場（OurAirports だけ・小）が先、伊江島空港（国土数値情報・小）があと。東西に 100 m
                 airport(0.0, 0.0, oa, "RODE"), airport(100.0, 0.0, 0, "RORE"),
@@ -174,7 +174,7 @@ class BaseMapBuilderTest {
             )
         val ring = line(MapLayer.AIRPORT_AREA, 250.0 to -50.0, 350.0 to -50.0, 350.0 to 50.0, 250.0 to 50.0, 250.0 to -50.0)
         val map = BaseMap(
-            listOf(MapLevel(0.0, listOf(line(MapLayer.COASTLINE, 0.0 to 0.0, 100.0 to 100.0), ring))),
+            listOf(mapLevel(0.0, listOf(line(MapLayer.COASTLINE, 0.0 to 0.0, 100.0 to 100.0), ring))),
             listOf(
                 airport(300.0, 0.0, true, "RJTT"), airport(-300.0, 0.0, false, ""), airport(0.0, 300.0, false, "RJTF"),
                 airport(0.0, -300.0, true, "RJTA", military = true), airport(-300.0, 300.0, false, "RJTC", military = true),
@@ -247,8 +247,8 @@ class BaseMapBuilderTest {
     fun shinkansenAndConventionalRailwaysAreTheirOwnItems() {
         // 鉄道の種類: 下位は fco、0x10 = 新幹線、0x20 = 山形・秋田（在来線として描く）。地図の中では混ざって並んでいる
         fun rail(kind: Int, vararg en: Pair<Double, Double>) =
-            MapLine.of(MapLayer.RAILWAY, DoubleArray(en.size) { TestGeo.lat(en[it].second) }, DoubleArray(en.size) { TestGeo.lon(en[it].first) }, kind, unit = 10_000_000)
-        val map = BaseMap(listOf(
+            mapLine(MapLayer.RAILWAY, DoubleArray(en.size) { TestGeo.lat(en[it].second) }, DoubleArray(en.size) { TestGeo.lon(en[it].first) }, kind, unit = 10_000_000)
+        val map = baseMap(listOf(
             rail(2 or RailKind.SHINKANSEN, 0.0 to -1000.0, 0.0 to 1000.0),
             rail(2, -1000.0 to 0.0, 1000.0 to 0.0),
             rail(3 or RailKind.MINI_SHINKANSEN, -1000.0 to -1000.0, 1000.0 to 1000.0),
@@ -277,7 +277,7 @@ class BaseMapBuilderTest {
     @Test
     fun onlySelectedLayersAreDrawn() {
         val map = BaseMap(
-            listOf(MapLevel(0.0, listOf(line(MapLayer.COASTLINE, 0.0 to 0.0, 100.0 to 100.0), line(MapLayer.ROAD, 0.0 to 0.0, -100.0 to 100.0)))),
+            listOf(mapLevel(0.0, listOf(line(MapLayer.COASTLINE, 0.0 to 0.0, 100.0 to 100.0), line(MapLayer.ROAD, 0.0 to 0.0, -100.0 to 100.0)))),
             listOf(point(MapLayer.AIRPORT, 200.0, 200.0), point(MapLayer.AIRPORT, 50_000.0, 0.0)),
         )
         // 20261024-D09 までの初期値（高速道路・国道・空港が「〜100k」。20261021-D01）: 海岸線は描かない。種類の分からない道路は国道。画面の外の空港は描かない
@@ -303,7 +303,7 @@ class BaseMapBuilderTest {
 
     @Test
     fun itemsAreDrawnOnlyUpToTheirRange() {
-        val map = BaseMap(listOf(line(MapLayer.COASTLINE, 0.0 to 0.0, 100.0 to 100.0)))
+        val map = baseMap(listOf(line(MapLayer.COASTLINE, 0.0 to 0.0, 100.0 to 100.0)))
         fun drawn(range: MapRange, r1Km: Double) = build(map, items(MapItem.COASTLINE, range = range), r1M = r1Km * 1000).lines.isNotEmpty()
         // R1 がその値以下のときだけ描く（ちょうどの値は描く）
         assertEquals(listOf(true, true, false), listOf(5.0, 10.0, 25.0).map { drawn(MapRange.UPTO_10KM, it) })
@@ -315,7 +315,7 @@ class BaseMapBuilderTest {
 
     @Test
     fun roadItemsChooseTheKindsOfRoads() {
-        val map = BaseMap(listOf(
+        val map = baseMap(listOf(
             road(RoadKind.MOTORWAY, -1000.0 to 0.0, 1000.0 to 0.0),
             road(RoadKind.PRIMARY, 0.0 to -1000.0, 0.0 to 1000.0),
             road(RoadKind.SECONDARY, -1000.0 to -1000.0, 1000.0 to 1000.0),
@@ -332,8 +332,8 @@ class BaseMapBuilderTest {
         assertEquals(listOf(3f), build(map, mixed, r1M = 50_000.0).lines.map { it.widthDp })
         assertEquals(listOf(1.5f, 3f), build(map, mixed, r1M = 25_000.0).lines.map { it.widthDp })
         // ほかのレイヤの種類（rtt と同じ 15 の値でも）は飛ばさない（河川・湖沼の項目で描く）
-        val river = MapLine.of(MapLayer.RIVER, doubleArrayOf(TestGeo.LAT0, TestGeo.lat(100.0)), doubleArrayOf(TestGeo.LON0, TestGeo.LON0), RoadKind.SECONDARY, unit = 10_000_000)
-        assertEquals(1, build(BaseMap(listOf(river)), items(MapItem.WATER)).lines.size)
+        val river = mapLine(MapLayer.RIVER, doubleArrayOf(TestGeo.LAT0, TestGeo.lat(100.0)), doubleArrayOf(TestGeo.LON0, TestGeo.LON0), RoadKind.SECONDARY, unit = 10_000_000)
+        assertEquals(1, build(baseMap(listOf(river)), items(MapItem.WATER)).lines.size)
         // 道路の項目が全部 OFF なら描かない
         assertTrue(build(map, items(MapItem.COASTLINE)).lines.isEmpty())
     }
@@ -342,12 +342,12 @@ class BaseMapBuilderTest {
     fun wideRiversAreBanksInDetailAndOneCenterLineFrom10Km() {
         // 幅のある川: 川の面の輪郭（湖沼などの印付き）と、川の中心の線（河川の印付き）。ふつうの川・湖は印なし
         fun water(layer: MapLayer, kind: Int, vararg en: Pair<Double, Double>) =
-            MapLine.of(layer, DoubleArray(en.size) { TestGeo.lat(en[it].second) }, DoubleArray(en.size) { TestGeo.lon(en[it].first) }, kind, unit = 10_000_000)
+            mapLine(layer, DoubleArray(en.size) { TestGeo.lat(en[it].second) }, DoubleArray(en.size) { TestGeo.lon(en[it].first) }, kind, unit = 10_000_000)
         val bank = water(MapLayer.INLAND_WATER, 3 or WaterKind.WIDE_RIVER, -1000.0 to -50.0, 1000.0 to -50.0, 1000.0 to 50.0, -1000.0 to 50.0, -1000.0 to -50.0)
         val center = water(MapLayer.RIVER, 3 or WaterKind.WIDE_RIVER, -1000.0 to 0.0, 1000.0 to 0.0)
         val river = water(MapLayer.RIVER, 3, 1000.0 to 0.0, 2000.0 to 500.0)
         val lake = water(MapLayer.INLAND_WATER, 3, 0.0 to 200.0, 100.0 to 200.0, 100.0 to 300.0, 0.0 to 200.0)
-        val map = BaseMap(listOf(bank, center, river, lake))
+        val map = baseMap(listOf(bank, center, river, lake))
         fun drawn(r1Km: Double) = build(map, items(MapItem.WATER), r1M = r1Km * 1000, p = proj(pxPerM = 0.01)).lines.map { it.points.size }.sorted()
         // R1 10 km 未満: 両岸の輪郭（5 点）・ふつうの川・湖。中心の線は描かない
         assertEquals(listOf(2, 4, 5), drawn(5.0))
@@ -359,7 +359,7 @@ class BaseMapBuilderTest {
 
     @Test
     fun waterItemDrawsRiversAndLakeOutlinesInTheSameBlue() {
-        val map = BaseMap(listOf(
+        val map = baseMap(listOf(
             line(MapLayer.RIVER, -1000.0 to 0.0, 1000.0 to 0.0),
             line(MapLayer.INLAND_WATER, 0.0 to 0.0, 200.0 to 0.0, 200.0 to 200.0, 0.0 to 0.0),
         ))
@@ -371,7 +371,7 @@ class BaseMapBuilderTest {
 
     @Test
     fun otherMotorwaysAreTheirOwnItemBetweenNationalRoadsAndMotorways() {
-        val map = BaseMap(listOf(
+        val map = baseMap(listOf(
             road(RoadKind.OTHER_MOTORWAY, -1000.0 to 300.0, 1000.0 to 300.0),
             road(RoadKind.MOTORWAY, -1000.0 to 0.0, 1000.0 to 0.0),
             road(RoadKind.PRIMARY, 0.0 to -1000.0, 0.0 to 1000.0),
@@ -391,7 +391,7 @@ class BaseMapBuilderTest {
     @Test
     fun roadsAreSplitByWidthAndColor() {
         // 地図の中では種類が混ざって並んでいる
-        val map = BaseMap(listOf(
+        val map = baseMap(listOf(
             road(RoadKind.PRIMARY, -1000.0 to 0.0, 1000.0 to 0.0),
             road(RoadKind.MOTORWAY, 0.0 to -1000.0, 0.0 to 1000.0),
             road(RoadKind.SECONDARY, -1000.0 to -1000.0, 1000.0 to 1000.0),
@@ -418,7 +418,7 @@ class BaseMapBuilderTest {
     @Test
     fun lineWidthAndBrightnessApplyToTheWholeMapAndAirportIsAPlane() {
         val map = BaseMap(
-            listOf(MapLevel(0.0, listOf(line(MapLayer.COASTLINE, 0.0 to 0.0, 100.0 to 100.0), line(MapLayer.RIVER, 0.0 to 0.0, -100.0 to 100.0)))),
+            listOf(mapLevel(0.0, listOf(line(MapLayer.COASTLINE, 0.0 to 0.0, 100.0 to 100.0), line(MapLayer.RIVER, 0.0 to 0.0, -100.0 to 100.0)))),
             listOf(point(MapLayer.AIRPORT, 200.0, 200.0)),
         )
         // 初期値（太さ 4・明るさ 4）: 掛ける数は 1（今の太さ・色）
@@ -464,7 +464,7 @@ class BaseMapBuilderTest {
         val l0 = line(MapLayer.COASTLINE, 0.0 to 0.0, 10.0 to 10.0, 20.0 to 0.0)
         val l1 = line(MapLayer.COASTLINE, 0.0 to 0.0, 20.0 to 0.0)
         val l2 = line(MapLayer.COASTLINE, 0.0 to 0.0, 30.0 to 0.0)
-        val map = BaseMap(listOf(MapLevel(25_000.0, listOf(l1)), MapLevel(0.0, listOf(l0)), MapLevel(100_000.0, listOf(l2))))
+        val map = BaseMap(listOf(mapLevel(25_000.0, listOf(l1)), mapLevel(0.0, listOf(l0)), mapLevel(100_000.0, listOf(l2))))
         assertEquals(listOf(0.0, 25_000.0, 100_000.0), map.levels.map { it.minR1M })
         // R1 25 km 未満は段 0（間引かない）、25 km 以上は段 1、100 km 以上は段 2
         assertSame(l0, map.levelFor(250.0)!!.lines.single())
@@ -478,24 +478,12 @@ class BaseMapBuilderTest {
     }
 
     @Test
-    fun thinDropsPointsCloserThanOnePixel() {
-        val pts = listOf(P(0f, 0f), P(0.3f, 0f), P(0.6f, 0f), P(1.2f, 0f), P(1.5f, 0f), P(5f, 0f), P(5.2f, 0f))
-        // 前に残した点から 1 px 以上離れた点だけ残す。最初と最後の点は残す
-        assertEquals(listOf(P(0f, 0f), P(1.2f, 0f), P(5f, 0f), P(5.2f, 0f)), BaseMapBuilder.thin(pts, 1f))
-        // 0 なら減らさない。2 点以下もそのまま
-        assertEquals(pts, BaseMapBuilder.thin(pts, 0f))
-        assertEquals(pts.take(2), BaseMapBuilder.thin(pts.take(2), 1f))
-        // 全部が同じ位置なら 1 点だけになる（描かない）
-        assertEquals(1, BaseMapBuilder.thin(List(5) { P(3f, 3f) }, 1f).size)
-    }
-
-    @Test
     fun wideRangeHasFewerPointsThanDetail() {
         // 10 m おきの 401 点（4 km）の線。広域（1 px = 70 m）では 1 px より近い点を飛ばすので少なくなる。詳細（1 px = 0.5 m）では全部残る
         val dense = line(MapLayer.COASTLINE, *Array(401) { (it * 10.0 - 2000.0) to 0.0 })
         val pw = proj(pxPerM = 1.0 / 70)
-        val wide = build(BaseMap(listOf(dense)), p = pw).lines.single()
-        val detail = build(BaseMap(listOf(dense)), p = proj(pxPerM = 2.0)).lines.single()
+        val wide = build(baseMap(listOf(dense)), p = pw).lines.single()
+        val detail = build(baseMap(listOf(dense)), p = proj(pxPerM = 2.0)).lines.single()
         assertTrue("広域 ${wide.points.size} 点", wide.points.size in 50..70)
         assertEquals(401, detail.points.size)
         // 最初と最後の点は残る
@@ -503,17 +491,11 @@ class BaseMapBuilderTest {
         assertEquals(pw.toScreen(EN(2000.0, 0.0)).x, wide.points.last().x, 0.05f)
     }
 
-    private fun state(settings: NavSettings = TestSettings.BEFORE_1025_D01, pan: PanView? = null) = NavState(
-        nowMs = 0,
-        fix = Fix(timeMs = 0, lat = TestGeo.LAT0, lon = TestGeo.LON0),
-        heading = Heading(30f, HeadingSrc.GPS),
-        settings = settings,
-        rangeM = 2_000.0,
-        pan = pan,
-    )
+    private fun state(settings: NavSettings = TestSettings.BEFORE_1025_D01, pan: PanView? = null) =
+        stateAt(headingDeg = 30f, pan = pan, settings = settings)
 
     private val map = BaseMap(
-        listOf(MapLevel(0.0, listOf(
+        listOf(mapLevel(0.0, listOf(
             line(MapLayer.COASTLINE, -500.0 to 200.0, 500.0 to 300.0),
             line(MapLayer.PREF_BOUNDARY, 0.0 to -300.0, 0.0 to 300.0),
             line(MapLayer.ROAD, -300.0 to -300.0, 300.0 to 300.0),
@@ -554,7 +536,7 @@ class BaseMapBuilderTest {
         assertTrue(lit.baseMap.all { it.brightness == Tuning.BASEMAP_BRIGHTNESS_FACTORS[2] })
         assertEquals(on.baseMap.map { it.widthDp * Tuning.BASEMAP_WIDTH_FACTORS[1] }, lit.baseMap.map { it.widthDp })
         // 項目の縮尺は今の R1（この状態は 1 km）で決まる: 県道「〜10 km」は描き、県境「OFF」は描かない
-        val prefMap = BaseMap(listOf(road(RoadKind.SECONDARY, -300.0 to -300.0, 300.0 to 300.0)))
+        val prefMap = baseMap(listOf(road(RoadKind.SECONDARY, -300.0 to -300.0, 300.0 to 300.0)))
         assertTrue(HudSceneBuilder.build(state(), rect, baseMap = prefMap).baseMap.isEmpty())
         assertEquals(1, HudSceneBuilder.build(state(TestSettings.BEFORE_1025_D01.withMapRange(MapItem.PREF_ROAD, MapRange.UPTO_10KM)), rect, baseMap = prefMap).baseMap.size)
         assertEquals(listOf(Ink.COASTLINE), HudSceneBuilder.build(state(NavSettings(mapItems = mapOf(MapItem.COASTLINE to MapRange.UPTO_100KM, MapItem.PREF_BOUNDARY to MapRange.OFF))), rect, baseMap = map).baseMap.map { it.ink })

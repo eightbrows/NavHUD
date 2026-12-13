@@ -11,32 +11,34 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * 背景地図のファイル（§8）: 読み書きの往復（段・レイヤの中の種類・点）、版 1 と版 2 の形、知らない種類、壊れたファイル、
+ * 背景地図のファイル（§8）: 読み書きの往復（段・レイヤの中の種類・点。書くのはテスト側の BaseMapWriter）、ファイルの形、知らない種類、壊れたファイル、
  * それと tools/gm2basemap.ps1 が作ってアプリに入れたファイル（assets/basemap.bin）の中身。
  */
 class BaseMapFileTest {
 
     private fun line(layer: MapLayer, kind: Int, vararg latLon: Double) =
-        MapLine.of(layer, DoubleArray(latLon.size / 2) { latLon[it * 2] }, DoubleArray(latLon.size / 2) { latLon[it * 2 + 1] }, kind)
+        mapLine(layer, DoubleArray(latLon.size / 2) { latLon[it * 2] }, DoubleArray(latLon.size / 2) { latLon[it * 2 + 1] }, kind)
 
     @Test
     fun encodeThenDecodeGivesTheSameLevelsLinesAndPoints() {
         val map = BaseMap(
             listOf(
-                MapLevel(0.0, listOf(
+                mapLevel(0.0, listOf(
                     line(MapLayer.COASTLINE, 1, 33.4765, 133.0028, 33.4668, 132.9617, 33.4838, 132.8722),
                     line(MapLayer.ROAD, 15, 33.6, 132.9, 33.61, 132.91),
-                    // 西経・南緯（負の数）と、大きく離れた点（差が大きい）も読める
-                    line(MapLayer.RAILWAY, 2, -10.0, -170.5, 45.5, 153.98),
+                    // 西経・南緯（負の数）と、大きく離れた点（差が大きい）も読める。緯度と経度を別の線にする（20261213-D01: 1 本にすると、
+                    // 線の範囲に入る 0.2 度の升目が約 45 万になり、読んだあとの索引（GridIndex）作りに 2 秒以上かかっていた）
+                    line(MapLayer.RAILWAY, 2, -10.0, 153.98, 45.5, 153.98),
+                    line(MapLayer.RAILWAY, 2, 45.5, -170.5, 45.5, 153.98),
                 )),
-                MapLevel(25_000.0, listOf(line(MapLayer.COASTLINE, 1, 33.4765, 133.0028, 33.4838, 132.8722))),
+                mapLevel(25_000.0, listOf(line(MapLayer.COASTLINE, 1, 33.4765, 133.0028, 33.4838, 132.8722))),
             ),
             listOf(
                 MapPoint(MapLayer.AIRPORT, 4, 33.8272, 132.6997, "MATSUYAMA"),
                 MapPoint(MapLayer.AIRPORT, 0, 33.5461, 133.6694, ""),
             ),
         )
-        val back = BaseMapFile.decode(BaseMapFile.encode(map))
+        val back = BaseMapFile.decode(BaseMapWriter.encode(map))
         assertEquals(listOf(0.0, 25_000.0), back.levels.map { it.minR1M })
         for ((la, lb) in map.levels.zip(back.levels)) {
             assertEquals(la.lines.size, lb.lines.size)
@@ -73,26 +75,6 @@ class BaseMapFileTest {
         fun uv(value: Long) { var v = value; while (v >= 0x80) { u8(((v and 0x7F) or 0x80).toInt()); v = v ushr 7 }; u8(v.toInt()) }
         fun sv(v: Long) = uv((v shl 1) xor (v shr 63))
         fun head(version: Int, unit: Int) { "NHBM".forEach { u8(it.code) }; u8(version); i32(unit); u8(0) }
-    }
-
-    @Test
-    fun readsVersion1AsDescribed() {
-        // 版 1（20261017-D01）: 段は 1 つ、種類なし、範囲は最小・最大のそのままの値、点なし。単位 1e-5 度
-        val h = Hand()
-        h.head(1, 100_000)
-        h.i32(1)
-        h.u8(1); h.uv(2)
-        h.sv(3_346_679); h.sv(13_296_175); h.sv(3_347_649); h.sv(13_300_275)
-        h.sv(3_347_649 - 3_346_679); h.sv(13_300_275 - 13_296_175)   // 1 点目: 範囲の最小からの差
-        h.sv(3_346_679 - 3_347_649); h.sv(13_296_175 - 13_300_275)   // 2 点目: 前の点からの差
-        val map = BaseMapFile.decode(h.o.toByteArray())
-        assertEquals(1, map.levels.size)
-        val l = map.lines.single()
-        assertEquals(MapLayer.COASTLINE, l.layer)
-        assertEquals(33.47649, l.lat(0), 1e-9)
-        assertEquals(133.00275, l.lon(0), 1e-9)
-        assertEquals(33.46679, l.lat(1), 1e-9)
-        assertTrue(map.points.isEmpty())
     }
 
     @Test
@@ -177,7 +159,6 @@ class BaseMapFileTest {
         assertTrue(level.candidates(MapLayer.COASTLINE, 33.0, 132.5, 34.0, 133.5).isNotEmpty())
     }
 
-
     @Test
     fun brokenFilesAreRejected() {
         fun rejects(bytes: ByteArray) {
@@ -188,9 +169,10 @@ class BaseMapFileTest {
                 // 期待どおり
             }
         }
-        val good = BaseMapFile.encode(BaseMap(listOf(line(MapLayer.COASTLINE, 0, 1.0, 1.0, 2.0, 2.0))))
+        val good = BaseMapWriter.encode(baseMap(listOf(line(MapLayer.COASTLINE, 0, 1.0, 1.0, 2.0, 2.0))))
         rejects("XXXX".toByteArray() + good.copyOfRange(4, good.size))   // 先頭の印が違う
-        rejects(good.copyOf().also { it[4] = 3 })                       // 読めない版
+        rejects(good.copyOf().also { it[4] = 1 })                       // 前の版（20261213-D01 から読まない）
+        rejects(good.copyOf().also { it[4] = 3 })                       // 知らない版
         rejects(good.copyOf(good.size - 3))                             // 途中で終わっている
         rejects(ByteArray(0))
     }
@@ -326,7 +308,7 @@ class BaseMapFileTest {
             val min = when (i) { 2 -> 2; 3 -> 3; else -> 1 }
             for (layer in listOf(MapLayer.RIVER, MapLayer.INLAND_WATER)) {
                 val kinds = level.byLayer[layer].orEmpty().map { it.kind }.toSet()
-                assertTrue("段 $i ${layer.name} $kinds", kinds.isNotEmpty() && kinds.all { (it and WaterKind.SIZE_MASK) in min..3 })
+                assertTrue("段 $i ${layer.name} $kinds", kinds.isNotEmpty() && kinds.all { (it and 0x0F) in min..3 })
             }
             // 川の中心の線（印付きの河川）はどの段にもある。川の面（印付きの湖沼など）は段 0 だけ（R1 10 km 未満でだけ描くため）
             assertTrue(level.byLayer[MapLayer.RIVER].orEmpty().any { WaterKind.isWideRiver(it.kind) })

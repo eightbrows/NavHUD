@@ -158,7 +158,7 @@ class MapItemSettingsTest {
         assertEquals(MapRange.OFF, badLm.landmarkRangeOf(LandmarkItem.AIRPORT_MIL_SMALL))
         // 前の版（20261024-D01 より前）の空港の項目（AIRPORT_LARGE・AIRPORT_SMALL）は引き継がない: 空港の 4 項目は初期値（〜100k）
         val oldAirports = SettingsCodec.decode(mapOf("landmarkItems" to "AIRPORT_LARGE:OFF,AIRPORT_SMALL:OFF,AIRPORT_CODE:OFF"))
-        for (item in LandmarkItem.AIRPORT_MARKS) assertEquals(item.name, MapRange.UPTO_100KM, oldAirports.landmarkRangeOf(item))
+        for (item in LandmarkItem.entries.filter { it.name.startsWith("AIRPORT_CIVIL") || it.name.startsWith("AIRPORT_MIL") }) assertEquals(item.name, MapRange.UPTO_100KM, oldAirports.landmarkRangeOf(item))
         assertEquals(MapRange.OFF, oldAirports.landmarkRangeOf(LandmarkItem.AIRPORT_CODE))
         assertEquals(MapRange.UPTO_100KM, badLm.landmarkRangeOf(LandmarkItem.PEAK_HIGH))
         assertEquals(NavSettings.DEFAULT_LANDMARK_BRIGHTNESS, badLm.landmarkBrightness)

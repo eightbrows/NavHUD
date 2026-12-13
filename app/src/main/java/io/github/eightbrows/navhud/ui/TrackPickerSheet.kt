@@ -1,7 +1,6 @@
 package io.github.eightbrows.navhud.ui
 
 import io.github.eightbrows.navhud.core.view.SelectionText
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

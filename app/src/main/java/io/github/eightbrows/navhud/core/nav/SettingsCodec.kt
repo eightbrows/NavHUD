@@ -137,7 +137,7 @@ object SettingsCodec {
         "predictTextPct" to p.predictTextPct.toString(),
         // WP の環（20261211-D02）
         "wpRing" to p.wpRing.name,
-        // 高度の表示（試験。20261210-D03）
+        // 高度の表示（20261210-D03）
         "altTape" to p.altTape.on.toString(),
         "altTapeTape" to p.altTape.tape.toString(),
         "altTapeVsBar" to p.altTape.vsBar.toString(),
@@ -418,7 +418,7 @@ object SettingsCodec {
                     r.str("${pre}$OLD_FIELD_WP_RING")?.toBooleanStrictOrNull(), r.str("${pre}$OLD_FIELD_WP_CENTER_RING")?.toBooleanStrictOrNull(),
                 ) ?: base.wpRing
             }, base.wpRing),
-            // 高度の表示（試験。20261210-D03）: 読めない・選べない値はそのプリセットの初期値
+            // 高度の表示（20261210-D03）: 読めない・選べない値はそのプリセットの初期値
             altTape = base.altTape.let { b ->
                 fun bool(k: String, d: Boolean) = v(k, { r.bool("$pre$k", d) }, d)
                 fun int(k: String, d: Int, ok: (Int) -> Boolean) = v(k, { r.int("$pre$k", d).takeIf(ok) ?: d }, d)

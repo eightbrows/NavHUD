@@ -24,19 +24,7 @@ object LoadSummary {
 
     fun waypoints(wps: List<Waypoint>): Waypoints = Waypoints(wps.size, wps.count { !it.enabled })
 
-    private val DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.US)
     private val DATE_HM = DateTimeFormatter.ofPattern("yyyy-MM-dd H:mm", Locale.US)
-
-    /**
-     * ファイルの画面の、読み込み中の軌跡の期間（20261104-D03）: 同じ日なら "2026-10-17 7:52〜11:02"、日をまたぐなら
-     * "2026-10-17 23:10〜2026-10-18 1:05"
-     */
-    fun trackSpan(startMs: Long, endMs: Long, zone: ZoneId): String {
-        val s = Instant.ofEpochMilli(startMs).atZone(zone)
-        val e = Instant.ofEpochMilli(endMs).atZone(zone)
-        val end = if (s.toLocalDate() == e.toLocalDate()) e.format(TIME) else e.format(DATE_HM)
-        return "${s.format(DATE)} ${s.format(TIME)}〜$end"
-    }
 
     /** 点の数（3 桁ごとにカンマ） */
     fun points(n: Int): String = "%,d".format(Locale.US, n)

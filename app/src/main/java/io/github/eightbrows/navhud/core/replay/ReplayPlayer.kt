@@ -26,18 +26,11 @@ class ReplayPlayer(private val track: List<Fix>) {
 
     val finished: Boolean get() = next >= track.size
 
-    /** 次に出す Fix の時刻。出し終わったら null。 */
-    val nextTimeMs: Long? get() = track.getOrNull(next)?.timeMs
-
     /** 時刻 nowMs 以前でまだ出していない Fix を時刻順に返す。 */
     fun due(nowMs: Long): List<Fix> {
         val from = next
         while (next < track.size && track[next].timeMs <= nowMs) next++
         return track.subList(from, next)
-    }
-
-    fun rewind() {
-        next = 0
     }
 
     /**

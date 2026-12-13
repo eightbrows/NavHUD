@@ -23,20 +23,16 @@ class MainLayoutTest {
 
         /** 13sp の文字の幅の見積もり [dp]: 半角（等幅）は 0.6em、日本語の文字は 1em */
         fun w(s: String): Float = s.sumOf { (if (it.code < 0x2000) 0.6 else 1.0) * 13.0 }.toFloat()
+
+        /** 上部バーの文字（左から）: プリセット・設定ファイルの識別名・位置の状態（いちばん長い NO FIX）・表示モード・⚙ */
+        fun topBarLabels(display: DisplayMode, preset: String, shortName: String): List<String> =
+            listOf(preset, shortName, MainLayout.NO_FIX_LABEL, MainLayout.displayLabel(display), MainLayout.SETTINGS_LABEL)
     }
 
     // ---- 上部バー ----
 
     @Test
-    fun topBarIsPresetNoFixDisplayAndSettings() {
-        // 左に今のプリセット（20261121-D05）・設定ファイルの識別名（20261209-D05）・（まん中）NO FIX・表示モード・⚙。
-        // 20261121-D01 でコンパスを外し、左の HDG ○○ をなくした。WP・⇄・FILE も上部バーにない
-        assertEquals(listOf("自動車", "自分", "NO FIX", "ARC", "⚙"), MainLayout.topBarLabels(DisplayMode.ARC, "自動車", "自分"))
-        assertEquals(listOf("Walk", "Mine", "NO FIX", "N-UP", "⚙"), MainLayout.topBarLabels(DisplayMode.NORTH_UP, "Walk", "Mine"))
-        for (d in DisplayMode.entries) {
-            val labels = MainLayout.topBarLabels(d, "Car", "Mine")
-            assertTrue(labels.none { it == "WP" || it.startsWith("⇄") || it == "FILE" || it.startsWith("HDG") })
-        }
+    fun topBarLongestLabels() {
         assertEquals("N-UP", MainLayout.LONGEST_DISPLAY)
         // 倍率の見積もりは、いちばん幅の大きいプリセットの名前で
         assertEquals("カスタム1", MainLayout.longestBy(JA, ::w))
@@ -45,7 +41,7 @@ class MainLayoutTest {
 
     /**
      * 幅 360dp の画面（日本語・英語）: いちばん長いプリセットの名前と全角 4 文字の識別名（20261209-D05）でも文字を縮めずに入り、
-     * NO FIX は左のプリセット・識別名と右のボタンにかからない（20261121-D05）。左が長いときは、まん中から右へ寄る
+     * 位置の状態は左のプリセット・識別名と右のボタンにかからない（20261121-D05）
      */
     @Test
     fun topBarFitsIn360dpWithoutShrinking() {
@@ -54,7 +50,7 @@ class MainLayoutTest {
                 val longest = MainLayout.longestBy(names, ::w)
                 val widestShort = MainLayout.longestBy(listOf(MainLayout.SHORT_NAME_REFERENCE, short), ::w)
                 // 倍率はいちばん長い名前で見積もる（MainScreen と同じ）
-                val labels = MainLayout.topBarLabels(DisplayMode.NORTH_UP, longest, widestShort)
+                val labels = topBarLabels(DisplayMode.NORTH_UP, longest, widestShort)
                 val textDp = labels.sumOf { w(it).toDouble() }.toFloat()
                 val fixedDp = labels.size * PAD + 2f * 2 + 4f * (labels.size - 1) + 8f * 2
                 assertEquals(preset, 1f, TopBarFit.textScale(360f, textDp, fixedDp), 0f)
@@ -63,11 +59,10 @@ class MainLayoutTest {
                 val left = w(preset) + PAD + 4f + w(short) + PAD
                 val right = w(MainLayout.LONGEST_DISPLAY) + PAD + 4f + w(MainLayout.SETTINGS_LABEL) + PAD
                 val center = w(MainLayout.NO_FIX_LABEL) + PAD + 2f * 2
-                val x = MainLayout.centerStart(barW, left, barW - right, center, 4f)
-                // 左右にかからない。左右に余裕があれば上部バーのまん中
+                val x = MainLayout.statusStart(left, barW - right, center, 4f)
+                // 左右にかからない
                 assertTrue("$preset $short", x >= left + 4f - 0.01f)
                 assertTrue("$preset $short", x + center <= barW - right - 4f + 0.01f)
-                if (left + 4f <= (barW - center) / 2) assertEquals(barW / 2, x + center / 2, 0.01f)
             }
         }
     }
@@ -75,7 +70,7 @@ class MainLayoutTest {
     /** 幅の足りない画面（280dp）: TopBarFit で文字を全部同じ倍率で縮め、縮めた幅で NO FIX はまだ左右にかからない */
     @Test
     fun topBarShrinksOnNarrowScreens() {
-        val labels = MainLayout.topBarLabels(DisplayMode.NORTH_UP, MainLayout.longestBy(JA, ::w), MainLayout.SHORT_NAME_REFERENCE)
+        val labels = topBarLabels(DisplayMode.NORTH_UP, MainLayout.longestBy(JA, ::w), MainLayout.SHORT_NAME_REFERENCE)
         val textDp = labels.sumOf { w(it).toDouble() }.toFloat()
         val fixedDp = labels.size * PAD + 2f * 2 + 4f * (labels.size - 1) + 8f * 2
         val avail = 280f
@@ -85,19 +80,9 @@ class MainLayoutTest {
         val left = w(labels[0]) * s + PAD + 4f + w(labels[1]) * s + PAD
         val right = w(MainLayout.LONGEST_DISPLAY) * s + PAD + 4f + w(MainLayout.SETTINGS_LABEL) * s + PAD
         val center = w(MainLayout.NO_FIX_LABEL) * s + PAD + 2f * 2
-        val x = MainLayout.centerStart(barW, left, barW - right, center, 4f)
+        val x = MainLayout.statusStart(left, barW - right, center, 4f)
         assertTrue(x >= left + 4f - 0.01f)
         assertTrue(x + center <= barW - right - 4f + 0.01f)
-    }
-
-    @Test
-    fun noFixMovesBetweenTheButtonsWhenTheMiddleIsTaken() {
-        // まん中に置くと左のボタンにかかる → 左のボタンの右（すき間 4）から
-        assertEquals(124f, MainLayout.centerStart(barW = 300f, leftEnd = 120f, rightStart = 260f, itemW = 70f, gap = 4f), 0f)
-        // 右のボタンにかかる → 右のボタンの左に寄せる
-        assertEquals(106f, MainLayout.centerStart(barW = 300f, leftEnd = 40f, rightStart = 180f, itemW = 70f, gap = 4f), 0f)
-        // 間が足りない（縮めても入らない画面）→ 間のまん中
-        assertEquals(100f, MainLayout.centerStart(barW = 300f, leftEnd = 120f, rightStart = 150f, itemW = 70f, gap = 4f), 0f)
     }
 
     // ---- 左の列（軌跡の操作） ----
@@ -314,3 +299,6 @@ class MainLayoutTest {
         }
     }
 }
+
+/** この所で指を置いたら、地図の操作になるか（HudCanvas と同じ: 枠の中で、ボタン類の所でない） */
+private fun MainLayout.Gestures.accepts(x: Float, y: Float) = P(x, y).let { p -> area.contains(p) && blocked.none { it.contains(p) } }

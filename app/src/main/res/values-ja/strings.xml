@@ -333,7 +333,7 @@
     <string name="dev_reset_counts_confirm">今の設定ファイルの、設定を変えた回数を全部 0 に戻します。設定の値は変わりません。</string>
     <string name="dev_reset_counts_ok">0 に戻す</string>
     <string name="alt_fill">塗りの濃さ</string>
-    <string name="alt_fill_note">高度のテープの地面（茶）と海（青）の塗り。% がそのまま不透明度（100% は不透明・40% は 4 割の濃さ）で、目盛り・数字・印・V/S のバー・矢印は塗りの上に描きます</string>
+    <string name="alt_fill_note" formatted="false">高度のテープの地面（茶）と海（青）の塗り。% がそのまま不透明度（100% は不透明・40% は 4 割の濃さ）で、目盛り・数字・印・V/S のバー・矢印は塗りの上に描きます</string>
     <string name="alt_label_size">目盛りの文字の大きさ</string>
     <string name="alt_label_size_note">高度のテープの目盛りの数字。中央の枠（今の高度）には効きません</string>
     <string name="alt_mark_size">印の文字の大きさ</string>

@@ -542,7 +542,7 @@ object Tuning {
     const val WP_RING_LINE_DP = 1f
     val WP_RING_DASH_DP = floatArrayOf(5f, 4f)
 
-    // ---- 高度の表示（試験。20261210-D03。AltTape・AltTapeBuilder）----
+    // ---- 高度の表示（20261210-D03。AltTape・AltTapeBuilder）----
 
     /** テープ全体の幅の選べる値 [m]（手動の幅・自動の最小の幅・自動で選ぶ幅） */
     val ALT_TAPE_SPAN_CHOICES_M = listOf(20, 50, 100, 200, 500, 1000, 2000, 5000)

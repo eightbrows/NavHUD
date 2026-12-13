@@ -1,8 +1,9 @@
 package io.github.eightbrows.navhud.core.nav
 
-import io.github.eightbrows.navhud.core.TestGeo
+import io.github.eightbrows.navhud.core.fixAt
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -14,9 +15,9 @@ class PassDetectorTest {
 
     /** 北へ northM、東へ eastM の Fix（時刻 t 秒）。 */
     private fun fix(t: Int, northM: Double, eastM: Double = 0.0) =
-        Fix(timeMs = t * 1000L, lat = TestGeo.lat(northM), lon = TestGeo.lon(eastM))
+        fixAt(t * 1000L, northM, eastM)
 
-    private fun wp(northM: Double, eastM: Double) = Waypoint("W", TestGeo.lat(northM), TestGeo.lon(eastM))
+    private fun wp(northM: Double, eastM: Double) = wpAt("W", northM, eastM)
 
     /** 北へ 10m/s で走ったとき、通過と判定された時刻（秒）。なければ null。 */
     private fun passTime(w: Waypoint, track: List<Fix>): Int? {

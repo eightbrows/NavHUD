@@ -172,3 +172,12 @@ class FolderScanTest {
         assertNull(FolderScan.decode("garbage"))
     }
 }
+
+/** バイト列をそのまま読む（アプリでは端末のファイルを読む） */
+private class ByteArrayAccess(private val bytes: ByteArray) : RandomAccessBytes {
+    override val size: Long get() = bytes.size.toLong()
+    override fun read(pos: Long, len: Int): ByteArray {
+        if (pos >= bytes.size) return ByteArray(0)
+        return bytes.copyOfRange(pos.toInt(), minOf(bytes.size.toLong(), pos + len).toInt())
+    }
+}

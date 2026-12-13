@@ -31,7 +31,6 @@ class RateTrackerTest {
         val t = steady(100)
         val r60 = t.rate(60)!!
         assertEquals(600.0, r60.distanceM, 1e-6)
-        assertEquals(60.0, r60.altDiffM!!, 1e-9)
         assertEquals(10.0, r60.avgSpeedMps, 1e-9)
         assertEquals(100.0, t.rate(10)!!.distanceM, 1e-6)
     }
@@ -68,7 +67,6 @@ class RateTrackerTest {
         for (s in 0..10) t.add(Fix(timeMs = s * 1000L, lat = TestGeo.lat(5.0 * s, 33.0), lon = 133.0))
         val r = t.rate(10)!!
         assertEquals(50.0, r.distanceM, 0.05)
-        assertNull(r.altDiffM)
     }
 
     @Test

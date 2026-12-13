@@ -1,14 +1,10 @@
 package io.github.eightbrows.navhud.core.view
 
-import io.github.eightbrows.navhud.core.TestGeo
-import io.github.eightbrows.navhud.core.model.Fix
-import io.github.eightbrows.navhud.core.model.HeadingSrc
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.nav.DisplayMode
-import io.github.eightbrows.navhud.core.nav.Heading
-import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.OwnshipPosition
+import io.github.eightbrows.navhud.core.stateAt
+import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -24,28 +20,16 @@ class DrawOrderTest {
     private val m = HudMetrics()
     private val reserved = HudInsets(top = 211f, bottom = 120f)
 
-    private fun wp(name: String, northM: Double, eastM: Double = 0.0, enabled: Boolean = true, reached: Boolean = false) =
-        Waypoint(name, TestGeo.lat(northM), TestGeo.lon(eastM), enabled = enabled, reached = reached)
-
     private fun scene(wps: List<Waypoint>, next: Int?, noFix: Boolean = false, mode: DisplayMode = DisplayMode.ARC) =
         HudSceneBuilder.build(
-            NavState(
-                nowMs = 0,
-                fix = Fix(timeMs = 0, lat = TestGeo.LAT0, lon = TestGeo.LON0),
-                noFix = noFix,
-                heading = Heading(0f, HeadingSrc.GPS),
-                waypoints = wps,
-                nextWpIndex = next,
-                settings = NavSettings(displayMode = mode, ownshipPosition = OwnshipPosition.CENTER),
-                rangeM = 2_000.0,
-            ),
+            stateAt(wps, next, mode, noFix = noFix, position = OwnshipPosition.CENTER),
             rect, m, reserved,
         )
 
     @Test
     fun nextWaypointItemsAreSeparatedFromTheRest() {
         // 到達済み・次（前方 400m）・無効・その先 の4つ
-        val wps = listOf(wp("済", -300.0, reached = true), wp("次", 400.0), wp("無効", 600.0, 200.0, enabled = false), wp("先", 900.0, -200.0))
+        val wps = listOf(wpAt("済", -300.0, reached = true), wpAt("次", 400.0), wpAt("無効", 600.0, 200.0, enabled = false), wpAt("先", 900.0, -200.0))
         val s = scene(wps, next = 1)
         // 次の WP への線: 自機からの長い破線の1本だけ。ほかの線（方位目盛り・方位線・ラバーライン・WP を結ぶ線）には入らない
         assertEquals(1, s.nextWpSegments.size)
@@ -69,7 +53,7 @@ class DrawOrderTest {
     @Test
     fun noFixKeepsTheSameSeparation() {
         // NO FIX 中は次の WP の色がグレーになるが、分け方は変わらない（色では見分けない）
-        val wps = listOf(wp("次", 400.0), wp("先", 900.0, -200.0))
+        val wps = listOf(wpAt("次", 400.0), wpAt("先", 900.0, -200.0))
         val s = scene(wps, next = 0, noFix = true)
         assertEquals(1, s.nextWpSegments.size)
         assertEquals(Ink.STALE, s.nextWpSegments.single().ink)
@@ -81,7 +65,7 @@ class DrawOrderTest {
     @Test
     fun withoutANextWaypointNothingMovesUp() {
         // 次の WP がない（全部到達）: 上に描くものはない
-        val s = scene(listOf(wp("済", 300.0, reached = true)), next = null)
+        val s = scene(listOf(wpAt("済", 300.0, reached = true)), next = null)
         assertTrue(s.nextWpSegments.isEmpty())
         assertTrue(s.nextWpMarks.isEmpty())
         assertTrue(s.arrows.isEmpty())
@@ -92,7 +76,7 @@ class DrawOrderTest {
     @Test
     fun offScreenNextWaypointUsesTheArrowText() {
         // 画面外の次の WP（前方 5km）: 印は画面の外で描かず、文字は画面外の文字（arrows）。これも三角より上に描く層
-        val s = scene(listOf(wp("遠い", 5_000.0)), next = 0)
+        val s = scene(listOf(wpAt("遠い", 5_000.0)), next = 0)
         assertEquals(1, s.arrows.size)
         assertTrue(s.nextWpMarks.all { it.nameAt == null })
         assertEquals(1, s.nextWpSegments.size)

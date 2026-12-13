@@ -1,6 +1,8 @@
 package io.github.eightbrows.navhud.core.nav
 
+import io.github.eightbrows.navhud.core.FIX_T0
 import io.github.eightbrows.navhud.core.TestGeo
+import io.github.eightbrows.navhud.core.fixSec
 import io.github.eightbrows.navhud.core.geo.EN
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.view.HudInsets
@@ -27,22 +29,15 @@ import kotlin.math.sin
  */
 class PredictLineTest {
 
-    private val t0 = 1_800_000_000_000L
+    private val t0 = FIX_T0
     private val zone = ZoneId.of("Asia/Tokyo")
-
-    /** 東・北 [m] の位置の Fix（速さ・方位つき。方位精度 5°・水平精度 4 m） */
-    private fun fix(sec: Double, east: Double, north: Double, speed: Double, bearing: Double?, bearingAcc: Float? = 5f) = Fix(
-        timeMs = t0 + Math.round(sec * 1000),
-        lat = TestGeo.lat(north), lon = TestGeo.lon(east),
-        speedMps = speed.toFloat(), bearingDeg = bearing?.let { ((it % 360 + 360) % 360).toFloat() }, horizAccM = 4f, bearingAccDeg = bearingAcc,
-    )
 
     /** 北から時計回りに rateDeg [°/秒] で曲がり続ける円（速さ v）の、t 秒の Fix */
     private fun circle(t: Double, v: Double, rateDeg: Double): Fix {
         val w = Math.toRadians(rateDeg)
         val r = v / w
         val th = w * t
-        return fix(t, r * (1 - cos(th)), r * sin(th), v, Math.toDegrees(th))
+        return fixSec(t, r * (1 - cos(th)), r * sin(th), v, Math.toDegrees(th))
     }
 
     private fun dirDeg(a: EN, b: EN) = Math.toDegrees(atan2(b.e - a.e, b.n - a.n))
@@ -56,7 +51,7 @@ class PredictLineTest {
     fun straightLine() {
         // 北へ 1.5 m/s で 30 秒: 線は北へまっすぐ。長さは速さによらず環の半径（ここでは 100 m）、点は 0.5 秒ごとに 20 区間・等しい長さ
         val p = PredictLine()
-        for (i in 0..30) p.update(fix(i.toDouble(), 0.0, 1.5 * i, 1.5, 0.0), 0.5, 4.0)
+        for (i in 0..30) p.update(fixSec(i.toDouble(), 0.0, 1.5 * i, 1.5, 0.0), 0.5, 4.0)
         assertEquals(1.5, p.speedMps, 0.05)
         assertEquals(0.0, PredictLine.angleDiff(p.headingDeg!!, 0.0), 1.0)
         assertEquals(0.0, p.turnDegPerSec, 0.5)
@@ -71,7 +66,7 @@ class PredictLineTest {
         assertEquals(p.headingDeg!!, pr.headingDeg, 0.0)
         // 速さが違っても（車の速さ 15 m/s）線の長さは同じ
         val q = PredictLine()
-        for (i in 0..30) q.update(fix(i.toDouble(), 0.0, 15.0 * i, 15.0, 0.0), 0.5, 4.0)
+        for (i in 0..30) q.update(fixSec(i.toDouble(), 0.0, 15.0 * i, 15.0, 0.0), 0.5, 4.0)
         assertEquals(100.0, distOf(q.path(10, 2.0, 30.0, 100.0)!!.points.last()), 1e-6)
     }
 
@@ -177,7 +172,7 @@ class PredictLineTest {
         val p = PredictLine()
         for (i in 0..20) p.update(circle(i.toDouble(), 1.5, 10.0), 0.5, 4.0)
         assertTrue(p.turnDegPerSec > 5)
-        p.update(fix(40.0, 100.0, 100.0, 1.5, 90.0), 0.5, 4.0)
+        p.update(fixSec(40.0, 100.0, 100.0, 1.5, 90.0), 0.5, 4.0)
         assertNull(p.headingDeg)
         assertEquals(0.0, p.turnDegPerSec, 0.0)
         assertNull(p.path(10, 2.0, 30.0, 100.0))
@@ -192,7 +187,7 @@ class PredictLineTest {
     private fun walkEast(e: NavEngine, n: Int): NavState {
         var st: NavState? = null
         for (i in 0..n) {
-            val f = fix(i.toDouble(), 1.5 * i, 0.0, 1.5, 90.0)
+            val f = fixSec(i.toDouble(), 1.5 * i, 0.0, 1.5, 90.0)
             st = e.onFix(f, f.timeMs)
         }
         return st!!
@@ -222,7 +217,7 @@ class PredictLineTest {
         walkEast(e2, 20)
         var last: NavState? = null
         for (i in 21..40) {
-            val f = fix(i.toDouble(), 30.0, 0.0, 0.0, null)
+            val f = fixSec(i.toDouble(), 30.0, 0.0, 0.0, null)
             last = e2.onFix(f, f.timeMs)
         }
         assertNull(last!!.predict)
@@ -288,7 +283,7 @@ class PredictLineTest {
         val en = walkEngine(mode = DisplayMode.NORTH_UP)
         var stN: NavState? = null
         for (i in 0..20) {
-            val f = fix(i.toDouble(), 0.0, 1.5 * i, 1.5, 0.0)
+            val f = fixSec(i.toDouble(), 0.0, 1.5 * i, 1.5, 0.0)
             stN = en.onFix(f, f.timeMs)
         }
         val north = HudSceneBuilder.build(stN!!, HudRect(0f, 0f, 720f, 1280f)).predict!!
@@ -305,7 +300,7 @@ class PredictLineTest {
         var x = 0.0
         fun drive(from: Int, to: Int, v: Double): List<NavState> = (from..to).map { i ->
             x += v
-            val f = fix(i.toDouble(), x, 0.0, v, 90.0)
+            val f = fixSec(i.toDouble(), x, 0.0, v, 90.0)
             e.onFix(f, f.timeMs)
         }
         // 36 km/h で東へ: 線あり、HLD ではない
@@ -325,7 +320,7 @@ class PredictLineTest {
         var y = 0.0
         val ws = (0..40).map { i ->
             y += 0.8
-            val f = fix(i.toDouble(), y, 0.0, 0.8, 90.0)
+            val f = fixSec(i.toDouble(), y, 0.0, 0.8, 90.0)
             w.onFix(f, f.timeMs)
         }
         assertFalse(ws.last().heading.held)
@@ -339,7 +334,7 @@ class PredictLineTest {
             val e = NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editReach(f), zone, SourceKind.REPLAY)
             e.setWaypoints(listOf(io.github.eightbrows.navhud.core.model.Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(60.0))))
             return (0..40).map { i ->
-                val f = fix(i.toDouble(), 1.5 * i, 0.3 * sin(i.toDouble()), 1.5, 90.0 + 5 * sin(i * 0.7))
+                val f = fixSec(i.toDouble(), 1.5 * i, 0.3 * sin(i.toDouble()), 1.5, 90.0 + 5 * sin(i * 0.7))
                 val st = e.onFix(f, f.timeMs)
                 "${st.heading.deg} ${st.groundSpeedMps} ${st.etaMs} ${st.rangeM} ${st.nextWpIndex} ${st.waypoints.map { it.reached }}"
             }

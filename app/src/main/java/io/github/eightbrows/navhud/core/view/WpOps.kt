@@ -7,8 +7,8 @@ package io.github.eightbrows.navhud.core.view
  */
 object WpOps {
 
-    /** WP設定の画面でできる操作（20261212-D06。上の行のボタンと、一覧の行の操作） */
-    enum class Op { ADD, PASTE, EXPORT, EDITOR, REVERSE, ADJUST_TIMES, CLEAR, EDIT, DELETE, MOVE, ENABLE }
+    /** WP設定の画面の上の行のボタンの操作（20261212-D06。一覧の行の編集・削除・並べ替え・有効 / 無効はここに入れない） */
+    enum class Op { ADD, PASTE, EXPORT, EDITOR, REVERSE, ADJUST_TIMES, CLEAR }
 
     /** WP設定の画面の上の行のボタン（左から。インポートはない） */
     val BUTTONS: List<Op> = listOf(Op.ADD, Op.PASTE, Op.EXPORT, Op.EDITOR, Op.REVERSE, Op.ADJUST_TIMES, Op.CLEAR)

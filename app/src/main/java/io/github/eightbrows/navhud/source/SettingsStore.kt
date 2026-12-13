@@ -68,7 +68,7 @@ class SettingsStore(context: Context) {
         set(v) = prefs.edit { putString(KEY_INPUT, v.name) }
 
     /**
-     * 設定画面の最後に選んだ欄（20261212-D07。SettingsOutline.encodeSection の文字。null は覚えていない）。
+     * 設定画面の最後に選んだ欄（20261212-D07。SettingsSectionId.key か、絞り込みの SettingsView.key。null は覚えていない）。
      * NavSettings の外なので「設定を初期値に戻す」では変わらない
      */
     var settingsSection: String?

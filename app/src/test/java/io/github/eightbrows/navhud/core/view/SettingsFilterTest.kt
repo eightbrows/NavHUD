@@ -9,6 +9,7 @@ import io.github.eightbrows.navhud.core.nav.PresetFields
 import io.github.eightbrows.navhud.core.nav.TravelMode
 import io.github.eightbrows.navhud.core.nav.editReach
 import io.github.eightbrows.navhud.core.nav.selectTravelMode
+import io.github.eightbrows.navhud.core.tagsOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -165,12 +166,10 @@ class SettingsFilterTest {
         // 選び直すと決め直す
         sel.select(state(SettingsState.CHANGED))
         assertEquals(setOf(SettingKey.MAP_COLOR), sel.shown)
-        // 欄を選ぶと、囲みの中は全部
-        sel.select(SettingsView.Section(SettingsSectionId.PREDICT))
-        assertTrue(sel.innerShown(SettingKey.PREDICT_RINGS))
+        // タグを選ぶと、囲みの中も合う項目だけ（欄を選んだときは画面の側で全部出す）
         sel.select(tag(SettingsTag.LOOK))
-        assertFalse(sel.innerShown(SettingKey.PREDICT_RINGS))
-        assertTrue(sel.innerShown(SettingKey.PREDICT_TEXT_SIZE))
+        assertFalse(SettingKey.PREDICT_RINGS in sel.shown)
+        assertTrue(SettingKey.PREDICT_TEXT_SIZE in sel.shown)
     }
 
     @Test

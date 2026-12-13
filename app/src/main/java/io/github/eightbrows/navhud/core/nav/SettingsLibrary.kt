@@ -67,7 +67,6 @@ class SettingsLibrary(private val b: SettingsLibraryBackend) {
     }
 
     val activeId: String? get() = b.activeId?.takeIf { id -> b.files().any { it.id == id } }
-    val isMineActive: Boolean get() = activeId == null
     val isFull: Boolean get() = b.files().size >= SettingsFileNames.MAX_FILES
 
     fun rows(mineName: String): List<Row> {

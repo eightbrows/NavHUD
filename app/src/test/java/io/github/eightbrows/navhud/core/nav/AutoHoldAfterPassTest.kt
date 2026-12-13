@@ -3,11 +3,12 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.TestSettings
 import io.github.eightbrows.navhud.core.MeasuredScreen
 import io.github.eightbrows.navhud.core.TestGeo
+import io.github.eightbrows.navhud.core.fixAt
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.ReachReason
-import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudViewport
+import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -29,17 +30,17 @@ class AutoHoldAfterPassTest {
         NavEngine(s, ZoneId.of("Asia/Tokyo"), kind).apply { setViewport(viewport) }
 
     private fun wps(northM: Double = 405.0, eastM: Double = 0.0) = listOf(
-        Waypoint("A", TestGeo.lat(northM), TestGeo.lon(eastM)),
-        Waypoint("B", TestGeo.lat(5_000.0), TestGeo.LON0),
+        wpAt("A", northM, eastM),
+        wpAt("B", 5_000.0),
     )
 
     /** t 秒目の Fix: 北へ 10 m/s（stopAtM を超えたら、そこで停車 = 速度 0・方位なし）。 */
     private fun fix(t: Long, stopAtM: Double = Double.MAX_VALUE): Fix {
         val n = t * 10.0
         return if (n < stopAtM) {
-            Fix(timeMs = t * 1_000, lat = TestGeo.lat(n), lon = TestGeo.LON0, speedMps = 10f, bearingDeg = 0f)
+            fixAt(t * 1_000, n, speed = 10f, bearing = 0f)
         } else {
-            Fix(timeMs = t * 1_000, lat = TestGeo.lat(stopAtM), lon = TestGeo.LON0, speedMps = 0f, bearingDeg = null)
+            fixAt(t * 1_000, stopAtM, speed = 0f)
         }
     }
 

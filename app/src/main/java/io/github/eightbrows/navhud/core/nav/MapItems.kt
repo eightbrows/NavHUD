@@ -81,9 +81,6 @@ enum class LandmarkItem(val layer: MapLayer) {
     PEAK_LOW(MapLayer.PEAK);
 
     companion object {
-        /** 空港の記号の 4 項目（民間・軍用 × 大・小） */
-        val AIRPORT_MARKS: Set<LandmarkItem> = setOf(AIRPORT_CIVIL_LARGE, AIRPORT_CIVIL_SMALL, AIRPORT_MIL_LARGE, AIRPORT_MIL_SMALL)
-
         /** 空港の種類（AirportKind の値）から、その空港の記号の項目（民間・軍用 × 大・小） */
         fun airportMark(airportKind: Int): LandmarkItem {
             val large = AirportKind.isLarge(airportKind)

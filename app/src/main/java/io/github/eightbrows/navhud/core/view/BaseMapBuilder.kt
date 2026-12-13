@@ -369,7 +369,8 @@ object BaseMapBuilder {
         proj.toScreen(Geo.toEN(refLat, refLon, lat, lon))
 
     /**
-     * 画面の位置に直しながら、点を減らす（thin と同じ決まり。いったん全部の点の一覧を作らないので速い）。
+     * 画面の位置に直しながら、点を減らす（いったん全部の点の一覧を作らないので速い）: 前に残した点から minStepPx より近い点を飛ばす。
+     * 最初と最後の点は残す（最後の点が前に残した点と同じ位置なら残さない）。
      */
     internal fun projectThin(line: MapLine, refLat: Double, refLon: Double, proj: HudProjection, minStepPx: Float): List<P> {
         val n = line.size
@@ -419,23 +420,5 @@ object BaseMapBuilder {
             val fwd = e * sh + n * ch
             P((proj.origin.x + right * proj.pxPerM).toFloat(), (proj.origin.y - fwd * proj.pxPerM).toFloat())
         }
-    }
-
-    /** 前に残した点から minStepPx より近い点を飛ばす。最初と最後の点は残す（最後の点が前に残した点と同じ位置なら残さない）。 */
-    fun thin(points: List<P>, minStepPx: Float): List<P> {
-        if (points.size <= 2 || minStepPx <= 0f) return points
-        val out = ArrayList<P>(points.size)
-        out += points[0]
-        var last = points[0]
-        for (i in 1 until points.size - 1) {
-            val p = points[i]
-            if (HudGeometry.dist(last, p) >= minStepPx) {
-                out += p
-                last = p
-            }
-        }
-        val end = points.last()
-        if (end != last) out += end
-        return out
     }
 }

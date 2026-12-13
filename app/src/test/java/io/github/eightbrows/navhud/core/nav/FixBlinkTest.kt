@@ -122,3 +122,6 @@ class FixBlinkTest {
         assertTrue(b.look(FixStatus.NO_FIX, 70_500).inverted)
     }
 }
+
+/** 点滅している間か（次に変わる時刻があるか） */
+private fun FixBlink.blinking(nowMs: Long) = nextChangeInMs(nowMs) != null

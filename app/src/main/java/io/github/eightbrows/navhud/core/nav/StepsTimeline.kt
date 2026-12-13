@@ -25,8 +25,6 @@ class StepsTimeline private constructor(
     /** counter の時刻 [ms] と累計歩数（基準値の行を除く。昇順） */
     val counterMs: DoubleArray,
     val counterCount: LongArray,
-    /** detector の経過時間 [ns]（昇順。区間の歩数を経過時間で数える） */
-    private val detectorNs: LongArray,
 ) {
     /** 歩数（detector の数） */
     val total: Int get() = detectorMs.size
@@ -37,20 +35,7 @@ class StepsTimeline private constructor(
     /** 時刻 tMs までで最後の歩の時刻 [ms]（歩の時刻）。まだなければ null */
     fun lastStepMs(tMs: Long): Long? = countUntil(tMs).takeIf { it > 0 }?.let { detectorMs[it - 1].toLong() }
 
-    /** 経過時間で aNs < e ≤ bNs の detector の数（測位点 i と i+1 の間の歩数。仕様の計算例） */
-    fun detectorsBetween(aNs: Long, bNs: Long): Int = upperL(detectorNs, bNs) - upperL(detectorNs, aNs)
-
     private fun upper(a: DoubleArray, v: Double): Int {
-        var lo = 0
-        var hi = a.size
-        while (lo < hi) {
-            val mid = (lo + hi) ushr 1
-            if (a[mid] <= v) lo = mid + 1 else hi = mid
-        }
-        return lo
-    }
-
-    private fun upperL(a: LongArray, v: Long): Int {
         var lo = 0
         var hi = a.size
         while (lo < hi) {
@@ -91,7 +76,6 @@ class StepsTimeline private constructor(
                 DoubleArray(recv.size) { toMs(recv[it]) },
                 DoubleArray(cnt.size) { toMs(cnt[it].eventElapsedNs) },
                 LongArray(cnt.size) { cnt[it].count ?: 0L },
-                det.toLongArray(),
             )
         }
     }

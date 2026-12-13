@@ -30,7 +30,7 @@ class StepsCsvTest {
         assertEquals(3, r.detector.size)
         assertEquals(1, r.counter.size)
         assertEquals(0, r.skippedLines)
-        assertEquals(StepEvent(StepType.COUNTER, 1854188012000000, 1854209331000000, 1795004456610, 240885), r.counter.single())
+        assertEquals(StepEvent(StepType.COUNTER, 1854188012000000, 1854209331000000, 240885), r.counter.single())
         assertEquals(listOf(1854210331000000, 1854210768000000, 1854211205000000), r.detector.map { it.eventElapsedNs })
         assertNull(r.detector.first().count)
         // CRLF でも同じ
@@ -73,7 +73,6 @@ class StepsCsvTest {
         val bad = """{"steps":{"status":"recorded","detector":{"timebaseAnomalies":2},"counter":{"name":"x \"y\"","timebaseAnomalies":1}}, "tags":["a",1.5,null,true]}"""
         assertEquals(StepsMeta("recorded", 0, 0), StepsMeta.parse(ok))
         assertEquals(StepsMeta("recorded", 2, 1), StepsMeta.parse(bad))
-        assertEquals(3L, StepsMeta.parse(bad).timebaseAnomalies)
         // steps がない古い meta.json・JSON でない
         assertEquals(StepsMeta.NONE, StepsMeta.parse("""{"comment":"歩行"}"""))
         assertEquals(StepsMeta.NONE, StepsMeta.parse("not json"))
@@ -135,11 +134,6 @@ class StepsCsvTest {
         // 軌跡に経過時間の列がなければ使わない
         val noEl = zip("$s/steps.csv" to example, "$s/track.csv" to track.replace("elapsed_realtime_ns", "elapsed_other"))
         assertEquals(StepsStatus.NO_ELAPSED, SessionZip.readSession(ByteArrayInputStream(noEl), "$s/track.csv")!!.steps.status)
-        // フォルダから読むとき（track.csv と同じフォルダ）も同じ決まり
-        val t = TrackCsv.parse(track)
-        assertEquals(StepsStatus.OK, SessionZip.stepsForFolder(s, example, null, t).status)
-        assertEquals(StepsStatus.NONE, SessionZip.stepsForFolder("walk", example, null, t).status)
-        assertEquals(StepsStatus.NONE, SessionZip.stepsForFolder(s, null, null, t).status)
     }
 
     // ---------------------------------------------------------------- 時刻合わせ
@@ -161,9 +155,9 @@ class StepsCsvTest {
         )
         val tl = StepsTimeline.align(fixes, csv)!!
         assertEquals(5, tl.total)
-        // 測位点 0 と 1 の間（el0 < e ≤ el1）は 2 歩、1 と 2 の間は 1 歩
-        assertEquals(2, tl.detectorsBetween(fixes[0].elapsedNs!!, fixes[1].elapsedNs!!))
-        assertEquals(1, tl.detectorsBetween(fixes[1].elapsedNs!!, fixes[2].elapsedNs!!))
+        // 測位点 0 と 1 の間（t0 < t ≤ t1）は 2 歩、1 と 2 の間は 1 歩
+        assertEquals(2, tl.countUntil(fixes[1].timeMs) - tl.countUntil(fixes[0].timeMs))
+        assertEquals(1, tl.countUntil(fixes[2].timeMs) - tl.countUntil(fixes[1].timeMs))
         // 軌跡の時刻に置くと: 1 秒前（最初の点より前）・+0.5 秒・+1.0 秒・+1.25 秒・+3 秒（最後の点より後）
         val t0 = fixes[0].timeMs
         assertEquals(listOf(-1000.0, 500.0, 1000.0, 1250.0, 3000.0), tl.detectorMs.map { it - t0 })

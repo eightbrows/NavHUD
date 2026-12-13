@@ -20,7 +20,4 @@ class BackExit(private val windowMs: Long = Tuning.BACK_EXIT_WINDOW_MS) {
         firstAtMs = nowMs
         return false
     }
-
-    /** 案内を出しておくか（1 回目から windowMs のうち） */
-    fun hintVisible(nowMs: Long): Boolean = firstAtMs?.let { nowMs - it <= windowMs } ?: false
 }

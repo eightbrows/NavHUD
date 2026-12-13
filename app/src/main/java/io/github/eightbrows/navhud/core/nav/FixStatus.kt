@@ -68,9 +68,6 @@ class FixBlink(
         return if (s.status != FixStatus.FIX && age < durationMs) age else null
     }
 
-    /** 点滅している間か */
-    fun blinking(nowMs: Long): Boolean = blinkAge(nowMs) != null
-
     /** 点いているか（点滅していなければいつも点いている） */
     fun lit(nowMs: Long): Boolean = blinkAge(nowMs)?.let { (it / halfMs) % 2 == 0L } ?: true
 

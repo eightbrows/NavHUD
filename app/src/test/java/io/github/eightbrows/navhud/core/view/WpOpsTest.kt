@@ -1,8 +1,6 @@
 package io.github.eightbrows.navhud.core.view
 
-import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.nav.SourceKind
-import io.github.eightbrows.navhud.ui.NavViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -21,12 +19,7 @@ class WpOpsTest {
             listOf(WpOps.Op.ADD, WpOps.Op.PASTE, WpOps.Op.EXPORT, WpOps.Op.EDITOR, WpOps.Op.REVERSE, WpOps.Op.ADJUST_TIMES, WpOps.Op.CLEAR),
             WpOps.BUTTONS,
         )
-        assertTrue(WpOps.Op.entries.none { it.name.contains("IMPORT") || it.name == "LIST" })
-        // 一覧の編集（編集・削除・並べ替え・有効 / 無効）も WP設定の画面
-        assertEquals(
-            setOf(WpOps.Op.EDIT, WpOps.Op.DELETE, WpOps.Op.MOVE, WpOps.Op.ENABLE),
-            WpOps.Op.entries.toSet() - WpOps.BUTTONS.toSet(),
-        )
+        assertEquals(WpOps.Op.entries.toList(), WpOps.BUTTONS)
     }
 
     @Test
@@ -42,18 +35,6 @@ class WpOpsTest {
         assertTrue(WpOps.enabled(WpOps.Op.REVERSE, 2, false, false))
         assertFalse(WpOps.enabled(WpOps.Op.ADJUST_TIMES, 3, false, false))
         assertTrue(WpOps.enabled(WpOps.Op.ADJUST_TIMES, 3, true, false))
-    }
-
-    /** 古いファイルの画面（FileSheet）・WP のインポート・「WP の操作」の行の文字がない */
-    @Test
-    fun oldFileScreenIsGone() {
-        assertTrue(runCatching { Class.forName("io.github.eightbrows.navhud.ui.FileSheetKt") }.isFailure)
-        assertTrue(NavViewModel::class.java.methods.none { it.name in setOf("openFileSheet", "importWaypoints", "openRecent", "getFileSheet") })
-        val strings = R.string::class.java.fields.map { it.name }.toSet()
-        for (n in listOf("wp_import", "wp_ops_title", "wp_ops_import", "wp_ops_export", "wp_ops_list", "sheet_recent", "sheet_choose")) assertFalse(n, n in strings)
-        // 新しい文字
-        // 20261212-D08: 「軌跡なし」の行はなくし、中央のブロックの ✕ に
-        for (n in listOf("wp_list_edit", "picker_clear_track", "wp_dirty_band")) assertTrue(n, n in strings)
     }
 
     @Test

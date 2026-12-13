@@ -332,7 +332,7 @@ fun SettingsScreen(
                 default = def.wpRing,
                 changed = s.wpRing != def.wpRing,
             ) { v -> judge { it.copy(wpRing = v) } }
-            // ---- 高度の表示（試験。20261210-D03。移動のプリセットの値）----
+            // ---- 高度の表示（20261210-D03。移動のプリセットの値）----
             SettingKey.ALT_TAPE, SettingKey.ALT_TAPE_TAPE, SettingKey.ALT_TAPE_VS_BAR, SettingKey.ALT_TAPE_ARROW, SettingKey.ALT_TAPE_WP,
             SettingKey.ALT_TAPE_GROUND, SettingKey.ALT_TAPE_SEA, SettingKey.ALT_TAPE_WARN -> {
                 val c = s.altTape
@@ -601,7 +601,7 @@ fun SettingsScreen(
                 stringResource(R.string.button_opacity), percentChoices(NavSettings.OPACITY_CHOICES_PCT), s.buttonOpacityPct, default = def.buttonOpacityPct,
                 changed = s.buttonOpacityPct != def.buttonOpacityPct,
             ) { v -> onChange { it.copy(buttonOpacityPct = v) } }
-            // 高度のテープの塗りの濃さ（20261212-D07。共通の値。ボタンの不透明度と同じ並び。初期値 100% は不透明。60% が D06 と同じ濃さ）
+            // 高度のテープの塗りの濃さ（20261212-D07。共通の値。ボタンの不透明度と同じ並び。初期値 100% は不透明。% がそのまま不透明度）
             SettingKey.ALT_FILL -> Choice(
                 stringResource(R.string.alt_fill), percentChoices(AltFill.CHOICES_PCT), s.altFillPct,
                 note = stringResource(R.string.alt_fill_note), default = def.altFillPct, changed = s.altFillPct != def.altFillPct,
@@ -850,7 +850,7 @@ fun SettingsScreen(
                 stringResource(R.string.predict_rings_box), SettingsOutline.PREDICT_RINGS_ITEMS.filter(inner),
                 dimmed = { SettingsOutline.predictRingsDimmed(it, s.predictRings, s.predictRingStyle == PredictRingStyle.ON_RANGE) },
             ) { inner -> item(inner) }
-            // 高度の表示（試験。20261210-D03）: HUD の緑の線の囲み。全体が OFF なら中の項目を薄くする（押せる）。使っていない値も薄くする
+            // 高度の表示（20261210-D03）: HUD の緑の線の囲み。全体が OFF なら中の項目を薄くする（押せる）。使っていない値も薄くする
             SettingKey.ALT_TAPE_GROUP -> PredictRingsBox(
                 stringResource(R.string.alt_tape_box), SettingsOutline.ALT_TAPE_ITEMS.filter(inner),
                 dimmed = { SettingsOutline.altTapeDimmed(it, s.altTape) }, color = HudColors.AltTape,

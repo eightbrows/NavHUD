@@ -8,6 +8,7 @@ import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.RangeAuto
 import io.github.eightbrows.navhud.core.nav.SettingsCodec
 import io.github.eightbrows.navhud.core.nav.resetAll
+import io.github.eightbrows.navhud.core.presetItems
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,9 +33,6 @@ class SettingsOutlineTest {
             ),
             sections.map { it.id },
         )
-        assertEquals("ABCDEFGHIJKLMN", sections.joinToString("") { SettingsOutline.letter(it.id).toString() })
-        assertEquals('B', SettingsOutline.letter(SettingsSectionId.NUMBERS))
-        assertEquals('L', SettingsOutline.letter(SettingsSectionId.POSITION_HEADING))
         assertEquals(SettingsSectionId.entries.toList(), sections.map { it.id })
         assertEquals(listOf(SettingKey.SETTINGS_FILE), sections.single { it.id == SettingsSectionId.FILES }.plain)
     }
@@ -204,18 +202,12 @@ class SettingsOutlineTest {
         assertEquals(DisplayMode.ARC, NavSettings().displayMode)
     }
 
-    /** 20261212-D07: 目次で選んだ欄だけを出す（開く・閉じる・全て開く・全て閉じる・閉じた欄の覚えはない） */
+    /** 20261212-D07: 目次で選んだ欄だけを出す */
     @Test
     fun onlyTheSelectedSectionIsShown() {
         for (id in SettingsSectionId.entries) {
             assertEquals(listOf(id), SettingsOutline.shown(id).map { it.id })
         }
-        // 開く・閉じるの仕組みがない（前の関数・初めは閉じている欄の決まり・文字）
-        val names = SettingsOutline::class.java.declaredMethods.map { it.name }.toSet()
-        for (n in listOf("decodeClosed", "encodeClosed", "toggle", "openForJump", "openAll", "closeAll", "getCLOSED_BY_DEFAULT")) assertFalse(n, n in names)
-        val strings = io.github.eightbrows.navhud.R.string::class.java.fields.map { it.name }.toSet()
-        assertFalse("settings_open_all" in strings)
-        assertFalse("settings_close_all" in strings)
     }
 
     /** 20261212-D07: 最後に選んだ欄を覚える。初めて（覚えがない）は数値の表示。知らない名前（前の版の閉じた欄の文字など）も数値の表示 */
@@ -226,7 +218,7 @@ class SettingsOutlineTest {
         assertEquals(SettingsSectionId.NUMBERS, SettingsOutline.decodeSection(""))
         assertEquals(SettingsSectionId.NUMBERS, SettingsOutline.decodeSection("travelPreset"))
         assertEquals(SettingsSectionId.NUMBERS, SettingsOutline.decodeSection("+files,position,map"))
-        for (id in SettingsSectionId.entries) assertEquals(id, SettingsOutline.decodeSection(SettingsOutline.encodeSection(id)))
+        for (id in SettingsSectionId.entries) assertEquals(id, SettingsOutline.decodeSection(id.key))
         assertEquals(SettingsSectionId.ALT, SettingsOutline.decodeSection(" alt "))
         // 保存の名前は変えない（名前を変えた欄も前の名前）
         assertEquals(
@@ -310,11 +302,9 @@ class SettingsOutlineTest {
         for (item in SettingsOutline.MAP_TABLE_ROWS) assertEquals(1, SettingsOutline.tableRow(d.mapRangeOf(item), d.mapRangeOf(item)).count { it.isDefault })
     }
 
-    /** 20261212-D08: 目次で欄を選んでもスクロールしない・短い欄の下は空けない。見出しの行の右に「凡例」、印の説明の 4 行はダイアログの中だけ */
+    /** 20261212-D08: 見出しの行の右の「凡例」のダイアログに出す印の説明の 4 行 */
     @Test
-    fun tocDoesNotScrollAndLegendIsADialog() {
-        assertFalse(SettingsOutline.SCROLL_TO_SECTION)
-        assertFalse(SettingsOutline.PAD_SHORT_SECTION)
+    fun legendHasFourMarks() {
         assertEquals(
             listOf(SettingsOutline.LegendMark.DEFAULT, SettingsOutline.LegendMark.SELECTED, SettingsOutline.LegendMark.CHANGED_PRESET, SettingsOutline.LegendMark.CHANGED_COMMON),
             SettingsOutline.LEGEND,

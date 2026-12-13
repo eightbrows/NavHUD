@@ -126,7 +126,7 @@ data class ReachProfile(
      * まとめた。見た目だけ。予測の距離環の全体の ON / OFF・形・速さによらず、この値だけで描くかを決める（次の WP があって、NO FIX でないとき）
      */
     val wpRing: WpRingMode = WpRingMode.OFF,
-    /** 高度の表示（試験。20261210-D03。AltTapeConfig。全体の初期値は OFF。歩行は目盛りの幅・秒数・振れ幅が自動車と違う） */
+    /** 高度の表示（20261210-D03。AltTapeConfig。全体の初期値は OFF。歩行は目盛りの幅・秒数・振れ幅が自動車と違う） */
     val altTape: AltTapeConfig = AltTapeConfig.CAR,
     /** 軌跡の点の間隔 [m]（20261122-D03。読み込んだ軌跡はこの間隔に間引き、LIVE の軌跡はその半分ずつ足す） */
     val trackStepM: Int = Tuning.TRACK_DECIMATE_M.toInt(),
@@ -196,7 +196,7 @@ data class ReachProfile(
             etaAverageSec = Tuning.WALK_ETA_AVERAGE_SEC,
             // 20261209-D02: 進み具合の係数 0.8
             etaFactor = Tuning.WALK_ETA_FACTOR,
-            // 20261210-D03: 高度の表示（試験。全体はオフ）。目盛りの最小の幅 20 m・自動の秒数 60 秒・手動の幅 50 m・振れ幅 0.5 m/s
+            // 20261210-D03: 高度の表示（全体はオフ）。目盛りの最小の幅 20 m・自動の秒数 60 秒・手動の幅 50 m・振れ幅 0.5 m/s
             altTape = AltTapeConfig.WALK,
         )
 
@@ -284,7 +284,7 @@ data class NavSettings(
     val predictTextPct: Int = Tuning.PREDICT_TEXT_DEFAULT_PCT,
     /** WP の環（20261211-D02。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
     val wpRing: WpRingMode = WpRingMode.OFF,
-    /** 高度の表示（試験。20261210-D03。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
+    /** 高度の表示（20261210-D03。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
     val altTape: AltTapeConfig = AltTapeConfig.CAR,
     /** 軌跡の点の間隔（20261122-D03。移動のプリセットの値） */
     val trackStepM: Int = Tuning.TRACK_DECIMATE_M.toInt(),

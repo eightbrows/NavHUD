@@ -173,9 +173,6 @@ object HudColors {
     /** 地図上の到達済みの WP（印・名前・線）。UI の WpReached より少し明るい（Tuning.WP_REACHED_MAP_GRAY） */
     val WpReachedMap = gray(Tuning.WP_REACHED_MAP_GRAY)
 
-    /** 自機（テーマ） */
-    val OwnShip: Color get() = palette.ownShip
-
     /** NO FIX 中の最後の値 */
     val Stale = Color(0xFF6E6E6E)
 
@@ -213,7 +210,7 @@ object HudColors {
     val Warning = Color(0xFFFF5252)
 
     /**
-     * 高度の表示（試験。20261210-D03）: テープと目盛りは HUD の緑（緑のテーマの文字の色。テーマによらない）、テープの地は半分透ける黒、
+     * 高度の表示（20261210-D03）: テープと目盛りは HUD の緑（緑のテーマの文字の色。テーマによらない）、テープの地は半分透ける黒、
      * 地表面は茶色（20261211-D02 から半透明の塗りと境目の線。前は斜線）、海面は青（塗りと線）。V/S のバーは上りが緑・下りが黄（Caution）、矢印はシアン（Predict）、
      * WP の標高の印はマゼンタ（Active）。地表面の線は、地面に近づいたときの色が ON なら黄（Caution）・赤（Warning）になる
      */

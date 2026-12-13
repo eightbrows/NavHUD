@@ -1,18 +1,15 @@
 package io.github.eightbrows.navhud.core.replay
 
-import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.fixAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ReplayPlayerTest {
 
-    private fun fix(t: Long) = Fix(timeMs = t, lat = 33.0, lon = 133.0)
-
     // 1秒間隔、3000〜8000 は欠損
-    private val track = listOf(fix(1_000), fix(2_000), fix(3_000), fix(8_000), fix(9_000))
+    private val track = listOf(fixAt(1_000), fixAt(2_000), fixAt(3_000), fixAt(8_000), fixAt(9_000))
 
     @Test
     fun emitsInOrderUpToNow() {
@@ -37,14 +34,11 @@ class ReplayPlayerTest {
         assertFalse(p.finished)
         assertEquals(5, p.due(Long.MAX_VALUE).size)
         assertTrue(p.finished)
-        assertNull(p.nextTimeMs)
-        p.rewind()
-        assertEquals(1_000L, p.nextTimeMs)
     }
 
     @Test(expected = IllegalArgumentException::class)
     fun rejectsUnsortedTrack() {
-        ReplayPlayer(listOf(fix(2_000), fix(1_000)))
+        ReplayPlayer(listOf(fixAt(2_000), fixAt(1_000)))
     }
 
     /**

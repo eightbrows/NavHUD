@@ -83,7 +83,7 @@ object PresetFields {
         "predictTextPct" to { it.predictTextPct },
         // WP の環（20261211-D02。前の次の WP の環・WP 中心の環をまとめた）
         "wpRing" to { it.wpRing },
-        // 高度の表示（試験。20261210-D03）: 全体・部品 7 つ・目盛り（自動 / 手動・最小の幅・自動の秒数・手動の幅）・矢印の秒数・振れ幅・警告の高さ
+        // 高度の表示（20261210-D03）: 全体・部品 7 つ・目盛り（自動 / 手動・最小の幅・自動の秒数・手動の幅）・矢印の秒数・振れ幅・警告の高さ
         "altTape" to { it.altTape.on },
         "altTapeTape" to { it.altTape.tape },
         "altTapeVsBar" to { it.altTape.vsBar },
@@ -150,7 +150,7 @@ fun NavSettings.commonChangedCount(language: LanguageMode = LanguageMode.SYSTEM,
  * RESET_PRESET: 自動車・歩行を初期値に戻す、RESET_CUSTOM: カスタムを自動車 / 歩行の初期値に、COPY: カスタムにコピー、
  * COPY_OVERWRITE: コピーで変えた所を消すときの確かめ、RESET_ALL: 設定を初期値に戻す（全部のプリセットと共通の値）
  */
-enum class ConfirmKind { RESET_PRESET, RESET_CUSTOM, COPY, COPY_OVERWRITE, RESET_ALL }
+enum class ConfirmKind { RESET_PRESET, RESET_CUSTOM, COPY_OVERWRITE, RESET_ALL }
 
 /** 帯の「初期値に戻す」を押したときの確かめ。自動車・歩行で変えた所がなければ null（押せない） */
 fun NavSettings.bandResetConfirm(): ConfirmKind? = when {

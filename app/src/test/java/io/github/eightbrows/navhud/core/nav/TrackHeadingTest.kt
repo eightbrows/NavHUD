@@ -1,6 +1,6 @@
 package io.github.eightbrows.navhud.core.nav
 
-import io.github.eightbrows.navhud.core.TestGeo
+import io.github.eightbrows.navhud.core.fixAt
 import io.github.eightbrows.navhud.core.model.Fix
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -15,7 +15,7 @@ class TrackHeadingTest {
 
     /** 1 秒ごとの点。東へ e [m]・北へ n [m]、速さ v [m/s] */
     private fun fix(sec: Int, e: Double, n: Double, v: Float? = 1.5f, acc: Float? = 4f) =
-        Fix(timeMs = t0 + sec * 1000L, lat = TestGeo.lat(n), lon = TestGeo.lon(e), speedMps = v, horizAccM = acc)
+        fixAt(t0 + sec * 1000L, n, e, v, acc = acc)
 
     private fun TrackHeading.walk(fixes: List<Fix>) = fixes.forEach { update(it, 15f, gap) }
 

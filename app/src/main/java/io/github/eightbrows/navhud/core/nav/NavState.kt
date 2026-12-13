@@ -45,7 +45,7 @@ data class NavState(
      */
     val verticalSpeedMpm: Double? = null,
     /**
-     * 高度の表示（試験。20261210-D03。AltTapeState）: 目盛りの幅・足元の地面の標高・次の WP の標高。全体が OFF なら null。
+     * 高度の表示（20261210-D03。AltTapeState）: 目盛りの幅・足元の地面の標高・次の WP の標高。全体が OFF なら null。
      * 高度・V/S・AGL は上の altM・verticalSpeedMpm・aglM（数値の欄と同じ値）を使う。見た目だけ
      */
     val altTape: AltTapeState? = null,

@@ -1,10 +1,9 @@
 package io.github.eightbrows.navhud.core.view
 
-import io.github.eightbrows.navhud.core.TestGeo
-import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.NavState
+import io.github.eightbrows.navhud.core.stateAt
+import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -12,22 +11,13 @@ import org.junit.Test
 
 class ProfileBuilderTest {
 
-    private val lat0 = TestGeo.LAT0
-    private val lon0 = TestGeo.LON0
 
     /** 自機から北へ northM の WP。 */
     private fun wp(name: String, northM: Double, ele: Double?, enabled: Boolean = true, reached: Boolean = false) =
-        Waypoint(name, TestGeo.lat(northM), lon0, ele, enabled = enabled, reached = reached)
+        wpAt(name, northM, ele = ele, enabled = enabled, reached = reached)
 
-    private fun state(wps: List<Waypoint>, next: Int? = 0, alt: Double? = 1_000.0, count: Int = 4, noFix: Boolean = false) = NavState(
-        nowMs = 0,
-        fix = Fix(timeMs = 0, lat = lat0, lon = lon0),
-        noFix = noFix,
-        altM = alt,
-        waypoints = wps,
-        nextWpIndex = next,
-        settings = NavSettings(hudWpCount = count),
-    )
+    private fun state(wps: List<Waypoint>, next: Int? = 0, alt: Double? = 1_000.0, count: Int = 4, noFix: Boolean = false) =
+        stateAt(wps, next, noFix = noFix, settings = NavSettings(hudWpCount = count)).copy(altM = alt)
 
     // 描画領域 400×100、余白 左 40・右 14・上 10・下 8 → グラフは x 40..386（幅 346）、y 10..92（高さ 82）
     private val rect = HudRect(0f, 0f, 400f, 100f)

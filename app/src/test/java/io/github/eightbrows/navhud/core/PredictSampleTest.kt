@@ -15,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
+import org.junit.experimental.categories.Category
 import java.io.File
 import java.time.ZoneId
 import java.util.Locale
@@ -35,7 +36,10 @@ import kotlin.math.abs
  * 20261209-D03: North Up は 3 つ目の距離環まで（環の半径 歩行 150 m・自動車 1500 m）。反応の速さ 3 だけ、North Up の点も
  * 名前_プリセット_nup_r3.csv に書く（tools/smooth_study.py --app-dump --nup と比べる）。
  * 画面に 1 本残す環の時間が、速さの揺れでどのくらい切り替わるかを、車の記録で数えて keep_ring.csv に書く（keepRingSwitches）。
+ *
+ * 20261213-D01: 調べ用（StudyTest。`gradlew test -Pstudy` のときだけ動く）
  */
+@Category(StudyTest::class)
 class PredictSampleTest {
 
     private fun root(): File? = listOf(File("sample"), File("../sample")).firstOrNull { it.isDirectory }

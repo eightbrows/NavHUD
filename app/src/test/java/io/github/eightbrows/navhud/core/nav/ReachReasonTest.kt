@@ -1,11 +1,12 @@
 package io.github.eightbrows.navhud.core.nav
 
-import io.github.eightbrows.navhud.core.TestGeo
+import io.github.eightbrows.navhud.core.fixAt
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.ReachInfo
 import io.github.eightbrows.navhud.core.model.ReachReason
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.view.HudFormat
+import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -18,15 +19,14 @@ import java.time.ZoneId
  */
 class ReachReasonTest {
 
-    private val lon0 = TestGeo.LON0
     private val jst = ZoneId.of("Asia/Tokyo")
     private val t0 = Instant.parse("2026-08-13T23:00:00Z").toEpochMilli()
 
     private fun wp(northM: Double, eastM: Double, radiusM: Double? = null) =
-        Waypoint("W", TestGeo.lat(northM), TestGeo.lon(eastM), radiusM = radiusM)
+        wpAt("W", northM, eastM, radiusM = radiusM)
 
     private fun fix(t: Long, northM: Double, speed: Float? = 15f, bearing: Float? = 0f) =
-        Fix(timeMs = t0 + t * 1_000, lat = TestGeo.lat(northM), lon = lon0, speedMps = speed, bearingDeg = bearing)
+        fixAt(t0 + t * 1_000, northM, speed = speed, bearing = bearing)
 
     /** Fix を流して、到達したときの記録を返す。 */
     private fun reachOf(w: Waypoint, fixes: List<Fix>): ReachInfo? {

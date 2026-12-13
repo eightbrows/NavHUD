@@ -2,6 +2,7 @@ package io.github.eightbrows.navhud.core.nav
 
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.fixAt
 import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.io.StepsCsv
 import io.github.eightbrows.navhud.core.io.TrackCsv
@@ -22,7 +23,7 @@ class StopHoldAndStepsReplayTest {
     private val t0 = 1_800_000_000_000L
 
     private fun fix(i: Int, north: Double, east: Double, v: Float, acc: Float = 4f) =
-        Fix(timeMs = t0 + i * 1000L, lat = TestGeo.lat(north), lon = TestGeo.lon(east), speedMps = v, horizAccM = acc)
+        fixAt(t0 + i * 1000L, north, east, v, acc = acc)
 
     private fun d(a: Float, b: Float) = abs(((a - b + 540f) % 360f) - 180f)
 
@@ -148,12 +149,12 @@ class StopHoldAndStepsReplayTest {
         for (k in fixes.indices) {
             val st = e.onFix(fixes[k], fixes[k].timeMs).steps!!
             assertEquals(40, st.total)
-            assertEquals("k=$k", tl.detectorsBetween(0, fixes[k].elapsedNs!!), st.soFar)
+            assertEquals("k=$k", det.count { it <= fixes[k].elapsedNs!! }, st.soFar)
         }
         // 点の間の時刻（倍速の刻み・一時停止）でも、その時刻までの数
         assertEquals(tl.countUntil(t0 + 20_500), e.onTick(t0 + 20_500).steps!!.soFar)
         // シークで戻す（時刻が戻る）と、その時刻までの数に戻る
-        assertEquals(tl.detectorsBetween(0, fixes[5].elapsedNs!!), e.onFix(fixes[5], fixes[5].timeMs).steps!!.soFar)
+        assertEquals(det.count { it <= fixes[5].elapsedNs!! }, e.onFix(fixes[5], fixes[5].timeMs).steps!!.soFar)
         // LIVE・歩数なし・クリアでは null
         e.setSource(SourceKind.LIVE, playing = true)
         assertNull(e.onTick(t0 + 6000).steps)

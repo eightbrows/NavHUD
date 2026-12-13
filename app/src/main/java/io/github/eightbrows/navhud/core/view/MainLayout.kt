@@ -31,38 +31,12 @@ object MainLayout {
      */
     const val SHORT_NAME_REFERENCE = "全角四字"
 
-    /**
-     * 上部バーの文字（左から）: 今の移動のプリセット・設定ファイルの識別名（20261209-D05）・まん中の NO FIX・表示モード・⚙
-     * （20261121-D01 で左の方位ソースのボタンをなくし、20261121-D05 でそこにプリセットの名前を置いた）。
-     * 文字の倍率（TopBarFit）は NO FIX があるものとして決める（NO FIX が出ても消えても、ボタンの大きさを変えない）。
-     * プリセットの名前も、いちばん幅の大きい名前（longestBy）で決める（プリセットを切り替えても大きさを変えない）。
-     * 識別名も SHORT_NAME_REFERENCE と今の識別名の幅の大きい方で決める
-     */
-    fun topBarLabels(display: DisplayMode, preset: String, shortName: String): List<String> =
-        listOf(preset, shortName, NO_FIX_LABEL, displayLabel(display), SETTINGS_LABEL)
-
     /** names のうち、widthOf でいちばん幅の大きいもの（上部バーの文字の倍率の見積もりに使う） */
     fun longestBy(names: List<String>, widthOf: (String) -> Float): String = names.maxBy(widthOf)
 
     /**
-     * まん中の NO FIX の左端 [dp か px]: 上部バーのまん中に置く。左右のボタンにかかるときは、その間のまん中に寄せる。
-     * 20261209-D06 から位置の状態は statusStart（右寄せ）で置く。これは前の置き方（テストで比べる）
-     * @param barW 上部バーの幅
-     * @param leftEnd 左のもの（20261121-D05 から今のプリセットの名前）の右端
-     * @param rightStart 右のボタン（表示モード）の左端
-     * @param itemW NO FIX の枠の幅
-     * @param gap ボタンとの間にあけるすき間
-     */
-    fun centerStart(barW: Float, leftEnd: Float, rightStart: Float, itemW: Float, gap: Float): Float {
-        val lo = leftEnd + gap
-        val hi = rightStart - gap - itemW
-        val centered = (barW - itemW) / 2
-        return if (lo <= hi) centered.coerceIn(lo, hi) else (lo + rightStart - gap - itemW) / 2
-    }
-
-    /**
      * 位置の状態（FIX / WEAK / NO FIX。20261209-D06）の枠の左端: 左（プリセット・識別名）と右（表示モード・⚙）の間で右に寄せる
-     * （表示モードのすぐ左。すき間 gap）。入りきらないときは、その間のまん中（centerStart と同じ）
+     * （表示モードのすぐ左。すき間 gap）。入りきらないときは、その間のまん中
      */
     fun statusStart(leftEnd: Float, rightStart: Float, itemW: Float, gap: Float): Float {
         val lo = leftEnd + gap
@@ -75,10 +49,7 @@ object MainLayout {
      * fixedDp は縮めない幅（縮める文字のボタンの余白と枠、識別名と ⚙ のボタン全部、すき間、上部バーの左右の余白）。
      * 入りきらないときに詰めるのは、プリセット・位置の状態・表示モードの文字だけ（識別名と ⚙ は縮めない。TopBarFit.textScale に渡す）
      */
-    data class TopBarWidths(val scaledTextDp: Float, val fixedDp: Float) {
-        /** 倍率 scale のときの全部の幅 */
-        fun totalDp(scale: Float = 1f): Float = scaledTextDp * scale + fixedDp
-    }
+    data class TopBarWidths(val scaledTextDp: Float, val fixedDp: Float)
 
     /**
      * @param presetDp いちばん幅の大きいプリセットの名前の文字の幅
@@ -197,13 +168,7 @@ object MainLayout {
      * 地図の操作（PAN・ピンチ・ダブルタップ・2 本指のタップ）を受け付ける所。
      * area の中で、blocked のどれかで指を置いたタッチは地図の操作にしない。
      */
-    data class Gestures(val area: HudRect, val blocked: List<HudRect>) {
-        /** この所で指を置いたら、地図の操作になるか */
-        fun accepts(x: Float, y: Float): Boolean {
-            val p = P(x, y)
-            return area.contains(p) && blocked.none { it.contains(p) }
-        }
-    }
+    data class Gestures(val area: HudRect, val blocked: List<HudRect>)
 
     /**
      * 地図の操作を受け付ける所: 上部バーと数値の欄より下、WP ボタン列より上。その中で、左の列（軌跡の操作）と

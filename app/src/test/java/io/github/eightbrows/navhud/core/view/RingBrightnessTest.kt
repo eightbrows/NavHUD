@@ -1,14 +1,10 @@
 package io.github.eightbrows.navhud.core.view
 
-import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
-import io.github.eightbrows.navhud.core.model.Fix
-import io.github.eightbrows.navhud.core.model.HeadingSrc
 import io.github.eightbrows.navhud.core.nav.DisplayMode
-import io.github.eightbrows.navhud.core.nav.Heading
 import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SettingsCodec
+import io.github.eightbrows.navhud.core.stateAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -23,14 +19,7 @@ class RingBrightnessTest {
     private val rect = HudRect(0f, 0f, 720f, 900f)
     private val m = HudMetrics()
 
-    private fun state(pct: Int, mode: DisplayMode = DisplayMode.ARC) = NavState(
-        nowMs = 0,
-        fix = Fix(timeMs = 0, lat = TestGeo.LAT0, lon = TestGeo.LON0),
-        noFix = false,
-        heading = Heading(0f, HeadingSrc.GPS),
-        settings = NavSettings(displayMode = mode, ringBrightnessPct = pct),
-        rangeM = 2_000.0,
-    )
+    private fun state(pct: Int, mode: DisplayMode = DisplayMode.ARC) = stateAt(settings = NavSettings(displayMode = mode, ringBrightnessPct = pct))
 
     private fun decode(vararg kv: Pair<String, String>) = SettingsCodec.decode(mapOf(*kv)).ringBrightnessPct
 

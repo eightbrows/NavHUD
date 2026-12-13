@@ -13,7 +13,6 @@ import android.os.Build
 import io.github.eightbrows.navhud.core.io.AppFolder
 import androidx.core.net.toUri
 import androidx.core.content.edit
-import io.github.eightbrows.navhud.core.io.FavoriteKey
 import io.github.eightbrows.navhud.core.io.Favorites
 import io.github.eightbrows.navhud.core.io.FavoritesJson
 import io.github.eightbrows.navhud.core.io.FavoritesRead
@@ -347,13 +346,6 @@ class PickerFiles(context: Context) {
     fun deleteFavoriteFiles(tree: Uri, favId: String, names: Collection<String>): List<String> {
         val files = favoriteFiles(tree, favId)
         return names.filter { n -> files[n]?.first?.let { runCatching { DocumentsContract.deleteDocument(cr, it) }.getOrDefault(false) } == true }
-    }
-
-    /** 組のファイルの場所（どちらかが見つからなければ null） */
-    fun favoriteUris(files: Map<String, Pair<Uri, Long>>, key: FavoriteKey): Pair<Uri, Uri?>? {
-        val t = files[key.track]?.first ?: return null
-        if (key.wp == null) return t to null
-        return t to (files[key.wp]?.first ?: return null)
     }
 
     private fun sha256(uri: Uri): String = stream(uri).use { s ->

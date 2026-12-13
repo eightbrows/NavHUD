@@ -7,8 +7,11 @@ import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.io.BaseMapFile
 import io.github.eightbrows.navhud.core.io.MapLayer
 import io.github.eightbrows.navhud.core.io.MapLevel
-import io.github.eightbrows.navhud.core.io.MapLine
 import io.github.eightbrows.navhud.core.io.RunwayKind
+import io.github.eightbrows.navhud.core.io.isEstimatedRunway
+import io.github.eightbrows.navhud.core.io.mapLevel
+import io.github.eightbrows.navhud.core.io.mapLine
+import io.github.eightbrows.navhud.core.io.runwayKind
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapRange
 import org.junit.Assert.assertEquals
@@ -27,9 +30,9 @@ class RunwayTest {
     private val allMarks = LandmarkItem.entries.associateWith { MapRange.UPTO_100KM }
 
     /** 東西に 3,000 m の滑走路（西端が東 −1,500 m、東端が +1,500 m） */
-    private fun runway(airportKind: Int, widthM: Int) = MapLine.of(
+    private fun runway(airportKind: Int, widthM: Int) = mapLine(
         MapLayer.RUNWAY, doubleArrayOf(TestGeo.LAT0, TestGeo.LAT0), doubleArrayOf(TestGeo.lon(-1500.0), TestGeo.lon(1500.0)),
-        RunwayKind.of(airportKind, widthM), unit = 10_000_000,
+        runwayKind(airportKind, widthM), unit = 10_000_000,
     )
 
     private fun build(map: BaseMap, pxPerM: Double, landmarks: Map<LandmarkItem, MapRange> = allMarks, brightness: Int = 4, m: HudMetrics = HudMetrics()) =
@@ -37,17 +40,17 @@ class RunwayTest {
 
     @Test
     fun kindHoldsTheAirportKindAndWidth() {
-        val k = RunwayKind.of(AirportKind.LARGE or AirportKind.OURAIRPORTS, 46)
+        val k = runwayKind(AirportKind.LARGE or AirportKind.OURAIRPORTS, 46)
         assertEquals(AirportKind.LARGE or AirportKind.OURAIRPORTS, RunwayKind.airportKind(k))
         // 幅は 5 m 単位（46 m → 45 m）。分からなければ 0
         assertEquals(45, RunwayKind.widthM(k))
-        assertEquals(0, RunwayKind.widthM(RunwayKind.of(0, 0)))
+        assertEquals(0, RunwayKind.widthM(runwayKind(0, 0)))
         // 幅の段は 5 ビット（20261024-D06。0x80 を推定の印にしたので、上限は 31 × 5 m = 155 m）
-        assertEquals(155, RunwayKind.widthM(RunwayKind.of(0, 999)))
-        assertEquals(false, RunwayKind.isEstimated(k))
+        assertEquals(155, RunwayKind.widthM(runwayKind(0, 999)))
+        assertEquals(false, isEstimatedRunway(k))
         // 推定した滑走路の印（20261024-D06）: 幅・空港の種類はそのまま読める
-        val e = RunwayKind.of(AirportKind.LARGE, 60, estimated = true)
-        assertEquals(true, RunwayKind.isEstimated(e))
+        val e = runwayKind(AirportKind.LARGE, 60, estimated = true)
+        assertEquals(true, isEstimatedRunway(e))
         assertEquals(RunwayKind.ESTIMATED, e and 0x80)
         assertEquals(60, RunwayKind.widthM(e))
         assertEquals(AirportKind.LARGE, RunwayKind.airportKind(e))
@@ -56,18 +59,18 @@ class RunwayTest {
     @Test
     fun estimatedRunwayIsDrawnTheSameWay() {
         // 推定した滑走路も、見た目は同じ（滑走路と延長線。太さは幅から）
-        val real = build(BaseMap(listOf(MapLevel(0.0, listOf(runway(AirportKind.LARGE, 60))))), 0.1).runways
-        val est = MapLine.of(
+        val real = build(BaseMap(listOf(mapLevel(0.0, listOf(runway(AirportKind.LARGE, 60))))), 0.1).runways
+        val est = mapLine(
             MapLayer.RUNWAY, doubleArrayOf(TestGeo.LAT0, TestGeo.LAT0), doubleArrayOf(TestGeo.lon(-1500.0), TestGeo.lon(1500.0)),
-            RunwayKind.of(AirportKind.LARGE, 60, estimated = true), unit = 10_000_000,
+            runwayKind(AirportKind.LARGE, 60, estimated = true), unit = 10_000_000,
         )
-        val drawn = build(BaseMap(listOf(MapLevel(0.0, listOf(est)))), 0.1).runways
+        val drawn = build(BaseMap(listOf(mapLevel(0.0, listOf(est)))), 0.1).runways
         assertEquals(real.map { Triple(it.points, it.widthDp, it.dash) }, drawn.map { Triple(it.points, it.widthDp, it.dash) })
     }
 
     @Test
     fun runwayIsABarWithDashedExtensionsAtBothEnds() {
-        val map = BaseMap(listOf(MapLevel(0.0, listOf(runway(AirportKind.LARGE, 60)))))
+        val map = BaseMap(listOf(mapLevel(0.0, listOf(runway(AirportKind.LARGE, 60)))))
         // 1 px = 10 m: 滑走路は 300 px。幅 60 m は 6 px だが、下限の 1.5dp（密度 1 なので 1.5 px）より太いので 6
         val d = build(map, 0.1)
         assertEquals(3, d.runways.size)
@@ -99,14 +102,14 @@ class RunwayTest {
         assertEquals(80f, HudGeometry.dist(dense.runways[0].points.first(), dense.runways[0].points.last()), 0.01f)
         assertEquals(Tuning.BASEMAP_RUNWAY_MIN_DP, dense.runways.last().widthDp, 0.001f)
         // 幅が分からない滑走路も下限の太さ
-        assertEquals(Tuning.BASEMAP_RUNWAY_MIN_DP, build(BaseMap(listOf(MapLevel(0.0, listOf(runway(0, 0))))), 0.1).runways.last().widthDp, 0.001f)
+        assertEquals(Tuning.BASEMAP_RUNWAY_MIN_DP, build(BaseMap(listOf(mapLevel(0.0, listOf(runway(0, 0))))), 0.1).runways.last().widthDp, 0.001f)
     }
 
     @Test
     fun runwaysFollowTheRunwayItemAndTheAirportMarkItems() {
         val civil = runway(AirportKind.LARGE, 45)
         val mil = runway(AirportKind.OURAIRPORTS, 45)
-        val map = BaseMap(listOf(MapLevel(0.0, listOf(civil, mil))))
+        val map = BaseMap(listOf(mapLevel(0.0, listOf(civil, mil))))
         assertEquals(6, build(map, 0.1).runways.size)
         // 「滑走路」と「滑走路の延長線」は別の項目（20261024-D05）: 片方だけなら、そのほうだけ描く。両方 OFF なら描かない
         val extOnly = build(map, 0.1, allMarks + (LandmarkItem.RUNWAY to MapRange.OFF)).runways
@@ -156,18 +159,18 @@ class RunwayTest {
                 assertTrue(l.minLat > 20.0 && l.maxLat < 46.0 && l.minLon > 122.0 && l.maxLon < 154.5)
                 assertTrue(RunwayKind.widthM(l.kind) in 0..100)
             }
-            assertEquals(12, lines.count { RunwayKind.isEstimated(it.kind) })
+            assertEquals(12, lines.count { isEstimatedRunway(it.kind) })
             // 隠岐・喜界: 基準を 100 m にして戻った滑走路（実際の座標。推定ではない）
             for ((lat, lon) in listOf(36.1781 to 133.3250, 28.3213 to 129.9281)) {
                 val rw = near(level, lat, lon)
                 assertEquals("$lat,$lon", 1, rw.size)
-                assertTrue(rw.none { RunwayKind.isEstimated(it.kind) })
+                assertTrue(rw.none { isEstimatedRunway(it.kind) })
             }
             // 北大東（座標が敷地から外れる）・新石垣・調布・静岡（両端の座標がない）: 推定した滑走路
             for ((lat, lon) in listOf(25.9447 to 131.3268, 24.3964 to 124.2450, 35.6717 to 139.5281, 34.7961 to 138.1894)) {
                 val rw = near(level, lat, lon)
                 assertEquals("$lat,$lon", 1, rw.size)
-                assertTrue(RunwayKind.isEstimated(rw[0].kind))
+                assertTrue(isEstimatedRunway(rw[0].kind))
             }
             // 静岡の推定した滑走路は、番号 12 から求めた向き（120° − 偏角 7.6° ≒ 112.4°）。真方位のデータ（128°）ではない（20261024-D07）
             val nns = near(level, 34.7961, 138.1894).single()
