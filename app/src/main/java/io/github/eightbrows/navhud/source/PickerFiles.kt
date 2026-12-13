@@ -1,22 +1,23 @@
 package io.github.eightbrows.navhud.source
 
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.provider.MediaStore
 import android.provider.OpenableColumns
-import android.content.ContentValues
-import android.os.Build
-import io.github.eightbrows.navhud.core.io.AppFolder
-import androidx.core.net.toUri
 import androidx.core.content.edit
+import androidx.core.net.toUri
+import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.io.AppFolder
+import io.github.eightbrows.navhud.core.io.Favorite
 import io.github.eightbrows.navhud.core.io.Favorites
 import io.github.eightbrows.navhud.core.io.FavoritesJson
 import io.github.eightbrows.navhud.core.io.FavoritesRead
-import io.github.eightbrows.navhud.core.io.Favorite
 import io.github.eightbrows.navhud.core.io.FileKind
 import io.github.eightbrows.navhud.core.io.FileKinds
 import io.github.eightbrows.navhud.core.io.FolderDoc
@@ -30,7 +31,6 @@ import io.github.eightbrows.navhud.core.io.RandomAccessBytes
 import io.github.eightbrows.navhud.core.io.ScanItem
 import io.github.eightbrows.navhud.core.io.SessionPeek
 import io.github.eightbrows.navhud.core.io.SessionZip
-import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.view.TrackPreview
 import io.github.eightbrows.navhud.core.view.TrackThumb
 import java.io.Closeable
@@ -42,7 +42,7 @@ import java.security.MessageDigest
 import java.time.ZoneId
 
 /**
- * 軌跡と WP を選ぶ画面のファイルの読み書き（20261209-D07）: 選んだフォルダ（ACTION_OPEN_DOCUMENT_TREE）の一覧とスキャン、
+ * 軌跡と WP を選ぶ画面のファイルの読み書き: 選んだフォルダ（ACTION_OPEN_DOCUMENT_TREE）の一覧とスキャン、
  * プレビューのサムネイル、お気に入りのフォルダ（コピーと favorites.json）。キャッシュはアプリのキャッシュのフォルダ（cacheDir/picker）。
  * 一時ファイルは作らない（zip はコピー・展開せず、選んだファイルから直接読む）。利用者のフォルダに書くのはお気に入りのフォルダだけ。
  * どれもブロッキングなので IO スレッドで呼ぶ
@@ -56,10 +56,10 @@ class PickerFiles(context: Context) {
     /** フォルダが読めない（許可が切れた・消えた） */
     class FolderLostException(cause: Throwable? = null) : IOException("folder lost", cause)
 
-    /** お気に入りのフォルダに、保存フォルダ（NavHUD）でないフォルダを選んだ（20261210-D01）。name は選んだフォルダの名前 */
+    /** お気に入りのフォルダに、保存フォルダ（NavHUD）でないフォルダを選んだ。name は選んだフォルダの名前 */
     class NotAppFolderException(val name: String) : IOException("not $APP_DIR: $name")
 
-    // ---- アプリの保存フォルダ（20261210-D01。Documents/NavHUD）----
+    // ---- アプリの保存フォルダ（Documents/NavHUD）----
 
     /**
      * 保存フォルダ Documents/NavHUD を先に作る（MediaStore。Android 11（API 30）から。共有の領域の Documents に、アプリがファイルを足せる）。
@@ -199,14 +199,14 @@ class PickerFiles(context: Context) {
 
     private fun inspect(doc: FolderDoc, want: FileKind, zone: ZoneId): List<ScanItem> {
         val uri = doc.uri.toUri()
-        val head = stream(uri).use { readUpTo(it, FileKinds.HEAD_BYTES) }
+        val head = stream(uri).use { FileAccess.readUpTo(it, FileKinds.HEAD_BYTES) }
         val zip = SessionZip.isZip(head.copyOf(minOf(head.size, 4)))
         return when (want) {
             FileKind.TRACK -> if (zip) FolderScan.trackZip(doc, peekZip(uri)) else FolderScan.trackCsv(doc, head)
             FileKind.WAYPOINTS -> when {
                 zip -> emptyList()
                 doc.size > Tuning.PICKER_WP_MAX_BYTES -> emptyList()
-                else -> FolderScan.waypoints(doc, stream(uri).use { readUpTo(it, Tuning.PICKER_WP_MAX_BYTES) }, zone)
+                else -> FolderScan.waypoints(doc, stream(uri).use { FileAccess.readUpTo(it, Tuning.PICKER_WP_MAX_BYTES) }, zone)
             }
             FileKind.UNKNOWN -> emptyList()
         }
@@ -270,7 +270,7 @@ class PickerFiles(context: Context) {
 
     /**
      * 選んだツリーから Favorites のフォルダを決める（なければ作る）: 選んだフォルダの名前が Favorites ならそのまま、
-     * 20261210-D01 から、選んだフォルダは保存フォルダ（NavHUD）でなければならない（許可を NavHUD だけにするため）。中の Favorites を見つけ（なければ作り）、
+     * 選んだフォルダは保存フォルダ（NavHUD）でなければならない（許可を NavHUD だけにするため）。中の Favorites を見つけ（なければ作り）、
      * その文書の id を返す
      * @throws FolderLostException 読めない・作れない
      * @throws NotAppFolderException NavHUD でないフォルダを選んだ
@@ -305,7 +305,7 @@ class PickerFiles(context: Context) {
     /** favorites.json を読む（なければ空の一覧。中身が読めなければ Error） */
     fun readFavorites(tree: Uri, favId: String): Pair<FavoritesRead, String?> {
         val f = favoriteFiles(tree, favId)[FavoritesJson.FILE_NAME] ?: return FavoritesRead.Ok(emptyList()) to null
-        val text = stream(f.first).use { String(readUpTo(it, 4 * 1024 * 1024), Charsets.UTF_8) }
+        val text = stream(f.first).use { String(FileAccess.readUpTo(it, 4 * 1024 * 1024), Charsets.UTF_8) }
         return FavoritesJson.read(text) to text
     }
 
@@ -359,17 +359,6 @@ class PickerFiles(context: Context) {
         md.digest().toHex()
     }
 
-    private fun readUpTo(input: InputStream, max: Int): ByteArray {
-        val buf = ByteArray(max)
-        var n = 0
-        while (n < max) {
-            val r = input.read(buf, n, max - n)
-            if (r < 0) break
-            n += r
-        }
-        return buf.copyOf(n)
-    }
-
     companion object {
         /** スキャンの結果のキャッシュの鍵（結果の中にスキャンした日時がある） */
         private const val SCAN_STAMP = "scan1"
@@ -384,8 +373,7 @@ class PickerFiles(context: Context) {
         /** 保存フォルダを先に作れなかったとき、選ぶ画面で開く場所（Documents。「新しいフォルダ」で NavHUD を作ってもらう） */
         val DOCUMENTS_URI: Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents")
 
-        /** 保存フォルダを先に作れたとき、選ぶ画面で開く場所（Documents/NavHUD。20261210-D01） */
+        /** 保存フォルダを先に作れたとき、選ぶ画面で開く場所（Documents/NavHUD） */
         val APP_DIR_URI: Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Documents/$APP_DIR")
-        val DOWNLOADS_URI: Uri = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download")
     }
 }

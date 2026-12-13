@@ -1,6 +1,8 @@
 package io.github.eightbrows.navhud.core.nav
 
 import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.ui.NavCore
+import io.github.eightbrows.navhud.ui.NavViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -8,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 位置の状態の点滅（20261212-D04）: WEAK・NO FIX になってから 30 秒、0.5 秒点く・0.5 秒消えるをくり返し、そのあとは点いたまま。
+ * 位置の状態の点滅: WEAK・NO FIX になってから 30 秒、0.5 秒点く・0.5 秒消えるをくり返し、そのあとは点いたまま。
  * 状態が変わるとまた 30 秒点滅する。FIX は点滅しない
  */
 class FixBlinkTest {
@@ -73,7 +75,7 @@ class FixBlinkTest {
         assertNull(b.nextChangeInMs(100))
     }
 
-    /** 画面を離れて戻っても（同じ FixBlink に同じ状態を渡すだけなので）数え直さない。NavViewModel が持つ */
+    /** 画面を離れて戻っても（同じ FixBlink に同じ状態を渡すだけなので）数え直さない。NavViewModel の NavCore が持つ */
     @Test
     fun returningToTheScreenDoesNotRestart() {
         val b = FixBlink()
@@ -81,7 +83,9 @@ class FixBlinkTest {
         b.update(FixStatus.WEAK, 20_000)
         assertTrue(b.blinking(29_999))
         assertFalse(b.blinking(30_000))
-        assertTrue(io.github.eightbrows.navhud.ui.NavViewModel::class.java.declaredFields.any { it.type == FixBlink::class.java })
+        // 画面が作り直されても残るもの（NavViewModel → その中の NavCore）が持っている
+        assertTrue(NavViewModel::class.java.declaredFields.any { it.type == NavCore::class.java })
+        assertTrue(NavCore::class.java.declaredFields.any { it.type == FixBlink::class.java })
     }
 
     @Test
@@ -95,7 +99,7 @@ class FixBlinkTest {
     }
 
     /**
-     * 20261212-D08: 点滅の「消えている」間も文字を出す。WEAK は明るい黄色と暗い黄色（40%）、NO FIX は反転（赤の地に黒の文字）と
+     * 点滅の「消えている」間も文字を出す。WEAK は明るい黄色と暗い黄色（40%）、NO FIX は反転（赤の地に黒の文字）と
      * 通常（暗い地に赤の文字）。点滅のあとは点いたまま（WEAK は明るい黄色・NO FIX は反転）。速さ・30 秒・状態が変わると始め直すのは前と同じ
      */
     @Test

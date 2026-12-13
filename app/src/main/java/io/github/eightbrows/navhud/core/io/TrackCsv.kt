@@ -5,7 +5,7 @@ import java.io.InputStream
 import java.time.Instant
 
 /**
- * 読んだ track.csv。resumeElapsedNs は一時停止からの再開点（gap_before=true の点）の経過時間 [ns]（20261125-D01。歩数の区間の境目。
+ * 読んだ track.csv。resumeElapsedNs は一時停止からの再開点（gap_before=true の点）の経過時間 [ns]（歩数の区間の境目。
  * 列がない・経過時間がない点は入れない）
  */
 data class TrackParseResult(val fixes: List<Fix>, val skippedLines: Int, val resumeElapsedNs: List<Long> = emptyList())
@@ -23,64 +23,50 @@ object TrackCsv {
     fun parse(text: String): TrackParseResult = parse(text.lineSequence())
 
     fun parse(lines: Sequence<String>): TrackParseResult {
-        val iter = lines.iterator()
-        if (!iter.hasNext()) return TrackParseResult(emptyList(), 0)
-
-        val header = iter.next().removePrefix("\uFEFF").split(',').map { it.trim() }
-        val col = header.withIndex().associate { (i, name) -> name to i }
-        val iLat = col["latitude"]
-        val iLon = col["longitude"]
-        val iEpoch = col["epoch_ms"]
-        val iIso = col["utc_iso8601"]
-        val iAlt = col["altitude_ellipsoid_m"]
-        val iSpeed = col["speed_mps"]
-        val iBearing = col["bearing_deg"]
-        val iBearingAcc = col["bearing_acc_deg"]
-        val iHorizAcc = col["horizontal_acc_m"]
-        // 歩数との時刻合わせ（20261124-D01）。列がない・読めない点は null
-        val iElapsed = col["elapsed_realtime_ns"]
-        // 一時停止からの再開点（20261125-D01。歩数の区間の境目）
-        val iGap = col["gap_before"]
+        val csv = CsvTable.of(lines) ?: return TrackParseResult(emptyList(), 0)
+        val point = PointColumns(csv)
+        val iAlt = csv.column("altitude_ellipsoid_m")
+        val iSpeed = csv.column("speed_mps")
+        val iBearing = csv.column("bearing_deg")
+        val iBearingAcc = csv.column("bearing_acc_deg")
+        val iHorizAcc = csv.column("horizontal_acc_m")
+        // 歩数との時刻合わせに使う。列がない・読めない点は null
+        val iElapsed = csv.column("elapsed_realtime_ns")
+        // 一時停止からの再開点（歩数の区間の境目）
+        val iGap = csv.column("gap_before")
 
         val fixes = ArrayList<Fix>()
         val resumes = ArrayList<Long>()
         var skipped = 0
-        while (iter.hasNext()) {
-            val line = iter.next()
-            if (line.isBlank()) continue
-            val f = line.split(',')
-            fun str(i: Int?): String? = i?.let { f.getOrNull(it) }?.trim()?.takeIf { it.isNotEmpty() }
-            fun dbl(i: Int?): Double? = str(i)?.toDoubleOrNull()?.takeIf { it.isFinite() }
-            fun flt(i: Int?): Float? = str(i)?.toFloatOrNull()?.takeIf { it.isFinite() }
-
-            val lat = dbl(iLat)
-            val lon = dbl(iLon)
-            val time = str(iEpoch)?.toLongOrNull()
-                ?: str(iIso)?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() }
+        for (r in csv.rows()) {
+            val lat = point.lat(r)
+            val lon = point.lon(r)
+            val time = point.timeMs(r)
             if (lat == null || lon == null || time == null) {
                 skipped++
                 continue
             }
 
-            val speed = flt(iSpeed)
+            val speed = r.float(iSpeed)
             val bearingValid = if (iBearingAcc != null) {
-                flt(iBearingAcc)?.let { it > 0f } ?: false
+                r.float(iBearingAcc)?.let { it > 0f } ?: false
             } else {
                 speed == null || speed > 0f
             }
 
+            val elapsedNs = r.long(iElapsed)
             fixes += Fix(
                 timeMs = time,
                 lat = lat,
                 lon = lon,
-                altRawM = dbl(iAlt),
+                altRawM = r.double(iAlt),
                 speedMps = speed,
-                bearingDeg = if (bearingValid) flt(iBearing) else null,
-                horizAccM = flt(iHorizAcc),
-                bearingAccDeg = if (bearingValid) flt(iBearingAcc) else null,
-                elapsedNs = str(iElapsed)?.toLongOrNull(),
+                bearingDeg = if (bearingValid) r.float(iBearing) else null,
+                horizAccM = r.float(iHorizAcc),
+                bearingAccDeg = if (bearingValid) r.float(iBearingAcc) else null,
+                elapsedNs = elapsedNs,
             )
-            if (str(iGap).equals("true", ignoreCase = true)) str(iElapsed)?.toLongOrNull()?.let { resumes += it }
+            if (r.str(iGap).equals("true", ignoreCase = true)) elapsedNs?.let { resumes += it }
         }
         return TrackParseResult(fixes, skipped, resumes)
     }
@@ -90,30 +76,15 @@ object TrackCsv {
      * 読める行の決まりは parse と同じ（緯度・経度・時刻が読める行だけを数える）。
      */
     fun summarize(lines: Sequence<String>): TrackSummary {
-        val iter = lines.iterator()
-        if (!iter.hasNext()) return TrackSummary(0, 0, null, null)
-
-        val header = iter.next().removePrefix("\uFEFF").split(',').map { it.trim() }
-        val col = header.withIndex().associate { (i, name) -> name to i }
-        val iLat = col["latitude"]
-        val iLon = col["longitude"]
-        val iEpoch = col["epoch_ms"]
-        val iIso = col["utc_iso8601"]
-
+        val csv = CsvTable.of(lines) ?: return TrackSummary(0, 0, null, null)
+        val point = PointColumns(csv)
         var points = 0
         var skipped = 0
         var start: Long? = null
         var end: Long? = null
-        while (iter.hasNext()) {
-            val line = iter.next()
-            if (line.isBlank()) continue
-            val f = line.split(',')
-            fun str(i: Int?): String? = i?.let { f.getOrNull(it) }?.trim()?.takeIf { it.isNotEmpty() }
-            fun dbl(i: Int?): Double? = str(i)?.toDoubleOrNull()?.takeIf { it.isFinite() }
-
-            val time = str(iEpoch)?.toLongOrNull()
-                ?: str(iIso)?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() }
-            if (dbl(iLat) == null || dbl(iLon) == null || time == null) {
+        for (r in csv.rows()) {
+            val time = point.timeMs(r)
+            if (point.lat(r) == null || point.lon(r) == null || time == null) {
                 skipped++
                 continue
             }
@@ -122,6 +93,21 @@ object TrackCsv {
             end = end?.let { maxOf(it, time) } ?: time
         }
         return TrackSummary(points, skipped, start, end)
+    }
+
+    /** どの点にも要る値（緯度・経度・時刻）の列 */
+    private class PointColumns(csv: CsvTable) {
+        private val iLat = csv.column("latitude")
+        private val iLon = csv.column("longitude")
+        private val iEpoch = csv.column("epoch_ms")
+        private val iIso = csv.column("utc_iso8601")
+
+        fun lat(r: CsvTable.Row): Double? = r.double(iLat)
+        fun lon(r: CsvTable.Row): Double? = r.double(iLon)
+
+        /** epoch_ms、読めなければ utc_iso8601 */
+        fun timeMs(r: CsvTable.Row): Long? =
+            r.long(iEpoch) ?: r.str(iIso)?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() }
     }
 }
 

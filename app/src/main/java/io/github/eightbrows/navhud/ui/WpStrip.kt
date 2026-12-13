@@ -1,0 +1,131 @@
+package io.github.eightbrows.navhud.ui
+
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.nav.NavState
+import io.github.eightbrows.navhud.core.view.WpStripLayout
+
+/**
+ * 横並びの WP ボタン列（§6.4。いつも出す）。左から WP1, WP2…（左右にスクロール。core の WpStripLayout.items）。
+ * WP の操作は FILE の WP タブ。WP リストがないときは空の列（高さは同じ）。
+ * ボタンの幅は「見せる数」で決まる。次の WP が変わったら、それが中央に来るよう自動でスクロールする。
+ * タップ = 到達済みの切替（到達済みは色反転、無効 WP はグレーで押せない）。長押し = その WP を地図の中心に（PAN）。
+ */
+@Composable
+internal fun WpStrip(
+    state: NavState,
+    onToggleReached: (Int) -> Unit,
+    onPanTo: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .height(WpStripHeight)
+            .padding(horizontal = 6.dp, vertical = Tuning.WP_STRIP_PADDING_V_DP.dp),
+    ) {
+        val visible = state.settings.wpButtonsMax.coerceAtLeast(1)
+        val listWidth = maxWidth
+        val itemWidth = (listWidth - WpButtonGap * (visible - 1)) / visible
+        val scroll = rememberScrollState()
+        val density = LocalDensity.current
+        val stepPx = with(density) { (itemWidth + WpButtonGap).toPx() }
+        val viewPx = with(density) { listWidth.toPx() }
+        val next = state.nextWpIndex
+        LaunchedEffect(next, visible, state.waypoints.size, viewPx) {
+            // 次の WP を左から2番目へ（1番目は1つ前の WP。次の WP が最初なら左詰め）
+            val first = WpStripLayout.firstIndex(next) ?: return@LaunchedEffect
+            scroll.animateScrollTo((first * stepPx).toInt().coerceIn(0, scroll.maxValue))
+        }
+        val a = state.settings.buttonOpacityPct / 100f
+        val items = WpStripLayout.items(state.waypoints.size)
+        Row(horizontalArrangement = Arrangement.spacedBy(WpButtonGap)) {
+            // WP リストがなければ空の列
+            if (items.isNotEmpty()) Row(
+                Modifier.width(listWidth).horizontalScroll(scroll),
+                horizontalArrangement = Arrangement.spacedBy(WpButtonGap),
+            ) {
+                for (item in items) {
+                    val i = item.index
+                    val wp = state.waypoints[i]
+                    val color = when {
+                        !wp.enabled -> HudColors.WpDisabled
+                        i == next -> HudColors.Active
+                        else -> HudColors.Wp
+                    }
+                    WpStripButton(
+                        wp.name, itemWidth, color,
+                        inverted = wp.reached && wp.enabled,
+                        enabled = wp.enabled,
+                        alpha = a,
+                        onTap = { onToggleReached(i) },
+                        onLongPress = { onPanTo(i) },
+                    )
+                }
+                // 最後のほうでも次の WP を2番目に置けるよう、右端に空きを足す
+                val slots = WpStripLayout.trailingSlots(visible)
+                if (slots > 0) Spacer(Modifier.width((itemWidth + WpButtonGap) * slots - WpButtonGap))
+            }
+        }
+    }
+}
+
+@Composable
+private fun WpStripButton(
+    text: String,
+    width: Dp,
+    color: Color,
+    inverted: Boolean,
+    enabled: Boolean,
+    /** ボタンの不透明度（設定） */
+    alpha: Float,
+    onTap: () -> Unit,
+    onLongPress: (() -> Unit)? = null,
+) {
+    val shape = RoundedCornerShape(4.dp)
+    Box(
+        Modifier
+            .width(width)
+            .fillMaxHeight()
+            .overlayButton(color, inverted, alpha, shape)
+            .pointerInput(enabled, onTap, onLongPress) {
+                detectTapGestures(
+                    onTap = { if (enabled) onTap() },
+                    onLongPress = onLongPress?.let { f -> { f() } },
+                )
+            }
+            .padding(horizontal = 4.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        OverlayButtonText(text, color, inverted, alpha, HudText.mono13.copy(fontSize = 12.sp))
+    }
+}
+
+/** 横並びの WP ボタン列の高さ */
+private val WpStripHeight = Tuning.WP_STRIP_HEIGHT_DP.dp
+
+private val WpButtonGap = Tuning.WP_BUTTON_GAP_DP.dp

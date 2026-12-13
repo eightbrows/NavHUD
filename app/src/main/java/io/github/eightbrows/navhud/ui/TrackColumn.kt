@@ -1,0 +1,168 @@
+package io.github.eightbrows.navhud.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.nav.NavState
+import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.replay.ReplaySpeed
+import io.github.eightbrows.navhud.core.view.MainLayout
+
+/**
+ * 左の列（軌跡の操作。数値の欄の下。縮尺の操作列とは逆の左側）。並びは core の MainLayout.trackControls:
+ * LIVE は ⇄ LIVE だけ。REPLAY は上から ⇄ REPLAY、FILE（ファイルの画面を開く）、縦の再生位置のスライダー（残りの高さいっぱい。
+ * 下が始まり、上が終わり。指を離したときにシークする）、再生 / 一時停止（▶ / ❚❚、終わりは END）、
+ * 倍速の ＋ / ×N / −（×1 / ×2 / ×5 / ×10 / ×30。端ではグレー。§6.7）。よく押す倍速のボタンを、指に近い一番下に置く。
+ * 不透明度はボタンの不透明度（設定。右の操作列と同じ）。
+ */
+@Composable
+internal fun TrackColumn(
+    state: NavState,
+    replay: ReplayUiState,
+    onToggleSourceKind: () -> Unit,
+    onPickTrack: () -> Unit,
+    onTogglePlay: () -> Unit,
+    onSlower: () -> Unit,
+    onFaster: () -> Unit,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val start = replay.startMs
+    val end = replay.endMs
+    var dragging by remember { mutableStateOf<Float?>(null) }
+    val a = state.settings.buttonOpacityPct / 100f
+    val trackH = Tuning.TRACK_BUTTON_HEIGHT_DP.dp
+    val speedH = Tuning.REPLAY_SPEED_BUTTON_HEIGHT_DP.dp
+    Column(
+        modifier.padding(vertical = SidePaddingV),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(SideButtonGap),
+    ) {
+        for (c in MainLayout.trackControls(state.sourceKind)) when (c) {
+            // タップで LIVE ⇔ REPLAY（2 行: ⇄ と今の入力）
+            MainLayout.TrackControl.SOURCE -> {
+                val kind = if (state.sourceKind == SourceKind.LIVE) "LIVE" else "REPLAY"
+                SideButton("⇄\n$kind", onToggleSourceKind, height = trackH, alpha = a)
+            }
+            // ファイルの画面（軌跡）を開く
+            MainLayout.TrackControl.FILE -> SideButton("FILE", onPickTrack, height = trackH, alpha = a)
+            // 再生位置のスライダー: FILE のすぐ下から、再生のボタンのすぐ上まで
+            MainLayout.TrackControl.SEEK -> if (start != null && end != null && end > start) {
+                val now = (state.nowMs ?: start).coerceIn(start, end)
+                val frac = dragging ?: ((now - start).toFloat() / (end - start))
+                VerticalSeekBar(
+                    fraction = frac,
+                    onDrag = { dragging = it },
+                    onRelease = {
+                        dragging?.let { onSeek(start + ((end - start) * it).toLong()) }
+                        dragging = null
+                    },
+                    alpha = a,
+                    modifier = Modifier.weight(1f).width(SideButtonSize),
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            MainLayout.TrackControl.PLAY -> {
+                val play = when {
+                    replay.finished -> "END"
+                    state.playing -> "❚❚"
+                    else -> "▶"
+                }
+                SideButton(play, onTogglePlay, enabled = replay.ready && !replay.finished, fontSize = 16.sp, alpha = a)
+            }
+            // 倍速（一番下）: ＋ で1段速く、− で1段遅く。×N は表示だけ
+            MainLayout.TrackControl.FASTER ->
+                SideButton("＋", onFaster, enabled = ReplaySpeed.faster(replay.speed) != null, height = speedH, fontSize = 20.sp, alpha = a)
+            MainLayout.TrackControl.SPEED -> OutlinedText(AnnotatedString("×${replay.speed}"), HudText.mono15.copy(fontSize = 14.sp), Modifier.alpha(a))
+            MainLayout.TrackControl.SLOWER ->
+                SideButton("−", onSlower, enabled = ReplaySpeed.slower(replay.speed) != null, height = speedH, fontSize = 20.sp, alpha = a)
+        }
+    }
+}
+
+/**
+ * 縦の再生位置のスライダー: 下が始まり（0）、上が終わり（1）。つまみを上へ動かすと先へ進む。触った所へすぐ動き、
+ * 動かしている間は onDrag、指を離したら onRelease（そこでシークする）。幅いっぱいが触れる範囲（線は細く、つまみは大きめ）。
+ */
+@Composable
+private fun VerticalSeekBar(
+    fraction: Float,
+    onDrag: (Float) -> Unit,
+    onRelease: () -> Unit,
+    alpha: Float,
+    modifier: Modifier = Modifier,
+) {
+    val drag by rememberUpdatedState(onDrag)
+    val release by rememberUpdatedState(onRelease)
+    val density = LocalDensity.current
+    val thumbR = with(density) { (Tuning.REPLAY_SEEK_THUMB_DP / 2).dp.toPx() }
+    val track = with(density) { Tuning.REPLAY_SEEK_TRACK_DP.dp.toPx() }
+    val maxExclusion = with(density) { Tuning.SEEK_GESTURE_EXCLUSION_MAX_DP.dp.toPx() }
+    val on = HudColors.Scale
+    val off = HudColors.WpReached
+    Canvas(
+        modifier
+            // 「戻る」ジェスチャーを止める: スライダーの範囲だけ。Android が受け付けるのは片側の縦 200dp までなので、
+            // 長いときはつまみを中心に 200dp（core の MainLayout.seekExclusion）
+            .systemGestureExclusion { c ->
+                val h = c.size.height.toFloat()
+                val y = thumbR + (h - thumbR * 2) * (1f - fraction.coerceIn(0f, 1f))
+                val band = MainLayout.seekExclusion(0f, h, y, maxExclusion)
+                androidx.compose.ui.geometry.Rect(0f, band.start, c.size.width.toFloat(), band.endInclusive)
+            }
+            .pointerInput(Unit) {
+            // つまみの中心が動く範囲（上下につまみの半径の余白）で、y → 0〜1（下が 0）
+            fun fracAt(y: Float): Float {
+                val span = (size.height - thumbR * 2).coerceAtLeast(1f)
+                return (1f - (y - thumbR) / span).coerceIn(0f, 1f)
+            }
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                down.consume()
+                drag(fracAt(down.position.y))
+                while (true) {
+                    val e = awaitPointerEvent()
+                    val c = e.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!c.pressed) break
+                    c.consume()
+                    drag(fracAt(c.position.y))
+                }
+                release()
+            }
+        },
+    ) {
+        val x = size.width / 2
+        val top = thumbR
+        val bottom = size.height - thumbR
+        val y = bottom - (bottom - top) * fraction.coerceIn(0f, 1f)
+        // 線: 終わりまでの残りは暗いグレー、始まりから今までは UI の色。つまみは UI の色の丸
+        drawLine(off.copy(alpha = off.alpha * alpha), Offset(x, top), Offset(x, bottom), strokeWidth = track, cap = StrokeCap.Round)
+        drawLine(on.copy(alpha = on.alpha * alpha), Offset(x, y), Offset(x, bottom), strokeWidth = track, cap = StrokeCap.Round)
+        drawCircle(on.copy(alpha = on.alpha * alpha), radius = thumbR, center = Offset(x, y))
+    }
+}

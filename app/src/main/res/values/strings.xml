@@ -12,6 +12,10 @@
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
     <string name="delete">Delete</string>
+    <string name="quit">Cancel</string>
+    <string name="close">Close</string>
+    <!-- 名前を並べるときの区切り -->
+    <string name="list_separator">", "</string>
     <string name="loading">Loading…</string>
     <string name="value_seconds">%1$s s</string>
     <string name="value_minutes">%1$s min</string>
@@ -82,9 +86,9 @@
     <string name="back_to_toc">▲ Top</string>
     <string name="default_value">(Default: %1$s)</string>
     <string name="sec_position_heading">Position &amp; heading</string>
-    <string name="sec_rings_track">Track</string>
+    <string name="sec_track">Track</string>
     <string name="sec_info">Permissions, about &amp; sources</string>
-    <string name="sec_display">Numbers</string>
+    <string name="sec_numbers">Numbers</string>
     <string name="color_white">White</string>
     <string name="color_green">Green</string>
     <string name="color_amber">Amber</string>
@@ -156,7 +160,7 @@
     <string name="sec_reach">Arrival detection</string>
     <string name="settings_preset_values">%1$s values</string>
     <string name="settings_common_values">Common values</string>
-    <!-- 20261212-D06: settings screen reordering -->
+    <!-- 設定画面の欄の名前と、見え方の小さな見出し -->
     <string name="settings_experimental">Trial</string>
     <string name="sec_alt">Altitude display</string>
     <string name="sec_predict">Prediction</string>
@@ -177,10 +181,10 @@
     <string name="band_reset">Reset to defaults</string>
     <string name="band_reset_custom">Reset to defaults…</string>
     <string name="band_copy">Copy…</string>
-    <string name="dialog_cancel">Cancel</string>
     <string name="dialog_reset_fixed">Removes the changes of %1$s (%2$d) and uses the %1$s defaults. Common values do not change.</string>
     <string name="dialog_reset_custom">Which defaults should %1$s use? The changes of %1$s are removed. Common values do not change.</string>
     <string name="dialog_defaults_of">%1$s defaults</string>
+    <string name="dialog_copy_title">Copy into a custom preset</string>
     <string name="dialog_copy">Which current values should be copied into %1$s? Common values do not change.</string>
     <string name="dialog_copy_now">Current %1$s</string>
     <string name="dialog_copy_with">with its changes (%1$d)</string>
@@ -217,7 +221,7 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="wp_ring_wp">WP</string>
     <string name="wp_ring_mid">Midpoint</string>
     <string name="wp_ring_note">Draws one thin dashed ring in the WP color (no label). Own ship: around you, through the next WP. WP: around the next WP, through you. Midpoint: around the middle of you and the next WP, through both. Drawn where it crosses the screen, even when the WP is off screen. Works on its own, even when the predicted range rings are off (while there is a next WP and not NO FIX). Display only</string>
-    <!-- 高度の表示（試験。20261210-D03） -->
+    <!-- 高度の表示 -->
     <string name="alt_tape_box">Altitude display</string>
     <string name="alt_tape">Altitude display</string>
     <string name="alt_tape_note">A vertical altitude tape at the right edge, from below the number panel to above the right control column; the center box is the current altitude. Altitude, V/S and AGL are the same values as the number panel (past points only). Display only: HDG, GS, ETA, AUTO range and arrival are not changed. Not shown for records without altitude. The items below can be changed while this is off</string>
@@ -327,7 +331,7 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="landmark_peak_low">Peaks (low)</string>
     <string name="sec_other">Other</string>
     <string name="keep_screen_on">Keep screen on</string>
-    <!-- 20261212-D07 -->
+    <!-- 開発者モード・設定を変えた回数・高度のテープの塗りの濃さ -->
     <string name="dev_mode">Developer mode</string>
     <string name="dev_mode_note">When on, each item shows how many times it was changed in the current settings file (×3 etc.), and long-pressing ⚙ on the main screen opens the developer screen. A device setting, not stored in settings files</string>
     <string name="dev_reset_counts">Reset counts to 0</string>
@@ -417,7 +421,6 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="sheet_remove">Remove from history</string>
     <string name="sheet_wp_summary">%1$s WPs</string>
     <string name="sheet_no_file">(no file)</string>
-    <string name="close">Close</string>
     <string name="about_wp_editor">WP editor</string>
     <string name="wp_list_label">List: %1$s%2$s</string>
     <string name="wp_list_none">none</string>
@@ -458,7 +461,7 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="debug_track_info">%1$s points / skipped %2$s lines</string>
     <string name="debug_waypoints">WAYPOINTS (tap to toggle reached)</string>
 
-    <!-- 設定ファイル（20261209-D04） -->
+    <!-- 設定ファイル -->
     <string name="sec_files">Settings files</string>
     <string name="files_mine">This device’s settings</string>
     <string name="files_using_band">Using the settings of “%1$s”</string>
@@ -479,7 +482,6 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="files_switch">Switch</string>
     <string name="files_diff">Differences</string>
     <string name="files_dup_row">Duplicate</string>
-    <string name="files_delete">Delete</string>
     <string name="files_delete_title">Delete settings file</string>
     <string name="files_delete_confirm">Delete “%1$s”? If it is in use, NavHUD switches back to “This device’s settings”.</string>
     <string name="files_copy_name">%1$s copy</string>
@@ -497,7 +499,6 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="files_short_empty">The short name cannot be empty (length: 1–%1$d). The previous short name is kept.</string>
     <string name="files_mine_short">Self</string>
     <string name="files_edit_title">Edit settings file</string>
-    <string name="files_edit_save">Save</string>
     <string name="files_msg_saved">Saved to “%1$s”.</string>
     <string name="files_msg_save_failed">The file could not be saved.</string>
     <string name="files_err_other_format">The format is different (this file uses format %1$s; this version reads format %2$s). Choose a file exported from this version of NavHUD. It was not imported.</string>
@@ -523,8 +524,6 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="diff_unknown_item">unknown item, skipped</string>
     <string name="diff_out_of_range">out of range, uses %1$s</string>
     <string name="diff_add">Add to list</string>
-    <string name="diff_cancel">Cancel</string>
-    <string name="diff_close">Close</string>
     <string name="diff_display_mode">Display mode</string>
     <string name="diff_custom_base">Based on</string>
     <string name="diff_custom_copied">Copied</string>
@@ -532,11 +531,11 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="diff_ring_min">Minutes (ring %1$d)</string>
     <string name="diff_table_map">Map: %1$s</string>
     <string name="diff_table_landmark">Landmark: %1$s</string>
-    <!-- 20261209-D06 -->
+    <!-- メイン画面の「戻る」 -->
     <string name="back_again_to_exit">Press back again to close</string>
     <string name="picker_title">Track &amp; WP</string>
     <string name="picker_loaded">Loaded: %1$s</string>
-    <!-- 20261212-D06 -->
+    <!-- 「WP の一覧・編集…」・WP設定の書き出していない変更の帯 -->
     <string name="wp_list_edit">WP list / edit…</string>
     <string name="wp_dirty_band">⚠ Unexported changes</string>
     <string name="wp_dirty_band_note">Not saved in the app. Use Export to keep them</string>
@@ -570,7 +569,6 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="picker_fav_nowp">+ No WP</string>
     <string name="picker_fav_missing">File not found</string>
     <string name="picker_fav_menu">Menu</string>
-    <string name="picker_fav_delete">Delete</string>
     <string name="picker_fav_empty">No favorites yet. Tap ☆ above to add the selected track and WP.</string>
     <string name="picker_fav_no_folder">Favorites are kept in Documents/NavHUD/Favorites together with copies of the files. After reinstalling, choose the folder again to get them back.</string>
     <string name="picker_fav_lost">Can\'t read the favorites folder (permission expired or the folder is gone). Choose the folder again.</string>
@@ -593,7 +591,6 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="fav_remove_text">Remove “%1$s” from favorites.\nAlso delete the copied files? (Files used by other favorites are not deleted.)</string>
     <string name="fav_remove_delete">Delete</string>
     <string name="fav_remove_keep">Keep</string>
-    <string name="fav_remove_cancel">Cancel</string>
     <string name="msg_fav_added">Added to favorites.</string>
     <string name="msg_fav_full">You can have up to %1$s favorites. Delete one first.</string>
     <string name="msg_fav_removed">Removed from favorites.</string>
@@ -602,7 +599,7 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="msg_fav_no_wp_file">The current WPs were not loaded from a file, so they can\'t be paired.</string>
     <string name="msg_fav_not_app_folder">“%1$s” is not the app folder. Choose NavHUD inside Documents.</string>
     <string name="msg_fav_folder_failed">Can\'t use the favorites folder (%1$s).</string>
-    <!-- Settings filters, NEW marks and version memory (20261212-D09) -->
+    <!-- 設定の絞り込み・新しい項目の印・版の覚え -->
     <string name="settings_filter">Filter</string>
     <string name="filter_tag_look">#Look</string>
     <string name="filter_tag_wp">#WP</string>

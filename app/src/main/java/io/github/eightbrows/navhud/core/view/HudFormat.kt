@@ -1,9 +1,9 @@
 package io.github.eightbrows.navhud.core.view
 
+import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.model.ReachInfo
 import io.github.eightbrows.navhud.core.model.ReachReason
 import io.github.eightbrows.navhud.core.nav.AglNegative
-import io.github.eightbrows.navhud.core.Tuning
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -16,7 +16,15 @@ import kotlin.math.roundToLong
 object HudFormat {
     const val NONE = "---"
 
-    private val TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
+    // 日付・時刻の書き方は、端末の言語によらず同じ
+    private fun pattern(p: String): DateTimeFormatter = DateTimeFormatter.ofPattern(p, Locale.US)
+    private val TIME = pattern("HH:mm:ss")
+    private val DATE_TIME = pattern("yyyy-MM-dd HH:mm:ss")
+    private val HM = pattern("H:mm")
+    private val MONTH_DAY_HM = pattern("M/d H:mm")
+    private val DATE_HM = pattern("yyyy-MM-dd H:mm")
+
+    private fun format(ms: Long, zone: ZoneId, f: DateTimeFormatter): String = Instant.ofEpochMilli(ms).atZone(zone).format(f)
 
     /** 方位 "062°"。 */
     fun bearing(deg: Double?): String {
@@ -68,7 +76,7 @@ object HudFormat {
 
     fun altitude(m: Double?): String = if (m == null) NONE else "%.0f m".format(Locale.US, m)
 
-    /** 地上高の文字と、警告の色で出すか（20261025-D08） */
+    /** 地上高の文字と、警告の色で出すか */
     data class AglText(val text: String, val warning: Boolean)
 
     /**
@@ -89,7 +97,25 @@ object HudFormat {
         if (lat == null || lon == null) NONE else "%.5f, %.5f".format(Locale.US, lat, lon)
 
     fun time(ms: Long?, zone: ZoneId): String =
-        if (ms == null) NONE else Instant.ofEpochMilli(ms).atZone(zone).format(TIME)
+        if (ms == null) NONE else format(ms, zone, TIME)
+
+    /** 日付と時刻 "2026-08-14 07:52:34" */
+    fun dateTime(ms: Long, zone: ZoneId): String = format(ms, zone, DATE_TIME)
+
+    /** 日付と時・分 "2026-11-04 9:30" */
+    fun dateHm(ms: Long, zone: ZoneId): String = format(ms, zone, DATE_HM)
+
+    /** 始まりと終わりの時・分: 同じ日なら "7:52"、日をまたぐなら "8/14 7:52" */
+    fun span(startMs: Long, endMs: Long, zone: ZoneId): Pair<String, String> {
+        fun day(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
+        val f = if (day(startMs) == day(endMs)) HM else MONTH_DAY_HM
+        return format(startMs, zone, f) to format(endMs, zone, f)
+    }
+
+    private fun hms(sec: Long): String = "%d:%02d:%02d".format(Locale.US, sec / 3600, sec / 60 % 60, sec % 60)
+
+    /** 長さ [ms] を H:MM:SS に */
+    fun duration(ms: Long): String = hms(ms / 1000)
 
     /**
      * 到達の理由の 1 行（WP 一覧）の中身: 理由の種類・シークで飛ばした区間か・時刻・最接近の距離。
@@ -108,12 +134,11 @@ object HudFormat {
     /** カウントダウン "+0:10:00" / "-0:05:00"。 */
     fun countdown(sec: Long?): String {
         if (sec == null) return NONE
-        val a = abs(sec)
-        return "%s%d:%02d:%02d".format(Locale.US, if (sec < 0) "-" else "+", a / 3600, a / 60 % 60, a % 60)
+        return (if (sec < 0) "-" else "+") + hms(abs(sec))
     }
 
     /**
-     * V/S [m/min]（20261104-D03）: "+45 m/min"・"-15 m/min"・"0 m/min"。5 m/min 単位に丸め（20261108-D01。Tuning.VS_DISPLAY_STEP_MPM。
+     * V/S [m/min]: "+45 m/min"・"-15 m/min"・"0 m/min"。5 m/min 単位に丸め（Tuning.VS_DISPLAY_STEP_MPM。
      * 真ん中は 0 から遠い方。上りと下りで同じ丸め方）、上りは +、下りは - を付ける（0 は付けない）。
      * ±999 を超える値は ±999（数値の欄の幅）。値がなければ "---"
      */

@@ -13,15 +13,14 @@ import kotlin.math.pow
 import kotlin.math.roundToLong
 
 /**
- * 高度の表示（20261210-D03）の画面の位置。Android に依存しない。見た目だけ。
- * テープは画面の右端（20261211-D01 から。幅 10dp（20261211-D02。D01 は 20dp）。前は右の操作列のすぐ内側で幅 50dp）。高さは数値の欄の下端から
- * 右の操作列の上の端の少し上まで（20261212-D01 から。操作列はテープのすぐ下の右端。前は下の重ねた表示（WP ボタン列など）の上端まで）。
+ * 高度の表示の画面の位置。Android に依存しない。見た目だけ。
+ * テープは画面の右端（幅 10dp）。高さは数値の欄の下端から右の操作列の上の端の少し上まで（操作列はテープのすぐ下の右端）。
  * 中央の高さが今の高度で、上が高い（px/m = テープの高さ ÷ 目盛りの幅）。
  * 目盛りのラベルはテープ（と V/S のバー）の左に右寄せで書き、操作列のボタン（avoid）にかかるラベルは書かない。
- * 地表面・次の WP の標高・海面は「80 AGL ▶」「410 WP ▶」「SEA ▶」の印でテープの左から指し、中央の枠の近くなら枠の外へ押し出す（20261212-D03。
- * 20261212-D04 から端に止めた印は ▲（上の端）・▼（下の端）。20261212-D10 から数字が左・名前が右（前は「AGL 80 ▶」））。
- * 目盛りの数字と印の文字の大きさは設定（altLabelPct・altMarkPct。20261212-D10。中央の枠の数字には効かない）で、重ならないための高さもそれに合わせる。
- * 予測の矢印はテープの左の外側（V/S のバーの左。20261212-D10）。描く順は AltTapeLayer（矢印 → 印）。
+ * 地表面・次の WP の標高・海面は「80 AGL ▶」「410 WP ▶」「SEA ▶」の印でテープの左から指し、中央の枠の近くなら枠の外へ押し出す
+ * （端に止めた印は ▲（上の端）・▼（下の端））。
+ * 目盛りの数字と印の文字の大きさは設定（altLabelPct・altMarkPct。中央の枠の数字には効かない）で、重ならないための高さもそれに合わせる。
+ * 予測の矢印はテープの左の外側（V/S のバーの左）。描く順は AltTapeLayer（矢印 → 印）。
  */
 object AltTapeBuilder {
 
@@ -51,7 +50,7 @@ object AltTapeBuilder {
             HudRect(frame.right - Tuning.ALT_TAPE_BOX_WIDTH_DP * d, cy - valueHh, frame.right, cy + valueHh),
             if (stale) "---" else Math.round(alt).toString(),
         )
-        // 目盛りのラベル・印の文字の大きさ（20261212-D10 から設定。どちらも中央の枠には効かない）
+        // 目盛りのラベル・印の文字の大きさ（設定。どちらも中央の枠には効かない）
         val labelSp = Tuning.ALT_TAPE_LABEL_SP * state.settings.altLabelPct / 100f
         val markSp = Tuning.ALT_TAPE_EDGE_SP * state.settings.altMarkPct / 100f
         val labelRight = labelRight(frame, d, c.arrow)
@@ -65,7 +64,7 @@ object AltTapeBuilder {
         }
 
         // 矢印: 中央の枠（テープが OFF なら中央の高さ）から、矢印の秒数後の高度まで（テープの端で止める）。短すぎれば描かない。
-        // 20261212-D10 からテープの左の外側（V/S のバーの左）
+        // テープの左の外側（V/S のバーの左）
         val arrow = if (!c.arrow || vsMps == null) null else {
             val tip = AltTape.arrowTipM(alt, vsMps, c.arrowSec)!!
             val toY = y(tip).coerceIn(frame.top, frame.bottom)
@@ -80,21 +79,21 @@ object AltTapeBuilder {
             val ys = y(0.0)
             if (ys > frame.bottom) null else AltSurface(ys.takeIf { it >= frame.top }, ys.coerceAtLeast(frame.top), GroundInk.NORMAL)
         }
-        // 地表面（足元の地面の標高 = 高度 − AGL から下を茶色の半透明の塗り。20261211-D02。前は斜線）。AGL がマイナスなら中央の高さで止める
+        // 地表面（足元の地面の標高 = 高度 − AGL から下を茶色の半透明の塗り）。AGL がマイナスなら中央の高さで止める
         val agl = state.aglM
         val groundM = ts.groundM
         val groundInk = if (groundM == null || agl == null) GroundInk.NORMAL else AltTape.groundInk(c, alt, agl, vsMps)
         val groundY: Float? = if (!c.ground || stale || groundM == null || agl == null) null else if (agl < 0) cy else y(groundM)
         val ground = groundY?.takeIf { it <= frame.bottom }?.let { AltSurface(it.takeIf { y -> y >= frame.top }, it.coerceAtLeast(frame.top), groundInk) }
 
-        // 地表面・海面・次の WP の標高の印（20261212-D02。20261212-D10 から「数字 名前 ▶」で、海面は数字なしの「SEA ▶」）:
+        // 地表面・海面・次の WP の標高の印（「数字 名前 ▶」で、海面は数字なしの「SEA ▶」）:
         // 「80 AGL ▶」「SEA ▶」「410 WP ▶」を三角がテープの左の縁に接するように書き、▶ でその高さを指す。テープの外なら端に止める
         // （WP は上の外なら上の端・下の外なら下の端、AGL は下の端、SEA は下の外なら下の端・上の外（0 m 未満にいる）なら上の端）。
         // 指す高さが中央の枠の近く（枠の上下の範囲 + 文字の高さの半分）なら枠の外へ押し出し、上なら枠のすぐ上、下か同じならすぐ下（▶ のまま）。
         // 同じ側に 2 つ以上あれば今の高度に近い順に枠から外へ 1 行ずつ。重なるときは SEA を AGL のすぐ下、WP は空いている行へ 1 行ずつずらす
-        // （下の端では下から SEA・AGL・WP）。20261212-D04 から三角は、指す高さがテープの範囲の中なら ▶、上の端を越えたら ▲、下の端を越えたら ▼
+        // （下の端では下から SEA・AGL・WP）。三角は、指す高さがテープの範囲の中なら ▶、上の端を越えたら ▲、下の端を越えたら ▼
         // （端に止めた印。押し出した印は範囲の中なので ▶）。
-        // 20261212-D10: 1 行の高さ lh は印の文字の大きさに合わせる。100% より大きいときは、大きくなった分（上下の半分ずつ）だけ印の置ける範囲の端を
+        // 1 行の高さ lh は印の文字の大きさに合わせる。100% より大きいときは、大きくなった分（上下の半分ずつ）だけ印の置ける範囲の端を
         // テープの中へ寄せて、端の印が数値の欄・右の操作列へ 100% のときより張り出さないようにする（目盛りのラベルの端と同じ考え方）
         val lh = HudSceneBuilder.lineHeight(markSp, m)
         val endPad = ((lh - HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_EDGE_SP, m)) / 2).coerceAtLeast(0f)
@@ -124,7 +123,7 @@ object AltTapeBuilder {
             wants += Want(AltEdgeKind.SEA, null, GroundInk.NORMAL, ys.coerceIn(endTop, endBottom),
                 if (abs(ys - cy) >= near) null else if (alt < 0) Push.UP else Push.DOWN, abs(alt), arrowOf(ys))
         }
-        // WP: 次の WP の標高。テープの中ならマゼンタの三角（テープの右の縁から左向き）も前と同じく描く
+        // WP: 次の WP の標高。テープの中ならマゼンタの三角（テープの右の縁から左向き）も描く
         val wpElev = ts.wpElevM
         var wpMark: Float? = null
         if (c.wpMark && !stale && wpElev != null) {
@@ -173,8 +172,8 @@ object AltTapeBuilder {
         wants.firstOrNull { it.kind == AltEdgeKind.WP && it.dir == null }?.let { w -> placed += mark(w, resolve(w.y), false) }
         val marks = placed.toList()
 
-        // 20261211-D02: 端の文字の左の端は、同じ高さにあるボタン（avoid）の右の端まで（minLeft。文字がそれより長いときは、画面の側が
-        // 文字を小さくして収める）。20261212-D01 からテープは操作列の上で止まるので、ふつうはかからない
+        // 端の文字の左の端は、同じ高さにあるボタン（avoid）の右の端まで（minLeft。文字がそれより長いときは、画面の側が
+        // 文字を小さくして収める）。テープは操作列の上で止まるので、ふつうはかからない
         fun minLeft(e: AltEdge): Float? = avoid
             .filter { it.top < e.y + lh / 2 && it.bottom > e.y - lh / 2 && it.right <= e.right && it.right > frame.left - Tuning.ALT_TAPE_BOX_WIDTH_DP * 2 * d }
             .maxOfOrNull { it.right + Tuning.ALT_TAPE_VS_BAR_GAP_DP * d }
@@ -188,13 +187,12 @@ object AltTapeBuilder {
     }
 
     /**
-     * 高度の表示の全体が ON か（ON なら画面外の矢印・文字の枠の右の縁をテープの左にする）。20261212-D01 から右の操作列は ON でも右端
-     * （D01〜D02 はここで操作列を中央の枠の左へ動かした）
+     * 高度の表示の全体が ON か（ON なら画面外の矢印・文字の枠の右の縁をテープの左にする）。右の操作列は ON でも右端
      */
     fun isOn(state: NavState): Boolean = state.settings.altTape.on
 
     /**
-     * 目盛りのラベルの右の端 [px]: V/S のバーの左。矢印の部品が ON なら矢印（矢じり）の左（20261212-D10。矢印と数字を重ねない。
+     * 目盛りのラベルの右の端 [px]: V/S のバーの左。矢印の部品が ON なら矢印（矢じり）の左（矢印と数字を重ねない。
      * 矢印が出ていないときも同じ所に置き、数字が左右に動かないようにする）
      */
     fun labelRight(frame: HudRect, density: Float, arrow: Boolean): Float {
@@ -213,7 +211,7 @@ object AltTapeBuilder {
     )
 
     /**
-     * テープの枠: 画面の右端（すき間 EDGE_GAP）、数値の欄の下端から、右の操作列の上の端（reserved.rightSpan の上。20261212-D01）の
+     * テープの枠: 画面の右端（すき間 EDGE_GAP）、数値の欄の下端から、右の操作列の上の端（reserved.rightSpan の上）の
      * END_GAP 上まで。操作列がない（reserved.right が 0 か rightSpan がない）ときは下の重ねた表示の上まで。高さが足りなければ null
      */
     fun frame(rect: HudRect, reserved: HudInsets, numberBands: List<ClosedFloatingPointRange<Float>>, density: Float): HudRect? {
@@ -262,7 +260,7 @@ object AltTapeBuilder {
             if (yy < frame.top - 0.5f || yy > frame.bottom + 0.5f) continue
             val major = v % step == 0L
             // ラベルは中央の枠（NO FIX は出さない = box が null）と重ならない所だけ。テープの上下の端の目盛りのラベルは、テープの中へずらして書く。
-            // ラベルはテープの左に右寄せ。操作列のボタン（avoid）にかかるラベルは書かない（20261211-D01）
+            // ラベルはテープの左に右寄せ。操作列のボタン（avoid）にかかるラベルは書かない
             val ly = yy.coerceIn(frame.top + labelHh, frame.bottom - labelHh)
             val text = v.toString()
             val hw = HudSceneBuilder.textBlockBox(listOf(text), P(0f, 0f), labelSp, m).hw
@@ -270,11 +268,11 @@ object AltTapeBuilder {
             val label = if (!major || box == null) null
             else text.takeIf {
                 abs(ly - (box.rect.top + box.rect.bottom) / 2) > (box.rect.bottom - box.rect.top) / 2 + labelHh &&
-                    avoid.none { a -> a.left < lr.right && lr.left < a.right && a.top < lr.bottom && lr.top < a.bottom }
+                    avoid.none(lr::overlaps)
             }
             out += AltTick(yy.coerceIn(frame.top, frame.bottom), major, label, ly)
         }
-        // 20261212-D10: 文字を大きくして、端でテープの中へずらしたラベルが隣のラベルにかかるときは、中央から遠い方を書かない
+        // 文字を大きくして、端でテープの中へずらしたラベルが隣のラベルにかかるときは、中央から遠い方を書かない
         val cy = (frame.top + frame.bottom) / 2
         val kept = mutableListOf<AltTick>()
         for (t in out.filter { it.label != null }.sortedBy { abs(it.labelY - cy) }) if (kept.none { abs(it.labelY - t.labelY) < 2 * labelHh }) kept += t
@@ -288,13 +286,13 @@ object AltTapeBuilder {
     const val ARROW_HEAD_HALF = 0.6f
 
     /**
-     * 印の文字の部品（20261212-D10）: 左から 数字 → 名前 → 三角（「80 AGL ▶」「410 WP ▲」「-29 AGL ▶」）。海面は数字なしの「SEA ▼」など。
-     * 三角は AltEdge.arrow（範囲の中 ▶・上の端を越えた ▲・下の端を越えた ▼）。日本語・英語とも同じ書き方（前は「AGL 80 ▶」）
+     * 印の文字の部品: 左から 数字 → 名前 → 三角（「80 AGL ▶」「410 WP ▲」「-29 AGL ▶」）。海面は数字なしの「SEA ▼」など。
+     * 三角は AltEdge.arrow（範囲の中 ▶・上の端を越えた ▲・下の端を越えた ▼）。日本語・英語とも同じ書き方
      */
     fun markParts(e: AltEdge): AltMarkParts = AltMarkParts(e.value?.toString(), e.kind.name, e.arrow.glyph)
 
     /**
-     * 印の部品の置き場所（20261212-D10）: 三角の右の縁がテープの左の縁 right、名前はその左の決まった幅の列（nameW は AGL・SEA・WP のいちばん長い幅）の
+     * 印の部品の置き場所: 三角の右の縁がテープの左の縁 right、名前はその左の決まった幅の列（nameW は AGL・SEA・WP のいちばん長い幅）の
      * 左寄せ、数字は名前の列のすぐ左に右寄せ。数字の桁数・名前の長さによらず、三角・名前の始まり・数字の右の縁が縦にそろう。
      * arrowW は三角 3 種のいちばん長い幅、spaceW は空白 1 つの幅
      */
@@ -308,9 +306,9 @@ object AltTapeBuilder {
 }
 
 /**
- * 高度の表示（20261210-D03）の描くもの [px]。frame はテープの枠。tape はテープの部品（背景・枠・目盛り・中央の枠）を描くか。
+ * 高度の表示の描くもの [px]。frame はテープの枠。tape はテープの部品（背景・枠・目盛り・中央の枠）を描くか。
  * stale は NO FIX（テープを灰色に）。wpMark は次の WP の標高の三角の高さ（テープの中のときだけ）。edges は端の文字（文字は描く側で作る）。
- * labelRight は目盛りのラベルの右の端（20261211-D01 からテープの左に書く）
+ * labelRight は目盛りのラベルの右の端（テープの左に書く）
  */
 data class AltTapeDraw(
     val frame: HudRect,
@@ -325,21 +323,21 @@ data class AltTapeDraw(
     val sea: AltSurface?,
     val edges: List<AltEdge>,
     val labelRight: Float = frame.left,
-    /** 目盛りのラベル・印の文字の大きさ [sp]（20261212-D10。設定の % を掛けたあと） */
+    /** 目盛りのラベル・印の文字の大きさ [sp]（設定の % を掛けたあと） */
     val labelSp: Float = Tuning.ALT_TAPE_LABEL_SP,
     val markSp: Float = Tuning.ALT_TAPE_EDGE_SP,
 )
 
 /**
- * 描く順（先のものが奥。20261212-D10）: テープ（地・塗り・目盛りの線・枠）→ 目盛りのラベル → WP の三角 → V/S のバー → 矢印 → 中央の枠 → 印。
+ * 描く順（先のものが奥）: テープ（地・塗り・目盛りの線・枠）→ 目盛りのラベル → WP の三角 → V/S のバー → 矢印 → 中央の枠 → 印。
  * 画面の側はこの並びのとおりに描く。印は矢印より前
  */
 enum class AltTapeLayer { TAPE, LABELS, WP_MARK, VS_BAR, ARROW, BOX, MARKS }
 
-/** 印の部品: 数字（海面は null）・名前・三角（20261212-D10） */
+/** 印の部品: 数字（海面は null）・名前・三角 */
 data class AltMarkParts(val number: String?, val name: String, val arrow: String)
 
-/** 印の部品の置き場所 [px]: 数字の右の縁・名前の左の縁・三角の右の縁（20261212-D10） */
+/** 印の部品の置き場所 [px]: 数字の右の縁・名前の左の縁・三角の右の縁 */
 data class AltMarkColumns(val numberRight: Float, val nameLeft: Float, val arrowRight: Float)
 
 /** 目盛り 1 本: 高さ・ラベルのある目盛りか・ラベル（中央の枠に重なる・NO FIX は null）・ラベルの中心の高さ（テープの端ではテープの中へずらす） */
@@ -351,20 +349,20 @@ data class AltBox(val rect: HudRect, val text: String)
 /** V/S のバー: 左右・0 の線の高さ・先の高さ。up は上り（緑）か、下り（黄） */
 data class AltVsBar(val left: Float, val right: Float, val zeroY: Float, val endY: Float, val up: Boolean)
 
-/** 矢印（シアン）: x（テープの左の外側。20261212-D10）・始まり（中央の枠の縁）・先 */
+/** 矢印（シアン）: x（テープの左の外側）・始まり（中央の枠の縁）・先 */
 data class AltArrow(val x: Float, val fromY: Float, val toY: Float)
 
 /** 地表面・海面: 境目の線の高さ（テープの上より上なら null）、塗る所の上の端（ここからテープの下まで）、地表面の線の色 */
 data class AltSurface(val lineY: Float?, val fillTop: Float, val ink: GroundInk)
 
 /**
- * 印の種類（20261212-D02。20261212-D03 に海面を MSL（今の高度の数字）から SEA（数字なし）にした）: AGL（地表面の高さ）・SEA（海面の高さ）・
+ * 印の種類: AGL（地表面の高さ）・SEA（海面の高さ）・
  * WP（次の WP の標高）
  */
 enum class AltEdgeKind { AGL, SEA, WP }
 
 /**
- * 印の三角（20261212-D04）: RIGHT ▶（指す高さがテープの範囲の中。中央の枠の近くから押し出した印も）・UP ▲（上の端を越えたので上の端に止めた）・
+ * 印の三角: RIGHT ▶（指す高さがテープの範囲の中。中央の枠の近くから押し出した印も）・UP ▲（上の端を越えたので上の端に止めた）・
  * DOWN ▼（下の端を越えたので下の端に止めた）
  */
 enum class AltMarkArrow(val glyph: String) { RIGHT("▶"), UP("▲"), DOWN("▼") }
@@ -373,13 +371,13 @@ enum class AltMarkArrow(val glyph: String) { RIGHT("▶"), UP("▲"), DOWN("▼"
 private enum class Push { UP, DOWN }
 
 /**
- * 印「数字 名前 ▶」（20261212-D10 から数字が左。right は三角の右の端（テープの左の縁）、y は文字の中心の高さ（▶ が指す高さ。テープの外なら端、
+ * 印「数字 名前 ▶」（right は三角の右の端（テープの左の縁）、y は文字の中心の高さ（▶ が指す高さ。テープの外なら端、
  * pushed なら中央の枠のすぐ上か下）。value は m の整数（AGL は地上高（設定「AGL のマイナス」に従う）、WP は WP の標高、SEA は null）。
  * AGL は地表面の線の色）
  */
 data class AltEdge(
     val kind: AltEdgeKind, val value: Int?, val ink: GroundInk, val right: Float = 0f, val y: Float = 0f, val minLeft: Float? = null,
     val pushed: Boolean = false,
-    /** 三角（20261212-D04） */
+    /** 三角 */
     val arrow: AltMarkArrow = AltMarkArrow.RIGHT,
 )

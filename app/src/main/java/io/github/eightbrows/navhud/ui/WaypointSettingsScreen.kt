@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -21,15 +19,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -45,9 +41,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,16 +63,13 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
 
-/** WP エディタ（ブラウザで WP リストを作る・直すページ。20261102-D01）。WP設定の画面と、設定画面の情報の欄から開く */
+/** WP エディタ（ブラウザで WP リストを作る・直すページ）。WP設定の画面と、設定画面の情報の欄から開く */
 internal const val WP_EDITOR_URL = "https://eightbrows.github.io/navhud-wp-editor/"
-
-private val Body get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp, color = HudColors.Scale)
-private val Small get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = HudColors.ScaleDim)
 
 /**
  * WP設定画面（§6.5）。≡ のドラッグで並べ替え、有効/無効スイッチ、タップで編集。
- * 追加・貼り付け・エクスポート・WP エディタ・逆順・時刻の一括調整・クリア（20261212-D06 から WP の操作はここにまとめ、インポートはなくした。
- * 読み込むのは FILE の画面の WP タブから）。アプリ内には保存しない。書き出していない変更があるときは、上に目立つ帯を出す（自動で保存はしない）
+ * 追加・貼り付け・エクスポート・WP エディタ・逆順・時刻の一括調整・クリア
+ * （読み込むのは FILE の画面の WP タブから）。アプリ内には保存しない。書き出していない変更があるときは、上に目立つ帯を出す（自動で保存はしない）
  */
 @Composable
 fun WaypointSettingsScreen(
@@ -112,11 +105,11 @@ fun WaypointSettingsScreen(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             HudButton(stringResource(R.string.back), onBack)
-            Text(stringResource(R.string.wp_settings_title), style = Body.copy(fontSize = 18.sp))
+            Text(stringResource(R.string.wp_settings_title), style = HudText.mono14.copy(fontSize = 18.sp))
         }
-        // 書き出していない変更の印（20261212-D06）: 見落とさないように、上に黄色の地の帯（自動で保存はしない）
+        // 書き出していない変更の印: 見落とさないように、上に黄色の地の帯（自動で保存はしない）
         if (wpUi.dirty) DirtyBand()
-        // 上の行のボタン（core の WpOps.BUTTONS。20261212-D06 からインポートはない）
+        // 上の行のボタン（core の WpOps.BUTTONS）
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             for (op in WpOps.BUTTONS) {
                 val enabled = WpOps.enabled(op, wps.size, wps.any { it.targetTime != null }, wpUi.listName != null)
@@ -124,12 +117,12 @@ fun WaypointSettingsScreen(
                     WpOps.Op.ADD -> HudButton(stringResource(R.string.wp_add), { editing = -1 })
                     WpOps.Op.PASTE -> HudButton(stringResource(R.string.wp_paste), onPaste)
                     WpOps.Op.EXPORT -> HudButton(stringResource(R.string.wp_export), onExport, enabled = enabled)
-                    // WP エディタ（20261102-D01）: ブラウザで開く（開けるアプリがない端末では何もしない）
+                    // WP エディタ: ブラウザで開く（開けるアプリがない端末では何もしない）
                     WpOps.Op.EDITOR -> HudButton(stringResource(R.string.wp_editor) + " ↗", { runCatching { uriHandler.openUri(WP_EDITOR_URL) } })
-                    // 20261212-D08: 確かめは出さない（もう一度押せば戻る。core の ConfirmRules）
+                    // 確かめは出さない（もう一度押せば戻る。core の ConfirmRules）
                     WpOps.Op.REVERSE -> HudButton(stringResource(R.string.wp_reverse), onReverse, enabled = enabled)
                     WpOps.Op.ADJUST_TIMES -> HudButton(stringResource(R.string.wp_adjust_times), { adjusting = true }, enabled = enabled)
-                    // クリア（20261102-D01）: リストを外し、前回のリストの覚えも消す。20261212-D08 から確かめは書き出していない編集があるときだけ
+                    // クリア: リストを外し、前回のリストの覚えも消す。確かめは書き出していない編集があるときだけ
                     WpOps.Op.CLEAR -> HudButton(
                         stringResource(R.string.wp_clear),
                         { if (ConfirmRules.clearWaypoints(wpUi.dirty)) confirmClear = true else onClear() },
@@ -144,14 +137,14 @@ fun WaypointSettingsScreen(
                 wpUi.listName ?: stringResource(R.string.wp_list_none),
                 if (wpUi.dirty) stringResource(R.string.wp_list_dirty) else "",
             ),
-            style = Small.copy(color = if (wpUi.dirty) HudColors.Caution else HudColors.ScaleDim),
+            style = HudText.mono12Dim.copy(color = if (wpUi.dirty) HudColors.Caution else HudColors.ScaleDim),
         )
-        Text(stringResource(R.string.wp_not_saved_note), style = Small.copy(fontSize = 11.sp))
-        if (wpUi.loading) Text(stringResource(R.string.loading), style = Small.copy(color = HudColors.Caution))
-        wpUi.message?.let { Text(it.asString(), style = Small.copy(color = HudColors.Caution)) }
+        Text(stringResource(R.string.wp_not_saved_note), style = HudText.mono12Dim.copy(fontSize = 11.sp))
+        if (wpUi.loading) Text(stringResource(R.string.loading), style = HudText.mono12Dim.copy(color = HudColors.Caution))
+        wpUi.message?.let { Text(it.asString(), style = HudText.mono12Dim.copy(color = HudColors.Caution)) }
 
         if (wps.isEmpty()) {
-            Text(stringResource(R.string.wp_empty), style = Body.copy(color = HudColors.ScaleDim))
+            Text(stringResource(R.string.wp_empty), style = HudText.mono14.copy(color = HudColors.ScaleDim))
         }
         ReorderableWaypointList(
             wps = wps,
@@ -164,17 +157,13 @@ fun WaypointSettingsScreen(
     }
 
     if (confirmClear) {
-        AlertDialog(
-            onDismissRequest = { confirmClear = false },
-            title = { Text(stringResource(R.string.wp_clear_title)) },
-            text = { Text(stringResource(R.string.wp_clear_confirm)) },
-            confirmButton = {
-                TextButton(onClick = {
-                    onClear()
-                    confirmClear = false
-                }) { Text(stringResource(R.string.wp_clear)) }
+        ConfirmDialog(
+            stringResource(R.string.wp_clear_title), stringResource(R.string.wp_clear_confirm), stringResource(R.string.wp_clear),
+            onConfirm = {
+                onClear()
+                confirmClear = false
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel)) } },
+            onDismiss = { confirmClear = false },
         )
     }
     if (adjusting) {
@@ -211,15 +200,15 @@ fun WaypointSettingsScreen(
     }
 }
 
-/** 書き出していない変更の帯（20261212-D06）: 黄色の地に黒の太字「⚠ 書き出していない変更があります」と、下に小さく「エクスポートで保存します」 */
+/** 書き出していない変更の帯: 黄色の地に黒の太字「⚠ 書き出していない変更があります」と、下に小さく「エクスポートで保存します」 */
 @Composable
 private fun DirtyBand() {
     Column(
         Modifier.fillMaxWidth().background(HudColors.Caution, RoundedCornerShape(6.dp)).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(stringResource(R.string.wp_dirty_band), style = Body.copy(color = HudColors.Background, fontWeight = FontWeight.Bold))
-        Text(stringResource(R.string.wp_dirty_band_note), style = Small.copy(color = HudColors.Background))
+        Text(stringResource(R.string.wp_dirty_band), style = HudText.mono14.copy(color = HudColors.Background, fontWeight = FontWeight.Bold))
+        Text(stringResource(R.string.wp_dirty_band_note), style = HudText.mono12Dim.copy(color = HudColors.Background))
     }
 }
 
@@ -297,7 +286,7 @@ private fun ReorderableWaypointList(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("≡", style = Body.copy(fontSize = 22.sp, color = HudColors.ScaleDim))
+                    Text("≡", style = HudText.mono14.copy(fontSize = 22.sp, color = HudColors.ScaleDim))
                 }
                 Column(
                     Modifier
@@ -312,37 +301,29 @@ private fun ReorderableWaypointList(
                     }
                     Text(
                         "${i + 1}. ${wp.name}" + if (wp.reached) "  ✓" else "",
-                        style = Body.copy(color = nameColor),
+                        style = HudText.mono14.copy(color = nameColor),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    // 緯度・経度も、入らなければ緯度と経度の間で次の行へ（20261025-D13）
-                    WrappedItems(coordinateItems(CoordinateText.format(wp.lat, wp.lon)), " ", Small)
+                    // 緯度・経度も、入らなければ緯度と経度の間で次の行へ
+                    WrappedItems(coordinateItems(CoordinateText.format(wp.lat, wp.lon)), " ", HudText.mono12Dim)
                     val details = listOfNotNull(
                         wp.eleM?.let { stringResource(R.string.wp_detail_elevation, "%.0f".format(Locale.US, it)) },
                         wp.targetTime?.let { stringResource(R.string.wp_detail_target, TimeText.format(it)) },
                         wp.deadlineTime?.let { stringResource(R.string.wp_detail_deadline, TimeText.format(it)) },
                         wp.radiusM?.let { stringResource(R.string.wp_detail_radius, "%.0f".format(Locale.US, it)) },
                     )
-                    // 1 行に入らないときは、項目の切れ目で次の行へ（20261025-D13）
-                    WrappedItems(details, "  ", Small)
+                    // 1 行に入らないときは、項目の切れ目で次の行へ
+                    WrappedItems(details, "  ", HudText.mono12Dim)
                     // 到達済みなら、到達の理由・時刻・最接近（§5.4）
                     wp.reach?.takeIf { wp.reached }?.let {
-                        WrappedItems(reachItems(HudFormat.reach(it, ZoneId.systemDefault())), " ", Small.copy(color = HudColors.Caution))
+                        WrappedItems(reachItems(HudFormat.reach(it, ZoneId.systemDefault())), " ", HudText.mono12Dim.copy(color = HudColors.Caution))
                     }
                 }
                 Switch(
                     checked = wp.enabled,
                     onCheckedChange = { onSetEnabled(i, it) },
-                    // マゼンタは「次の WP」専用なので、スイッチは白〜グレー
-                    colors = SwitchDefaults.colors(
-                        checkedThumbColor = HudColors.Background,
-                        checkedTrackColor = HudColors.Scale,
-                        checkedBorderColor = HudColors.Scale,
-                        uncheckedThumbColor = HudColors.ScaleDim,
-                        uncheckedTrackColor = HudColors.Background,
-                        uncheckedBorderColor = HudColors.WpDisabled,
-                    ),
+                    colors = hudSwitchColors(),
                     modifier = Modifier.padding(horizontal = 8.dp),
                 )
             }
@@ -393,43 +374,39 @@ private fun WaypointEditDialog(
         )
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(if (isNew) R.string.wp_add_title else R.string.wp_edit_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.wp_name)) }, singleLine = true)
-                OutlinedTextField(
-                    coord, { coord = it },
-                    label = { Text("lat, lon") },
-                    placeholder = { Text("34.69370, 135.50230") },
-                    singleLine = true,
-                )
-                OutlinedTextField(
-                    ele, { ele = it },
-                    label = { Text(stringResource(R.string.wp_elevation_hint)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
-                OutlinedTextField(target, { target = it }, label = { Text(stringResource(R.string.wp_target_hint)) }, singleLine = true)
-                OutlinedTextField(deadline, { deadline = it }, label = { Text(stringResource(R.string.wp_deadline_hint)) }, singleLine = true)
-                OutlinedTextField(
-                    radius, { radius = it },
-                    label = { Text(stringResource(R.string.wp_radius_hint)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                )
-                error?.let { Text(stringResource(it), color = HudColors.Warning, fontSize = 13.sp) }
-            }
+    HudDialog(
+        stringResource(if (isNew) R.string.wp_add_title else R.string.wp_edit_title), onDismiss,
+        confirm = { DialogButton(stringResource(R.string.save), ::save) },
+        dismiss = {
+            if (!isNew) DialogButton(stringResource(R.string.delete), onDelete, color = HudColors.Warning)
+            DialogButton(stringResource(R.string.cancel), onDismiss)
         },
-        confirmButton = { TextButton(onClick = ::save) { Text(stringResource(R.string.save)) } },
-        dismissButton = {
-            Row {
-                if (!isNew) TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = HudColors.Warning) }
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-            }
-        },
-    )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.wp_name)) }, singleLine = true)
+            OutlinedTextField(
+                coord, { coord = it },
+                label = { Text("lat, lon") },
+                placeholder = { Text("34.69370, 135.50230") },
+                singleLine = true,
+            )
+            OutlinedTextField(
+                ele, { ele = it },
+                label = { Text(stringResource(R.string.wp_elevation_hint)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+            OutlinedTextField(target, { target = it }, label = { Text(stringResource(R.string.wp_target_hint)) }, singleLine = true)
+            OutlinedTextField(deadline, { deadline = it }, label = { Text(stringResource(R.string.wp_deadline_hint)) }, singleLine = true)
+            OutlinedTextField(
+                radius, { radius = it },
+                label = { Text(stringResource(R.string.wp_radius_hint)) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+            error?.let { Text(stringResource(it), color = HudColors.Warning, fontSize = 13.sp) }
+        }
+    }
 }
 
 /**
@@ -447,54 +424,47 @@ private fun TimeAdjustDialog(
     var time by remember { mutableStateOf(wps[base].targetTime?.let(TimeText::format).orEmpty()) }
     var error by remember { mutableStateOf<Int?>(null) }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.wp_adjust_times)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.wp_base), fontSize = 13.sp)
-                Column(
-                    Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    for (i in timed) {
-                        val wp = wps[i]
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    base = i
-                                    time = wp.targetTime?.let(TimeText::format).orEmpty()
-                                }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = base == i, onClick = null)
-                            Text(
-                                "${i + 1}. ${wp.name}  ${TimeText.format(wp.targetTime!!)}" + if (!wp.enabled) stringResource(R.string.wp_disabled_suffix) else "",
-                                fontSize = 14.sp,
-                            )
-                        }
+    fun apply() {
+        val t = TimeText.parse(time) ?: return run { error = R.string.wp_err_time }
+        onApply(base, t)
+    }
+    HudDialog(stringResource(R.string.wp_adjust_times), onDismiss, confirm = { DialogButton(stringResource(R.string.wp_adjust), ::apply) }) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.wp_base), fontSize = 13.sp)
+            Column(
+                Modifier.heightIn(max = 220.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                for (i in timed) {
+                    val wp = wps[i]
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                base = i
+                                time = wp.targetTime?.let(TimeText::format).orEmpty()
+                            }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = base == i, onClick = null)
+                        Text(
+                            "${i + 1}. ${wp.name}  ${TimeText.format(wp.targetTime!!)}" + if (!wp.enabled) stringResource(R.string.wp_disabled_suffix) else "",
+                            fontSize = 14.sp,
+                        )
                     }
                 }
-                OutlinedTextField(time, { time = it }, label = { Text(stringResource(R.string.wp_base_target_hint)) }, singleLine = true)
-                Text(stringResource(R.string.wp_adjust_note), fontSize = 12.sp)
-                error?.let { Text(stringResource(it), color = HudColors.Warning, fontSize = 13.sp) }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                val t = TimeText.parse(time) ?: return@TextButton run { error = R.string.wp_err_time }
-                onApply(base, t)
-            }) { Text(stringResource(R.string.wp_adjust)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+            OutlinedTextField(time, { time = it }, label = { Text(stringResource(R.string.wp_base_target_hint)) }, singleLine = true)
+            Text(stringResource(R.string.wp_adjust_note), fontSize = 12.sp)
+            error?.let { Text(stringResource(it), color = HudColors.Warning, fontSize = 13.sp) }
+        }
+    }
 }
 
 /**
  * 項目を区切り（separator）でつないで並べる。1 行に入らないときは、入らない項目から次の行に送る（項目の途中では切らない。
- * 行の分け方は core の ItemWrap）。1 つで幅に入らない項目は、その行の端を … にする。20261025-D13
+ * 行の分け方は core の ItemWrap）。1 つで幅に入らない項目は、その行の端を … にする
  */
 @Composable
 private fun WrappedItems(items: List<String>, separator: String, style: TextStyle) {

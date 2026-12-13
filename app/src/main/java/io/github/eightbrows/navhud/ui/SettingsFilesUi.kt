@@ -18,9 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -49,8 +46,8 @@ import io.github.eightbrows.navhud.core.nav.TravelMode
 import io.github.eightbrows.navhud.core.view.SettingsFilesLayout
 
 /**
- * 設定ファイルの画面の状態（20261209-D04。SPEC §5.7・§6.9）。rows の先頭は自分の設定（設定ファイル名は画面の言語で出すので空）。
- * activeId が null なら自分の設定を使っている。activeShortName は今の識別名（自分の設定で覚えていなければ空 = 画面の言語の「自分」）。
+ * 設定ファイルの画面の状態（SPEC §5.7・§6.9）。rows の先頭は自端末の設定（設定ファイル名は画面の言語で出すので空）。
+ * activeId が null なら自端末の設定を使っている。activeShortName は今の識別名（自端末の設定で覚えていなければ空 = 画面の言語の「自分」）。
  * message は一覧とまとまりに出す知らせ（足した・いっぱい・読めない・保存した / できなかった）
  */
 data class SettingsFilesUi(
@@ -61,12 +58,12 @@ data class SettingsFilesUi(
     val activeComment: String = "",
     val full: Boolean = false,
     val message: UiText? = null,
-    /** 今使っている設定ファイルの、設定を変えた回数（20261212-D07。開発者モードのとき項目の名前の横に出す） */
+    /** 今使っている設定ファイルの、設定を変えた回数（開発者モードのとき項目の名前の横に出す） */
     val counts: Map<String, Int> = emptyMap(),
 )
 
 /**
- * 設定画面から呼ぶ設定ファイルの操作（20261209-D04。20261209-D05 に識別名。20261209-D06 から「書き出す」「複製する」は一覧の各行へ移した）
+ * 設定画面から呼ぶ設定ファイルの操作
  */
 data class SettingsFileActions(
     val onRename: (String) -> Unit = {},
@@ -76,7 +73,7 @@ data class SettingsFileActions(
     val onOpenList: () -> Unit = {},
 )
 
-/** 違いの画面（読み込む前・一覧の「違いを見る」）。importing なら「一覧に追加」「やめる」（20261209-D06）、そうでなければ「閉じる」だけ */
+/** 違いの画面（読み込む前・一覧の「違いを見る」）。importing なら「一覧に追加」「やめる」、そうでなければ「閉じる」だけ */
 data class SettingsDiffUi(
     val name: String,
     val shortName: String,
@@ -87,20 +84,14 @@ data class SettingsDiffUi(
     val importing: Boolean,
 )
 
-private val Title get() = TextStyle(fontSize = 18.sp, color = HudColors.Scale)
-private val Heading get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = HudColors.ScaleDim)
-private val Label get() = TextStyle(fontSize = 14.sp, color = HudColors.Scale)
-private val Note get() = TextStyle(fontSize = 12.sp, lineHeight = 15.sp, color = HudColors.ScaleDim)
-private val Value get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = HudColors.Scale)
-
-/** 編集の画面（20261209-D05。複製したあと・一覧の「編集」）: 設定ファイル名（自分の設定はなし）・識別名・コメント */
+/** 編集の画面（複製したあと・一覧の「編集」）: 設定ファイル名（自端末の設定はなし）・識別名・コメント */
 data class SettingsFileEditUi(val id: String, val name: String, val shortName: String, val comment: String, val isMine: Boolean)
 
-/** 設定ファイル名（自端末の設定は画面の言語の「自端末の設定」。20261209-D06 から。前は「自分の設定」） */
+/** 設定ファイル名（自端末の設定は画面の言語の「自端末の設定」） */
 @Composable
 internal fun fileName(row: SettingsLibrary.Row): String = if (row.isMine) stringResource(R.string.files_mine) else row.name
 
-/** 識別名（20261209-D05。自端末の設定で覚えていなければ画面の言語の「自端末」） */
+/** 識別名（自端末の設定で覚えていなければ画面の言語の「自端末」） */
 @Composable
 internal fun fileShortName(row: SettingsLibrary.Row): String = if (row.isMine) mineShortOr(row.shortName) else row.shortName
 
@@ -108,25 +99,16 @@ internal fun fileShortName(row: SettingsLibrary.Row): String = if (row.isMine) m
 @Composable
 internal fun mineShortOr(saved: String): String = saved.ifEmpty { stringResource(R.string.files_mine_short) }
 
-/**
- * 識別名の欄（20261209-D05）: 4 文字まで（全角・半角とも 1 文字。5 文字目は入らない）。空にすると赤い注意を出し、保存しない（前の識別名のまま）
- */
+/** 識別名の欄: 4 文字まで（全角・半角とも 1 文字。5 文字目は入らない）。空にすると赤い注意を出す（保存しない） */
 @Composable
-internal fun ShortNameField(value: String, onValue: (String) -> Unit) {
+private fun ShortNameField(value: String, onValue: (String) -> Unit) {
     val empty = SettingsFileNames.checkShortName(value) != SettingsFileNames.ShortNameCheck.OK
     FieldBox(error = empty) {
-        BasicTextField(
-            value,
-            { v -> onValue(SettingsFileNames.typedShortName(v)) },
-            singleLine = true,
-            textStyle = Value.copy(fontSize = 15.sp),
-            cursorBrush = SolidColor(HudColors.Scale),
-            modifier = Modifier.fillMaxWidth(),
-        )
+        InputField(value, { onValue(SettingsFileNames.typedShortName(it)) }, HudText.mono13.copy(fontSize = 15.sp), singleLine = true)
     }
     Text(
         stringResource(if (empty) R.string.files_short_empty else R.string.files_short_note, SettingsFileNames.SHORT_MAX),
-        style = Note.copy(color = if (empty) HudColors.Warning else HudColors.ScaleDim),
+        style = HudText.note.copy(color = if (empty) HudColors.Warning else HudColors.ScaleDim),
     )
 }
 
@@ -139,64 +121,76 @@ internal fun SettingsFileUsingBand(name: String) {
             .background(HudColors.Predict)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Text(stringResource(R.string.files_using_band, name), style = Label.copy(color = HudColors.Background, fontWeight = FontWeight.Bold))
+        Text(stringResource(R.string.files_using_band, name), style = HudText.label.copy(color = HudColors.Background, fontWeight = FontWeight.Bold))
     }
 }
 
 /**
- * 「今の設定ファイル」のまとまり（設定画面の「設定ファイル」の欄）: 設定ファイル名（自端末の設定は変えられない）・識別名（4 文字まで。20261209-D05）・
- * コメント（500 字まで・改行可）・「設定ファイル一覧・操作」（20261209-D06。前の「一覧・読み込み」。「書き出す」「複製する」は一覧の各行へ移した）。
- * 知らせ（保存した・できなかったなど）はボタンの下
+ * 「今の設定ファイル」のまとまり（設定画面の「設定ファイル」の欄）: 設定ファイル名・識別名・コメントと、「設定ファイル一覧・操作」。
+ * 変えたらすぐ保存する。知らせ（保存した・できなかったなど）はボタンの下
  */
 @Composable
-internal fun SettingsFileBlock(
-    files: SettingsFilesUi,
-    onRename: (String) -> Unit,
-    onShortName: (String) -> Boolean,
-    onComment: (String) -> Unit,
-    onOpenList: () -> Unit,
-) {
+internal fun SettingsFileBlock(files: SettingsFilesUi, actions: SettingsFileActions) {
     val mine = files.activeId == null
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(stringResource(R.string.files_current), style = Heading)
-        Text(stringResource(R.string.files_block_note), style = Note)
-        Text(stringResource(R.string.files_name), style = Label)
-        if (mine) {
-            Text(stringResource(R.string.files_mine), style = Value.copy(fontSize = 15.sp))
-            Text(stringResource(R.string.files_name_mine_note), style = Note)
-        } else {
-            var name by remember(files.activeId) { mutableStateOf(files.activeName.orEmpty()) }
-            FieldBox {
-                BasicTextField(
-                    name,
-                    { v -> name = v.replace("\n", "").take(SettingsFileNames.NAME_MAX); onRename(name) },
-                    singleLine = true,
-                    textStyle = Value.copy(fontSize = 15.sp),
-                    cursorBrush = SolidColor(HudColors.Scale),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-        Text(stringResource(R.string.files_short), style = Label)
+        Text(stringResource(R.string.files_current), style = HudText.mono13Dim)
+        Text(stringResource(R.string.files_block_note), style = HudText.note)
+        var name by remember(files.activeId) { mutableStateOf(files.activeName.orEmpty()) }
         // 自端末の設定で覚えていなければ、画面の言語の「自端末」を入れて出す（触らなければ保存しない）
         val mineDefault = stringResource(R.string.files_mine_short)
         var short by remember(files.activeId) { mutableStateOf(if (mine) files.activeShortName.ifEmpty { mineDefault } else files.activeShortName) }
-        ShortNameField(short) { v -> short = v; onShortName(v) }
-        Text(stringResource(R.string.files_comment), style = Label)
         var comment by remember(files.activeId) { mutableStateOf(files.activeComment) }
-        FieldBox {
-            BasicTextField(
-                comment,
-                { v -> comment = v.take(SettingsFileNames.COMMENT_MAX); onComment(comment) },
-                textStyle = Value,
-                cursorBrush = SolidColor(HudColors.Scale),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            )
-        }
-        Text(stringResource(R.string.files_comment_note, comment.length, SettingsFileNames.COMMENT_MAX), style = Note)
-        HudButton(stringResource(R.string.files_list), onOpenList)
-        files.message?.let { Text(it.asString(), style = Label.copy(color = HudColors.Predict)) }
+        SettingsFileFields(
+            mine,
+            name, { name = it; actions.onRename(it) },
+            short, { short = it; actions.onShortName(it) },
+            comment, { comment = it; actions.onComment(it) },
+            mineNote = stringResource(R.string.files_name_mine_note),
+        )
+        HudButton(stringResource(R.string.files_list), actions.onOpenList)
+        files.message?.let { Text(it.asString(), style = HudText.label.copy(color = HudColors.Predict)) }
     }
+}
+
+/**
+ * 設定ファイル名・識別名・コメントの入力欄（今の設定ファイルのまとまりと編集の画面）。自端末の設定の名前は変えられない。
+ * 長さの上限と改行の扱いはここで決め、どうするか（すぐ保存するか、「保存」まで待つか）は呼ぶ側
+ */
+@Composable
+private fun SettingsFileFields(
+    isMine: Boolean,
+    name: String, onName: (String) -> Unit,
+    shortName: String, onShortName: (String) -> Unit,
+    comment: String, onComment: (String) -> Unit,
+    /** 自端末の設定の名前の下の補足文 */
+    mineNote: String? = null,
+    nameError: Boolean = false,
+) {
+    Text(stringResource(R.string.files_name), style = HudText.label)
+    if (isMine) {
+        Text(stringResource(R.string.files_mine), style = HudText.mono13.copy(fontSize = 15.sp))
+        mineNote?.let { Text(it, style = HudText.note) }
+    } else {
+        FieldBox(error = nameError) {
+            InputField(name, { onName(it.replace("\n", "").take(SettingsFileNames.NAME_MAX)) }, HudText.mono13.copy(fontSize = 15.sp), singleLine = true)
+        }
+    }
+    Text(stringResource(R.string.files_short), style = HudText.label)
+    ShortNameField(shortName, onShortName)
+    Text(stringResource(R.string.files_comment), style = HudText.label)
+    FieldBox {
+        InputField(comment, { onComment(it.take(SettingsFileNames.COMMENT_MAX)) }, HudText.mono13, Modifier.heightIn(min = 56.dp))
+    }
+    Text(stringResource(R.string.files_comment_note, comment.length, SettingsFileNames.COMMENT_MAX), style = HudText.note)
+}
+
+/** 1 つの入力欄（文字だけ。枠は FieldBox） */
+@Composable
+private fun InputField(value: String, onValue: (String) -> Unit, style: TextStyle, modifier: Modifier = Modifier, singleLine: Boolean = false) {
+    BasicTextField(
+        value, onValue, singleLine = singleLine, textStyle = style, cursorBrush = SolidColor(HudColors.Scale),
+        modifier = Modifier.fillMaxWidth().then(modifier),
+    )
 }
 
 @Composable
@@ -212,9 +206,9 @@ private fun FieldBox(error: Boolean = false, content: @Composable () -> Unit) {
 /**
  * 設定ファイルの一覧（画面いっぱいの枠）: 上に「読み込む…」と数、下に自端末の設定とほかの設定ファイル。
  * 各行は識別名・設定ファイル名・コメント（最初の 1 行の初めの 30 字。長い分は「…」）と、
- * 「切り替える」「違いを見る」「書き出す」「複製」「削除」（20261209-D06。自端末の設定は削除なし）。
+ * 「切り替える」「違いを見る」「書き出す」「複製」「削除」（自端末の設定は削除なし）。
  * 書き出す・複製の相手はその行の設定ファイル（今使っているものに限らない）。
- * 20261209-D05 の「編集」は外した（複製したあとは編集の画面が出る。今使っている設定ファイルは設定画面のまとまりで変える）
+ * 複製したあとは編集の画面が出る。今使っている設定ファイルの名前などは設定画面のまとまりで変える
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -242,14 +236,14 @@ internal fun SettingsFilesDialog(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 HudButton(stringResource(R.string.back), onDismiss)
-                Text(stringResource(R.string.files_list_title), style = Title)
+                Text(stringResource(R.string.files_list_title), style = HudText.title)
             }
-            Text(stringResource(R.string.files_count, files.rows.size - 1, SettingsFileNames.MAX_FILES), style = Note)
+            Text(stringResource(R.string.files_count, files.rows.size - 1, SettingsFileNames.MAX_FILES), style = HudText.note)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 HudButton(stringResource(R.string.files_import), onImport)
-                Text(stringResource(R.string.files_import_note), style = Note, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.files_import_note), style = HudText.note, modifier = Modifier.weight(1f))
             }
-            files.message?.let { Text(it.asString(), style = Label.copy(color = HudColors.Predict)) }
+            files.message?.let { Text(it.asString(), style = HudText.label.copy(color = HudColors.Predict)) }
             for (row in files.rows) {
                 Column(
                     Modifier
@@ -260,17 +254,17 @@ internal fun SettingsFilesDialog(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ShortNameChip(fileShortName(row), row.active)
-                        Text(fileName(row), style = Label.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f, fill = false))
+                        Text(fileName(row), style = HudText.label.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f, fill = false))
                         if (row.active) {
                             Text(
                                 stringResource(R.string.files_in_use),
-                                style = Note.copy(color = HudColors.Background, fontWeight = FontWeight.Bold),
+                                style = HudText.note.copy(color = HudColors.Background, fontWeight = FontWeight.Bold),
                                 modifier = Modifier.background(HudColors.Predict, RoundedCornerShape(3.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
                             )
                         }
                     }
                     // コメントの初め（30 字と「…」）。幅 360dp では 1 行に入らないので 2 行まで
-                    Text(SettingsFileNames.preview(row.comment).ifEmpty { stringResource(R.string.files_no_comment) }, style = Note, maxLines = 2)
+                    Text(SettingsFileNames.preview(row.comment).ifEmpty { stringResource(R.string.files_no_comment) }, style = HudText.note, maxLines = 2)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         // 並びは core の SettingsFilesLayout.rowActions（自端末の設定は削除なし）
                         for (a in SettingsFilesLayout.rowActions(row.isMine)) when (a) {
@@ -278,7 +272,7 @@ internal fun SettingsFilesDialog(
                             SettingsFilesLayout.RowAction.DIFF -> HudButton(stringResource(R.string.files_diff), { onDiff(row.id) }, small = true)
                             SettingsFilesLayout.RowAction.EXPORT -> HudButton(stringResource(R.string.files_export), { onExport(row.id) }, small = true)
                             SettingsFilesLayout.RowAction.DUPLICATE -> HudButton(stringResource(R.string.files_dup_row), { onDuplicate(row.id) }, small = true)
-                            SettingsFilesLayout.RowAction.DELETE -> HudButton(stringResource(R.string.files_delete), { confirmDelete = row }, small = true)
+                            SettingsFilesLayout.RowAction.DELETE -> HudButton(stringResource(R.string.delete), { confirmDelete = row }, small = true)
                         }
                     }
                 }
@@ -286,12 +280,10 @@ internal fun SettingsFilesDialog(
         }
     }
     confirmDelete?.let { row ->
-        AlertDialog(
-            onDismissRequest = { confirmDelete = null },
-            title = { Text(stringResource(R.string.files_delete_title)) },
-            text = { Text(stringResource(R.string.files_delete_confirm, row.name)) },
-            confirmButton = { TextButton(onClick = { onDelete(row.id); confirmDelete = null }) { Text(stringResource(R.string.files_delete)) } },
-            dismissButton = { TextButton(onClick = { confirmDelete = null }) { Text(stringResource(R.string.cancel)) } },
+        ConfirmDialog(
+            stringResource(R.string.files_delete_title), stringResource(R.string.files_delete_confirm, row.name), stringResource(R.string.delete),
+            onConfirm = { onDelete(row.id); confirmDelete = null },
+            onDismiss = { confirmDelete = null },
         )
     }
 }
@@ -302,24 +294,16 @@ internal fun ShortNameChip(text: String, active: Boolean) {
     val c = if (active) HudColors.Predict else HudColors.Scale
     Text(
         text,
-        style = Value.copy(color = c, fontWeight = FontWeight.Bold),
+        style = HudText.mono13.copy(color = c, fontWeight = FontWeight.Bold),
         maxLines = 1,
         modifier = Modifier.border(1.dp, c, RoundedCornerShape(3.dp)).padding(horizontal = 5.dp, vertical = 1.dp),
     )
 }
 
-/**
- * 書き出す前の確認（ファイルに入る情報と、入らない情報）。20261209-D05 から「保存先を選ぶ…」で Android のファイル保存の画面を開く
- */
+/** 書き出す前の確かめ（ファイルに入る情報と、入らない情報）。「保存先を選ぶ…」で Android のファイル保存の画面を開く */
 @Composable
 internal fun SettingsExportConfirm(onSave: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.files_export_title)) },
-        text = { Text(stringResource(R.string.files_export_confirm)) },
-        confirmButton = { TextButton(onClick = onSave) { Text(stringResource(R.string.files_export_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+    ConfirmDialog(stringResource(R.string.files_export_title), stringResource(R.string.files_export_confirm), stringResource(R.string.files_export_save), onSave, onDismiss)
 }
 
 /**
@@ -338,7 +322,7 @@ internal fun SettingsDiffDialog(diff: SettingsDiffUi, onAdd: () -> Unit, onClose
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(if (diff.importing) R.string.diff_title_import else R.string.diff_title_view), style = Title)
+            Text(stringResource(if (diff.importing) R.string.diff_title_import else R.string.diff_title_view), style = HudText.title)
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 InfoLine(stringResource(R.string.files_name), diff.name)
                 InfoLine(stringResource(R.string.files_short), diff.shortName)
@@ -348,36 +332,36 @@ internal fun SettingsDiffDialog(diff: SettingsDiffUi, onAdd: () -> Unit, onClose
                 InfoLine(stringResource(R.string.diff_device), listOfNotNull(diff.source.manufacturer, diff.source.model).joinToString(" ").ifEmpty { dash })
                 InfoLine(stringResource(R.string.diff_android), diff.source.androidVersion ?: dash)
                 InfoLine(stringResource(R.string.diff_exported_at), diff.source.exportedAt ?: dash)
-                Text(stringResource(if (diff.importing) R.string.diff_vs_mine else R.string.diff_vs_mine_view), style = Heading.copy(color = HudColors.Scale))
-                if (diff.rows.isEmpty()) Text(stringResource(R.string.diff_none), style = Note)
+                Text(stringResource(if (diff.importing) R.string.diff_vs_mine else R.string.diff_vs_mine_view), style = HudText.mono13Dim.copy(color = HudColors.Scale))
+                if (diff.rows.isEmpty()) Text(stringResource(R.string.diff_none), style = HudText.note)
                 val groups = TravelMode.entries.toList<TravelMode?>() + null
                 for (g in groups) {
                     val rows = diff.rows.filter { it.group == g }
                     if (rows.isEmpty()) continue
-                    Text(if (g == null) stringResource(R.string.diff_common) else presetName(g), style = Heading.copy(color = if (g == null) HudColors.Scale else presetColor(g)))
+                    Text(if (g == null) stringResource(R.string.diff_common) else presetName(g), style = HudText.mono13Dim.copy(color = if (g == null) HudColors.Scale else presetColor(g)))
                     for (r in rows) {
-                        Text("${fieldLabel(r.field)}：${valueText(r.field, r.mine)} → ${valueText(r.field, r.other)}", style = Value)
+                        Text("${fieldLabel(r.field)}：${valueText(r.field, r.mine)} → ${valueText(r.field, r.other)}", style = HudText.mono13)
                     }
                 }
                 if (diff.importing && diff.issues.isNotEmpty()) {
-                    Text(stringResource(R.string.diff_issues), style = Heading.copy(color = HudColors.Scale))
-                    Text(stringResource(R.string.diff_issues_note), style = Note)
+                    Text(stringResource(R.string.diff_issues), style = HudText.mono13Dim.copy(color = HudColors.Scale))
+                    Text(stringResource(R.string.diff_issues_note), style = HudText.note)
                     for (i in diff.issues) {
                         val (g, f) = SettingsCodec.splitKey(i.key)
                         val where = if (g == null) "" else presetName(g) + " "
                         val used = i.used
                         val what = if (used == null) stringResource(R.string.diff_unknown_item) else stringResource(R.string.diff_out_of_range, valueText(f, used))
                         val label = if (used == null) f else fieldLabel(f)
-                        Text("$where$label：${i.value}（$what）", style = Value)
+                        Text("$where$label：${i.value}（$what）", style = HudText.mono13)
                     }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // 20261209-D06: 読み込む前は「一覧に追加」（前の「足す」）と「やめる」の 2 つ（「足して切り替える」は外した。core の SettingsFilesLayout.diffButtons）
+                // 読み込む前は「一覧に追加」と「やめる」の 2 つ（core の SettingsFilesLayout.diffButtons）
                 for (b in SettingsFilesLayout.diffButtons(diff.importing)) when (b) {
                     SettingsFilesLayout.DiffButton.ADD_TO_LIST -> HudButton(stringResource(R.string.diff_add), onAdd)
-                    SettingsFilesLayout.DiffButton.CANCEL -> HudButton(stringResource(R.string.diff_cancel), onClose)
-                    SettingsFilesLayout.DiffButton.CLOSE -> HudButton(stringResource(R.string.diff_close), onClose)
+                    SettingsFilesLayout.DiffButton.CANCEL -> HudButton(stringResource(R.string.quit), onClose)
+                    SettingsFilesLayout.DiffButton.CLOSE -> HudButton(stringResource(R.string.close), onClose)
                 }
             }
         }
@@ -385,8 +369,7 @@ internal fun SettingsDiffDialog(diff: SettingsDiffUi, onAdd: () -> Unit, onClose
 }
 
 /**
- * 編集の画面（20261209-D05。複製したあと・一覧の「編集」）: 設定ファイル名（自分の設定は変えられないので出さない）・識別名・コメント。
- * 「保存」は識別名が 1〜4 文字のときだけ押せる。「やめる」は何も変えない
+ * 編集の画面（複製したあと）: 設定ファイル名・識別名・コメント。「保存」は名前があり識別名が 1〜4 文字のときだけ押せる。「キャンセル」は何も変えない
  */
 @Composable
 internal fun SettingsFileEditDialog(edit: SettingsFileEditUi, onSave: (SettingsFileEditUi) -> Unit, onDismiss: () -> Unit) {
@@ -394,52 +377,23 @@ internal fun SettingsFileEditDialog(edit: SettingsFileEditUi, onSave: (SettingsF
     val mineDefault = stringResource(R.string.files_mine_short)
     var short by remember(edit.id) { mutableStateOf(if (edit.isMine) edit.shortName.ifEmpty { mineDefault } else edit.shortName) }
     var comment by remember(edit.id) { mutableStateOf(edit.comment) }
-    val ok = SettingsFileNames.checkShortName(short) == SettingsFileNames.ShortNameCheck.OK && (edit.isMine || SettingsFileNames.cleanName(name).isNotEmpty())
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.files_edit_title)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.files_name), style = Label)
-                if (edit.isMine) {
-                    Text(stringResource(R.string.files_mine), style = Value.copy(fontSize = 15.sp))
-                } else {
-                    FieldBox(error = SettingsFileNames.cleanName(name).isEmpty()) {
-                        BasicTextField(
-                            name,
-                            { v -> name = v.replace("\n", "").take(SettingsFileNames.NAME_MAX) },
-                            singleLine = true,
-                            textStyle = Value.copy(fontSize = 15.sp),
-                            cursorBrush = SolidColor(HudColors.Scale),
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-                Text(stringResource(R.string.files_short), style = Label)
-                ShortNameField(short) { short = it }
-                Text(stringResource(R.string.files_comment), style = Label)
-                FieldBox {
-                    BasicTextField(
-                        comment,
-                        { v -> comment = v.take(SettingsFileNames.COMMENT_MAX) },
-                        textStyle = Value,
-                        cursorBrush = SolidColor(HudColors.Scale),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    )
-                }
-                Text(stringResource(R.string.files_comment_note, comment.length, SettingsFileNames.COMMENT_MAX), style = Note)
-            }
-        },
-        confirmButton = { TextButton(onClick = { onSave(edit.copy(name = name, shortName = short, comment = comment)) }, enabled = ok) { Text(stringResource(R.string.files_edit_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
+    val noName = SettingsFileNames.cleanName(name).isEmpty()
+    val ok = SettingsFileNames.checkShortName(short) == SettingsFileNames.ShortNameCheck.OK && (edit.isMine || !noName)
+    HudDialog(
+        stringResource(R.string.files_edit_title), onDismiss,
+        confirm = { DialogButton(stringResource(R.string.save), { onSave(edit.copy(name = name, shortName = short, comment = comment)) }, enabled = ok) },
+    ) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SettingsFileFields(edit.isMine, name, { name = it }, short, { short = it }, comment, { comment = it }, nameError = noName)
+        }
+    }
 }
 
 @Composable
 private fun InfoLine(label: String, value: String) {
     Column {
-        Text(label, style = Note)
-        Text(value, style = Value)
+        Text(label, style = HudText.note)
+        Text(value, style = HudText.mono13)
     }
 }
 

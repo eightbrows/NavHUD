@@ -1,9 +1,5 @@
 package io.github.eightbrows.navhud
 
-import io.github.eightbrows.navhud.core.view.WpOps
-import io.github.eightbrows.navhud.core.io.PickLoad
-import io.github.eightbrows.navhud.core.view.SettingsOutline
-import io.github.eightbrows.navhud.core.io.PickerTab
 import android.Manifest
 import android.content.ClipboardManager
 import android.content.Context
@@ -23,10 +19,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -41,39 +34,46 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModelProvider
-import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.Tuning
-import io.github.eightbrows.navhud.core.view.BackExit
-import io.github.eightbrows.navhud.ui.TrackPickerSheet
-import io.github.eightbrows.navhud.ui.PickerActions
 import io.github.eightbrows.navhud.core.io.FolderRole
-import io.github.eightbrows.navhud.source.PickerFiles
-import kotlinx.coroutines.delay
+import io.github.eightbrows.navhud.core.io.PickLoad
+import io.github.eightbrows.navhud.core.io.PickerTab
+import io.github.eightbrows.navhud.core.nav.SettingsLibrary
+import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.view.BackExit
+import io.github.eightbrows.navhud.core.view.SettingsOutline
+import io.github.eightbrows.navhud.core.view.WpOps
 import io.github.eightbrows.navhud.source.AppLanguage
 import io.github.eightbrows.navhud.source.AppPermissions
+import io.github.eightbrows.navhud.source.AppVersion
+import io.github.eightbrows.navhud.source.FileAccess
+import io.github.eightbrows.navhud.source.PickerFiles
 import io.github.eightbrows.navhud.source.TrackDocumentStore
 import io.github.eightbrows.navhud.source.WaypointDocumentStore
+import io.github.eightbrows.navhud.ui.ConfirmDialog
 import io.github.eightbrows.navhud.ui.DebugScreen
-import io.github.eightbrows.navhud.ui.SettingsDiffDialog
-import io.github.eightbrows.navhud.ui.SettingsExportConfirm
-import io.github.eightbrows.navhud.ui.SettingsFileActions
-import io.github.eightbrows.navhud.ui.SettingsFilesDialog
-import io.github.eightbrows.navhud.ui.SettingsFileEditDialog
-import io.github.eightbrows.navhud.core.nav.SettingsLibrary
 import io.github.eightbrows.navhud.ui.HudColors
 import io.github.eightbrows.navhud.ui.HudPalette
 import io.github.eightbrows.navhud.ui.LocationPermission
 import io.github.eightbrows.navhud.ui.MainScreen
 import io.github.eightbrows.navhud.ui.NavViewModel
+import io.github.eightbrows.navhud.ui.PickerActions
+import io.github.eightbrows.navhud.ui.SettingsDiffDialog
+import io.github.eightbrows.navhud.ui.SettingsExportConfirm
+import io.github.eightbrows.navhud.ui.SettingsFileActions
+import io.github.eightbrows.navhud.ui.SettingsFileEditDialog
+import io.github.eightbrows.navhud.ui.SettingsFilesDialog
 import io.github.eightbrows.navhud.ui.SettingsScreen
+import io.github.eightbrows.navhud.ui.TrackPickerSheet
 import io.github.eightbrows.navhud.ui.WaypointSettingsScreen
 import io.github.eightbrows.navhud.ui.ZipSessionDialog
 import io.github.eightbrows.navhud.ui.theme.NavHUDTheme
+import kotlinx.coroutines.delay
 
 /** 画面の切り替え（ライブラリは使わない）。 */
 private enum class Screen { MAIN, WAYPOINTS, SETTINGS, DEBUG }
 
-/** 設定ファイルを書き出すときのファイルの種類（20261209-D05。Android のファイル保存の画面に渡す） */
+/** 設定ファイルを書き出すときのファイルの種類（Android のファイル保存の画面に渡す） */
 private const val SETTINGS_FILE_MIME = "application/json"
 
 class MainActivity : ComponentActivity() {
@@ -96,58 +96,58 @@ class MainActivity : ComponentActivity() {
         setContent {
             NavHUDTheme {
                 val state by vm.state.collectAsState()
-                val replay by vm.replay.collectAsState()
-                val wpUi by vm.wp.collectAsState()
+                val replay by vm.replay.state.collectAsState()
+                val wpUi by vm.waypoints.state.collectAsState()
                 val live by vm.live.collectAsState()
                 val baseMap by vm.baseMap.collectAsState()
                 val notices by vm.notices.collectAsState()
                 var screen by rememberSaveable { mutableStateOf(Screen.MAIN) }
-                // WP設定の画面をどこから開いたか（20261212-D01）。「一覧・編集」から開いたら、戻ると FILE の画面の WP タブ
+                // WP設定の画面をどこから開いたか。「一覧・編集」から開いたら、戻ると FILE の画面の WP タブ
                 var wpListFrom by rememberSaveable { mutableStateOf(WpOps.ListFrom.OTHER) }
                 val context = LocalContext.current
 
                 // 開発用の画面の「軌跡を選ぶ」（ファイル選択で直接読み込む）
-                val pickTrack = rememberLauncherForActivityResult(TrackDocumentStore.OpenTrackDocument()) { vm.onTrackPicked(it) }
+                val pickTrack = rememberLauncherForActivityResult(TrackDocumentStore.OpenTrackDocument()) { uri -> uri?.let { vm.replay.open(it) } }
                 val onPickTrack = { pickTrack.launch(TrackDocumentStore.MIME_TYPES) }
                 val exportWaypoints = rememberLauncherForActivityResult(
                     ActivityResultContracts.CreateDocument(WaypointDocumentStore.EXPORT_MIME_TYPE),
-                ) { vm.exportWaypoints(it) }
-                // 設定ファイル（20261209-D04）: 読み込みはファイル選択（どの種類も選べる。JSON でなければ理由を出して止める）。
-                // 20261209-D05: 書き出しは Android のファイル保存の画面（保存先とファイル名を選ぶ。前は共有メニュー）
-                val filesUi by vm.files.collectAsState()
-                val developerMode by vm.developerMode.collectAsState()
-                val settingsDiff by vm.diff.collectAsState()
-                val fileEdit by vm.edit.collectAsState()
+                ) { vm.waypoints.export(it) }
+                // 設定ファイル: 読み込みはファイル選択（どの種類も選べる。JSON でなければ理由を出して止める）。
+                // 書き出しは Android のファイル保存の画面（保存先とファイル名を選ぶ）
+                val filesUi by vm.settings.files.collectAsState()
+                val developerMode by vm.settings.developerMode.collectAsState()
+                val settingsDiff by vm.settings.diff.collectAsState()
+                val fileEdit by vm.settings.edit.collectAsState()
                 var showFilesList by rememberSaveable { mutableStateOf(false) }
-                // 書き出す設定ファイル（20261209-D06。一覧の行の「書き出す」。今使っているものに限らない）。null は確認を出していない
+                // 書き出す設定ファイル（一覧の行の「書き出す」。今使っているものに限らない）。null は確認を出していない
                 var exportId by rememberSaveable { mutableStateOf<String?>(null) }
                 var confirmExport by remember { mutableStateOf(false) }
-                val importSettings = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { vm.importSettingsFile(it) }
+                val importSettings = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { vm.settings.importFile(it) }
                 val mineName = stringResource(R.string.files_mine)
                 val mineShort = stringResource(R.string.files_mine_short)
                 val copyFormat = stringResource(R.string.files_copy_name)
-                val appVersion = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
+                val appVersion = remember { AppVersion.name(this) }
                 val exportSettings = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(SETTINGS_FILE_MIME)) {
-                    vm.exportSettingsFile(it, exportId ?: SettingsLibrary.MINE, mineName, mineShort, appVersion)
+                    vm.settings.exportFile(it, exportId ?: SettingsLibrary.MINE, mineName, mineShort, appVersion)
                     exportId = null
                 }
-                // FILE（20261104-D03。20261209-D06 から軌跡と WP を選ぶ画面。20261209-D07 からプレビュー・タブ・フォルダ・お気に入り）
-                val picker by vm.picker.collectAsState()
+                // FILE（軌跡と WP を選ぶ画面）
+                val picker by vm.picker.state.collectAsState()
                 var confirmPickerWp by remember { mutableStateOf(false) }
-                // 20261211-D02: WP の操作も FILE の WP タブに移したので、開くときに前の WP の知らせを消す
+                // WP の操作も FILE の WP タブにあるので、開くときに前の WP の知らせを消す
                 val onFileButton = {
-                    vm.clearWaypointMessage()
-                    vm.openTrackPicker()
+                    vm.waypoints.clearMessage()
+                    vm.picker.open()
                 }
                 // 軌跡と WP を選ぶ画面の「ほかの場所から選ぶ…」（選んだファイルは一覧に入れて選ぶだけ。読み込むのは「読み込む」で）
-                val addPickerTrack = rememberLauncherForActivityResult(TrackDocumentStore.OpenTrackDocument()) { vm.addPickerTrack(it) }
-                val addPickerWp = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { vm.addPickerWp(it) }
-                // 軌跡・WP のフォルダ（20261209-D07。ACTION_OPEN_DOCUMENT_TREE。選んだらその場で 1 回スキャンする）
+                val addPickerTrack = rememberLauncherForActivityResult(TrackDocumentStore.OpenTrackDocument()) { vm.picker.addTrack(it) }
+                val addPickerWp = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { vm.picker.addWp(it) }
+                // 軌跡・WP のフォルダ（ACTION_OPEN_DOCUMENT_TREE。選んだらその場で 1 回スキャンする）
                 var folderRole by rememberSaveable { mutableStateOf(FolderRole.TRACK) }
-                val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { vm.onFolderPicked(folderRole, it) }
-                // お気に入りのフォルダ（20261209-D07。初めは Documents の場所で出す）
-                val pickFavoritesFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { vm.onFavoritesFolderPicked(it) }
-                // ナビ画面の「戻る」（20261209-D06）: 1 回目は「もう一度戻ると閉じます」、2 秒のうちにもう一度で閉じる
+                val pickFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { vm.picker.onFolderPicked(folderRole, it) }
+                // お気に入りのフォルダ（初めは Documents の場所で出す）
+                val pickFavoritesFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { vm.picker.favorites.onFolderPicked(it) }
+                // ナビ画面の「戻る」: 1 回目は「もう一度戻ると閉じます」、2 秒のうちにもう一度で閉じる
                 val backExit = remember { BackExit() }
                 var backHintAt by remember { mutableStateOf<Long?>(null) }
                 LaunchedEffect(backHintAt) {
@@ -195,13 +195,13 @@ class MainActivity : ComponentActivity() {
                     onDispose {}
                 }
 
-                // WP設定の画面から戻る（20261212-D01）: 「一覧・編集」から開いたなら FILE の画面（WP タブ）を開き直す。ほかは地図
+                // WP設定の画面から戻る: 「一覧・編集」から開いたなら FILE の画面（WP タブ）を開き直す。ほかは地図
                 val backFromWaypoints = {
                     screen = Screen.MAIN
                     if (WpOps.backFrom(wpListFrom) == WpOps.Back.PICKER_WPS) {
-                        vm.clearWaypointMessage()
-                        vm.openTrackPicker()
-                        vm.setPickerTab(PickerTab.WPS)
+                        vm.waypoints.clearMessage()
+                        vm.picker.open()
+                        vm.picker.setTab(PickerTab.WPS)
                     }
                     wpListFrom = WpOps.ListFrom.OTHER
                 }
@@ -219,11 +219,11 @@ class MainActivity : ComponentActivity() {
                             fixBlink = vm.fixBlink,
                             replay = replay,
                             onPickTrack = onFileButton,
-                            onTogglePlay = vm::togglePlay,
-                            onToggleDisplay = vm::toggleDisplayMode,
-                            // 開発用の画面は ⚙ の長押しで。20261212-D07 から開発者モードのときだけ（OFF なら長押しでは何も起きない）
+                            onTogglePlay = vm.replay::togglePlay,
+                            onToggleDisplay = vm.settings::toggleDisplayMode,
+                            // 開発用の画面は ⚙ の長押しで。開発者モードのときだけ（OFF なら長押しでは何も起きない）
                             onOpenDebug = if (SettingsOutline.debugOnLongPress(developerMode)) ({ screen = Screen.DEBUG }) else null,
-                            onToggleReached = vm::toggleReached,
+                            onToggleReached = vm.waypoints::toggleReached,
                             onPanToWaypoint = vm::panToWaypoint,
                             live = live,
                             onToggleSourceKind = vm::toggleSourceKind,
@@ -239,14 +239,14 @@ class MainActivity : ComponentActivity() {
                             onTwoFingerTap = vm::twoFingerTap,
                             notices = notices,
                             onEndPan = vm::endPan,
-                            onSlower = vm::slowerReplay,
-                            onFaster = vm::fasterReplay,
-                            onSeek = vm::seekReplay,
+                            onSlower = vm.replay::slower,
+                            onFaster = vm.replay::faster,
+                            onSeek = vm.replay::seek,
                             onOpenSettings = { screen = Screen.SETTINGS },
-                            // 上部バーの移動のプリセットと設定ファイルの一覧（20261209-D05。選ぶとすぐ切り替わる）
-                            onSelectTravelMode = vm::selectTravelMode,
+                            // 上部バーの移動のプリセットと設定ファイルの一覧（選ぶとすぐ切り替わる）
+                            onSelectTravelMode = vm.settings::selectTravelMode,
                             files = filesUi,
-                            onSwitchFile = vm::switchSettingsFile,
+                            onSwitchFile = vm.settings::switchFile,
                             backHint = if (backHintAt != null) stringResource(R.string.back_again_to_exit) else null,
                             baseMap = baseMap,
                             // 地図はステータスバーの下から画面の下端まで（WP ボタン列・標高プロファイルはナビゲーションバーの上に置く）
@@ -255,52 +255,52 @@ class MainActivity : ComponentActivity() {
                         Screen.WAYPOINTS -> WaypointSettingsScreen(
                             state = state,
                             wpUi = wpUi,
-                            defaultName = vm::defaultWaypointName,
+                            defaultName = vm.waypoints::defaultName,
                             onBack = backFromWaypoints,
-                            onAdd = vm::addWaypoint,
-                            onUpdate = vm::updateWaypoint,
-                            onDelete = vm::deleteWaypoint,
-                            onMove = vm::moveWaypoint,
-                            onSetEnabled = vm::setWaypointEnabled,
-                            onPaste = { vm.pasteCoordinates(clipboardText(context)) },
+                            onAdd = vm.waypoints::add,
+                            onUpdate = vm.waypoints::update,
+                            onDelete = vm.waypoints::delete,
+                            onMove = vm.waypoints::move,
+                            onSetEnabled = vm.waypoints::setEnabled,
+                            onPaste = { vm.waypoints.paste(clipboardText(context)) },
                             onExport = { exportWaypoints.launch(WaypointDocumentStore.EXPORT_DEFAULT_NAME) },
-                            onReverse = vm::reverseWaypoints,
-                            onAdjustTimes = vm::adjustWaypointTimes,
-                            onClear = vm::clearWaypoints,
+                            onReverse = vm.waypoints::reverse,
+                            onAdjustTimes = vm.waypoints::adjustTimes,
+                            onClear = { vm.waypoints.clear() },
                             modifier = modifier,
                         )
                         Screen.SETTINGS -> {
-                        // 設定を変えた回数（20261212-D07）: 開いている間の操作を数え、閉じたときに今の設定ファイルに足す
+                        // 設定を変えた回数: 開いている間の操作を数え、閉じたときに今の設定ファイルに足す
                         DisposableEffect(Unit) {
-                            vm.beginSettingsSession()
-                            onDispose { vm.endSettingsSession() }
+                            vm.settings.beginSession()
+                            onDispose { vm.settings.endSession() }
                         }
                         SettingsScreen(
                             settings = state.settings,
                             // 言語と権限は、画面に戻ってきたとき（端末の設定で変えたあとなど）に読み直す
                             language = remember(resumeCount) { AppLanguage.current(context) },
                             permissions = remember(resumeCount) { AppPermissions.statuses(context) },
-                            versionName = remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() },
-                            onChange = vm::updateSettings,
-                            onItemChange = { item, f -> vm.updateSettingItem(item, f) },
-                            onReset = vm::resetSettings,
+                            versionName = remember { AppVersion.name(this) },
+                            onChange = vm.settings::update,
+                            onItemChange = { item, f -> vm.settings.updateItem(item, f) },
+                            onReset = vm.settings::resetAll,
                             onLanguage = { AppLanguage.set(this@MainActivity, it) },
                             onOpenAppSettings = ::openAppSettings,
                             onBack = { screen = Screen.MAIN },
                             modifier = modifier,
-                            // 最後に選んだ欄・絞り込みを出す（20261212-D07。20261212-D09 から絞り込みも。初めては数値の表示）
-                            initialView = remember { vm.settingsView },
-                            onView = { vm.settingsView = it },
+                            // 最後に選んだ欄・絞り込みを出す（初めては数値の表示）
+                            initialView = remember { vm.settings.view },
+                            onView = { vm.settings.view = it },
                             versions = vm.launchVersions,
                             devMode = developerMode,
-                            onDevMode = vm::setDeveloperMode,
-                            onResetCounts = vm::resetChangeCounts,
+                            onDevMode = vm.settings::setDeveloperMode,
+                            onResetCounts = vm.settings::resetCounts,
                             files = filesUi,
                             fileActions = SettingsFileActions(
-                                onRename = vm::renameActiveSettingsFile,
-                                onShortName = vm::setActiveSettingsShortName,
-                                onComment = vm::setActiveSettingsComment,
-                                onOpenList = { vm.clearFilesMessage(); showFilesList = true },
+                                onRename = vm.settings::renameActive,
+                                onShortName = vm.settings::setActiveShortName,
+                                onComment = vm.settings::setActiveComment,
+                                onOpenList = { vm.settings.clearMessage(); showFilesList = true },
                             ),
                         )
                         }
@@ -308,55 +308,55 @@ class MainActivity : ComponentActivity() {
                             state = state,
                             replay = replay,
                             onPickTrack = onPickTrack,
-                            onTogglePlay = vm::togglePlay,
-                            onToggleWp = vm::toggleReached,
+                            onTogglePlay = vm.replay::togglePlay,
+                            onToggleWp = vm.waypoints::toggleReached,
                             onClose = { screen = Screen.MAIN },
                             canLoadTemporaryWaypoints = state.waypoints.isEmpty() && replay.fileName != null,
-                            onLoadTemporaryWaypoints = vm::loadTemporaryWaypoints,
+                            onLoadTemporaryWaypoints = vm.waypoints::loadTemporary,
                             modifier = modifier,
                         )
                     }
                 }
 
-                // ---- 設定ファイル（20261209-D04）: 一覧・違いの画面・書き出す前の確認 ----
+                // ---- 設定ファイル: 一覧・違いの画面・書き出す前の確認 ----
                 if (showFilesList && screen == Screen.SETTINGS) {
                     SettingsFilesDialog(
                         files = filesUi,
-                        onSwitch = vm::switchSettingsFile,
-                        onDiff = { vm.showSettingsDiff(it, mineName, mineShort) },
-                        // 書き出す（20261209-D06。その行の設定ファイル）: 前の確認と保存の画面は今のまま
-                        onExport = { vm.clearFilesMessage(); exportId = it; confirmExport = true },
-                        onDuplicate = { vm.duplicateSettingsFile(it, mineName, mineShort, copyFormat) },
-                        onDelete = vm::deleteSettingsFile,
-                        onImport = { vm.clearFilesMessage(); importSettings.launch(arrayOf("*/*")) },
+                        onSwitch = vm.settings::switchFile,
+                        onDiff = { vm.settings.showDiff(it, mineName, mineShort) },
+                        // 書き出す（その行の設定ファイル）: 前の確認と保存の画面は今のまま
+                        onExport = { vm.settings.clearMessage(); exportId = it; confirmExport = true },
+                        onDuplicate = { vm.settings.duplicate(it, mineName, mineShort, copyFormat) },
+                        onDelete = vm.settings::deleteFile,
+                        onImport = { vm.settings.clearMessage(); importSettings.launch(arrayOf("*/*")) },
                         onDismiss = { showFilesList = false },
                     )
                 }
                 settingsDiff?.let { d ->
                     SettingsDiffDialog(
                         diff = d,
-                        onAdd = { vm.confirmImport(mineName) },
-                        onClose = vm::closeSettingsDiff,
+                        onAdd = { vm.settings.confirmImport(mineName) },
+                        onClose = vm.settings::closeDiff,
                     )
                 }
                 fileEdit?.let { e ->
-                    SettingsFileEditDialog(e, onSave = vm::saveSettingsFileEdit, onDismiss = vm::closeSettingsFileEdit)
+                    SettingsFileEditDialog(e, onSave = vm.settings::saveEdit, onDismiss = vm.settings::closeEdit)
                 }
                 if (confirmExport) {
                     SettingsExportConfirm(
                         onSave = {
                             confirmExport = false
-                            exportSettings.launch(vm.exportSettingsFileName(exportId ?: SettingsLibrary.MINE, mineName))
+                            exportSettings.launch(vm.settings.exportFileName(exportId ?: SettingsLibrary.MINE, mineName))
                         },
                         onDismiss = { confirmExport = false; exportId = null },
                     )
                 }
 
-                // GpsLogger の zip を開いたとき: 中のセッションの一覧（20261212-D04 から起動のときの WP リストのダイアログはないので、待たずに出す）
+                // GpsLogger の zip を開いたとき: 中のセッションの一覧
                 replay.sessions?.let { zip ->
-                    ZipSessionDialog(zip, java.time.ZoneId.systemDefault(), vm::onZipSessionPicked, vm::onZipSessionDismissed)
+                    ZipSessionDialog(zip, java.time.ZoneId.systemDefault(), vm.replay::pickSession, vm.replay::dismissSessions)
                 }
-                // 軌跡と WP を選ぶ画面（20261209-D06）
+                // 軌跡と WP を選ぶ画面
                 picker?.let { p ->
                     val zone = java.time.ZoneId.systemDefault()
                     TrackPickerSheet(
@@ -365,63 +365,61 @@ class MainActivity : ComponentActivity() {
                         currentTrack = replay.file,
                         zone = zone,
                         actions = PickerActions(
-                            onTab = vm::setPickerTab,
-                            onPreviewShow = vm::nextPreviewShow,
-                            onSource = vm::setPickerSource,
-                            onSelectTrack = vm::selectPickerTrack,
-                            onRemoveTrack = vm::removePickerTrack,
+                            onTab = vm.picker::setTab,
+                            onPreviewShow = vm.picker::nextPreviewShow,
+                            onSource = vm.picker::setSource,
+                            onSelectTrack = vm.picker::selectTrack,
+                            onRemoveTrack = vm.picker::removeTrack,
                             onOtherTrack = { addPickerTrack.launch(TrackDocumentStore.MIME_TYPES) },
-                            onSelectWp = vm::selectPickerWp,
-                            onRemoveWp = vm::removePickerWp,
+                            onSelectWp = vm.picker::selectWp,
+                            onRemoveWp = vm.picker::removeWp,
                             onOtherWp = { addPickerWp.launch(WaypointDocumentStore.IMPORT_MIME_TYPES) },
                             onChooseFolder = { role ->
                                 folderRole = role
-                                pickFolder.launch(PickerFiles.DOWNLOADS_URI)
+                                pickFolder.launch(FileAccess.DOWNLOADS_URI)
                             },
-                            onScan = vm::scanFolder,
-                            onSelectFavorite = vm::selectFavorite,
-                            onAskRemoveFavorite = vm::askRemoveFavorite,
-                            onAskFavoritesFolder = vm::askFavoritesFolder,
-                            onStar = vm::toggleFavorite,
-                            // 20261210-D01: 保存フォルダ Documents/NavHUD を先に作れたら NavHUD で、作れなければ Documents で開く
+                            onScan = vm.picker::scanFolder,
+                            onSelectFavorite = vm.picker::selectFavorite,
+                            onAskRemoveFavorite = vm.picker.favorites::askRemove,
+                            onAskFavoritesFolder = vm.picker.favorites::askFolder,
+                            onStar = vm.picker.favorites::toggle,
+                            // 保存フォルダ Documents/NavHUD を先に作れたら NavHUD で、作れなければ Documents で開く
                             onChooseFavoritesFolder = { ready ->
-                                vm.closePickerDialogForFolder()
+                                vm.picker.favorites.closeDialogForFolder()
                                 pickFavoritesFolder.launch(if (ready) PickerFiles.APP_DIR_URI else PickerFiles.DOCUMENTS_URI)
                             },
-                            onRemoveFavorite = vm::removeFavorite,
-                            onDialogDismiss = vm::dismissPickerDialog,
-                            // 20261212-D08: 確かめは、WP を外す・替えるときに書き出していない編集があるときだけ（軌跡を外すときは出さない）
+                            onRemoveFavorite = vm.picker.favorites::remove,
+                            onDialogDismiss = vm.picker.favorites::dismissDialog,
+                            // 確かめは、WP を外す・替えるときに書き出していない編集があるときだけ（軌跡を外すときは出さない）
                             onLoad = {
-                                val plan = vm.pickerPlan()
-                                if (plan != null && PickLoad.confirm(plan, wpUi.dirty)) confirmPickerWp = true else vm.loadPicked()
+                                val plan = vm.picker.plan()
+                                if (plan != null && PickLoad.confirm(plan, wpUi.dirty)) confirmPickerWp = true else vm.picker.load()
                             },
-                            onClearTrack = vm::clearPickerTrack,
-                            onClearWp = vm::clearPickerWp,
-                            onDismiss = vm::closeTrackPicker,
-                            // WP の一覧・編集…（20261212-D06。WP タブのいちばん下）: WP設定の画面を開く。戻ると FILE の WP タブ
+                            onClearTrack = vm.picker::clearTrack,
+                            onClearWp = vm.picker::clearWp,
+                            onDismiss = vm.picker::close,
+                            // WP の一覧・編集…（WP タブのいちばん下）: WP設定の画面を開く。戻ると FILE の WP タブ
                             onWpList = {
-                                vm.closeTrackPicker()
-                                vm.clearWaypointMessage()
+                                vm.picker.close()
+                                vm.waypoints.clearMessage()
                                 wpListFrom = WpOps.ListFrom.PICKER
                                 screen = Screen.WAYPOINTS
                             },
                         ),
                     )
-                    p.zip?.let { zip -> ZipSessionDialog(zip, zone, vm::addPickerZipSession, vm::dismissPickerZip) }
+                    p.zip?.let { zip -> ZipSessionDialog(zip, zone, vm.picker::addZipSession, vm.picker::dismissZip) }
                 }
                 if (confirmPickerWp) {
-                    // 20261212-D08: 書き出していない WP の編集があるのに、WP を外す・ほかのリストに替える（元に戻せないので確かめる）
-                    AlertDialog(
-                        onDismissRequest = { confirmPickerWp = false },
-                        title = { Text(stringResource(R.string.picker_dirty_title)) },
-                        text = { Text(stringResource(R.string.picker_dirty_confirm, wpUi.listName ?: stringResource(R.string.sheet_no_file))) },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                vm.loadPicked()
-                                confirmPickerWp = false
-                            }) { Text(stringResource(R.string.picker_load)) }
+                    // 書き出していない WP の編集があるのに、WP を外す・ほかのリストに替える（元に戻せないので確かめる）
+                    ConfirmDialog(
+                        stringResource(R.string.picker_dirty_title),
+                        stringResource(R.string.picker_dirty_confirm, wpUi.listName ?: stringResource(R.string.sheet_no_file)),
+                        stringResource(R.string.picker_load),
+                        onConfirm = {
+                            vm.picker.load()
+                            confirmPickerWp = false
                         },
-                        dismissButton = { TextButton(onClick = { confirmPickerWp = false }) { Text(stringResource(R.string.cancel)) } },
+                        onDismiss = { confirmPickerWp = false },
                     )
                 }
             }

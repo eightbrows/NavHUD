@@ -1,6 +1,5 @@
 package io.github.eightbrows.navhud.ui
 
-import io.github.eightbrows.navhud.core.view.SelectionText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,13 +23,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,7 +50,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
@@ -74,20 +70,15 @@ import io.github.eightbrows.navhud.core.io.TrackKey
 import io.github.eightbrows.navhud.core.io.TrackRows
 import io.github.eightbrows.navhud.core.io.WpChoice
 import io.github.eightbrows.navhud.core.view.HudFormat
-import io.github.eightbrows.navhud.core.view.LoadSummary
 import io.github.eightbrows.navhud.core.view.PreviewShow
+import io.github.eightbrows.navhud.core.view.SelectionText
 import io.github.eightbrows.navhud.core.view.TrackPreview
 import java.time.ZoneId
 
-private val Title get() = TextStyle(fontSize = 18.sp, color = HudColors.Scale)
-private val Name get() = TextStyle(fontSize = 15.sp, color = HudColors.Scale)
-private val Small get() = TextStyle(fontSize = 12.sp, lineHeight = 15.sp, color = HudColors.ScaleDim)
-private val Mono get() = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.sp, color = HudColors.ScaleDim)
-
-/** 軌跡と WP を選ぶ画面の操作（20261209-D07） */
+/** 軌跡と WP を選ぶ画面の操作 */
 class PickerActions(
     val onTab: (PickerTab) -> Unit,
-    /** プレビューの左のボタン（20261211-D01）: 出すものを 軌跡＋WP → 軌跡のみ → WP のみ に替える */
+    /** プレビューの左のボタン: 出すものを 軌跡＋WP → 軌跡のみ → WP のみ に替える */
     val onPreviewShow: () -> Unit = {},
     val onSource: (PickerTab, PickerSource) -> Unit,
     val onSelectTrack: (TrackKey, String) -> Unit,
@@ -102,25 +93,25 @@ class PickerActions(
     val onAskRemoveFavorite: (FavoriteKey) -> Unit,
     val onAskFavoritesFolder: () -> Unit,
     val onStar: () -> Unit,
-    /** お気に入りのフォルダを選ぶ画面を出す（appDirReady なら Documents/NavHUD で、そうでなければ Documents で開く。20261210-D01） */
+    /** お気に入りのフォルダを選ぶ画面を出す（appDirReady なら Documents/NavHUD で、そうでなければ Documents で開く） */
     val onChooseFavoritesFolder: (appDirReady: Boolean) -> Unit,
     val onRemoveFavorite: (FavoriteKey, Boolean) -> Unit,
     val onDialogDismiss: () -> Unit,
     val onLoad: () -> Unit,
-    /** 中央のブロックの軌跡の ✕（20261212-D08。軌跡を「なし」に） */
+    /** 中央のブロックの軌跡の ✕（軌跡を「なし」に） */
     val onClearTrack: () -> Unit = {},
-    /** 中央のブロックの WP の ✕（20261212-D08。WP を「なし」に） */
+    /** 中央のブロックの WP の ✕（WP を「なし」に） */
     val onClearWp: () -> Unit = {},
     val onDismiss: () -> Unit,
-    /** WP タブのいちばん下の「WP の一覧・編集…」（20261212-D06。WP設定の画面を開く。前の「WP の操作」の行） */
+    /** WP タブのいちばん下の「WP の一覧・編集…」（WP設定の画面を開く） */
     val onWpList: () -> Unit = {},
 )
 
 /**
- * 軌跡と WP を選ぶ画面（20261209-D06。FILE で開く。20261209-D07 に作り直した）: 上から
+ * 軌跡と WP を選ぶ画面（FILE で開く）: 上から
  * 見出し（読み込み中の軌跡とクリア）、プレビュー（北が上。軌跡・始まり・終わり・WP・縮尺の線）、1 行の情報（距離・時間・WP の数）、
- * 中央のブロック（20261212-D08。上の行の右の端に「読み込む」、下の行に今の選択の 2 行（左に ✕）と右に ☆ / ★）、
- * タブ（お気に入り・軌跡・WP）、タブの中の一覧（20261212-D03 から、いちばん下の「読み込む」はない）
+ * 中央のブロック（上の行の右の端に「読み込む」、下の行に今の選択の 2 行（左に ✕）と右に ☆ / ★）、
+ * タブ（お気に入り・軌跡・WP）、タブの中の一覧
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -148,19 +139,19 @@ fun TrackPickerSheet(
             // 見出し
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(14.dp).background(dot, CircleShape))
-                Text(stringResource(R.string.picker_title), style = Title, modifier = Modifier.weight(1f))
+                Text(stringResource(R.string.picker_title), style = HudText.title, modifier = Modifier.weight(1f))
                 HudButton(stringResource(R.string.close), actions.onDismiss, small = true)
             }
-            // 読み込み中の軌跡（20261212-D08 から、外すのは中央のブロックの ✕ で「なし」にして読み込む）
+            // 読み込み中の軌跡（外すのは中央のブロックの ✕ で「なし」にして読み込む）
             if (currentTrack != null) {
-                Text(stringResource(R.string.picker_loaded, currentTrack), style = Small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.picker_loaded, currentTrack), style = HudText.note, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            // 20261211-D01: プレビューの左に、出すもの（軌跡＋WP・軌跡のみ・WP のみ）を替える縦長のボタン（プレビューと同じ高さ）
+            // プレビューの左に、出すもの（軌跡＋WP・軌跡のみ・WP のみ）を替える縦長のボタン（プレビューと同じ高さ）
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PreviewShowButton(picker.previewShow, actions.onPreviewShow)
                 Box(Modifier.weight(1f)) { PreviewCanvas(picker.preview, picker.previewShow) }
             }
-            Text(previewInfo(picker), style = Mono, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(previewInfo(picker), style = HudText.mono12Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
             SelectionBox(picker, actions)
             Tabs(picker.tab, actions.onTab)
             when (picker.tab) {
@@ -168,34 +159,28 @@ fun TrackPickerSheet(
                 PickerTab.TRACKS -> TrackList(picker, zone, actions, Modifier.weight(1f))
                 PickerTab.WPS -> WpList(picker, zone, actions, Modifier.weight(1f))
             }
-            picker.message?.let { Text(it.asString(), style = Small.copy(color = HudColors.Caution)) }
+            picker.message?.let { Text(it.asString(), style = HudText.note.copy(color = HudColors.Caution)) }
         }
     }
     when (val d = picker.dialog) {
-        is PickerDialog.FavoritesFolder -> AlertDialog(
-            onDismissRequest = actions.onDialogDismiss,
-            title = { Text(stringResource(R.string.fav_folder_title)) },
-            text = {
-                // 20261210-D01: 保存フォルダを先に作れたら NavHUD で開く手順、作れなければ「新しいフォルダ」で作る手順。Documents から移すときは前に一言
-                val steps = stringResource(if (d.appDirReady) R.string.fav_folder_text else R.string.fav_folder_text_make)
-                val text = if (d.move) stringResource(R.string.fav_folder_move) + "\n\n" + steps else steps
-                Text(text, modifier = Modifier.verticalScroll(rememberScrollState()))
+        is PickerDialog.FavoritesFolder -> HudDialog(
+            stringResource(R.string.fav_folder_title), actions.onDialogDismiss,
+            confirm = { DialogButton(stringResource(R.string.fav_folder_choose), { actions.onChooseFavoritesFolder(d.appDirReady) }) },
+            dismiss = { DialogButton(stringResource(R.string.quit), actions.onDialogDismiss) },
+        ) {
+            // 保存フォルダを先に作れたら NavHUD で開く手順、作れなければ「新しいフォルダ」で作る手順。Documents から移すときは前に一言
+            val steps = stringResource(if (d.appDirReady) R.string.fav_folder_text else R.string.fav_folder_text_make)
+            val text = if (d.move) stringResource(R.string.fav_folder_move) + "\n\n" + steps else steps
+            Text(text, modifier = Modifier.verticalScroll(rememberScrollState()))
+        }
+        is PickerDialog.RemoveFavorite -> HudDialog(
+            stringResource(R.string.fav_remove_title), actions.onDialogDismiss,
+            confirm = { DialogButton(stringResource(R.string.fav_remove_delete), { actions.onRemoveFavorite(d.key, true) }) },
+            dismiss = {
+                DialogButton(stringResource(R.string.quit), actions.onDialogDismiss)
+                DialogButton(stringResource(R.string.fav_remove_keep), { actions.onRemoveFavorite(d.key, false) })
             },
-            confirmButton = { TextButton(onClick = { actions.onChooseFavoritesFolder(d.appDirReady) }) { Text(stringResource(R.string.fav_folder_choose)) } },
-            dismissButton = { TextButton(onClick = actions.onDialogDismiss) { Text(stringResource(R.string.fav_remove_cancel)) } },
-        )
-        is PickerDialog.RemoveFavorite -> AlertDialog(
-            onDismissRequest = actions.onDialogDismiss,
-            title = { Text(stringResource(R.string.fav_remove_title)) },
-            text = { Text(stringResource(R.string.fav_remove_text, favoriteLabel(d.key))) },
-            confirmButton = { TextButton(onClick = { actions.onRemoveFavorite(d.key, true) }) { Text(stringResource(R.string.fav_remove_delete)) } },
-            dismissButton = {
-                Row {
-                    TextButton(onClick = actions.onDialogDismiss) { Text(stringResource(R.string.fav_remove_cancel)) }
-                    TextButton(onClick = { actions.onRemoveFavorite(d.key, false) }) { Text(stringResource(R.string.fav_remove_keep)) }
-                }
-            },
-        )
+        ) { Text(stringResource(R.string.fav_remove_text, favoriteLabel(d.key))) }
         null -> Unit
     }
 }
@@ -207,7 +192,7 @@ private fun favoriteLabel(k: FavoriteKey): String =
 
 /**
  * 1 行の情報: 軌跡の距離・時間（最初と最後の点の差）・WP の数。軌跡がないときは WP の数だけ。
- * 20261211-D01 から出している方だけ（軌跡のみ: 距離・時間、WP のみ: WP の数。core の TrackPreview.line）
+ * 出している方だけ（軌跡のみ: 距離・時間、WP のみ: WP の数。core の TrackPreview.line）
  */
 @Composable
 private fun previewInfo(p: TrackPickerUi): String {
@@ -222,7 +207,7 @@ private fun previewInfo(p: TrackPickerUi): String {
     return parts.joinToString(" · ").ifEmpty { stringResource(R.string.picker_info_empty) }
 }
 
-/** プレビューに出すものを替える縦長のボタン（20261211-D01）: 今出しているもの（「軌跡＋WP」「軌跡」「WP」）を書く */
+/** プレビューに出すものを替える縦長のボタン: 今出しているもの（「軌跡＋WP」「軌跡」「WP」）を書く */
 @Composable
 private fun PreviewShowButton(show: PreviewShow, onClick: () -> Unit) {
     val shape = RoundedCornerShape(6.dp)
@@ -242,12 +227,12 @@ private fun PreviewShowButton(show: PreviewShow, onClick: () -> Unit) {
                 PreviewShow.WP -> R.string.picker_show_wp
             },
         )
-        Text(text, style = TextStyle(fontSize = 12.sp, lineHeight = 15.sp, color = HudColors.Scale, fontWeight = FontWeight.Bold), textAlign = TextAlign.Center)
+        Text(text, style = HudText.note.copy(color = HudColors.Scale, fontWeight = FontWeight.Bold), textAlign = TextAlign.Center)
     }
 }
 
 /**
- * プレビュー（20261209-D07。見た目だけ）: 黒い背景に北が上で、軌跡の線（白。始まりは緑の ●、終わりは赤の ■）、WP の点（マゼンタ・番号つき。
+ * プレビュー（見た目だけ）: 黒い背景に北が上で、軌跡の線（白。始まりは緑の ●、終わりは赤の ■）、WP の点（マゼンタ・番号つき。
  * 順に点線でつなぐ）、右下に縮尺の線。縦横の比を保って、軌跡と WP の全部が入るようにする
  */
 @Composable
@@ -263,7 +248,7 @@ private fun PreviewCanvas(pv: PreviewUi, show: PreviewShow) {
             .background(HudColors.Background)
             .border(1.dp, HudColors.WpDisabled, RoundedCornerShape(6.dp)),
     ) {
-        // 20261211-D01: 出しているものだけを描き、それが全部入るように縮める
+        // 出しているものだけを描き、それが全部入るように縮める
         val (track, wps) = TrackPreview.shown(show, pv.track?.points.orEmpty(), pv.wps)
         val pad = 12.dp.toPx()
         val frame = TrackPreview.fit(track + wps, size.width, size.height, pad) ?: return@Canvas
@@ -310,8 +295,8 @@ private fun PreviewCanvas(pv: PreviewUi, show: PreviewShow) {
 }
 
 /**
- * 中央のブロック（20261212-D08）: 上の行は右の端に「読み込む」だけ（シアンの地の塗りのボタン。今読み込んでいるものと何も変わっていなければ押せない。
- * 20261212-D03〜D07 の選び方のモードの切り替えはない）。下の行に今の選択の 2 行（左に ✕、軌跡：… ／ WP：…。ファイル名だけを折り返して全部。
+ * 中央のブロック: 上の行は右の端に「読み込む」だけ（シアンの地の塗りのボタン。今読み込んでいるものと何も変わっていなければ押せない）。
+ * 下の行に今の選択の 2 行（左に ✕、軌跡：… ／ WP：…。ファイル名だけを折り返して全部。
  * 「なし」なら ✕ を出さず「（なし）」）と、右に ☆ / ★
  */
 @Composable
@@ -335,12 +320,12 @@ private fun LoadButton(text: String, enabled: Boolean, onClick: () -> Unit) {
             .clip(shape).clickable(enabled = enabled, onClick = onClick).padding(horizontal = Tuning.PICKER_LOAD_PAD_DP.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = Name.copy(color = if (enabled) HudColors.Background else HudColors.WpReached, fontWeight = FontWeight.Bold), maxLines = 1)
+        Text(text, style = HudText.name.copy(color = if (enabled) HudColors.Background else HudColors.WpReached, fontWeight = FontWeight.Bold), maxLines = 1)
     }
 }
 
 /**
- * 中央のブロックの下の行（20261212-D08）: 今の選択の 2 行（左に ✕。押すとその側を「なし」に。「なし」なら ✕ を出さず「（なし）」）と、
+ * 中央のブロックの下の行: 今の選択の 2 行（左に ✕。押すとその側を「なし」に。「なし」なら ✕ を出さず「（なし）」）と、
  * 右に ☆ / ★（軌跡を選んでいるときだけ押せる。WP が「なし」の組も入れられる）
  */
 @Composable
@@ -356,7 +341,7 @@ private fun SelectionLines(p: TrackPickerUi, actions: PickerActions) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(vertical = 4.dp)) {
-            // 20261211-D02: ファイル名だけ（日付は出さない）。長い名前は省かずに折り返して全部出す（core の SelectionText）
+            // ファイル名だけ（日付は出さない）。長い名前は省かずに折り返して全部出す（core の SelectionText）
             val trackText = p.trackName ?: if (p.track == null) none else p.track.uri.substringAfterLast("%2F").substringAfterLast('/')
             ClearableLine(
                 SelectionText.track(stringResource(R.string.picker_sel_track, trackText)),
@@ -385,7 +370,7 @@ private fun SelectionLines(p: TrackPickerUi, actions: PickerActions) {
 }
 
 /**
- * 中央のブロックの 1 行（20261212-D08）: 左に ✕（clearDesc が null なら ✕ はなく、同じ幅を空ける）と、折り返す文字
+ * 中央のブロックの 1 行: 左に ✕（clearDesc が null なら ✕ はなく、同じ幅を空ける）と、折り返す文字
  */
 @Composable
 private fun ClearableLine(text: String, clearDesc: String?, onClear: () -> Unit) {
@@ -396,9 +381,9 @@ private fun ClearableLine(text: String, clearDesc: String?, onClear: () -> Unit)
                 .then(if (clearDesc != null) Modifier.clickable(onClick = onClear).semantics { contentDescription = clearDesc } else Modifier),
             contentAlignment = Alignment.Center,
         ) {
-            if (clearDesc != null) Text("✕", style = Name.copy(color = HudColors.ScaleDim))
+            if (clearDesc != null) Text("✕", style = HudText.name.copy(color = HudColors.ScaleDim))
         }
-        Text(text, style = Name, softWrap = true, modifier = Modifier.weight(1f, fill = false))
+        Text(text, style = HudText.name, softWrap = true, modifier = Modifier.weight(1f, fill = false))
     }
 }
 
@@ -424,7 +409,7 @@ private fun Tabs(tab: PickerTab, onTab: (PickerTab) -> Unit) {
             ) {
                 Text(
                     stringResource(label),
-                    style = Name.copy(color = if (on) HudColors.Background else HudColors.Scale, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
+                    style = HudText.name.copy(color = if (on) HudColors.Background else HudColors.Scale, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
                 )
             }
         }
@@ -439,7 +424,7 @@ private fun SourceSwitch(tab: PickerTab, source: PickerSource, folder: FolderUi,
             val on = s == source
             Text(
                 (if (on) "● " else "○ ") + stringResource(label),
-                style = Name.copy(color = if (on) HudColors.Scale else HudColors.ScaleDim, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
+                style = HudText.name.copy(color = if (on) HudColors.Scale else HudColors.ScaleDim, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal),
                 modifier = Modifier.clickable { actions.onSource(tab, s) }.padding(vertical = 6.dp, horizontal = 2.dp),
             )
         }
@@ -458,43 +443,43 @@ private fun LazyListScope.folderHeader(f: FolderUi, role: FolderRole, zone: Zone
     item(key = "folder-head") {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (!f.chosen) {
-                Text(stringResource(if (role == FolderRole.WP) R.string.picker_folder_none_wp else R.string.picker_folder_none_track), style = Small)
+                Text(stringResource(if (role == FolderRole.WP) R.string.picker_folder_none_wp else R.string.picker_folder_none_track), style = HudText.note)
                 HudButton(stringResource(R.string.picker_choose_folder), { actions.onChooseFolder(role) }, small = true)
                 return@Column
             }
             // 「フォルダ名 ▸」（押すと選び直す）と、右に「件数・スキャン 日時」
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "📁 " + (f.name ?: "…") + " ▸", style = Name.copy(fontWeight = FontWeight.Bold),
+                    "📁 " + (f.name ?: "…") + " ▸", style = HudText.name.copy(fontWeight = FontWeight.Bold),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false).clickable { actions.onChooseFolder(role) }.padding(vertical = 4.dp),
                 )
                 if (!f.scanning && !f.lost && f.scan != null) {
                     Text(
-                        stringResource(R.string.picker_scan_info, f.scan.fileCount.toString(), LoadSummary.openedAt(f.scan.scannedAtMs, zone)),
-                        style = Small, maxLines = 1,
+                        stringResource(R.string.picker_scan_info, f.scan.fileCount.toString(), HudFormat.dateHm(f.scan.scannedAtMs, zone)),
+                        style = HudText.note, maxLines = 1,
                     )
                 }
             }
             when {
-                f.scanning -> Text(stringResource(R.string.picker_scanning), style = Small)
+                f.scanning -> Text(stringResource(R.string.picker_scanning), style = HudText.note)
                 f.lost -> {
-                    Text(stringResource(R.string.picker_folder_lost), style = Small.copy(color = HudColors.Caution))
+                    Text(stringResource(R.string.picker_folder_lost), style = HudText.note.copy(color = HudColors.Caution))
                     HudButton(stringResource(R.string.picker_choose_folder), { actions.onChooseFolder(role) }, small = true)
                 }
-                f.scan == null -> Text(stringResource(R.string.picker_not_scanned), style = Small)
+                f.scan == null -> Text(stringResource(R.string.picker_not_scanned), style = HudText.note)
                 else -> Unit
             }
         }
     }
     if (f.chosen && !f.lost && !f.scanning && f.scan != null && f.scan.items.isEmpty()) {
-        item(key = "folder-empty") { Text(stringResource(R.string.picker_folder_empty), style = Small, modifier = Modifier.padding(vertical = 4.dp)) }
+        item(key = "folder-empty") { Text(stringResource(R.string.picker_folder_empty), style = HudText.note, modifier = Modifier.padding(vertical = 4.dp)) }
     }
 }
 
 /** 軌跡の行の 2 行目: 日時とセッションのコメント（長い分は「…」） */
 private fun trackLine2(timeMs: Long?, comment: String?, zone: ZoneId): String? =
-    listOfNotNull(timeMs?.let { LoadSummary.openedAt(it, zone) }, TrackRows.commentPreview(comment)).joinToString("  ").ifEmpty { null }
+    listOfNotNull(timeMs?.let { HudFormat.dateHm(it, zone) }, TrackRows.commentPreview(comment)).joinToString("  ").ifEmpty { null }
 
 @Composable
 private fun TrackList(p: TrackPickerUi, zone: ZoneId, actions: PickerActions, modifier: Modifier) {
@@ -562,7 +547,7 @@ private fun WpList(p: TrackPickerUi, zone: ZoneId, actions: PickerActions, modif
             }
         }
         item(key = "other") { OtherRow(actions.onOtherWp) }
-        // 20261212-D06: いちばん下に「WP の一覧・編集…」（WP設定の画面。前の「WP の操作」の行。見た目は「ほかの場所から選ぶ…」と同じ）
+        // いちばん下に「WP の一覧・編集…」（WP設定の画面。見た目は「ほかの場所から選ぶ…」と同じ）
         item(key = "list") { AccentButton("✎", stringResource(R.string.wp_list_edit), actions.onWpList) }
     }
 }
@@ -574,26 +559,26 @@ private fun FavoritesList(p: TrackPickerUi, actions: PickerActions, modifier: Mo
         when {
             !f.chosen -> item(key = "none") {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    Text(stringResource(R.string.picker_fav_no_folder), style = Small)
-                    Text(stringResource(R.string.picker_fav_empty), style = Small)
+                    Text(stringResource(R.string.picker_fav_no_folder), style = HudText.note)
+                    Text(stringResource(R.string.picker_fav_empty), style = HudText.note)
                     HudButton(stringResource(R.string.picker_choose_folder), actions.onAskFavoritesFolder, small = true)
                 }
             }
             f.lost -> item(key = "lost") {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    Text(stringResource(R.string.picker_fav_lost), style = Small.copy(color = HudColors.Caution))
+                    Text(stringResource(R.string.picker_fav_lost), style = HudText.note.copy(color = HudColors.Caution))
                     HudButton(stringResource(R.string.picker_choose_folder), actions.onAskFavoritesFolder, small = true)
                 }
             }
             f.move -> item(key = "move") {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    Text(stringResource(R.string.picker_fav_move), style = Small.copy(color = HudColors.Caution))
+                    Text(stringResource(R.string.picker_fav_move), style = HudText.note.copy(color = HudColors.Caution))
                     HudButton(stringResource(R.string.picker_choose_folder), actions.onAskFavoritesFolder, small = true)
                 }
             }
-            f.bad -> item(key = "bad") { Text(stringResource(R.string.picker_fav_bad), style = Small.copy(color = HudColors.Caution)) }
-            f.loading -> item(key = "loading") { Text(stringResource(R.string.picker_info_loading), style = Small) }
-            f.rows.isEmpty() -> item(key = "empty") { Text(stringResource(R.string.picker_fav_empty), style = Small, modifier = Modifier.padding(top = 4.dp)) }
+            f.bad -> item(key = "bad") { Text(stringResource(R.string.picker_fav_bad), style = HudText.note.copy(color = HudColors.Caution)) }
+            f.loading -> item(key = "loading") { Text(stringResource(R.string.picker_info_loading), style = HudText.note) }
+            f.rows.isEmpty() -> item(key = "empty") { Text(stringResource(R.string.picker_fav_empty), style = HudText.note, modifier = Modifier.padding(top = 4.dp)) }
         }
         items(f.rows, key = { "v:" + it.fav.key.toString() }) { r ->
             val t = r.trackUri
@@ -643,14 +628,14 @@ private fun PickRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(if (selected) "●" else "○", style = Name.copy(color = c, fontWeight = FontWeight.Bold))
+            Text(if (selected) "●" else "○", style = HudText.name.copy(color = c, fontWeight = FontWeight.Bold))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(line1, style = Name.copy(color = c), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    line1Right?.let { Text(it, style = Small.copy(color = if (enabled) HudColors.ScaleDim else HudColors.WpReached), maxLines = 1) }
+                    Text(line1, style = HudText.name.copy(color = c), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    line1Right?.let { Text(it, style = HudText.note.copy(color = if (enabled) HudColors.ScaleDim else HudColors.WpReached), maxLines = 1) }
                 }
                 line2?.let {
-                    Text(it, style = Small.copy(color = if (enabled) HudColors.ScaleDim else HudColors.WpReached), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it, style = HudText.note.copy(color = if (enabled) HudColors.ScaleDim else HudColors.WpReached), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -660,7 +645,7 @@ private fun PickRow(
                 Modifier.size(44.dp).clickable(onClick = onRemove).semantics { contentDescription = desc },
                 contentAlignment = Alignment.Center,
             ) {
-                Text("✕", style = Name.copy(color = HudColors.ScaleDim))
+                Text("✕", style = HudText.name.copy(color = HudColors.ScaleDim))
             }
         }
         if (menu != null) {
@@ -670,9 +655,9 @@ private fun PickRow(
                 Modifier.size(44.dp).clickable { open = true }.semantics { contentDescription = desc },
                 contentAlignment = Alignment.Center,
             ) {
-                Text("⋮", style = Name.copy(color = HudColors.ScaleDim, fontWeight = FontWeight.Bold))
+                Text("⋮", style = HudText.name.copy(color = HudColors.ScaleDim, fontWeight = FontWeight.Bold))
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.picker_fav_delete)) }, onClick = { open = false; menu() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, onClick = { open = false; menu() })
                 }
             }
         }
@@ -680,7 +665,7 @@ private fun PickRow(
 }
 
 /**
- * 一覧の最後の「ほかの場所から選ぶ…」（今までのファイルの選び方）。20261212-D03 から一覧の行と見分けがつくように、最後の行との間に区切りの線を入れ、
+ * 一覧の最後の「ほかの場所から選ぶ…」。一覧の行と見分けがつくように、最後の行との間に区切りの線を入れ、
  * シアンの枠線・フォルダのアイコン・中央寄せの文字のボタンにした（軌跡・WP のタブのフォルダ・履歴とも同じ）
  */
 @Composable
@@ -691,7 +676,7 @@ private fun OtherRow(onClick: () -> Unit) {
     }
 }
 
-/** 「ほかの場所から選ぶ…」と同じ見た目のボタン（シアンの枠線・左にアイコン・中央寄せの文字。20261212-D06。区切りの線はない） */
+/** 「ほかの場所から選ぶ…」と同じ見た目のボタン（シアンの枠線・左にアイコン・中央寄せの文字。区切りの線はない） */
 @Composable
 private fun AccentButton(icon: String, text: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(6.dp)
@@ -706,7 +691,7 @@ private fun AccentButton(icon: String, text: String, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(icon, style = Name.copy(color = HudColors.PickerAccent), modifier = Modifier.padding(end = 8.dp))
-        Text(text, style = Name.copy(color = HudColors.PickerAccent))
+        Text(icon, style = HudText.name.copy(color = HudColors.PickerAccent), modifier = Modifier.padding(end = 8.dp))
+        Text(text, style = HudText.name.copy(color = HudColors.PickerAccent))
     }
 }

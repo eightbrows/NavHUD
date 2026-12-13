@@ -2,20 +2,20 @@ package io.github.eightbrows.navhud.core.view
 
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.geo.Geo
+import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.model.Waypoint
-import io.github.eightbrows.navhud.core.nav.EtaMinutes
 import io.github.eightbrows.navhud.core.nav.DisplayMode
+import io.github.eightbrows.navhud.core.nav.EtaMinutes
 import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.NavState
-import io.github.eightbrows.navhud.core.nav.WpRingMode
 import io.github.eightbrows.navhud.core.nav.OwnshipPosition
-import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.nav.PanView
 import io.github.eightbrows.navhud.core.nav.PredictRingStyle
 import io.github.eightbrows.navhud.core.nav.RangeMinutes
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.TrackPoint
 import io.github.eightbrows.navhud.core.nav.Trail
+import io.github.eightbrows.navhud.core.nav.WpRingMode
 import kotlin.math.hypot
 
 /**
@@ -40,27 +40,27 @@ object HudSceneBuilder {
         buttonBoxes: List<HudRect> = emptyList(),
         /**
          * 背景地図（§8）。null なら描かない。線は設定（NavSettings.baseMap）が OFF なら描かない。描く線は NavSettings.mapItems。
-         * ランドマーク（空港・山頂の記号。NavSettings.landmarks）は baseMap によらず描く（20261021-D04）
+         * ランドマーク（空港・山頂の記号。NavSettings.landmarks）は baseMap によらず描く
          */
         baseMap: BaseMap? = null,
         /**
-         * 次の WP の文字のいちばん上の行（ETA の残り時間の分。20261209-D04）の形。%d に分（Locale.US で入れる）。
-         * 画面は日本語・英語とも「%1${'$'}d min」を渡す（20261209-D06。前の日本語は「%1${'$'}d分」）。分は 999 まで（EtaMinutes.label）
+         * 次の WP の文字のいちばん上の行（ETA の残り時間の分）の形。%d に分（Locale.US で入れる）。
+         * 画面は日本語・英語とも「%1${'$'}d min」を渡す。分は 999 まで（EtaMinutes.label）
          */
         wpMinutesFormat: String = "%d min",
         /**
-         * 左の列（軌跡の操作）の矩形 [px]（20261211-D01）。距離環に分の文字は、ここにかかるものを書かない。null なら見ない
+         * 左の列（軌跡の操作）の矩形 [px]。距離環に分の文字は、ここにかかるものを書かない。null なら見ない
          */
         trackColumn: HudRect? = null,
         /**
-         * 右の操作列のボタンの矩形 [px]（20261212-D01。− / 縮尺 / ＋ と PAN 中の「現在地」）。距離環の数字は、ここにかかるものを書かない。
+         * 右の操作列のボタンの矩形 [px]（− / 縮尺 / ＋ と PAN 中の「現在地」）。距離環の数字は、ここにかかるものを書かない。
          * 空なら見ない
          */
         sideButtons: List<HudRect> = emptyList(),
     ): HudScene {
         val avoid = avoidFrame(rect, reserved)
-        // 高度の表示が ON（20261211-D01）: 画面の右端にはテープがある。画面外の矢印と文字の枠だけをそれに合わせる
-        // （AUTO の判定の枠 targetFrame は reserved のまま。高度の表示は AUTO 縮尺を変えない）。20261212-D01 から操作列は ON でも右端
+        // 高度の表示が ON: 画面の右端にはテープがある。画面外の矢印と文字の枠だけをそれに合わせる
+        // （AUTO の判定の枠 targetFrame は reserved のまま。高度の表示は AUTO 縮尺を変えない）。操作列は ON でも右端
         val tapeOn = AltTapeBuilder.isOn(state)
         val arrowFrame = tapeAware(arrowFrame(rect, reserved, m), tapeOn, m)
         val s = state.settings
@@ -78,7 +78,7 @@ object HudSceneBuilder {
         val pointers = mutableListOf<Pointer>()
 
         val proj = projection(s, rect, avoid, range, headingDeg, m, pan)
-        // 地図の基準の地点: 通常は自機（proj.origin に描く）、PAN は PAN の中心。位置がまだないときは、前回の位置か皇居（idleCenter。20261024-D04）
+        // 地図の基準の地点: 通常は自機（proj.origin に描く）、PAN は PAN の中心。位置がまだないときは、前回の位置か皇居（idleCenter）
         val ref = if (pan != null) pan.lat to pan.lon else fix?.let { it.lat to it.lon } ?: state.idleCenter
         val ownAt: P? = when {
             pan == null -> proj.origin
@@ -99,25 +99,25 @@ object HudSceneBuilder {
             else -> buildCompassCard(proj, rect, range, ringInterval, headingDeg, m, ringSp(s), arcs, segments, labels, pointers)
         }
 
-        // 高度の表示（20261210-D03）: 出すときは、テープ（V/S のバー・中央の枠も）の所に WP の名前・矢印の文字・予測の距離環の文字を置かない
-        // 20261211-D01 から、テープ（と V/S のバー）と中央の枠は別の箱（テープは細く画面の右端、中央の枠は左へ張り出す）。目盛りのラベルは操作列のボタンにかけない
+        // 高度の表示: 出すときは、テープ（V/S のバー・中央の枠も）の所に WP の名前・矢印の文字・予測の距離環の文字を置かない
+        // テープ（と V/S のバー）と中央の枠は別の箱（テープは細く画面の右端、中央の枠は左へ張り出す）。目盛りのラベルは操作列のボタンにかけない
         val altTape = AltTapeBuilder.build(state, rect, reserved, numberBands, m, avoid = buttonBoxes)
-        val tapeBoxes = altTape?.let { t -> AltTapeBuilder.keepOut(t, m.density).map { Box(P(it.centerX, it.centerY), it.width / 2, it.height / 2) } }.orEmpty()
+        val tapeBoxes = altTape?.let { t -> AltTapeBuilder.keepOut(t, m.density).map(::boxOf) }.orEmpty()
         // 数値の表示・ボタン類の範囲（WP の名前・矢印の文字も重ねない）
         val keepOut = numberBands.map { Box(P(rect.centerX, (it.start + it.endInclusive) / 2), rect.width / 2, (it.endInclusive - it.start) / 2) } +
-            buttonBoxes.map { Box(P(it.centerX, it.centerY), it.width / 2, it.height / 2) } + tapeBoxes
+            buttonBoxes.map(::boxOf) + tapeBoxes
         // North Up: 方位サークルの文字が数値・ボタン類に重なるなら出さない（目盛りの線は描く）
         if (pan == null && s.displayMode == DisplayMode.NORTH_UP) {
             labels.removeAll { l -> !l.small && keepOut.any { it.overlaps(labelBox(l, m)) } }
         }
 
         // 距離環の数字は、数値・ボタン・WP の文字・方位の文字と重なっても消さない（§6.1）。
-        // ただし右の操作列のボタンにかかるものは書かない（20261212-D01。ボタンの裏に隠れて読めないので）
+        // ただし右の操作列のボタンにかかるものは書かない（ボタンの裏に隠れて読めないので）
         if (sideButtons.isNotEmpty()) {
             val sp = ringSp(s)
             labels.removeAll { l ->
                 l.ink == Ink.RING_LABEL && textBlockBox(listOf(l.text), l.at, sp, m).let { b ->
-                    sideButtons.any { r -> b.c.x + b.hw > r.left && b.c.x - b.hw < r.right && b.c.y + b.hh > r.top && b.c.y - b.hh < r.bottom }
+                    sideButtons.any(b::overlaps)
                 }
             }
         }
@@ -135,7 +135,7 @@ object HudSceneBuilder {
         } else null
         val scene0 = HudScene(
             rect = rect,
-            // 距離環の線だけ、設定「距離環の明るさ」の掛ける数（20261103-D01。数字・方位の目盛りと文字は変えない）
+            // 距離環の線だけ、設定「距離環の明るさ」の掛ける数（数字・方位の目盛りと文字は変えない）
             arcs = (s.ringBrightnessPct / 100f).let { k -> arcs.map { it.copy(brightness = k) } },
             segments = segments,
             labels = labels,
@@ -149,18 +149,18 @@ object HudSceneBuilder {
             baseMapRunways = map?.runways.orEmpty(),
             baseMapMarks = map?.marks.orEmpty(),
             baseMapLabels = map?.labels.orEmpty(),
-            // PAN のときだけ、地図の中心（PAN の中心 = 投影の原点）に十字（20261023-D01）
+            // PAN のときだけ、地図の中心（PAN の中心 = 投影の原点）に十字
             crosshair = if (pan != null) proj.origin else null,
             predict = predictLine(state, proj, rect, m),
         )
-        // 予測の距離環と距離環に分（20261210-D01 から文字の大きさは 予測の距離環の文字の大きさ × 距離環の数字の大きさ）
+        // 予測の距離環と距離環に分（文字の大きさは 予測の距離環の文字の大きさ × 距離環の数字の大きさ）
         val (rings, rangeMin) = predictRings(
             state, proj, ownAt, rect, m, predictSp(s), ringInterval,
-            // 距離環に分の文字を書ける上下: 数値の欄（TIME〜AGL）の下端（20261210-D02 から。前は上部バーの下 = 数値の欄の上端）から、
+            // 距離環に分の文字を書ける上下: 数値の欄（TIME〜AGL）の下端から、
             // 下の重ねた表示（WP ボタン列など）の上まで
             top = numberBands.maxOfOrNull { it.endInclusive } ?: rect.top, bottom = rect.bottom - reserved.bottom,
-            // 高度の表示（20261210-D03）のテープ・中央の枠の所には文字を置かない。20261211-D01 から距離環に分はいつも R1 の右の縦の線
-            // （テープが画面の右端で細くなったので、D03 の「テープを出すときは R1 の左」はやめた）。左の列にかかる分の文字は書かない
+            // 高度の表示のテープ・中央の枠の所には文字を置かない。距離環に分はいつも R1 の右の縦の線
+            // に書く。左の列にかかる分の文字は書かない
             tape = tapeBoxes, trackColumn = trackColumn,
         )
         val scene = scene0.copy(predictRings = rings, rangeMinutes = rangeMin, wpRing = wpRing(state, proj, ref, rect), altTape = altTape)
@@ -168,9 +168,9 @@ object HudSceneBuilder {
     }
 
     /**
-     * 予測の線（試験の表示。20261208-D01）: NavState.predict（自機からの東・北 [m]）を画面の点にする。ARC・North Up とも同じ投影で描く。
+     * 予測の線（試験の表示）: NavState.predict（自機からの東・北 [m]）を画面の点にする。ARC・North Up とも同じ投影で描く。
      * NavState.predict が null（設定がオフ・止まっている・HLD・NO FIX）・PAN 中・位置がないときは描かない。
-     * 先端の三角印（20261209-D02）: ラバーラインの三角（Pointer）と同じ形・大きさで、向きは最後の区間の画面の向き。先端が画面の外なら付けない
+     * 先端の三角印: ラバーラインの三角（Pointer）と同じ形・大きさで、向きは最後の区間の画面の向き。先端が画面の外なら付けない
      * （線の画面の外の分は、Canvas が画面の縁で切る）
      */
     private fun predictLine(state: NavState, proj: HudProjection, rect: HudRect, m: HudMetrics): PredictDraw? {
@@ -187,15 +187,15 @@ object HudSceneBuilder {
     }
 
     /**
-     * 予測の距離環（20261209-D01）: NavState.predictRings の環を、自機（ownAt。PAN 中も自機）を中心に描く。
+     * 予測の距離環: NavState.predictRings の環を、自機（ownAt。PAN 中も自機）を中心に描く。
      * 画面の外に出た環（画面の枠と交わらない・画面を全部囲む）は描かない。
      * 文字（「30分」）は、環のいちばん上の点（画面の上）の右上に置く（距離環の数字は左上・右上・左下・右下の 45° の所なので重ならない。
      * ラバーライン・予測の線は自機から上へ伸びるので、その右に寄せる）。いちばん上の点が画面の外なら、距離環の数字と同じく、環に沿って画面の中へ回す。
      * 文字の大きさは距離環の数字と同じ（ringSp）。幅は英語の「30 min」で見積もる（日本語の「30分」より広い）。
-     * 20261209-D03:
-     * - 画面に 1 本残す環（NavState の keep）は、設定した環が 1 本も画面に入らないとき（全部が画面の外）だけ描く（20261210-D02 から、距離環に分のときはいつも）。
-     * - 20261210-D03 から、1 本残す環の文字は数値の欄の下端より下で環に沿って置き、置けなければ省く（環は描く）。
-     * - 次の WP の環（wp）は 20261209-D04 から環だけ（文字はない。分は次の WP の文字のいちばん上の行）。
+     *
+     * - 画面に 1 本残す環（NavState の keep）は、設定した環が 1 本も画面に入らないとき（全部が画面の外）だけ描く（距離環に分のときはいつも）。
+     * - 1 本残す環の文字は数値の欄の下端より下で環に沿って置き、置けなければ省く（環は描く）。
+     * - 次の WP の環（wp）は環だけ（文字はない。分は次の WP の文字のいちばん上の行）。
      * - 文字が重なるときは、短い時間の文字を省く（環は描く）。置く順は 1 本残す環 → 設定した環の長い順で、
      *   先に置いた文字と重なる文字を省く
      */
@@ -210,15 +210,15 @@ object HudSceneBuilder {
         val s = state.settings
         val onRange = s.predictRingStyle == PredictRingStyle.ON_RANGE
         val gap = Tuning.PREDICT_RING_LABEL_GAP_DP * m.density
-        val corner = farthestCornerPx(c, rect)
+        val corner = rect.farthestCornerPx(c)
         val nearest = HudGeometry.dist(c, P(c.x.coerceIn(rect.left, rect.right), c.y.coerceIn(rect.top, rect.bottom)))
         fun px(radiusM: Double) = (radiusM * proj.pxPerM).toFloat()
         // 画面の外: 枠と交わらない（枠がまるごと環の外か、環の中）
         fun onScreen(r: Float) = r > 0f && r >= nearest && r <= corner
-        // 高度のテープ（20261210-D03。出すときだけ）を先に置いておく: テープにかかる文字は省く
+        // 高度のテープ（出すときだけ）を先に置いておく: テープにかかる文字は省く
         val placed = tape.toMutableList()
         // 文字の中心。left = 環のいちばん上の点の左上（次の WP の環）、そうでなければ右上。先に置いた文字と重なれば null（省く）
-        // belowNumbers（1 本残す環の文字。20261210-D03）: 数値の欄の下端（top）より下の枠だけで環に沿って探し、置けなければ省く
+        // belowNumbers（1 本残す環の文字）: 数値の欄の下端（top）より下の枠だけで環に沿って探し、置けなければ省く
         fun label(r: Float, text: String, left: Boolean, belowNumbers: Boolean = false): P? {
             val box = textBlockBox(listOf(text), P(0f, 0f), ringSp, m)
             val upper = if (belowNumbers) maxOf(top, rect.top) else rect.top
@@ -238,13 +238,13 @@ object HudSceneBuilder {
             return p
         }
         val out = mutableListOf<PredictRingDraw>()
-        // 距離環に分（20261210-D02 から）のときは、時間の環（1〜10 本目）がないものとして 1 本残す環を決める（いつも出す。画面の外なら描かない）
+        // 距離環に分のときは、時間の環（1〜10 本目）がないものとして 1 本残す環を決める（いつも出す。画面の外なら描かない）
         val set = if (onRange) emptyList() else pr.rings.map { it to px(it.radiusM) }.filter { onScreen(it.second) }
         pr.keep?.takeIf { set.isEmpty() }?.let { k ->
             val r = px(k.radiusM)
             if (onScreen(r)) out += PredictRingDraw(c, r, k.minutes, label(r, "≈${k.minutes} min", left = false, belowNumbers = true), PredictRingKind.KEEP)
         }
-        // 距離環に分（20261210-D01）のときは時間の環を描かない（set は空）
+        // 距離環に分のときは時間の環を描かない（set は空）
         for ((ring, r) in set.sortedByDescending { it.first.minutes }) {
             out += PredictRingDraw(c, r, ring.minutes, label(r, "${ring.minutes} min", left = false))
         }
@@ -255,15 +255,14 @@ object HudSceneBuilder {
     }
 
     /**
-     * 距離環に分（20261210-D01。見た目だけ）: いちばん内側の距離環（R1）の画面の右の点（自機の右 R1）を通る縦の線と、各距離環（R1〜描いている環）が
+     * 距離環に分（見た目だけ）: いちばん内側の距離環（R1）の画面の右の点（自機の右 R1）を通る縦の線と、各距離環（R1〜描いている環）が
      * 交わる所に、その環まで何分か（RangeMinutes。環の距離 ÷（ETA の速さ × 進み具合の係数））を書く。文字は交わりの点のすぐ右（すき間は時間の環の文字と同じ）。
      * ARC は上の交わりだけ、North Up は上下の両方（R1 は右の点 1 つで、その上下に同じ分が並ぶ）。PAN 中も自機を中心に（距離環と同じ）。
-     * 数値の欄の下端（top。20261210-D02 から。前は上部バーの下）より上・下の重ねた表示の上（bottom）より下にかかる文字、画面の右からはみ出す文字は書かない。
+     * 数値の欄の下端（top）より上・下の重ねた表示の上（bottom）より下にかかる文字、画面の右からはみ出す文字は書かない。
      * 文字どうし・1 本残す環の文字と重なるときは、時間の環の文字と同じく短い時間を省く（長い順に置く）。
      * 方位線・ラバーライン・予測の線とは重なってもよい（動かさない。描く順は時間の環の文字と同じで、方位線・ラバーラインの上、予測の線の下）
      * @param placed 先に置いた文字（1 本残す環の文字）。ここで置いた文字も足す
-     * @param trackColumn 左の列（軌跡の操作。20261211-D01）: ここにかかる文字は書かない（PAN で自機が左に寄ったときなど）。
-     *   20261210-D03 の「高度のテープを出すときは R1 の左の縦の線に書く」は 20261211-D01 でやめた（テープが画面の右端で細くなった）
+     * @param trackColumn 左の列（軌跡の操作）: ここにかかる文字は書かない（PAN で自機が左に寄ったときなど）。
      */
     private fun rangeMinutes(
         c: P, speedMps: Double, factor: Double, r1Px: Double, intervalM: Double, northUp: Boolean,
@@ -273,7 +272,7 @@ object HudSceneBuilder {
         if (!(r1Px > 0.0) || !(intervalM > 0.0)) return emptyList()
         val x = (c.x + r1Px).toFloat()
         if (x < rect.left || x > rect.right) return emptyList()
-        val maxPx = farthestCornerPx(c, rect)
+        val maxPx = rect.farthestCornerPx(c)
         val cand = mutableListOf<RangeMinuteDraw>()
         var k = 1
         while (k <= MAX_RINGS) {
@@ -299,9 +298,7 @@ object HudSceneBuilder {
             val b = Box(d.at, box.hw, box.hh)
             if (d.at.y - box.hh < top || d.at.y + box.hh > bottom || d.at.x + box.hw > rect.right || d.at.x - box.hw < rect.left) continue
             if (placed.any { it.overlaps(b) }) continue
-            if (trackColumn != null && trackColumn.left < b.c.x + b.hw && b.c.x - b.hw < trackColumn.right &&
-                trackColumn.top < b.c.y + b.hh && b.c.y - b.hh < trackColumn.bottom
-            ) continue
+            if (trackColumn != null && b.overlaps(trackColumn)) continue
             placed += b
             out += d
         }
@@ -309,7 +306,7 @@ object HudSceneBuilder {
     }
 
     /**
-     * WP の環（20261211-D02。前の WP 中心の環 20261210-D02 と次の WP の環 20261209-D03 をまとめた。見た目だけ）: 設定（wpRing）の 1 つだけを描く。
+     * WP の環（見た目だけ）: 設定（wpRing）の 1 つだけを描く。
      * 自機・次の WP は画面の点（地図の上の距離をそのまま縮尺で直したもの）。WP が画面の外でも、画面にかかる弧だけを折れ線にする（CircleClip）。
      * 設定だけで決める: 予測の距離環の全体の ON / OFF・形・速さによらない。OFF・次の WP がない・NO FIX・位置がないときは描かない。
      * PAN 中も描く（中心・自機とも PAN の地図の上の位置）
@@ -327,7 +324,7 @@ object HudSceneBuilder {
     }
 
     /**
-     * WP の環の中心と半径 [px]（20261211-D02）: 自機 (ox, oy)・次の WP (wx, wy) から。
+     * WP の環の中心と半径 [px]: 自機 (ox, oy)・次の WP (wx, wy) から。
      * 自機中心は半径 = 自機と WP の間、WP 中心も同じ半径、中点中心は 2 点の真ん中で半径はその半分（直径 = 自機と WP の間）。OFF は null
      */
     fun wpRingCircle(mode: WpRingMode, ox: Double, oy: Double, wx: Double, wy: Double): Triple<Double, Double, Double>? {
@@ -432,8 +429,8 @@ object HudSceneBuilder {
      * 左右は描画の枠（左に重ねた操作があればその右）、操作列のある高さの範囲は操作列の左。次の WP の文字はここに必ず入れる（§6.1）。
      */
     /**
-     * 高度の表示が ON のとき（20261211-D01）の画面外の矢印・文字の枠: 右の縁をテープ（と V/S のバー）の左に。OFF ならそのまま。
-     * 操作列の切り欠きはそのまま（20261212-D01 から操作列は ON でも右端で、テープはその上で止まる。D01〜D02 は切り欠きを左へずらした）
+     * 高度の表示が ON のときの画面外の矢印・文字の枠: 右の縁をテープ（と V/S のバー）の左に。OFF ならそのまま。
+     * 操作列の切り欠きはそのまま（操作列は ON でも右端で、テープはその上で止まる）
      */
     private fun tapeAware(f: TargetFrame, tapeOn: Boolean, m: HudMetrics): TargetFrame {
         if (!tapeOn) return f
@@ -467,8 +464,7 @@ object HudSceneBuilder {
         labels: MutableList<Label>,
     ) {
         if (ownAt != null) {
-            val corners = listOf(P(rect.left, rect.top), P(rect.right, rect.top), P(rect.left, rect.bottom), P(rect.right, rect.bottom))
-            val maxPx = corners.maxOf { HudGeometry.dist(ownAt, it) }
+            val maxPx = rect.farthestCornerPx(ownAt)
             addRings(proj.copy(origin = ownAt), ringIntervalM, maxPx.toDouble(), rect, m, ringSp, arcs, labels)
         }
         val c = proj.origin
@@ -502,7 +498,7 @@ object HudSceneBuilder {
     ) {
         val o = proj.origin
         // 描画の枠の四隅に届くまで距離環を描く（はみ出す分は切れる）
-        val maxPx = farthestCornerPx(o, rect)
+        val maxPx = rect.farthestCornerPx(o)
         // 全周（後ろ側も。下に重ねた表示の下も地図として見えるため）
         addRings(proj, ringIntervalM, maxPx.toDouble(), rect, m, ringSp, arcs, labels)
 
@@ -550,7 +546,7 @@ object HudSceneBuilder {
         // 方位サークル: 縮尺の距離環の1つ外側の距離環（AUTO の判定は縮尺の距離環のまま）
         val card = ((rangeM + ringIntervalM) * proj.pxPerM).toFloat()
         // 縮尺の距離環より外も、描画の枠の四隅に届くまで同じ間隔で描き足す
-        addRings(proj, ringIntervalM, maxOf(outer + 0.5f, farthestCornerPx(o, rect)).toDouble(), rect, m, ringSp, arcs, labels)
+        addRings(proj, ringIntervalM, maxOf(outer + 0.5f, rect.farthestCornerPx(o)).toDouble(), rect, m, ringSp, arcs, labels)
 
         for (b in 0 until 360 step 10) {
             val a = b.toDouble()
@@ -605,11 +601,11 @@ object HudSceneBuilder {
     }
 
     /** 距離環の数字の文字の大きさ [sp]（Tuning.RING_LABEL_SP × 設定の大きさ）。 */
-    private fun ringSp(s: NavSettings): Float = Tuning.RING_LABEL_SP * s.ringLabelScalePct / 100f
+    fun ringSp(s: NavSettings): Float = Tuning.RING_LABEL_SP * s.ringLabelScalePct / 100f
 
     /**
-     * 予測の距離環の文字の大きさ [sp]（20261210-D01）: 距離環の数字の大きさ × 予測の距離環の文字の大きさ（80〜150%）。
-     * 距離環に分・時間の環・1 本残す環の文字（100% で前と同じ）
+     * 予測の距離環の文字の大きさ [sp]: 距離環の数字の大きさ × 予測の距離環の文字の大きさ（80〜150%）。
+     * 距離環に分・時間の環・1 本残す環の文字
      */
     fun predictSp(s: NavSettings): Float = ringSp(s) * s.predictTextPct / 100f
 
@@ -651,7 +647,7 @@ object HudSceneBuilder {
         wpMinutesFormat: String = "%d min",
     ): Pair<List<WpMark>, List<EdgeArrow>> {
         // ref: 地図の基準の地点（通常は自機、PAN は PAN の中心、位置がまだないときは前回の位置か皇居）。矢印の距離は自機から。
-        // 位置がまだないとき（NO FIX・起動直後）も WP の印・線・名前は描く（20261102-D01）。自機から次の WP への線と、
+        // 位置がまだないとき（NO FIX・起動直後）も WP の印・線・名前は描く。自機から次の WP への線と、
         // 次の WP の距離・方位は、自機の位置がないので出さない（次の WP の文字は名前だけ）
         val fix = state.fix
         val (refLat, refLon) = ref ?: return emptyList<WpMark>() to emptyList()
@@ -678,7 +674,7 @@ object HudSceneBuilder {
         // 次の WP の距離と方位（自機から。方位は HDG と同じ真北基準の3桁）。位置がなければ出さない
         val nextBearing = if (fix == null) null else next?.let { HudFormat.bearing(Geo.bearingDeg(fix.lat, fix.lon, wps[it].lat, wps[it].lon)) }
         val nextDistance = if (fix == null) null else next?.let { HudFormat.distance(Geo.distanceM(fix.lat, fix.lon, wps[it].lat, wps[it].lon)) }
-        // 次の WP の ETA の残り時間の分（20261209-D04）: 文字の塊のいちばん上の行。ETA が出ていないときは空の行にして、
+        // 次の WP の ETA の残り時間の分: 文字の塊のいちばん上の行。ETA が出ていないときは空の行にして、
         // ほかの行（距離・名前・方位）の位置が ETA の出る / 出ないで動かないようにする。位置がなければ行を作らない（名前だけ）
         val nextMinutes = if (fix == null || next == null) null
         else EtaMinutes.label(state.etaMs, state.nowMs)?.let { String.format(java.util.Locale.US, wpMinutesFormat, it) } ?: ""
@@ -691,9 +687,7 @@ object HudSceneBuilder {
         // 距離環の数字（small）は縦の線の上に並ぶので避けない（重なってよい）。方位目盛りの文字と上部の三角は避ける
         obstacles += labels.filter { !it.small }.map { labelBox(it, m) } + pointerBoxes
         obstacles += numberBoxes
-        inner.notch?.let { n ->
-            obstacles += Box(P((n.left + n.right) / 2, (n.top + n.bottom) / 2), (n.right - n.left) / 2, (n.bottom - n.top) / 2)
-        }
+        inner.notch?.let { obstacles += boxOf(it) }
         // 先に画面内の WP（印と名前）を置き、矢印の文字はそれも避ける
         val marks = mutableListOf<WpMark>()
         // 印は描画の枠の中なら描く（重ねた表示の下でも）
@@ -773,7 +767,11 @@ object HudSceneBuilder {
     internal data class Box(val c: P, val hw: Float, val hh: Float) {
         fun overlaps(o: Box): Boolean =
             kotlin.math.abs(c.x - o.c.x) < hw + o.hw && kotlin.math.abs(c.y - o.c.y) < hh + o.hh
+
+        fun overlaps(r: HudRect): Boolean = r.overlaps(HudRect(c.x - hw, c.y - hh, c.x + hw, c.y + hh))
     }
+
+    private fun boxOf(r: HudRect) = Box(P(r.centerX, r.centerY), r.width / 2, r.height / 2)
 
     /**
      * WP の文字の塊（lines）の中心: 印の上（いちばん下の行の中心が印から wpNameOffset）。自機の記号と重なるなら下
@@ -889,11 +887,6 @@ object HudSceneBuilder {
 
     /** 距離環の数の上限（描画の枠の四隅まで描くときの安全のため） */
     private const val MAX_RINGS = 200
-
-    /** o から描画の枠の一番遠い角までの距離 [px]。 */
-    private fun farthestCornerPx(o: P, rect: HudRect): Float = listOf(
-        P(rect.left, rect.top), P(rect.right, rect.top), P(rect.left, rect.bottom), P(rect.right, rect.bottom),
-    ).maxOf { HudGeometry.dist(o, it) }
 
     /** 方位目盛りの文字（13sp）と、labelCharWidth を測った文字（11sp）の幅の比 */
     private const val LABEL_WIDTH_RATIO = Tuning.LABEL_SP / Tuning.HUD_TEXT_METRICS_SP

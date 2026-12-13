@@ -31,11 +31,11 @@ data class LatLonBox(val minLat: Double, val minLon: Double, val maxLat: Double,
 data class BaseMapScene(
     val lines: List<Polyline>,
     val marks: List<MapMark>,
-    /** 空港の敷地（塗る面の輪。20261022-D01） */
+    /** 空港の敷地（塗る面の輪） */
     val areas: List<Polyline> = emptyList(),
-    /** 空港の略号の文字（20261022-D01） */
+    /** 空港の略号の文字 */
     val labels: List<MapLabel> = emptyList(),
-    /** 滑走路と延長線（延長線が先、滑走路があと。20261024-D04） */
+    /** 滑走路と延長線（延長線が先、滑走路があと） */
     val runways: List<Polyline> = emptyList(),
 )
 
@@ -58,8 +58,8 @@ object BaseMapBuilder {
     )
 
     /**
-     * ランドマークの記号の描く順番（下から上。20261021-D04。20261022-D01 で作り直した）: 山頂（低）→（中）→（高）→
-     * 空港・軍用（小）→ 民間（小）→ 軍用（大）→ 民間（大）（20261024-D01）。
+     * ランドマークの記号の描く順番（下から上）: 山頂（低）→（中）→（高）→
+     * 空港・軍用（小）→ 民間（小）→ 軍用（大）→ 民間（大）。
      * 空港の敷地はこれより下（線の上）、空港の略号はこれより上に描く。同じ見た目が続くので、Canvas はまとめて描ける
      */
     val LANDMARK_DRAW_ORDER: List<LandmarkItem> = listOf(
@@ -95,7 +95,7 @@ object BaseMapBuilder {
     }
 
     /**
-     * 空港の略号を記号からどれだけ右上にずらすか [dp]（20261024-D01）: 記号の幅の半分。民間（大）は丸い輪にかからないよう、輪の半径の 0.8 倍
+     * 空港の略号を記号からどれだけ右上にずらすか [dp]: 記号の幅の半分。民間（大）は丸い輪にかからないよう、輪の半径の 0.8 倍
      * （略号の左下の角が輪の外に出る）
      */
     fun codeOffsetDp(item: LandmarkItem): Float =
@@ -131,8 +131,8 @@ object BaseMapBuilder {
      * @param r1M 今の R1 [m]（縮尺の 1/2）。使う段と、描く項目を決める
      * @param widthLevel 線の太さの段（設定の 1〜6。全部の線の太さに Tuning.BASEMAP_WIDTH_FACTORS を掛ける）
      * @param brightnessLevel 線の明るさの段（設定の 1〜6。全部の線の色に Tuning.BASEMAP_BRIGHTNESS_FACTORS を掛ける。ランドマークの記号は掛けない）
-     * @param landmarkBrightnessLevel ランドマークの明るさの段（設定の 1〜6。空港の記号・敷地・略号・山頂の三角の全部。20261022-D01）
-     * @param m 描画の寸法（空港の略号の重なりの判定に、文字の大きさの目安と dp → px の倍率を使う。20261023-D02）
+     * @param landmarkBrightnessLevel ランドマークの明るさの段（設定の 1〜6。空港の記号・敷地・略号・山頂の三角の全部）
+     * @param m 描画の寸法（空港の略号の重なりの判定に、文字の大きさの目安と dp → px の倍率を使う）
      */
     fun build(
         map: BaseMap,
@@ -177,7 +177,7 @@ object BaseMapBuilder {
                 for (item in ROAD_DRAW_ORDER) lines += byItem.getValue(item)
             } else if (layer == MapLayer.RAILWAY) {
                 // 鉄道: 項目（新幹線・在来線）ごとに、その縮尺で描く種類だけ。在来線 → 新幹線の順に並べる（新幹線が上）。
-                // 新幹線は実線、在来線は破線（20261020-D01）
+                // 新幹線は実線、在来線は破線
                 val conventional = ArrayList<Polyline>()
                 val shinkansen = ArrayList<Polyline>()
                 for (line in level?.candidates(layer, box.minLat, box.minLon, box.maxLat, box.maxLon).orEmpty()) {
@@ -203,7 +203,7 @@ object BaseMapBuilder {
                 }
             }
         }
-        // ランドマーク（空港・山頂。20261021-D04。20261022-D01 で空港の敷地・略号と明るさの段を足した）: 線の全部より上。
+        // ランドマーク（空港・山頂）: 線の全部より上。
         // 空港の敷地 → 記号（LANDMARK_DRAW_ORDER の順）→ 空港の略号
         val areas = ArrayList<Polyline>()
         val labels = ArrayList<MapLabel>()
@@ -217,14 +217,14 @@ object BaseMapBuilder {
                     if (pts.size >= 3) areas += Polyline(pts, Ink.MAP_AIRPORT_AREA, 0f, LineDash.SOLID, lk)
                 }
             }
-            // 滑走路と延長線は別の項目（20261024-D05）
+            // 滑走路と延長線は別の項目
             val bar = LandmarkItem.RUNWAY in shownMarks
             val extension = LandmarkItem.RUNWAY_EXT in shownMarks
             if (bar || extension) {
                 val lines = level?.candidates(MapLayer.RUNWAY, box.minLat, box.minLon, box.maxLat, box.maxLon).orEmpty()
                 runways += runwayLines(lines, shownMarks, box, refLat, refLon, proj, m, lk, bar, extension)
             }
-            // 略号は、記号が出ている空港にだけ（20261024-D01）
+            // 略号は、記号が出ている空港にだけ
             val showCode = LandmarkItem.AIRPORT_CODE in shownMarks
             val byItem = LANDMARK_DRAW_ORDER.associateWith { ArrayList<MapMark>() }
             val codes = ArrayList<Pair<MapLabel, Int>>()
@@ -245,10 +245,10 @@ object BaseMapBuilder {
     }
 
     /**
-     * 滑走路と延長線（20261024-D04）: 記号の項目（民間・軍用 × 大・小）が出ている空港の滑走路だけ。
+     * 滑走路と延長線: 記号の項目（民間・軍用 × 大・小）が出ている空港の滑走路だけ。
      * 滑走路は両端を結ぶ実線で、太さは実際の幅を今の縮尺で直した太さ（Tuning.BASEMAP_RUNWAY_MIN_DP より細くしない）。
      * 延長線は両端から外へ、画面上の長さ Tuning.BASEMAP_RUNWAY_EXT_DP の破線（端から外へ向かう線。破線は端から描き始める）。
-     * 返す並びは延長線の全部が先、滑走路があと（滑走路を上に描く）。20261024-D05 から、滑走路（bar）と延長線（extension）は
+     * 返す並びは延長線の全部が先、滑走路があと（滑走路を上に描く）。滑走路（bar）と延長線（extension）は
      * ランドマークの別の項目で、出すほうだけ返す
      */
     internal fun runwayLines(
@@ -283,12 +283,12 @@ object BaseMapBuilder {
         return ext + bars
     }
 
-    /** 空港の略号の優先の順位（大きいほど優先。20261023-D02）: 民間（大）> 軍用（大）> 民間（小）> 軍用（小）（民間 = 国土数値情報の空港、軍用 = OurAirports だけの飛行場） */
+    /** 空港の略号の優先の順位（大きいほど優先）: 民間（大）> 軍用（大）> 民間（小）> 軍用（小）（民間 = 国土数値情報の空港、軍用 = OurAirports だけの飛行場） */
     internal fun codePriority(kind: Int): Int =
         (if (AirportKind.isLarge(kind)) 2 else 0) + (if (AirportKind.isOurAirportsOnly(kind)) 0 else 1)
 
     /**
-     * 空港の略号の重なり（20261023-D02）: 画面の上で文字の枠が重なるときは、優先の順位（codePriority）の高い方だけを残す
+     * 空港の略号の重なり: 画面の上で文字の枠が重なるときは、優先の順位（codePriority）の高い方だけを残す
      * （記号は両方描く）。順位が同じなら前の点（ファイルの順）。残す順に 1 つずつ見て、残したどれかと重なるものは捨てる。
      * 枠は記号の右上（描く所と同じ）に、文字の幅の目安（等幅。HudMetrics.labelCharWidth を Tuning.BASEMAP_AIRPORT_CODE_SP に合わせる）×
      * 文字数と 1 行の高さ（HudMetrics.arrowLabelLine を同じく合わせる）、まわりに黒のふちの分（Tuning.TEXT_OUTLINE_DP の線の外側の半分）を足す。
@@ -354,10 +354,7 @@ object BaseMapBuilder {
 
     /** 描画の枠の四隅（＋ 余白）を地図に戻した範囲。ARC で画面が回っていても、四隅を含む範囲なので枠全体が入る。 */
     fun visibleBox(refLat: Double, refLon: Double, proj: HudProjection, rect: HudRect, marginPx: Float = 0f): LatLonBox {
-        val corners = listOf(
-            P(rect.left - marginPx, rect.top - marginPx), P(rect.right + marginPx, rect.top - marginPx),
-            P(rect.left - marginPx, rect.bottom + marginPx), P(rect.right + marginPx, rect.bottom + marginPx),
-        ).map { p ->
+        val corners = rect.inset(-marginPx).corners().map { p ->
             val en = Geo.fromScreen(Screen(right = (p.x - proj.origin.x) / proj.pxPerM, fwd = (proj.origin.y - p.y) / proj.pxPerM), proj.upDeg)
             Geo.fromEN(refLat, refLon, en)
         }

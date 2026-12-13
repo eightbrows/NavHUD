@@ -15,24 +15,15 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.nav.NavState
-import java.time.Instant
+import io.github.eightbrows.navhud.core.view.HudFormat
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.abs
-
-private val Mono = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp, color = Color(0xFFE0E0E0))
-private val Stale = Mono.copy(color = Color(0xFF808080))
-private val Warn = Mono.copy(color = Color(0xFFFFB300))
-private val TimeFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm:ss")
 
 /** 開発用の画面。NavState の値を文字で並べる。メイン画面の上部の ⚙ の長押しで開く（リリース版にも入っている）。 */
 @Composable
@@ -48,8 +39,10 @@ fun DebugScreen(
     modifier: Modifier = Modifier,
 ) {
     val zone = ZoneId.systemDefault()
+    val mono = HudText.debug
+    val warn = mono.copy(color = HudColors.DebugWarn)
     // NO FIX 中は最後の値をグレーで出し続ける（§6.1）
-    val value = if (state.noFix) Stale else Mono
+    val value = if (state.noFix) mono.copy(color = HudColors.DebugStale) else mono
 
     Column(
         modifier
@@ -74,16 +67,16 @@ fun DebugScreen(
                 )
             }
         }
-        Line("FILE", replay.fileName ?: stringResource(R.string.debug_none), Mono)
-        if (replay.fileName != null) Line("", stringResource(R.string.debug_track_info, replay.fixCount.toString(), replay.skippedLines.toString()), Mono)
-        if (replay.loading) Line("", stringResource(R.string.loading), Warn)
-        replay.message?.let { Line("", it.asString(), Warn) }
+        Line("FILE", replay.fileName ?: stringResource(R.string.debug_none), mono)
+        if (replay.fileName != null) Line("", stringResource(R.string.debug_track_info, replay.fixCount.toString(), replay.skippedLines.toString()), mono)
+        if (replay.loading) Line("", stringResource(R.string.loading), warn)
+        replay.message?.let { Line("", it.asString(), warn) }
 
-        Line("INPUT", "${state.sourceKind}  ${if (state.playing) "PLAY" else "PAUSE"}", Mono)
-        Line("TIME", state.nowMs?.let { local(it, zone) } ?: "---", Mono)
-        if (state.noFix) Line("", "NO FIX", Warn)
+        Line("INPUT", "${state.sourceKind}  ${if (state.playing) "PLAY" else "PAUSE"}", mono)
+        Line("TIME", HudFormat.time(state.nowMs, zone), mono)
+        if (state.noFix) Line("", "NO FIX", warn)
         val fix = state.fix
-        Line("FIX", fix?.let { local(it.timeMs, zone) } ?: "---", value)
+        Line("FIX", HudFormat.time(fix?.timeMs, zone), value)
         Line("LAT/LON", fix?.let { "%.5f, %.5f".format(Locale.US, it.lat, it.lon) } ?: "---", value)
         Line("ALT", state.altM?.let { "%.0f m".format(Locale.US, it) } ?: "---", value)
         Line("GS", state.groundSpeedMps?.let { "%.1f km/h".format(Locale.US, it * 3.6) } ?: "---", value)
@@ -102,15 +95,15 @@ fun DebugScreen(
             },
             value,
         )
-        Line("ETA", state.etaMs?.let { local(it, zone) } ?: "---", value)
-        Line("TARGET", state.targetCountdownSec?.let(::countdown) ?: "---", value)
+        Line("ETA", HudFormat.time(state.etaMs, zone), value)
+        Line("TARGET", HudFormat.countdown(state.targetCountdownSec), value)
         Line(
             "DEADLINE",
-            state.deadlineCountdownSec?.let(::countdown) ?: "---",
-            if ((state.deadlineCountdownSec ?: 0) < 0) Warn else value,
+            HudFormat.countdown(state.deadlineCountdownSec),
+            if ((state.deadlineCountdownSec ?: 0) < 0) warn else value,
         )
 
-        Text(stringResource(R.string.debug_waypoints), style = Mono, modifier = Modifier.padding(top = 8.dp))
+        Text(stringResource(R.string.debug_waypoints), style = mono, modifier = Modifier.padding(top = 8.dp))
         state.waypoints.forEachIndexed { i, wp ->
             val mark = when {
                 i == next -> "▶"
@@ -131,14 +124,7 @@ fun DebugScreen(
 @Composable
 private fun Line(label: String, text: String, style: TextStyle) {
     Row {
-        Text(label, style = Mono.copy(color = Color(0xFF4FC3F7)), modifier = Modifier.width(96.dp))
+        Text(label, style = HudText.debug.copy(color = HudColors.DebugLabel), modifier = Modifier.width(96.dp))
         Text(text, style = style)
     }
-}
-
-private fun local(ms: Long, zone: ZoneId): String = Instant.ofEpochMilli(ms).atZone(zone).format(TimeFmt)
-
-private fun countdown(sec: Long): String {
-    val a = abs(sec)
-    return "%s%d:%02d:%02d".format(Locale.US, if (sec < 0) "-" else "+", a / 3600, a / 60 % 60, a % 60)
 }

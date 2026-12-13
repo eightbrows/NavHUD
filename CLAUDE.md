@@ -12,33 +12,69 @@
   `JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"`
 
 ## 構成
+この節は、今のファイルの分け方とそれぞれの役目だけを書く（どの版で変えたかは git とレポート、細かい決まりは各ファイルの先頭のコメントにある）。
 パッケージは `app/src/main/java/io/github/eightbrows/navhud/` の下。
 データは `source`（端末から受け取る）→ `core`（計算する）→ `ui`（描く）の順に流れる。`core` は Android の機能に頼らない（単体テストだけで確かめられる）。
-- `MainActivity`（直下） アプリの入口。画面の切り替え、軌跡と WP を選ぶ画面とファイル選び、権限のお願い（20261212-D04 から起動のときの WP リストのダイアログはない。前回のリストを開くかは core/io の StartupWaypoints。20261212-D06 から設定「前回の WP リストを自動で開く」はなく、いつも前回のリストを開く（なければ WP なし）。前の保存・設定ファイルの値は読み飛ばす）
-- `core/Tuning.kt` 調整値（設定画面で変えられないしきい値・時間・寸法）
-- `core/geo` 地理計算（距離、方位、角度の差、緯度・経度と東m・北m の変換）
-- `core/io` ファイルの読み書き（WP リストの CSV・GPX、座標の貼り付け、track.csv、GpsLogger の zip、背景地図のファイル、最高標高のファイル（MaxElevFile。地上高に使う）、前回のファイルの覚えとクリア（LastFileMemory）、最近のファイル（RecentFiles。20261209-D06 から 10 件・zip のセッション・最初の点の時刻・コメント・WP の数）、選ぶ画面の決まり（TrackWpPicks。20261212-D08 に作り直した: 選んでいるのは軌跡（ファイルかなし）と WP（ファイルかなし。開いたときのファイルのない WP は Current）の 2 つだけ（PickSelection）。開いたときは今読み込んでいるもの。軌跡のタブの行は軌跡だけ・WP タブの行は WP だけ・お気に入りの行は両方を替え、中央のブロックの ✕ でその側をなしに。「読み込む」は変わった側だけを読み込む・外す（PickLoad。何も変わっていなければ押せない。確かめは WP を外す・替えるときに書き出していない編集があるときだけ）。☆ は軌跡を選んでいるときだけ。確かめを出すかの決まり（ConfirmRules）・軌跡の行のコメント（TrackRows）。前の選び方のモード（PickMode）・軌跡と WP の組の覚え（TrackWpPairs）・「軌跡なし」「WPなし」「WPを変えない」の行はなく、前の覚えは読み込みのときに消す）、選ぶ画面のフォルダの一覧とスキャンの結果（FolderScan。下の階層は見ない・新しい順に 100 行・前のスキャンの使い回し。20261209-D07）、zip の目次だけを読む（ZipIndex。SessionZip.peek で meta.json だけを読む。20261209-D07）、お気に入りの組と favorites.json・コピーの名前・元のファイルの組の覚え（Favorites。FavoritesJson・FavoriteSources。20261209-D07）、アプリの保存フォルダ Documents/NavHUD の決まり（AppFolder。名前・Documents 全体の許可から移すか・覚えている場所の書き換え。20261210-D01）、選ぶ画面のキャッシュ（PickerCache。cacheDir/picker に 200 件まで。20261209-D07）、選ぶ画面の覚え（PickerMemory。タブ・フォルダ / 履歴・フォルダ。20261209-D07。20261210-D01 から保存フォルダ（appTree）。20261212-D08 から選び方のモードの覚えはない）、ファイルの種類の見分け（FileKind・FileKinds・FileKindException）、GpsLogger の歩数（steps.csv の StepsCsv・meta.json の歩数の状態の StepsMeta・読んだ結果の StepsLoad・counter の区間の CounterSegments。20261124-D01・20261125-D01）、版の比べ方と版の覚え（AppVersions・LaunchVersions・VersionMemory。20261212-D09: 日付 → 番号で比べ、D・R の文字は比べない・読めない名前は古い。起動のとき最後に起動した版と比べ、違えば前に使っていた版に入れる。覚えがなくほかの保存があれば前に使っていた版は「なし」（入った版のある項目に全部 NEW）、何もなければ初めて入れた（NEW なし））、設定ファイルの JSON と設定ファイル名・識別名・コメントの決まり（SettingsFiles。SettingsFileJson・SettingsFileNames。20261209-D04。20261209-D05 から形式 2・識別名。20261212-D07 から設定を変えた回数（changeCounts。形式は 2 のまま・ないファイルは 0・違いの画面には出さない）））
-- `core/model` データ型（Fix（海抜高度 mslAltM・経過時間 elapsedNs を含む）, Waypoint, 到達の理由, PositionSource）
-- `core/nav` ナビ計算（NavEngine、NavState、位置の状態（FixStatus。FIX / WEAK / NO FIX。見た目だけ。20261209-D06。20261212-D04 から WEAK・NO FIX は入ってから 30 秒、0.5 秒ごとに点滅（FixBlink。NO FIX は赤地に黒の文字）・状態が変わるとまた 30 秒。20261212-D08 から消えている間も文字を出す（FixLook。WEAK は明るい黄色 ⇔ 暗い黄色 40%、NO FIX は反転 ⇔ 通常）。時刻は端末の経過時間で、NavViewModel が持つので画面を離れても数え直さない）、設定（NavSettings。方位の出し方の HeadingMethod・移動のプリセットの TravelMode（自動車・歩行・航空機（20261212-D08）・カスタム1〜3。決まった初期値の 3 つは TravelMode.FIXED） とプリセットの値の ReachProfile も）、設定の保存の形（SettingsCodec。初期値から変えた所だけを書く形 2 と前の形の読み替え。20261209-D04 から設定ファイルの違い・読めなかった項目も）、設定ファイルの一覧と切り替え（SettingsLibrary。自端末の設定を書き換えない決まり。20261209-D04。20261212-D07 から設定を変えた回数を設定ファイルごとに持つ（counts・addCounts・resetCounts。複製・書き出し・読み込みで写す））、設定を変えた回数（ChangeCounts・SettingsSession。20261212-D07。設定画面を閉じるときに、その画面で項目の操作をして開いたときと値が変わった項目に 1 を足す。何度変えても 1・元に戻したら数えない・プリセットの切り替え・設定ファイルの切り替え・初期値に戻すは数えない・プリセットの値も項目ごとに 1 つ・地図とランドマークの表は行ごと（MAP_TABLE.MOTORWAY など））、次の WP の ETA の分（EtaMinutes。20261209-D04）、移動のプリセットの決まり（Presets。比べる初期値・変えた所の数・初期値に戻す / コピー・確かめの枠）、背景地図の項目と縮尺（MapItems。線の MapItem・ランドマークの LandmarkItem）、表示言語の選択、V/S（VerticalSpeed）、GS・ETA の平均の速さ（RateTracker）、方位（HeadingSelector）・位置から求める向き（TrackHeading。向きを変えてよいかの TurnGate も）、予測の線（PredictLine。試験の表示。20261212-D07 から設定画面の囲みの名前は「予測の線（廃止予定）」。カルマンで位置と速度を推定し、曲がり方から先の線の点を出す。見た目だけ。20261208-D01。20261209-D01 から方位だけの予測。20261209-D02 から線は 4 つ目の距離環まで・先端に三角印・HDG が HLD の間は描かない。20261209-D03 から North Up は 3 つ目の距離環まで。20261122-D03 の平均した方位（AvgHeading）は外した）、予測の距離環（PredictRings。速さ × 時間 × 進み具合の係数の環。速さは ETA と同じ。見た目だけ。20261209-D01。20261209-D03 から枠は 10 本、設定した環が全部画面の外のとき自動の時間で 1 本残す環（KeepRing。20261209-D04 から画面の長い方向の縁まで）（20261209-D03 の次の WP の環は 20261211-D02 から WP の環に移した。分は次の WP の文字のいちばん上の行）。20261210-D01 から形（PredictRingStyle。時間の環 / 距離環に分）と距離環に分の分（RangeMinutes）・文字の大きさ（predictTextPct。HudSceneBuilder.predictSp）。20261210-D02 から距離環に分のときは 1 本残す環を時間の環がないものとして決め、分の文字を書く上の端は数値の欄の下端。20261211-D02 から WP の環（WpRingMode。OFF / 自機中心 / WP 中心 / 中点中心のどれか 1 つ。前の次の WP の環と WP 中心の環（20261210-D02）をまとめた。予測の距離環の全体・形・速さによらない。設定画面は予測の距離環の囲みのすぐ下。HudSceneBuilder.wpRing・wpRingCircle）。20261210-D03 から 1 本残す環の文字も数値の欄の下端より下に置き、置けなければ省く。20261211-D01 から距離環に分の文字はいつも R1 の右（D03 の「テープを出すときは左」はやめた）で、左の列にかかる文字は書かない）、高度の表示（AltTape。設定の AltTapeConfig・目盛りの自動の幅 AltTapeSpan（すぐ大きく・10 秒続いたら小さく）・地表面の線の色 GroundInk・NavState.altTape（幅・足元の地面の標高 = 高度 − AGL・次の WP の標高）。見た目だけ。20261210-D03）、歩数の時刻合わせ（StepsTimeline）、縮尺と AUTO、WP、ETA、カウントダウン、到達判定、PAN、軌跡（Trail。間引き・なめらかさ・走った跡の LiveTrail）、NO FIX）
-- `core/replay` 再生の時間の進め方（LIVE / REPLAY の時計、Fix の送出、シーク、倍速）
-- `core/sensor` センサーの値の下ごしらえ（端末の位置から Fix を作る。コンパスは 20261121-D01 で外した）
-- `core/view` 画面に描くものの位置と文字の計算（HudScene、ARC / North Up、背景地図の線とランドマーク、距離環の数字（20261212-D01 から右の操作列のボタンにかかるものは書かない）、標高プロファイル、ピンチ・2 本指のタップの見分け方、文字の整形、数値の欄の並びと幅（NumberRows・NumberLayout）、上部バーの文字の倍率（TopBarFit）、メイン画面のボタンの置き場所（MainLayout。上部バーの並び（プリセット・識別名。20261209-D05）と位置の状態の右寄せ・縮める文字と縮めない幅（topBarWidths。⚙ は 1.5 倍。20261209-D06）・左の列の並び（20261211-D02 から LIVE も ⇄ と FILE）と左端（trackColumnLeft。20261209-D06）・右の操作列の上下（sideColumnSpan・sideButtons。20261211-D02 から右下の WP ボタン列のすぐ上。20261212-D01 から上から − / 縮尺、いちばん下の行に「現在地」（PAN 中だけ）と ＋ で、高度の表示が ON でも右端・PAN でも − / 縮尺 / ＋ は動かない。ボタンの地は少し透ける黒）・スライダーの「戻る」を外す範囲（seekExclusion）・地図の操作を受け付ける所・知らせの幅）、戻るを 2 回で閉じる（BackExit。20261209-D06）、選ぶ画面のプレビューの縮め方・間引き・縮尺の線（TrackPreview。見た目だけ。20261209-D07。20261211-D01 から出すもの（PreviewShow。軌跡＋WP・軌跡のみ・WP のみ。PickerMemory に覚える）と下の 1 行（TrackPreview.line））、設定ファイルの一覧の行のボタンと違いの画面のボタン（SettingsFilesLayout。20261209-D06）、WP ボタン列（WpStripLayout。20261211-D02 から左端の「WP」はない）、WP の操作（WpOps。20261212-D06 から WP の読み込みは FILE の画面の WP タブの一覧から選んで「読み込む」だけ。ほかは WP設定の画面のボタン（BUTTONS。追加・貼り付け・書き出し・WP エディタ・逆順・時刻の一括調整・クリア。インポートはない）と一覧の編集で、WP タブのいちばん下の「WP の一覧・編集…」から開く（戻ると FILE の画面の WP タブ（backFrom））。20261211-D02 の「WP の操作」の行はない）、選ぶ画面の「今選んでいる」の文字（SelectionText。20261211-D02 からファイル名だけを折り返して全部）、円の画面にかかる弧（CircleClip。WP の環。20261210-D02）、高度の表示のテープの位置（AltTapeBuilder。20261211-D01 から画面の右端・20261211-D02 から幅 10dp・地表面は茶色の半透明の塗り・数値の欄の下端から右の操作列の上の端の少し上まで（20261212-D01。前は WP ボタン列の上まで）。目盛り（ラベルはテープの左）・中央の枠（左へ張り出す）・V/S のバー・矢印・WP の標高の印・地表面・海面・端の文字。20261210-D03。20261212-D02 から地表面・WP の標高・海面は印でテープの左から指す（20261212-D03 から印はいつも「AGL 80 ▶」「WP 410 ▶」（20261212-D10 に数字が左へ）と数字なしの「SEA ▶」。三角がテープに接する。20261212-D04 から三角は範囲の中なら ▶・上の端を越えたら ▲・下の端を越えたら ▼（AltMarkArrow。押し出した印は ▶）。印は地の四角なしで黒い縁取りの文字。地表面・海面の塗りは前の 60%（20261212-D07 から設定「塗りの濃さ」（AltFill。高度の表示の共通の値・ボタンの不透明度と同じ並び・初期値 100% は不透明。20261212-D08 から % がそのまま不透明度（茶・青とも）。HudColors.altGroundFill / altSeaFill。目盛り・印・V/S のバー・矢印は塗りの上））。テープの外なら端に止める（WP は上・下、AGL は下、SEA は下・0 m 未満なら上）・重なると SEA を AGL のすぐ下に、WP は空いている行へ（下の端では下から SEA・AGL・WP）。中央の枠の近くの印は枠のすぐ上・すぐ下へ押し出し（▶ のまま）、その行の目盛りのラベルは書かない。AGL の値は設定「AGL のマイナス」に従う。20261212-D10 から印は「80 AGL ▶」「410 WP ▶」と数字が左・名前が右で、数字・名前・三角を別の列に置いて縦にそろえる（markParts・markColumns）。目盛りの数字・印の文字の大きさは共通の設定（altLabelPct 初期値 130%・altMarkPct 100%。80〜150%。中央の枠には効かない）で、押し出し・1 行の高さ・目盛りの数字を省く決まりも印の大きさに合わせる（100% より大きいと端の印を大きくなった分だけテープの中へ）。予測の矢印はテープの左の外側（V/S のバーの左）で、描く順は AltTapeLayer（矢印 → 中央の枠 → 印）。矢印の部品が ON なら目盛りの数字は矢印の左。D02 の ▲ / ▼・「MSL 20 ▶」はやめた）。右の操作列は ON でも右端（20261211-D01〜D02 の columnShiftPx はやめた）。下の端の文字は同じ高さの操作列のボタンの右まで（minLeft。20261211-D02））、読み込んだ結果のひとこと（LoadSummary）、設定画面の欄と項目の並び・選んだ欄の覚え・縮尺のマス・表のマス（SettingsOutline。20261212-D07 から 14 の欄 A〜N（設定ファイル・数値の表示・縮尺・地図・ランドマーク・WP・到達の判定・予測・高度の表示・軌跡・見え方・測位と方位・その他・権限・情報・データの出典）。目次で選んだ欄だけを出す（shown。20261212-D08 からスクロールしない・短い欄の下を空けない）。開く・閉じる・全て開く / 全て閉じる・閉じた欄の覚え・スクロール位置の覚えはない。最後に選んだ欄を覚える（decodeSection・SettingsSectionId.key。初めては数値の表示。保存の名前は前の欄の名前（軌跡は ringsTrack・数値の表示は display））。設定画面は ← 戻る・題・「凡例」（20261212-D08。見出しの行の右の端。印の説明の 4 行（LEGEND）はダイアログで出し、画面には出さない）・注意・目次もスクロールの中で、上に止まるのは設定ファイルとプリセットの帯だけ。どの欄も 共通の値 → プリセットの値 → 試験 の順で、ないものの小見出しは出さない。見え方は共通の値だけを 色・不透明度・明るさ・大きさと太さ の小さな見出し（SettingsGroup）で分ける。開発者モード（その他の欄。端末の設定で設定ファイルに入らない。初期値 OFF）が ON のとき項目の名前の横に設定を変えた回数（countLabel。0 は出さない）と「回数を 0 に戻す」・20261212-D09 から版の覚え（前に使っていた版・最後に起動した版。DEV_ONLY）（shownItem）・⚙ の長押しで開発用の画面（debugOnLongPress。OFF なら長押しでは何も起きない））、WP設定の一覧の行の折り返し（ItemWrap）、設定の絞り込みと新しい項目の印（SettingsFilter。20261212-D09: 目次の下にタグ（#見え方・#WP・#高度・#予測。TAG_ITEMS でコードの中で項目ごとに決める）と状態（変えた項目・試験・廃止予定・新しい項目）のボタン。目次の欄と絞り込みはどれか 1 つ（SettingsView）を選び、最後に選んだものを覚える（保存の名前は前の settingsSection。欄は前と同じ key、タグは「#」、状態は「@」）。絞り込みは合う項目だけを、もとの欄の名前の小見出しの下に出し（欄の中の分けは今と同じ・囲みの中は合う項目だけ）、出す項目は選んだとき・開いたときに決めて選び直すまで変えない（SettingsSelection）。変えた項目は画面の印と同じ決まり（changedItems）。項目の入った版（INTRODUCED。20261212-R05 より後だけ）が前に使っていた版より新しい項目の名前の横と、目次の欄のボタンに「NEW」））
-- `source` 端末の機能とつなぐ所（GPS、位置のサービス、リプレイの送出、ファイルの選択と記憶、ファイルの権限と開けるかの確かめ（FileAccess）、設定の保存（20261212-D07 から最後に選んだ欄（settingsSection。20261212-D09 から絞り込みも）・開発者モード（developerMode）・自端末の設定の変えた回数（mineChangeCounts）も。20261212-D09 から最後に起動した版（lastLaunchedVersion）・前に使っていた版（prevUsedVersion。設定ファイルには入れない）も。前の閉じた欄・スクロール位置の覚えは読み込みのときに消す）、表示言語の切り替え、権限の状態、背景地図のファイルを読む、最高標高のファイルを読む（MaxElevStore）、AltitudeConverter で海抜高度を求める（MslAltitude）、軌跡と WP を選ぶ画面のファイル（PickerFiles。フォルダの一覧とスキャン・サムネイル・お気に入りのフォルダ（Documents/NavHUD/Favorites）のコピーと favorites.json。20261209-D07。20261210-D01 から許可は Documents/NavHUD だけで、Android 11 以降は MediaStore で NavHUD を先に作る（ensureAppDir））、設定ファイルの置き場所（SettingsFileStore。アプリの領域の files/settings_files。20261209-D04。20261209-D05 から書き出しは ACTION_CREATE_DOCUMENT でファイルに保存するだけで、FileProvider と cache/exports はない）、前回のファイルの覚えを SharedPreferences に置く（PrefsKeyValueStore））
-- `ui` 画面（NavViewModel、メイン画面、HUD の Canvas、色、設定、WP設定（20261212-D06 から書き出していない変更があるといちばん上に目立つ帯。自動の保存はしない。20261212-D08 から逆順は確かめなし・クリアの確かめは書き出していない変更があるときだけ（core の ConfirmRules）。元に戻せる操作（軌跡を外す・変更のない WP を外す・逆順）は確かめを出さず、元に戻せない操作（変更のある WP を外す・替える・設定ファイルの削除・お気に入りから外す・設定やプリセットを初期値に戻す・回数を 0 に戻す）は出す）、軌跡と WP を選ぶ画面（TrackPickerSheet・PickerUi。左の列の FILE。20261209-D06。20261209-D07 からプレビュー・タブ（お気に入り・軌跡・WP）・フォルダ・お気に入り。20261212-D03 から中央のブロックの上の行に「読み込む」（いちばん下の「読み込む」はない。20261212-D04 から右の端。20261212-D08 から選び方のモードはなく、下の行に「✕ 軌跡：…」「✕ WP：…」（なしは ✕ なしで「（なし）」）と ☆）・「ほかの場所から選ぶ…」はシアンの枠のボタン。20261212-D06 から WP タブのいちばん下に「WP の一覧・編集…」。20261212-D08 から中央のブロックは上の行の右の端に「読み込む」だけ、下の行に「✕ 軌跡：…」「✕ WP：…」（なしは ✕ なしで「（なし）」）と ☆。「軌跡なし」の行・選び方のモードはない。前のファイルの画面（FileSheet。最近のファイル・ファイルを選ぶ…）はない）、設定ファイルのまとまり・一覧・違いの画面（SettingsFilesUi。20261209-D04）、移動のプリセットの名前と色（PresetLabels）、開発用の画面）。`ui/theme` は配色
+
+### core（計算）
+- `Tuning.kt` 調整値（設定画面で変えられないしきい値・時間・寸法）
+- `geo` 距離・方位・角度の差、緯度・経度と東m・北m の変換
+- `model` データ型（Fix、Waypoint、到達の理由）
+- `sensor` 端末の位置から Fix を作る
+- `replay` 再生の時間の進め方（LIVE / REPLAY の時計、Fix の送出、シーク、倍速）
+- `io` ファイルの読み書きと覚え
+  - 軌跡・WP のファイル: TrackCsv・StepsCsv（見出しと行の読み方は共通の CsvTable）、WaypointCsv・WaypointGpx、CoordinateText（座標の貼り付け）、SessionZip・ZipIndex（GpsLogger の zip）、FileKind・FileKindException（種類の見分け）
+  - assets のファイル: BaseMapFile（背景地図）、MaxElevFile（最高標高。地上高に使う）
+  - 覚え: LastFileMemory（前回のファイル）、RecentFiles（最近のファイル）、AppVersions（版の比べ方と版の覚え）
+  - 軌跡と WP を選ぶ画面: TrackWpPicks（選び方と「読み込む」ですること・確かめを出すか）、FolderScan（フォルダのスキャン）、Favorites（お気に入りの組と favorites.json）、PickerCache・PickerMemory（キャッシュと画面の覚え）、AppFolder（保存フォルダ Documents/NavHUD）
+  - SettingsFiles 設定ファイルの JSON と、名前・識別名・コメントの決まり
+- `nav` ナビ計算
+  - 中心: NavEngine（Fix と tick から NavState を作る）、NavState（画面が見る計算済みの値）
+  - 設定: NavSettings（共通の値とプリセットの値の ReachProfile）、Presets（移動のプリセット）、SettingsCodec（保存の形）、SettingsLibrary（設定ファイルの一覧と切り替え）、ChangeCounts（設定を変えた回数）、MapItems（地図とランドマークの項目と縮尺）、LanguageMode
+  - 方位と動き: HeadingSelector・TrackHeading（方位。位置から求める向き）、RateTracker（GS・ETA の平均）、VerticalSpeed（V/S）、Trail（軌跡）、StepsTimeline（歩数）、FixStatus・NoFix（位置の状態）、LastPosition
+  - WP と到達: WaypointNav、PassDetector・SidePassDetector（到達の判定）、WaypointTimes（逆順・時刻の一括調整）、EtaMinutes、TemporaryWaypoints（開発用）
+  - 縮尺と地図の操作: RangeSelector（段と AUTO）、Pan
+  - 見た目だけの計算: PredictLine（予測の線）、PredictRings（予測の距離環・距離環に分）、WpRingMode（WP の環）、AltTape（高度の表示）
+- `view` 画面に描くものの位置と文字
+  - HUD: HudSceneBuilder → HudScene（描くもの）、BaseMapBuilder（背景地図）、AltTapeBuilder（高度の表示）、ProfileBuilder（標高プロファイル）、RingLabelPlacement（距離環の数字）、CircleClip（環の弧）、TargetFrame（画面外の矢印と AUTO の枠）、HudViewport、HudGeometry（点・四角。重なりと隅の計算はここ）、HudFormat（文字と時刻の形はここ）
+  - メイン画面の部品: MainLayout（ボタンの置き場所）、TopBarFit、NumberRows（数値の欄）、RangeButtonFace、WpStripLayout、LoadSummary（読み込んだひとこと）、BackExit（戻るを 2 回で閉じる）
+  - 指の操作: PinchSteps、TwoFingerTap
+  - 設定画面: SettingsOutline（欄と項目の並び）、SettingsFilter（絞り込みと NEW）、SettingsFilesLayout
+  - 選ぶ画面・WP設定: TrackPreview（プレビュー）、SelectionText、WpOps、ItemWrap
+
+### source（端末の機能とつなぐ所）
+- 位置: LiveGpsSource・NavLocationService（GPS とサービス）、ReplayPositionSource（再生の送出）、MslAltitude（海抜高度）
+- ファイル: DocumentMemory（前回・最近・許可。軌跡と WP で共通）、TrackDocumentStore・WaypointDocumentStore（それぞれの読み書き）、FileAccess（許可・表示名・開けるか）、PickerFiles（フォルダ・サムネイル・お気に入りのコピー）、BaseMapStore・MaxElevStore（assets）
+- 保存と端末: SettingsStore（設定の保存）、SettingsFileStore（設定ファイルの置き場所）、PrefsKeyValueStore、AppLanguage（表示言語）、AppPermissions、AppVersion（版の名前を読む）
+
+### ui（画面）
+- `MainActivity`（パッケージの直下） 入口。画面の切り替え、ファイルを選ぶ画面の呼び出し、権限のお願い、戻るの扱い
+- `NavViewModel` LIVE と INPUT の切り替え・時計の tick・縮尺と PAN。ほかは次の係に分ける
+  - NavCore（係が共有するもの: NavEngine・NavState・知らせ・背景地図）、OpenedFiles（前回・最近のファイルと許可を返す決まり）
+  - ReplayController（軌跡の読み込みと再生）、WaypointController（WP の読み書きと編集）、SettingsController（設定と設定ファイル）、PickerController・PickerFavorites（軌跡と WP を選ぶ画面とお気に入り）
+- メイン画面: MainScreen（重ね方）、TopBar、NumbersPanel、TrackColumn（左の列と再生のバー）、SideColumn（右の操作列）、WpStrip、MainNotices（知らせと案内）、ProfileView（標高プロファイル）、HudCanvas（HUD を描く）
+- 設定画面: SettingsScreen（目次・絞り込み・欄の枠）、SettingsItems（欄ごとの項目）、SettingsParts（選ぶボタン・±・ON/OFF・表・囲み）、SettingsPresets（プリセットの帯と確かめ）、SettingsInfo（権限・情報・データの出典）、SettingsLabels（欄と値の文字）、SettingsFilesUi（設定ファイル）、PresetLabels
+- 軌跡と WP を選ぶ画面（FILE）: TrackPickerSheet（上から プレビュー・中央のブロック（「読み込む」と、選んでいる軌跡と WP・☆）・タブと一覧）、PickerUi（画面の状態と行の型）、ZipSessionDialog
+- WP設定: WaypointSettingsScreen（FILE の WP タブのいちばん下から開く）
+- 開発用: DebugScreen（開発者モードのときだけ、⚙ の長押しで開く）
+- 共通の部品: HudText（文字の見た目）、HudButton、HudDialog（確かめのダイアログ）、HudSwitch、HudColors（HUD の色）、UiText（画面の言語で出す文字）、`theme`（配色）。新しい画面・ダイアログ・文字はこれを使い、直書きしない
 - 画面は Jetpack Compose の Canvas で描く。画面は `NavState`（計算済みの値）だけを見る。
   - 例外: 背景地図のデータ（`BaseMap`。大きいので）は NavState に入れず、`source/BaseMapStore` で読んで HUD の Canvas に直接渡す。
-- リポジトリの一番上のフォルダ:
-  - `art/` 空港の記号の SVG のひな形（アプリは読み込まない。形は `ui/HudCanvas` のコードで描く）
-  - `tools/gm2basemap.ps1` 背景地図の変換（`mapdata/` の元のデータ → `app/src/main/assets/basemap.bin`）。使い方はスクリプトの先頭
-  - `tools/gm2basemap_airportlist.ps1` 飛行場の一覧の資料を書く（gm2basemap.ps1 が読み込んで、毎回呼ぶ）
-  - `tools/airport_ids.csv` 飛行場の番号（A001 など）の対応表。**番号は変えない・使い回さない**（新しい飛行場は続きの番号を変換が足す）
-  - `tools/track2gpx.ps1` track.csv からエミュレータで再生する GPX を作る
-  - `tools/hdg_walk_study.py` 歩くときの方位の出し方の調べ（20261121-D05-HDGWALK・20261122-HDGCORNER。歩きの track.csv をいくつでも渡すと、物差しの JSON と見比べの表を出す。アプリと同じく速さ・精度・方位を 32 ビットに丸めて読み、アプリの HDG と全点同じになる。曲がり角ごとの遅れ、精度が悪い所のあと落ち着くまでの物差し（20261122-D03）も書き出す。比べの表の「今の歩行の初期値」は D = 水平精度 × 1.0（4〜15 m）・5 秒前の位置から 4.2 m の形（20261124-D01。前の形も残す）。記録のフォルダに steps.csv があれば読む（20261124-D01）。歩きの記録 3 本（歩数なし）・4 本（歩数入り）で使う）。Python 3 の標準のライブラリだけ。記録・座標は入れない。使い方はスクリプトの先頭
-  - `tools/smooth_study.py` 歩行の位置のなめらかさ・軌跡の線・予測の線の調べ（20261122-SMOOTH・WALK3。歩きの track.csv をいくつでも（車は --car）渡すと JSON を出す。歩きの記録 3 本（歩数なし）で使う。20261208-D01 からアプリの予測の線と同じ式の app_pred があり、--app-dump で点を書き出して PredictSampleTest（調べ用。-Pstudy）の書き出し（app/build/predict_dump/）と比べる（20261209-D01 から方位だけの形。20261209-D02 から 4 つ目の距離環まで（環の半径は歩行 200 m・自動車 2000 m）・HDG が HLD の点は描かない（app_held）。20261209-D03 から --nup で North Up の線（3 つ目の距離環まで。歩行 150 m・自動車 1500 m）。位置の物差しは前の形の app_pred_speed で数える）。--pred-only で予測の線の物差しだけ）。Python 3 の標準のライブラリだけ。記録・座標は入れない。使い方はスクリプトの先頭
-  - `tools/stop_hold_study.py` 止まっている間の向きの調べ（20261122-STOPHOLD。歩きの track.csv をいくつでも（車は --car）渡すと JSON を出す）。歩数を使う組、歩いている / 止まっているの判定と、それを TurnGate に入れた形（歩数入りの記録。20261124-D01・20261125-D01）も。tools/hdg_walk_study.py を読み込んで使う。Python 3 の標準のライブラリだけ。記録・座標は入れない。使い方はスクリプトの先頭
-  - `tools/build_maxelev.py` 最高標高のファイルを作る（`mapdata/G04-d/` の国土数値情報 標高・傾斜度5次メッシュの ZIP 169 個 → `app/src/main/assets/maxelev.bin`。SPEC §8.10）。Python 3 と pyshp が要る（今の開発機には Python がない）。使い方はスクリプトの先頭
-  - `docs/airports.html` 飛行場の一覧の資料（変換が basemap.bin と一緒に書き出す。**手で直さない**）
-  - `docs/SPEC.md`（仕様）・`docs/cheatsheet.html` / `.pdf`（チートシート）・`docs/formats.html` / `.pdf`（ファイル形式の説明）・`docs/images/`（README の画像）
+- 保存の名前（SharedPreferences のキー・設定ファイルの項目）は、前の版の保存を読むために変えない。画面の言い方と違っていても直さない（例: 軌跡の欄は ringsTrack・数値の表示の欄は display・予測する秒数は predictLengthSec）。
+
+### リポジトリの一番上のフォルダ
+- `art/` 空港の記号の SVG のひな形（アプリは読み込まない。形は `ui/HudCanvas` のコードで描く）
+- `tools/` 使い方は各スクリプトの先頭。記録・座標は入れない。`.py` は Python 3（build_maxelev.py だけ pyshp も要る。ほかは標準のライブラリだけ）
+  - `gm2basemap.ps1` 背景地図の変換（`mapdata/` の元のデータ → `app/src/main/assets/basemap.bin`）
+  - `gm2basemap_airportlist.ps1` 飛行場の一覧の資料を書く（gm2basemap.ps1 が読み込んで、毎回呼ぶ）
+  - `airport_ids.csv` 飛行場の番号（A001 など）の対応表。**番号は変えない・使い回さない**（新しい飛行場は続きの番号を変換が足す）
+  - `build_maxelev.py` 最高標高のファイルを作る（`mapdata/G04-d/` の国土数値情報 標高・傾斜度5次メッシュの ZIP 169 個 → `app/src/main/assets/maxelev.bin`。SPEC §8.10）
+  - `track2gpx.ps1` track.csv からエミュレータで再生する GPX を作る
+  - `hdg_walk_study.py` 歩くときの方位の出し方の調べ（track.csv をいくつでも渡す。アプリの HDG と全点同じになるよう、速さ・精度・方位を 32 ビットに丸めて読む。steps.csv があれば読む）
+  - `smooth_study.py` 位置のなめらかさ・軌跡の線・予測の線の調べ（車は `--car`）。アプリの予測の線と同じ式の app_pred を `--app-dump` で書き出し、PredictSampleTest（調べ用）の書き出し（app/build/predict_dump/）と比べる（North Up は `--nup`、予測の線だけは `--pred-only`）
+  - `stop_hold_study.py` 止まっている間の向きの調べ（歩数を使う組も。hdg_walk_study.py を読み込んで使う）
+- `docs/airports.html` 飛行場の一覧の資料（変換が basemap.bin と一緒に書き出す。**手で直さない**）
+- `docs/SPEC.md`（仕様）・`docs/cheatsheet.html` / `.pdf`（チートシート）・`docs/formats.html` / `.pdf`（ファイル形式の説明）・`docs/images/`（README の画像）
 
 ## 背景地図
 - 仕様は SPEC §8。元のデータ（地球地図日本・山岳標高一覧の CSV・国土数値情報の空港データ・OurAirports の airports.csv と runways.csv）は `mapdata/`（git 管理外）に置き、`pwsh tools/gm2basemap.ps1` で変換する。
@@ -66,10 +102,12 @@
 
 ## 保留中
 - 画像の背景（SPEC §8.9 の保留の案）は使っていない（レポートの「次の作業」には挙げない）。
-- 調整値（設定画面で変えられないしきい値・時間・寸法）は `core/Tuning.kt` に集めてある。設定画面で変えられる値の初期値は、プリセットの値（方位・到達の判定・縮尺・地図とランドマークの表・標高プロファイル・GS / ETA の平均・進み具合の係数）が `ReachProfile.CAR` / `ReachProfile.WALK` / `ReachProfile.AIR`（20261212-D08 の航空機。歩行のあと・カスタム1〜3 の前。前の保存・設定ファイルに航空機の値がなければ初期値。設定ファイルの形式は 2 のまま）、共通の値が `NavSettings` の既定値（20261025-D01 に開発者の実機の設定に合わせた。表示モードだけは 20261025-D03 で ARC に戻した。ボタンの不透明度は 20261104-D01 で 80%、方位を止める / 戻す速度は 20261119-D01 で 4 / 6 km/h（調べ 20261108-R03-HOLD-SPEED）、歩行は 20261121-D06 で位置だけ・20261122-D01 で向きを求める距離 4 m・20261122-D03 で軌跡の点の間隔 3 m・20261122-D04 で軌跡のなめらかさ 3 m）。設定に出さない決まり: 20261122-D04 から向きを求める距離を水平精度に合わせて伸ばす（× 1.0・最長 15 m）、20261124-D01 から向きを変えるのは 5 秒前の位置から 4.2 m 離れたときだけ（どちらも全プリセット）。予測の線（試験）は 20261208-D01 からどのプリセットも初期値 OFF（曲がり方の上限 歩行 30°/秒・自動車 15°/秒は Tuning）。20261209-D01 に「線の長さ」を「予測する秒数」に替えた（保存の名前は前の predictLengthSec のまま）。予測の距離環は 20261209-D01 からどのプリセットも初期値 OFF（20261209-D03 から 10 本の枠。自動車 30・60・120 分・歩行 5・10・15 分が ON、4〜10 本目は OFF。画面に 1 本残す ON。20261211-D02 の WP の環も OFF）。高度の表示（20261210-D03。20261212-D06 から設定画面の試験ではない）はどのプリセットも全体 OFF（部品は地面に近づいたときの色のほか ON・目盛り 自動・最小の幅 自動車 50 m / 歩行 20 m・自動の秒数 30 / 60 秒・手動の幅 100 / 50 m・矢印 10 秒・V/S の振れ幅 2 / 0.5 m/s・警告の高さ 30 m）。進み具合の係数（WP の ETA と予測の距離環に掛ける）は 20261209-D02 から自動車 0.6・歩行 0.8。平均した方位線（20261122-D03〜20261125-R03。歩行 ON）は 20261208-D01 で外し、保存してある 2 つの値は読み込みのときに消す。
+- 調整値（設定画面で変えられないしきい値・時間・寸法）は `core/Tuning.kt` に集めてある。設定画面で変えられる値の初期値は、プリセットの値（方位・到達の判定・縮尺・地図とランドマークの表・標高プロファイル・GS / ETA の平均・進み具合の係数・予測・高度の表示）が `ReachProfile.CAR` / `WALK` / `AIR`（カスタム1〜3 も）、共通の値が `NavSettings` の既定値（開発者の実機の設定に合わせてある）。前の保存・設定ファイルにプリセットの値がなければ初期値にする。
+- 設定に出さない決まり（全プリセット）: 向きを求める距離を水平精度に合わせて伸ばす（× 1.0・最長 15 m）、向きを変えるのは 5 秒前の位置から 4.2 m 離れたときだけ。
+- 予測の線（試験。設定画面では廃止予定）・予測の距離環・WP の環・高度の表示は、どのプリセットも初期値 OFF。
 - 歩数（GpsLogger の steps.csv）は、zip から読み込んで知らせに合計を出し、REPLAY で流すだけで、今は向き・到達の判定などの計算には使っていない（SPEC §6.7。LIVE の歩数のセンサーはまだ作っていない）。
 - 設定は、初期値から変えた所だけを保存する（SettingsCodec の形 2。`settingsFormat=2`）。初期値を変えると、変えていない端末はその値に付いていく（SPEC §5.6）。
-- 設定ファイル（20261209-D04。SPEC §5.7）: 今までの保存の設定が「自端末の設定」（20261209-D06 に「自分の設定」から呼び方を替えた）で、ほかの設定ファイル（10 個まで）はアプリの領域の files/settings_files に JSON で置く。自端末の設定はどの操作でも書き換えない（自端末の設定を使っているときの設定画面の変更だけ。識別名・コメントは値ではないので変えられる）。書き出しの JSON に入るのは変えた所・設定を変えた回数（20261212-D07）・設定ファイル名・識別名・コメント・アプリの版・端末の機種・Android の版だけ（位置や記録は入れない。docs/formats.html）。20261209-D05 から形式 2（識別名 shortName が要る）。まだ公開前なので前の形式（1）の読み込みはしない（アプリの領域に残っている形式 1 だけ書き直す）。上部バーのプリセットと識別名のボタンから、一覧で切り替えられる。書き出し・複製は 20261209-D06 から一覧の行の操作（その行の設定ファイル）。
+- 設定ファイル（SPEC §5.7）: 端末の保存の設定が「自端末の設定」で、ほかの設定ファイル（10 個まで）はアプリの領域の files/settings_files に JSON で置く。自端末の設定はどの操作でも書き換えない（自端末の設定を使っているときの設定画面の変更だけ。識別名・コメントは値ではないので変えられる）。書き出しの JSON に入るのは変えた所・設定を変えた回数・設定ファイル名・識別名・コメント・アプリの版・端末の機種・Android の版だけ（位置や記録は入れない。docs/formats.html）。形式は 2（識別名 shortName が要る）。まだ公開前なので形式 1 の読み込みはしない（アプリの領域に残っている形式 1 だけ書き直す）。
 - 画面は縦だけ（20261209-D06 に決めた）。
 
 ## 結果レポート（恒久ルール）

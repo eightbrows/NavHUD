@@ -5,14 +5,14 @@ import io.github.eightbrows.navhud.core.io.StepsCsvResult
 import io.github.eightbrows.navhud.core.model.Fix
 
 /**
- * 歩数（steps.csv）を、軌跡の時刻（epoch ms）の上に置いたもの（20261124-D01）。Android に依存しない。
+ * 歩数（steps.csv）を、軌跡の時刻（epoch ms）の上に置いたもの。Android に依存しない。
  *
  * 時刻合わせは経過時間（steps.csv の event_elapsed_ns・recv_elapsed_ns と track.csv の elapsed_realtime_ns。どちらも端末の起動からの経過時間）だけで行う
  * （epoch_ms どうしでは合わせない。track.csv の epoch_ms は GNSS の時刻、steps.csv は端末の時計で、ずれがあるため）。
  * 経過時間 e が、軌跡の点 i と i+1 の経過時間の間（el_i < e ≤ el_i+1）にあれば、その 2 点の時刻の間に比例で置く
  * （点 i と i+1 の間の歩数は、REPLAY でもその 2 点の間に流れる）。最初の点より前・最後の点より後は、経過時間の差をそのまま足す。
  *
- * detector は歩の時刻（event）と届いた時刻（recv）の両方を持つ（20261125-D01）。REPLAY では、歩の時刻でも、届いた時刻でも流せる
+ * detector は歩の時刻（event）と届いた時刻（recv）の両方を持つ。REPLAY では、歩の時刻でも、届いた時刻でも流せる
  * （届いた時刻は、リアルタイムの判定を記録で再現するため。届いた時刻のない行は歩の時刻）。
  * counter は補助。区間ごとの基準値の行（記録開始・再開ごとの最初に届いた 1 行）の時刻は使わない（CounterSegments）。
  * 今は画面・計算には使わず、REPLAY で軌跡と一緒に流すだけ。
@@ -22,7 +22,10 @@ class StepsTimeline private constructor(
     val detectorMs: DoubleArray,
     /** detector の届いた時刻 [ms]（軌跡の時刻。昇順） */
     val detectorRecvMs: DoubleArray,
-    /** counter の時刻 [ms] と累計歩数（基準値の行を除く。昇順） */
+    /**
+     * counter の時刻 [ms] と累計歩数（基準値の行を除く。昇順）。
+     * 今はテストだけが使う。歩数を向きや到達の判定に使わないと決まったら消す
+     */
     val counterMs: DoubleArray,
     val counterCount: LongArray,
 ) {
@@ -89,6 +92,9 @@ data class StepsState(
     val soFar: Int,
     /** 今の時刻までで最後の歩の時刻 [ms]（まだなければ null） */
     val lastStepMs: Long?,
-    /** 今の時刻までに届いた歩数（届いた時刻で数える。リアルタイムの判定を記録で再現するため。20261125-D01） */
+    /**
+     * 今の時刻までに届いた歩数（届いた時刻で数える。リアルタイムの判定を記録で再現するため）。
+     * 今はテストだけが使う。歩数を向きや到達の判定に使わないと決まったら消す
+     */
     val receivedSoFar: Int = soFar,
 )

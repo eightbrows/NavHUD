@@ -24,6 +24,15 @@ data class HudRect(val left: Float, val top: Float, val right: Float, val bottom
 
     fun contains(p: P): Boolean = p.x in left..right && p.y in top..bottom
 
+    /** 重なるか（辺が接するだけなら重ならない） */
+    fun overlaps(o: HudRect): Boolean = left < o.right && o.left < right && top < o.bottom && o.top < bottom
+
+    /** 四隅: 左上・右上・左下・右下 */
+    fun corners(): List<P> = listOf(P(left, top), P(right, top), P(left, bottom), P(right, bottom))
+
+    /** p から一番遠い隅までの距離 [px] */
+    fun farthestCornerPx(p: P): Float = corners().maxOf { HudGeometry.dist(p, it) }
+
     fun inset(d: Float) = HudRect(left + d, top + d, right - d, bottom - d)
 }
 
@@ -40,7 +49,7 @@ data class HudProjection(val origin: P, val pxPerM: Double, val upDeg: Double) {
         return P((origin.x + s.right * pxPerM).toFloat(), (origin.y - s.fwd * pxPerM).toFloat())
     }
 
-    /** toScreen と同じ変換を Double のまま（x, y）[px]。画面のずっと外の点（WP 中心の環の中心。20261210-D02）に使う */
+    /** toScreen と同じ変換を Double のまま（x, y）[px]。画面のずっと外の点（WP 中心の環の中心）に使う */
     fun toScreenD(en: EN): Pair<Double, Double> {
         val s = Geo.toScreen(en, upDeg)
         return (origin.x + s.right * pxPerM) to (origin.y - s.fwd * pxPerM)

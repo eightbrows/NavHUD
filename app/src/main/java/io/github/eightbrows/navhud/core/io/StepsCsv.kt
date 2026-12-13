@@ -1,6 +1,6 @@
 package io.github.eightbrows.navhud.core.io
 
-/** 歩数の記録の種類（steps.csv の type 列。20261124-D01） */
+/** 歩数の記録の種類（steps.csv の type 列） */
 enum class StepType { DETECTOR, COUNTER }
 
 /** steps.csv の 1 行（時刻は端末の起動からの経過時間 [ns]。epoch_ms は時刻合わせに使わないので読まない） */
@@ -13,7 +13,7 @@ data class StepEvent(
 )
 
 /**
- * 読んだ steps.csv（20261124-D01）。detector・counter とも event_elapsed_ns の順に並べ替えてある
+ * 読んだ steps.csv。detector・counter とも event_elapsed_ns の順に並べ替えてある
  * （ファイルの行は届いた順で、時刻の順とは限らないため）。skippedLines は読めなかった行の数（知らない type も含む）
  */
 data class StepsCsvResult(val detector: List<StepEvent>, val counter: List<StepEvent>, val skippedLines: Int) {
@@ -32,35 +32,27 @@ object StepsCsv {
     fun parse(text: String): StepsCsvResult = parse(text.lineSequence())
 
     fun parse(lines: Sequence<String>): StepsCsvResult {
-        val iter = lines.iterator()
-        if (!iter.hasNext()) return StepsCsvResult(emptyList(), emptyList(), 0)
-        val header = iter.next().removePrefix("\uFEFF").split(',').map { it.trim() }
-        val col = header.withIndex().associate { (i, name) -> name to i }
-        val iType = col["type"]
-        val iEvent = col["event_elapsed_ns"]
-        val iRecv = col["recv_elapsed_ns"]
-        val iCount = col["count"]
+        val csv = CsvTable.of(lines) ?: return StepsCsvResult(emptyList(), emptyList(), 0)
+        val iType = csv.column("type")
+        val iEvent = csv.column("event_elapsed_ns")
+        val iRecv = csv.column("recv_elapsed_ns")
+        val iCount = csv.column("count")
         val det = ArrayList<StepEvent>()
         val cnt = ArrayList<StepEvent>()
         var skipped = 0
-        while (iter.hasNext()) {
-            val line = iter.next()
-            if (line.isBlank()) continue
-            val f = line.split(',')
-            fun str(i: Int?): String? = i?.let { f.getOrNull(it) }?.trim()?.takeIf { it.isNotEmpty() }
-            fun long(i: Int?): Long? = str(i)?.toLongOrNull()
-            val type = when (str(iType)) {
+        for (r in csv.rows()) {
+            val type = when (r.str(iType)) {
                 "detector" -> StepType.DETECTOR
                 "counter" -> StepType.COUNTER
                 else -> null
             }
-            val event = long(iEvent)
-            val count = long(iCount)
+            val event = r.long(iEvent)
+            val count = r.long(iCount)
             if (type == null || event == null || (type == StepType.COUNTER && count == null)) {
                 skipped++
                 continue
             }
-            val e = StepEvent(type, event, long(iRecv), if (type == StepType.COUNTER) count else null)
+            val e = StepEvent(type, event, r.long(iRecv), if (type == StepType.COUNTER) count else null)
             if (type == StepType.DETECTOR) det += e else cnt += e
         }
         // 届いた順 → 時刻の順（同じ時刻は届いた順のまま）
@@ -69,8 +61,8 @@ object StepsCsv {
 }
 
 /**
- * meta.json の歩数の記録状態（トップレベルの steps。20261124-D01）。steps がない古い meta.json は status = null・異常 0。
- * 時刻の基準の異常（timebaseAnomalies）は detector・counter ごとに持つ（20261125-D01）。
+ * meta.json の歩数の記録状態（トップレベルの steps）。steps がない古い meta.json は status = null・異常 0。
+ * 時刻の基準の異常（timebaseAnomalies）は detector・counter ごとに持つ。
  * 使えないとみなすのは、detector が 1 以上・counter が 2 以上のとき（usable）。仕様の 5 章「この修正より前の版で記録したセッションでは、
  * counter の基準値が 1 件数えられていることがある。counter の値が 1 なら問題ないことが多い」により、counter の 1 は許す
  */
@@ -92,10 +84,10 @@ data class StepsMeta(val status: String?, val detectorAnomalies: Long, val count
 }
 
 /**
- * 歩数を読んだ結果（20261124-D01）。軌跡と一緒に持つ。
+ * 歩数を読んだ結果。軌跡と一緒に持つ。
  * - NONE: steps.csv がない（古い記録・歩数の設定がオフ・権限なし・センサーなし）。エラーにしない
  * - EMPTY: steps.csv はあるが、歩数の行がない（ヘッダーだけ）
- * - TIMEBASE: meta.json の timebaseAnomalies が、detector で 1 以上・counter で 2 以上（時刻合わせができない疑い）なので使わない（20261125-D01 から counter の 1 は許す）
+ * - TIMEBASE: meta.json の timebaseAnomalies が、detector で 1 以上・counter で 2 以上（時刻合わせができない疑い）なので使わない（counter の 1 は許す）
  * - NO_ELAPSED: 軌跡（track.csv）に elapsed_realtime_ns がない点があるので、時刻合わせができず使わない
  * - OK: 使う
  */
@@ -109,7 +101,7 @@ data class StepsLoad(
     val resumeElapsedNs: List<Long> = emptyList(),
 ) {
     /**
-     * 合計の歩数（20261125-D01。使えるときだけ。知らせに出す）: counter があれば区間ごとの「最後の値 − 基準値」の合計（CounterSegments）、
+     * 合計の歩数（使えるときだけ。知らせに出す）: counter があれば区間ごとの「最後の値 − 基準値」の合計（CounterSegments）、
      * counter がなければ detector の数
      */
     val steps: Int? get() = if (status == StepsStatus.OK) csv?.let { totalSteps(it, resumeElapsedNs) } else null
@@ -141,7 +133,7 @@ data class StepsLoad(
 }
 
 /**
- * counter の区間（20261125-D01。仕様の 3 章「セッション全体の歩数」）。区間は一時停止で区切られた記録の範囲で、境目は track.csv の
+ * counter の区間（仕様の 3 章「セッション全体の歩数」）。区間は一時停止で区切られた記録の範囲で、境目は track.csv の
  * gap_before=true の点（再開後の最初の測位点）の経過時間。counter の行は recv_elapsed_ns（届いた時刻。ない行は event_elapsed_ns）で区間に振り分ける
  * （基準値の行の時刻は一時停止より前のことがあるため）。区間の最初に届いた行が基準値で、区間の歩数は「最後の値 − 基準値」
  * （負になれば 0）。基準値の行の時刻は解析・REPLAY に使わない（rows には入れない）
@@ -169,7 +161,7 @@ data class CounterSegments(
 }
 
 /**
- * 小さな JSON の読み取り（meta.json 用。20261124-D01）。オブジェクトは Map<String, Any?>、配列は List<Any?>、数は Long か Double、
+ * 小さな JSON の読み取り（meta.json 用）。オブジェクトは Map<String, Any?>、配列は List<Any?>、数は Long か Double、
  * 文字・true / false・null。Android の org.json は単体テストで使えないので、core ではこれを使う
  */
 internal object MiniJson {
