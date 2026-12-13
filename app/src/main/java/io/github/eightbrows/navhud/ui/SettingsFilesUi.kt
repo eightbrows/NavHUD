@@ -144,7 +144,7 @@ internal fun SettingsFileBlock(files: SettingsFilesUi, actions: SettingsFileActi
         SettingsFileFields(
             mine,
             name, { name = it; actions.onRename(it) },
-            short, { short = it; actions.onShortName(it) },
+            short, { short = it; val _ = actions.onShortName(it) },
             comment, { comment = it; actions.onComment(it) },
             mineNote = stringResource(R.string.files_name_mine_note),
         )

@@ -71,7 +71,7 @@ class SettingsFileDir(private val dir: File, private val io: (() -> Unit) -> Uni
 
     fun delete(id: String) {
         ids() -= id
-        io { runCatching { File(dir, id + EXT).delete() } }
+        io { val _ = runCatching { File(dir, id + EXT).delete() } }
     }
 
     /** 新しい id（f<作った時刻>。今までのどれとも違い、作った順に並ぶ） */

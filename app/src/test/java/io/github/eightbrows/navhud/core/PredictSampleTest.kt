@@ -229,7 +229,7 @@ class PredictSampleTest {
                     if (k != null && prev != null) lastT?.let { shownMs += fix.timeMs - it }
                     if (k != null) values.merge(k, 1, Int::plus)
                     // 1 分の環は縁の内側（収まる半径以下）
-                    if (k == 1) assertTrue("$mode $rangeKm", pr.keep!!.radiusM <= limitM + 1e-6)
+                    if (k == 1) assertTrue("$mode $rangeKm", pr.keep.radiusM <= limitM + 1e-6)
                     prev = k
                     prevR = pr?.keep?.radiusM
                     prev0 = k0

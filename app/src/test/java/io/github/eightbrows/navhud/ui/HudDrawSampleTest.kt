@@ -107,7 +107,7 @@ class HudDrawSampleTest {
                                 .append('\t').append(hex(md.digest())).append('\t').append(rec.count).append('\t').append(ring.toString().trim()).append('\n')
                         }
                     }
-                    val name = "${tf.parentFile.name}_${mode}_${d}_$x"
+                    val name = "${requireNotNull(tf.parentFile) { "記録のフォルダがない: $tf" }.name}_${mode}_${d}_$x"
                     File(dir, "$name.txt").writeText(sb.toString())
                     summary.append(lang.name).append('\t').append(name).append('\t').append(sb.lines().count { it.isNotEmpty() }).append('\t').append(total).append('\t').append(RebuildCounts.take())
                         .append("\ttexts max=").append(texts.maxOrNull()).append(" median=").append(texts.sorted().getOrNull(texts.size / 2)).append('\n')

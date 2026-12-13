@@ -21,7 +21,7 @@ class SettingsFileStore(context: Context, private val store: SettingsStore) : Se
     private val dir = SettingsFileDir(File(context.applicationContext.filesDir, DIR)) { job -> writer.execute(job) }
 
     init {
-        runCatching { File(context.applicationContext.cacheDir, OLD_EXPORT_DIR).deleteRecursively() }
+        val _ = runCatching { File(context.applicationContext.cacheDir, OLD_EXPORT_DIR).deleteRecursively() }
     }
 
     override fun loadMine(): NavSettings = store.load()

@@ -41,7 +41,7 @@ class HudSceneBuilderTest {
     fun arcOwnShipAtBottomCenterAndRingsTouchEdges() {
         val scene = build(state())
         assertEquals(P(360f, 900f - m.arcOriginFromBottom), scene.ownShip!!.at)
-        assertEquals(0f, scene.ownShip!!.angleDeg)
+        assertEquals(0f, scene.ownShip.angleDeg)
         // 2km の距離環の半径 = 画面幅の半分
         assertTrue(scene.arcs.any { kotlin.math.abs(it.radius - 360f) < 1e-3 })
         // 全周の環（後ろ側も。下に重ねた表示の下も地図として見えるため）
@@ -165,7 +165,7 @@ class HudSceneBuilderTest {
         val scene = build(state(headingDeg = 45f, mode = DisplayMode.NORTH_UP))
         val o = P(360f, 450f)
         assertEquals(o, scene.ownShip!!.at)
-        assertEquals(45f, scene.ownShip!!.angleDeg)
+        assertEquals(45f, scene.ownShip.angleDeg)
         // 縮尺の距離環の半径 = min(画面の幅の半分 360, 高さの半分 450) − 余白。方位サークルはその1つ外側（3km = 528 px）
         val outer = 360f - m.northUpEdgeMargin
         val card = outer * 1.5f
@@ -433,7 +433,7 @@ class HudSceneBuilderTest {
             .copy(pan = io.github.eightbrows.navhud.core.nav.PanView(lat0, lon0, 90.0))
         val arcScene = build(arcPan)
         assertEquals(90f, arcScene.ownShip!!.angleDeg!!, 1e-3f)
-        assertP(P(360f, 450f), arcScene.ownShip!!.at, 0.2f)
+        assertP(P(360f, 450f), arcScene.ownShip.at, 0.2f)
         // 北の WP は画面の左
         assertTrue(arcScene.wpMarks.single().at.x < 360f)
     }

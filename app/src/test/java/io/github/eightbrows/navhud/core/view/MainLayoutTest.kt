@@ -294,7 +294,7 @@ class MainLayoutTest {
             }
             // 地図の操作を始めない所: 左の列・右の操作列・PAN 中の「現在地」
             val g = MainLayout.gestures(w, 200f, stripTop, replayTrack, side, listOfNotNull(b.here))
-            if (pan) assertFalse(g.accepts(b.here!!.centerX, b.here!!.centerY))
+            if (pan) assertFalse(g.accepts(b.here!!.centerX, b.here.centerY))
             else assertTrue(g.accepts(b.plus.left - gap - btn / 2, b.plus.centerY))
         }
     }

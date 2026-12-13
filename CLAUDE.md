@@ -10,6 +10,7 @@
 - テストでよく使う準備の関数（fixAt・fixSec・wpAt・stateAt など）は core/TestFixtures.kt、基準点と記録の読み込みは core/TestData.kt、背景地図の線を作る・ファイルを書く部品は core/io/BaseMapFixtures.kt（どれも app/src/test）。新しいテストではこれを使う
 - JDK が PATH にない場合は Android Studio 同梱のものを使う:
   `JAVA_HOME="C:\Program Files\Android\Android Studio\jbr"`
+- 組み立てには Android SDK Platform 37.1 が要る（compileSdk 37.1。Compose の版が求める。targetSdk は 37 のまま）。SDK になければ、Gradle が最初の組み立てのときに入れる
 
 ## 構成
 この節は、今のファイルの分け方とそれぞれの役目だけを書く（どの版で変えたかは git とレポート、細かい決まりは各ファイルの先頭のコメントにある）。

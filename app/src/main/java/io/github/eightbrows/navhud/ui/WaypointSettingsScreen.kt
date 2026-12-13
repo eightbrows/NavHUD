@@ -118,7 +118,7 @@ fun WaypointSettingsScreen(
                     WpOps.Op.PASTE -> HudButton(stringResource(R.string.wp_paste), onPaste)
                     WpOps.Op.EXPORT -> HudButton(stringResource(R.string.wp_export), onExport, enabled = enabled)
                     // WP エディタ: ブラウザで開く（開けるアプリがない端末では何もしない）
-                    WpOps.Op.EDITOR -> HudButton(stringResource(R.string.wp_editor) + " ↗", { runCatching { uriHandler.openUri(WP_EDITOR_URL) } })
+                    WpOps.Op.EDITOR -> HudButton(stringResource(R.string.wp_editor) + " ↗", { val _ = runCatching { uriHandler.openUri(WP_EDITOR_URL) } })
                     // 確かめは出さない（もう一度押せば戻る。core の ConfirmRules）
                     WpOps.Op.REVERSE -> HudButton(stringResource(R.string.wp_reverse), onReverse, enabled = enabled)
                     WpOps.Op.ADJUST_TIMES -> HudButton(stringResource(R.string.wp_adjust_times), { adjusting = true }, enabled = enabled)

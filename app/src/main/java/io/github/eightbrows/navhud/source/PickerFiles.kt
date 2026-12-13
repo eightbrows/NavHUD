@@ -78,7 +78,7 @@ class PickerFiles(context: Context) {
                 put(MediaStore.MediaColumns.IS_PENDING, 1)
             }
             val uri = cr.insert(MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values) ?: return false
-            runCatching { cr.delete(uri, null, null) }
+            val _ = runCatching { cr.delete(uri, null, null) }
             true
         } catch (e: Exception) {
             false
@@ -374,7 +374,7 @@ class PickerFiles(context: Context) {
         try {
             stream(src).use { input -> (cr.openOutputStream(made, "w") ?: throw IOException("cannot write")).use { input.copyTo(it) } }
         } catch (e: Exception) {
-            runCatching { DocumentsContract.deleteDocument(cr, made) }
+            val _ = runCatching { DocumentsContract.deleteDocument(cr, made) }
             throw e
         }
         // プロバイダが名前を変えたときは、その名前を使う

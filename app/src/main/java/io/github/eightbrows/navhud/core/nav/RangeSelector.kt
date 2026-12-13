@@ -291,7 +291,7 @@ class RangeSelector(
         }
         // 5. 次の WP が「倍率 × 今の段の R1」以内で、1つ詳細側の段に余裕をもって収まり、3 も満たす状態が続いたら1段詳細にする
         val near = narrower != null && (probe.distanceM?.let { it <= zoomInDistRatio * rangeM / 2 } ?: true)
-        if (near && probe.fits(narrower!!, 1.0 / Tuning.AUTO_ZOOM_IN_FIT_RATIO) && acceptable(w, probe, narrower)) {
+        if (near && probe.fits(narrower, 1.0 / Tuning.AUTO_ZOOM_IN_FIT_RATIO) && acceptable(w, probe, narrower)) {
             val since = zoomInSince
             if (since == null || nowMs < since) {
                 zoomInSince = nowMs

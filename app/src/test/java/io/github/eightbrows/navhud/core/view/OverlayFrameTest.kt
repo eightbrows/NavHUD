@@ -138,7 +138,7 @@ class OverlayFrameTest {
         assertEquals(P(360f, 623f), nu.ownShip!!.at)
         val pan = build(state(listOf(wpAt("A", 100.0)), 0, 1_000.0).copy(pan = PanView(lat0, lon0, 0.0)))
         assertEquals(360f, pan.ownShip!!.at.x, 1e-3f)
-        assertEquals(623f, pan.ownShip!!.at.y, 1e-3f)
+        assertEquals(623f, pan.ownShip.at.y, 1e-3f)
     }
 
     @Test

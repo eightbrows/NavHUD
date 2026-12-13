@@ -50,7 +50,7 @@ class WalkSampleTest {
             val h = walk[i]
             if (h.src == HeadingSrc.GPS && !h.held) {
                 val f = fixes[i]
-                assertTrue("$i", f.bearingAccDeg == null || f.bearingAccDeg!! <= 30f || h.deg != f.bearingDeg)
+                assertTrue("$i", f.bearingAccDeg == null || f.bearingAccDeg <= 30f || h.deg != f.bearingDeg)
             }
         }
         // 止まっている間（速さ 0）は TRK の向きを変えない

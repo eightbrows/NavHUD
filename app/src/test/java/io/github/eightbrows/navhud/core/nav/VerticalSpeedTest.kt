@@ -150,7 +150,7 @@ class VerticalSpeedTest {
             val r = p.seek(t0 + target * 1000L)
             e.seekReset(toStart = false, passed = r.passed)
             e.primeVerticalSpeed(r.before)
-            val v = e.onFix(r.last!!, r.last!!.timeMs).verticalSpeedMpm!!
+            val v = e.onFix(r.last!!, r.last.timeMs).verticalSpeedMpm!!
             // 続けて再生したときとの差は、測り始めの値の影響（e^−10 ≈ 0.005%）だけ
             assertTrue("$target: $v ${straight[target]}", abs(v - straight[target]!!) < 0.05)
         }
@@ -162,7 +162,7 @@ class VerticalSpeedTest {
         val early = p.seek(t0 + 5_000)
         e.seekReset(toStart = true, passed = early.passed)
         e.primeVerticalSpeed(early.before)
-        assertNull(e.onFix(early.last!!, early.last!!.timeMs).verticalSpeedMpm)
+        assertNull(e.onFix(early.last!!, early.last.timeMs).verticalSpeedMpm)
     }
 
     @Test

@@ -92,8 +92,8 @@ class AboveGroundTest {
         assertEquals(1, lookups)
         assertEquals(50.0, s.aglM!!, 1e-9)
         // 足元の地面 = 高度 − 地上高（前と同じ式）
-        assertEquals(s.altM!! - s.aglM!!, s.altTape!!.groundM!!, 0.0)
-        assertEquals(1_200.0, s.altTape!!.groundM!!, 1e-9)
+        assertEquals(s.altM!! - s.aglM, s.altTape!!.groundM!!, 0.0)
+        assertEquals(1_200.0, s.altTape.groundM, 1e-9)
         // 時刻だけ進んでも 1 度ずつ
         lookups = 0
         e.onTick(500)

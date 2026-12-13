@@ -109,7 +109,7 @@ private fun InfoRow(label: String, value: String, url: String? = null) {
         Modifier
             .fillMaxWidth()
             // 開けるアプリ（ブラウザ）がない端末では何もしない
-            .then(if (url == null) Modifier else Modifier.clickable { runCatching { uriHandler.openUri(url) } }),
+            .then(if (url == null) Modifier else Modifier.clickable { val _ = runCatching { uriHandler.openUri(url) } }),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -132,7 +132,7 @@ private fun InfoLinkBlock(label: String, url: String) {
         Text(
             "$url ↗",
             style = HudText.label.copy(fontSize = 13.sp, textDecoration = TextDecoration.Underline),
-            modifier = Modifier.clickable { runCatching { uriHandler.openUri(url) } },
+            modifier = Modifier.clickable { val _ = runCatching { uriHandler.openUri(url) } },
         )
     }
 }
@@ -150,7 +150,7 @@ private fun SourceBlock(title: String, org: String, url: String, license: String
         Text(
             "$url ↗",
             style = HudText.label.copy(fontSize = 13.sp, textDecoration = TextDecoration.Underline),
-            modifier = Modifier.clickable { runCatching { uriHandler.openUri(url) } },
+            modifier = Modifier.clickable { val _ = runCatching { uriHandler.openUri(url) } },
         )
         Text(stringResource(R.string.src_license_fmt, license), style = HudText.noteSmall)
         Text(stringResource(R.string.src_use_fmt, use), style = HudText.noteSmall)

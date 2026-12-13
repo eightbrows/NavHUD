@@ -80,7 +80,7 @@ class EtaFactorTest {
         // ETA の残り時間は 1 / 0.6 倍（出す / 出さないは同じ）
         for ((a, b) in one.zip(car)) {
             assertEquals(a.etaMs == null, b.etaMs == null)
-            if (a.etaMs != null) assertEquals((a.etaMs!! - a.nowMs!!) / 0.6, (b.etaMs!! - b.nowMs!!).toDouble(), 2.0)
+            if (a.etaMs != null) assertEquals((a.etaMs - a.nowMs!!) / 0.6, (b.etaMs!! - b.nowMs!!).toDouble(), 2.0)
         }
         assertNotEquals(one.last().etaMs, car.last().etaMs)
         // 予測の距離環の半径は 0.6 倍

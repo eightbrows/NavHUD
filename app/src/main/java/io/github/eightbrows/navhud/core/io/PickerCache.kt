@@ -27,7 +27,7 @@ class PickerCache(private val dir: File, private val max: Int = Tuning.PICKER_CA
 
     /** 置く（同じ id のものは上書き）。置いたあと max 件を超えていれば古いものを消す。書けなくても何もしない */
     fun put(id: String, stamp: String, payload: String) {
-        runCatching {
+        val _ = runCatching {
             dir.mkdirs()
             val f = fileOf(id)
             f.writeText(clean(id) + "\n" + clean(stamp) + "\n" + payload, Charsets.UTF_8)
@@ -38,7 +38,7 @@ class PickerCache(private val dir: File, private val max: Int = Tuning.PICKER_CA
 
     /** id のものを消す */
     fun remove(id: String) {
-        runCatching { fileOf(id).delete() }
+        val _ = runCatching { fileOf(id).delete() }
     }
 
     /** 今の件数 */

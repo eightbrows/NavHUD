@@ -271,7 +271,7 @@ class RangeMinutesTest {
         assertTrue(sc.predictRings.any { it.kind == PredictRingKind.KEEP })
         assertTrue(sc.predictRings.none { it.kind == PredictRingKind.SET })
         // 「画面に 1 本残す」が OFF なら出ない（前と同じ）
-        val off = HudSceneBuilder.build(st.copy(predictRings = st.predictRings!!.copy(keep = null)), rect, HudMetrics())
+        val off = HudSceneBuilder.build(st.copy(predictRings = st.predictRings.copy(keep = null)), rect, HudMetrics())
         assertTrue(off.predictRings.none { it.kind == PredictRingKind.KEEP })
     }
 

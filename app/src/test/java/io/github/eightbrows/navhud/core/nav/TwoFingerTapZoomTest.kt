@@ -60,7 +60,7 @@ class TwoFingerTapZoomTest {
         assertTrue(s.rangeM > before)
         assertEquals(true, s.rangeAuto)
         assertEquals(pan!!.lat, s.pan!!.lat, 0.0)
-        assertEquals(pan.lon, s.pan!!.lon, 0.0)
+        assertEquals(pan.lon, s.pan.lon, 0.0)
     }
 
     @Test

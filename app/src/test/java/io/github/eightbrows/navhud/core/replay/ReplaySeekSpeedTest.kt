@@ -156,7 +156,7 @@ class ReplaySeekSpeedTest {
         // 0 秒 → 200 秒（2000 m）へ前方シーク: A（500 m、半径）と B（1500 m の東 150 m、通過判定）を通った
         val r = player.seek(t0 + 200_000)
         e.seekReset(toStart = false, passed = r.passed)
-        val s = e.onFix(r.last!!, r.last!!.timeMs)
+        val s = e.onFix(r.last!!, r.last.timeMs)
         assertEquals(listOf(true, true, false), s.waypoints.map { it.reached })
         // 次の WP はシーク先より先の C
         assertEquals(2, s.nextWpIndex)
@@ -166,7 +166,7 @@ class ReplaySeekSpeedTest {
         val back = player.seek(t0 + 100_000)
         assertTrue(back.passed.isEmpty())
         e.seekReset(toStart = false, passed = back.passed)
-        assertEquals(listOf(true, true, false), e.onFix(back.last!!, back.last!!.timeMs).waypoints.map { it.reached })
+        assertEquals(listOf(true, true, false), e.onFix(back.last!!, back.last.timeMs).waypoints.map { it.reached })
     }
 
     @Test
@@ -178,6 +178,6 @@ class ReplaySeekSpeedTest {
         e.onFixes(player.due(t0), t0)
         val r = player.seek(t0 + 30_000)
         e.seekReset(toStart = false, passed = r.passed)
-        assertEquals(0, e.onFix(r.last!!, r.last!!.timeMs).nextWpIndex)
+        assertEquals(0, e.onFix(r.last!!, r.last.timeMs).nextWpIndex)
     }
 }

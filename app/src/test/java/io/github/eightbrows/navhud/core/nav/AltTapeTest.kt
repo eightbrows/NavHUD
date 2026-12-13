@@ -263,7 +263,7 @@ class AltTapeTest {
         // 足元の地面 = 高度 − AGL。高度 500・AGL 20 → 480（中央から 20 m 下）
         val g = draw(agl = 20.0)!!.ground!!
         assertEquals(cy + 20 * h / 100, g.lineY!!, 0.01f)
-        assertEquals(g.lineY!!, g.fillTop, 0.01f)
+        assertEquals(g.lineY, g.fillTop, 0.01f)
         assertEquals(GroundInk.NORMAL, g.ink)
         // AGL がマイナス（地面の下）: 中央の高さで止める
         val neg = draw(agl = -15.0)!!.ground!!
@@ -391,8 +391,8 @@ class AltTapeTest {
         for (v in listOf(-999.0, 12345.0, -12.0, 4321.0)) {
             val d = draw(alt = v, span = 100)!!
             assertEquals(Math.round(v).toString(), d.box!!.text)
-            val hw = HudSceneBuilder.textBlockBox(listOf(d.box!!.text), io.github.eightbrows.navhud.core.view.P(0f, 0f), Tuning.ALT_TAPE_VALUE_SP, m).hw
-            assertTrue(v.toString(), 2 * hw + Tuning.ALT_TAPE_BOX_TEXT_PAD_DP * 2 <= d.box!!.rect.width)
+            val hw = HudSceneBuilder.textBlockBox(listOf(d.box.text), io.github.eightbrows.navhud.core.view.P(0f, 0f), Tuning.ALT_TAPE_VALUE_SP, m).hw
+            assertTrue(v.toString(), 2 * hw + Tuning.ALT_TAPE_BOX_TEXT_PAD_DP * 2 <= d.box.rect.width)
         }
     }
 

@@ -856,7 +856,7 @@ object HudSceneBuilder {
 
     /** 文字の幅の半分の目安（HUD_TEXT_METRICS_SP の文字で）。全角（日本語など）は半角2文字分として数える。 */
     internal fun textHalfWidth(text: String, m: HudMetrics): Float =
-        text.sumOf { c -> if (c.code >= 0x2E80) 2 else 1 }.toInt() * m.labelCharWidth / 2
+        text.sumOf { c -> if (c.code >= 0x2E80) 2 else 1 } * m.labelCharWidth / 2
 
     /** 文字の大きさ sp の1行の高さ [px]。 */
     internal fun lineHeight(sp: Float, m: HudMetrics): Float = m.arrowLabelLine * sp / Tuning.HUD_TEXT_METRICS_SP

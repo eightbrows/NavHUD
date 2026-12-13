@@ -204,7 +204,7 @@ class AltTapeTextTest {
         for (vs in listOf(4.0, -4.0)) {
             val d = draw(state(500.0, 80.0, 560.0, vsMps = vs))
             val a = d.arrow!!
-            assertTrue(a.x + half < d.vsBar!!.left && d.vsBar!!.right < d.frame.left)
+            assertTrue(a.x + half < d.vsBar!!.left && d.vsBar.right < d.frame.left)
             assertTrue(d.labelRight < a.x - half)
             // 中央の枠の縁から、10 秒あとの高度まで（40 m ÷ 500 m × 高さ）
             val box = d.box!!.rect
