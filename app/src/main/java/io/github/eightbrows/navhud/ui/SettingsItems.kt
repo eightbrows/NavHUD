@@ -32,6 +32,7 @@ import io.github.eightbrows.navhud.core.nav.TrackColor
 import io.github.eightbrows.navhud.core.nav.WpRingMode
 import io.github.eightbrows.navhud.core.nav.editReach
 import io.github.eightbrows.navhud.core.view.SettingKey
+import io.github.eightbrows.navhud.core.view.SettingsFilter
 import io.github.eightbrows.navhud.core.view.SettingsOutline
 import io.github.eightbrows.navhud.source.PermissionStatus
 import java.util.Locale
@@ -62,6 +63,9 @@ internal class SettingsEnv(
     /** 自動縮尺の 詳細の下限・広域の上限 [km] */
     val autoRangeKm: Pair<Double, Double> = RangeAuto.limitsKm(s.rangeStepsKm, s.autoMinRangeKm, s.autoMaxRangeKm)
 
+    /** 初期値から変えた項目（項目の印。絞り込みの「変えた項目」と同じ決まり） */
+    val changed: Set<SettingKey> = SettingsFilter.changedItems(s, language, devMode)
+
     /** 項目の名前の横の、設定を変えた回数の文字（開発者モードのとき。0 なら null） */
     fun countLabel(item: String): String? = SettingsOutline.countLabel(devMode, files.counts[item] ?: 0)
 }
@@ -70,6 +74,9 @@ internal class SettingsEnv(
 internal class ItemScope(val env: SettingsEnv, val key: SettingKey) {
     val s: NavSettings get() = env.s
     val def: NavSettings get() = env.def
+
+    /** 初期値から変えているか（項目の名前の印） */
+    val changed: Boolean get() = key in env.changed
 
     /** 値を変える */
     fun onChange(f: (NavSettings) -> NavSettings) = env.onItemChange(key.name, f)
@@ -156,7 +163,7 @@ private fun ItemScope.NumbersItems() {
             s.ownshipPosition,
             note = stringResource(R.string.ownship_position_note),
             default = def.ownshipPosition,
-            changed = s.ownshipPosition != def.ownshipPosition,
+            changed = changed,
         ) { v -> onChange { it.copy(ownshipPosition = v) } }
         SettingKey.PROFILE -> Choice(
             stringResource(R.string.profile),
@@ -169,7 +176,7 @@ private fun ItemScope.NumbersItems() {
             s.profileSize,
             note = stringResource(R.string.profile_note),
             default = def.profileSize,
-            changed = s.profileSize != def.profileSize,
+            changed = changed,
         ) { v -> onChange { it.copy(profileSize = v) } }
         // 数値の平均（自動車は GS 1 秒（今の点の速さ）・ETA 10 秒、歩行は 5 秒・60 秒）
         SettingKey.GS_AVERAGE -> Choice(
@@ -178,7 +185,7 @@ private fun ItemScope.NumbersItems() {
             s.gsAverageSec,
             note = stringResource(R.string.gs_average_note),
             default = def.gsAverageSec,
-            changed = s.gsAverageSec != def.gsAverageSec,
+            changed = changed,
         ) { v -> onProfile { it.copy(gsAverageSec = v) } }
         SettingKey.ETA_AVERAGE -> Choice(
             stringResource(R.string.eta_average),
@@ -186,12 +193,12 @@ private fun ItemScope.NumbersItems() {
             s.etaAverageSec,
             note = stringResource(R.string.eta_average_note),
             default = def.etaAverageSec,
-            changed = s.etaAverageSec != def.etaAverageSec,
+            changed = changed,
         ) { v -> onProfile { it.copy(etaAverageSec = v) } }
         // 進み具合の係数（0.3〜1.0、0.05 刻み。自動車 0.6・歩行 0.8）: WP の ETA と予測の距離環に掛ける
         SettingKey.ETA_FACTOR -> Stepper(
             stringResource(R.string.eta_factor), factor(s.etaFactor), note = stringResource(R.string.eta_factor_note),
-            defaultText = factor(def.etaFactor), changed = NavSettings.etaFactorChoice(s.etaFactor) != NavSettings.etaFactorChoice(def.etaFactor),
+            defaultText = factor(def.etaFactor), changed = changed,
         ) { d -> onProfile { it.copy(etaFactor = stepChoice(NavSettings.ETA_FACTOR_CHOICES, NavSettings.etaFactorChoice(it.etaFactor) ?: it.etaFactor, d)) } }
         else -> Unit
     }
@@ -204,7 +211,7 @@ private fun ItemScope.RangeItems() {
     when (key) {
         // 地図を動かしたあと戻るまで（共通の値）
         SettingKey.PAN_RETURN -> Stepper(
-            stringResource(R.string.pan_return), seconds(s.panReturnSec), defaultText = seconds(def.panReturnSec), changed = s.panReturnSec != def.panReturnSec,
+            stringResource(R.string.pan_return), seconds(s.panReturnSec), defaultText = seconds(def.panReturnSec), changed = changed,
         ) { d -> onChange { it.copy(panReturnSec = (it.panReturnSec + d * 5).coerceIn(NavSettings.PAN_RETURN_SEC_RANGE)) } }
         SettingKey.RANGE_STEPS -> RangeGrid(
             stringResource(R.string.range_steps), stringResource(R.string.range_steps_note), RangeAuto.ALL_STEPS_KM,
@@ -212,45 +219,45 @@ private fun ItemScope.RangeItems() {
             // 使う縮尺の初期値は短く（「全部」「25〜2.5k」）
             defaultText = SettingsOutline.rangeStepsSpan(def.rangeStepsKm)?.let { (a, b) -> "${r1Label(a * 1000)}〜${r1Label(b * 1000)}" }
                 ?: stringResource(R.string.range_steps_all),
-            changed = s.rangeStepsKm != def.rangeStepsKm,
+            changed = changed,
         ) { km -> onChange { it.copy(rangeStepsKm = SettingsOutline.toggleRangeStep(it.rangeStepsKm, km)) } }
         SettingKey.INITIAL_RANGE -> {
             val now = s.rangeStepsKm.minByOrNull { abs(it - s.initialRangeKm) }
             RangeGrid(
                 stringResource(R.string.initial_range), null, s.rangeStepsKm,
                 isOn = { it == now }, isDefault = { abs(it - def.initialRangeKm) < 1e-9 },
-                defaultText = r1Label(def.initialRangeKm * 1000), changed = s.initialRangeKm != def.initialRangeKm,
+                defaultText = r1Label(def.initialRangeKm * 1000), changed = changed,
             ) { km -> onChange { it.copy(initialRangeKm = km) } }
         }
-        SettingKey.AUTO_ON_START -> Toggle(stringResource(R.string.auto_on_start), s.autoRange, default = def.autoRange, changed = s.autoRange != def.autoRange) { v ->
+        SettingKey.AUTO_ON_START -> Toggle(stringResource(R.string.auto_on_start), s.autoRange, default = def.autoRange, changed = changed) { v ->
             onChange { it.copy(autoRange = v) }
         }
         // 詳細の下限は使う段のうち広域の上限と同じか、それより詳細（少ないので、ほかの選ぶ項目と同じボタンの列）
         SettingKey.AUTO_MIN -> Choice(
             stringResource(R.string.auto_min), s.rangeStepsKm.filter { it <= hi }.map { r1Label(it * 1000) to it }, lo, default = def.autoMinRangeKm,
-            defaultText = r1Label(def.autoMinRangeKm * 1000), changed = s.autoMinRangeKm != def.autoMinRangeKm,
+            defaultText = r1Label(def.autoMinRangeKm * 1000), changed = changed,
         ) { v -> onChange { it.copy(autoMinRangeKm = v) } }
         // 広域の上限は詳細の下限から上（6 列のマス。選べない段のマスは空ける）
         SettingKey.AUTO_MAX -> RangeGrid(
             stringResource(R.string.auto_max), stringResource(R.string.auto_max_note), s.rangeStepsKm.filter { it >= lo },
             isOn = { it == hi }, isDefault = { abs(it - def.autoMaxRangeKm) < 1e-9 },
-            defaultText = r1Label(def.autoMaxRangeKm * 1000), changed = s.autoMaxRangeKm != def.autoMaxRangeKm,
+            defaultText = r1Label(def.autoMaxRangeKm * 1000), changed = changed,
         ) { km -> onChange { it.copy(autoMaxRangeKm = km) } }
         SettingKey.ZOOM_IN_DELAY -> Stepper(
             stringResource(R.string.zoom_in_delay), seconds(s.autoRangeZoomInDelaySec),
             note = stringResource(R.string.zoom_in_delay_note), defaultText = seconds(def.autoRangeZoomInDelaySec),
-            changed = s.autoRangeZoomInDelaySec != def.autoRangeZoomInDelaySec,
+            changed = changed,
         ) { d -> onChange { it.copy(autoRangeZoomInDelaySec = (it.autoRangeZoomInDelaySec + d).coerceIn(NavSettings.AUTO_RANGE_ZOOM_IN_DELAY_SEC_RANGE)) } }
         // 決まった値から選ぶ: 0 / 5 / 10 / 15 / 20 / 30 / 60 秒
         SettingKey.HOLD_AFTER_WP -> Stepper(
             stringResource(R.string.hold_after_wp), seconds(s.autoHoldAfterWpSec), defaultText = seconds(def.autoHoldAfterWpSec),
-            changed = s.autoHoldAfterWpSec != def.autoHoldAfterWpSec,
+            changed = changed,
         ) { d -> onChange { it.copy(autoHoldAfterWpSec = stepChoice(NavSettings.AUTO_HOLD_AFTER_WP_CHOICES_SEC, it.autoHoldAfterWpSec, d)) } }
         SettingKey.ZOOM_IN_RATIO -> Stepper(
             stringResource(R.string.zoom_in_ratio), stringResource(R.string.zoom_in_ratio_value, "%.1f".format(Locale.US, s.autoZoomInDistRatio)),
             note = stringResource(R.string.zoom_in_ratio_note),
             defaultText = stringResource(R.string.zoom_in_ratio_value, "%.1f".format(Locale.US, def.autoZoomInDistRatio)),
-            changed = abs(s.autoZoomInDistRatio - def.autoZoomInDistRatio) > 1e-9,
+            changed = changed,
         ) { d ->
             onChange {
                 val c = NavSettings.AUTO_ZOOM_IN_DIST_RATIO_CHOICES
@@ -266,7 +273,7 @@ private fun ItemScope.RangeItems() {
 @Composable
 private fun ItemScope.MapItems() {
     when (key) {
-        SettingKey.BASE_MAP -> Toggle(stringResource(R.string.base_map), s.baseMap, default = def.baseMap, changed = s.baseMap != def.baseMap) { v ->
+        SettingKey.BASE_MAP -> Toggle(stringResource(R.string.base_map), s.baseMap, default = def.baseMap, changed = changed) { v ->
             onChange { it.copy(baseMap = v) }
         }
         // 背景地図が OFF のときは、表と線の項目は押せない（値は残る）
@@ -309,10 +316,10 @@ private fun ItemScope.LandmarksItems() {
 private fun ItemScope.WpItems() {
     when (key) {
         SettingKey.WP_BUTTONS -> Stepper(
-            stringResource(R.string.wp_buttons), count(s.wpButtonsMax), defaultText = count(def.wpButtonsMax), changed = s.wpButtonsMax != def.wpButtonsMax,
+            stringResource(R.string.wp_buttons), count(s.wpButtonsMax), defaultText = count(def.wpButtonsMax), changed = changed,
         ) { d -> onChange { it.copy(wpButtonsMax = (it.wpButtonsMax + d).coerceIn(NavSettings.WP_BUTTONS_MAX_RANGE)) } }
         SettingKey.HUD_WP_COUNT -> Stepper(
-            stringResource(R.string.hud_wp_count), count(s.hudWpCount), defaultText = count(def.hudWpCount), changed = s.hudWpCount != def.hudWpCount,
+            stringResource(R.string.hud_wp_count), count(s.hudWpCount), defaultText = count(def.hudWpCount), changed = changed,
         ) { d -> onChange { it.copy(hudWpCount = (it.hudWpCount + d).coerceIn(NavSettings.HUD_WP_COUNT_RANGE)) } }
         // WP の環（初期値 OFF）: OFF / 自機中心 / WP 中心 / 中点中心。予測の距離環の囲みの外（全体によらず効く）
         SettingKey.WP_RING -> Choice(
@@ -326,7 +333,7 @@ private fun ItemScope.WpItems() {
             s.wpRing,
             note = stringResource(R.string.wp_ring_note),
             default = def.wpRing,
-            changed = s.wpRing != def.wpRing,
+            changed = changed,
         ) { v -> onProfile { it.copy(wpRing = v) } }
         else -> Unit
     }
@@ -341,40 +348,40 @@ private fun ItemScope.ReachItems() {
             NavSettings.REACH_RADIUS_CHOICES_M.map { "%.0f".format(Locale.US, it) to it },
             s.reachRadiusM,
             default = def.reachRadiusM,
-            changed = s.reachRadiusM != def.reachRadiusM,
+            changed = changed,
         ) { v -> onProfile { it.copy(reachRadiusM = v) } }
         SettingKey.SIDE_PASS -> Toggle(
-            stringResource(R.string.side_pass), s.sidePass, note = stringResource(R.string.side_pass_note), default = def.sidePass, changed = s.sidePass != def.sidePass,
+            stringResource(R.string.side_pass), s.sidePass, note = stringResource(R.string.side_pass_note), default = def.sidePass, changed = changed,
         ) { v -> onProfile { it.copy(sidePass = v) } }
         SettingKey.SIDE_PASS_MAX -> Stepper(
             stringResource(R.string.side_pass_max),
             stringResource(R.string.within_meters, "%.0f".format(Locale.US, s.sidePassMaxM)),
             defaultText = stringResource(R.string.within_meters, "%.0f".format(Locale.US, def.sidePassMaxM)),
-            changed = s.sidePassMaxM != def.sidePassMaxM,
+            changed = changed,
         ) { d -> onProfile { it.copy(sidePassMaxM = (it.sidePassMaxM + d * 10).coerceIn(NavSettings.SIDE_PASS_MAX_M_RANGE)) } }
         SettingKey.SIDE_PASS_DEPART -> Stepper(
             stringResource(R.string.side_pass_depart), "+%.0f".format(Locale.US, s.sidePassDepartM),
-            defaultText = "+%.0f".format(Locale.US, def.sidePassDepartM), changed = s.sidePassDepartM != def.sidePassDepartM,
+            defaultText = "+%.0f".format(Locale.US, def.sidePassDepartM), changed = changed,
         ) { d -> onProfile { it.copy(sidePassDepartM = (it.sidePassDepartM + d * 5).coerceIn(NavSettings.SIDE_PASS_DEPART_M_RANGE)) } }
         // 真横通過: 判定を始める速さ（km/h の整数、1 km/h 刻み）
         SettingKey.SIDE_PASS_MIN_SPEED -> Stepper(
             stringResource(R.string.side_pass_min_speed), kmh(s.sidePassMinKmh),
-            note = stringResource(R.string.side_pass_min_speed_note), defaultText = kmh(def.sidePassMinKmh), changed = s.sidePassMinKmh != def.sidePassMinKmh,
+            note = stringResource(R.string.side_pass_min_speed_note), defaultText = kmh(def.sidePassMinKmh), changed = changed,
         ) { d -> onProfile { it.copy(sidePassMinKmh = (it.sidePassMinKmh + d).coerceIn(NavSettings.SIDE_PASS_MIN_SPEED_KMH_RANGE)) } }
         SettingKey.PASS_DETECTION -> Toggle(
             stringResource(R.string.pass_detection), s.passDetection, note = stringResource(R.string.pass_detection_note), default = def.passDetection,
-            changed = s.passDetection != def.passDetection,
+            changed = changed,
         ) { v -> onProfile { it.copy(passDetection = v) } }
         SettingKey.PASS_MAX -> Stepper(
             stringResource(R.string.pass_max), "%.0f".format(Locale.US, s.passMaxApproachM), defaultText = meters(def.passMaxApproachM),
-            changed = s.passMaxApproachM != def.passMaxApproachM,
+            changed = changed,
         ) { d -> onProfile { it.copy(passMaxApproachM = (it.passMaxApproachM + d * 50).coerceIn(NavSettings.PASS_MAX_APPROACH_M_RANGE)) } }
         SettingKey.PASS_DEPART -> Stepper(
             stringResource(R.string.pass_depart), "+%.0f".format(Locale.US, s.passDepartM), defaultText = "+%.0f".format(Locale.US, def.passDepartM),
-            changed = s.passDepartM != def.passDepartM,
+            changed = changed,
         ) { d -> onProfile { it.copy(passDepartM = (it.passDepartM + d * 10).coerceIn(NavSettings.PASS_DEPART_M_RANGE)) } }
         SettingKey.PASS_HOLD -> Stepper(
-            stringResource(R.string.pass_hold), seconds(s.passHoldSec), defaultText = seconds(def.passHoldSec), changed = s.passHoldSec != def.passHoldSec,
+            stringResource(R.string.pass_hold), seconds(s.passHoldSec), defaultText = seconds(def.passHoldSec), changed = changed,
         ) { d -> onProfile { it.copy(passHoldSec = (it.passHoldSec + d).coerceIn(NavSettings.PASS_HOLD_SEC_RANGE)) } }
         else -> Unit
     }
@@ -387,7 +394,7 @@ private fun ItemScope.PredictRingsItems() {
         // 予測の距離環: 全体の ON / OFF（初期値はどのプリセットも OFF）。OFF のときも 5 本の枠は変えられる（薄く出す）
         SettingKey.PREDICT_RINGS -> Toggle(
             stringResource(R.string.predict_rings), s.predictRings, note = stringResource(R.string.predict_rings_note),
-            default = def.predictRings, changed = s.predictRings != def.predictRings,
+            default = def.predictRings, changed = changed,
         ) { v -> onProfile { it.copy(predictRings = v) } }
         // 予測の距離環の形: 時間の環（初期値）/ 距離環に分
         SettingKey.PREDICT_RING_STYLE -> Choice(
@@ -399,17 +406,17 @@ private fun ItemScope.PredictRingsItems() {
             s.predictRingStyle,
             note = stringResource(R.string.predict_ring_style_note),
             default = def.predictRingStyle,
-            changed = s.predictRingStyle != def.predictRingStyle,
+            changed = changed,
         ) { v -> onProfile { it.copy(predictRingStyle = v) } }
         // 予測の距離環の文字の大きさ: 80〜150%、10% 刻み（初期値 100%）
         SettingKey.PREDICT_TEXT_SIZE -> Stepper(
             stringResource(R.string.predict_text_size), pct(s.predictTextPct), note = stringResource(R.string.predict_text_size_note),
-            defaultText = pct(def.predictTextPct), changed = s.predictTextPct != def.predictTextPct,
+            defaultText = pct(def.predictTextPct), changed = changed,
         ) { d -> onProfile { it.copy(predictTextPct = stepChoice(NavSettings.PREDICT_TEXT_CHOICES_PCT, it.predictTextPct, d)) } }
         // 画面に 1 本残す環（初期値 ON）
         SettingKey.PREDICT_KEEP_RING -> Toggle(
             stringResource(R.string.predict_keep_ring), s.predictKeepRing, note = stringResource(R.string.predict_keep_ring_note),
-            default = def.predictKeepRing, changed = s.predictKeepRing != def.predictKeepRing,
+            default = def.predictKeepRing, changed = changed,
         ) { v -> onProfile { it.copy(predictKeepRing = v) } }
         // 予測の距離環の 1〜10 本目: ON / OFF と何分後か（PredictRings.MIN_CHOICES）
         SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5,
@@ -436,27 +443,27 @@ private fun ItemScope.PredictLineItems() {
         // 予測の線（試験の表示）: オン / オフ（初期値はどのプリセットもオフ）。オフのときも下の 4 つは変えられる（薄く出す）
         SettingKey.PREDICT_LINE -> Toggle(
             stringResource(R.string.predict_line), s.predictLine, note = stringResource(R.string.predict_line_note),
-            default = def.predictLine, changed = s.predictLine != def.predictLine,
+            default = def.predictLine, changed = changed,
         ) { v -> onProfile { it.copy(predictLine = v) } }
         // 反応の速さ: 1〜5（カルマンの q。Tuning.PREDICT_RESPONSE_Q）
         SettingKey.PREDICT_RESPONSE -> Stepper(
             stringResource(R.string.predict_response), "${s.predictResponse}", note = stringResource(R.string.predict_response_note),
-            defaultText = "${def.predictResponse}", changed = s.predictResponse != def.predictResponse,
+            defaultText = "${def.predictResponse}", changed = changed,
         ) { d -> onProfile { it.copy(predictResponse = (it.predictResponse + d).coerceIn(NavSettings.PREDICT_RESPONSE_RANGE)) } }
         // 曲がり方をならす時間: 1〜10 秒、1 秒刻み
         SettingKey.PREDICT_TURN_SMOOTH -> Stepper(
             stringResource(R.string.predict_turn_smooth), seconds(s.predictTurnSmoothSec), note = stringResource(R.string.predict_turn_smooth_note),
-            defaultText = seconds(def.predictTurnSmoothSec), changed = s.predictTurnSmoothSec != def.predictTurnSmoothSec,
+            defaultText = seconds(def.predictTurnSmoothSec), changed = changed,
         ) { d -> onProfile { it.copy(predictTurnSmoothSec = (it.predictTurnSmoothSec + d).coerceIn(NavSettings.PREDICT_TURN_SMOOTH_SEC_RANGE)) } }
         // 曲がりが弱まる時間: 0.5 / 1 / 1.5 / 2 / 3 / 4 / 5 / 6 / 8 / 10 秒
         SettingKey.PREDICT_TURN_DECAY -> Stepper(
             stringResource(R.string.predict_turn_decay), secondsD(s.predictTurnDecaySec), note = stringResource(R.string.predict_turn_decay_note),
-            defaultText = secondsD(def.predictTurnDecaySec), changed = s.predictTurnDecaySec != def.predictTurnDecaySec,
+            defaultText = secondsD(def.predictTurnDecaySec), changed = changed,
         ) { d -> onProfile { it.copy(predictTurnDecaySec = stepChoice(NavSettings.PREDICT_TURN_DECAY_CHOICES_SEC, it.predictTurnDecaySec, d)) } }
         // 予測する秒数（保存の名前は predictLengthSec）: 5〜60 秒、5 秒刻み（初期値 自動車 30 秒・歩行 10 秒）
         SettingKey.PREDICT_AHEAD -> Stepper(
             stringResource(R.string.predict_ahead), seconds(s.predictAheadSec), note = stringResource(R.string.predict_ahead_note),
-            defaultText = seconds(def.predictAheadSec), changed = s.predictAheadSec != def.predictAheadSec,
+            defaultText = seconds(def.predictAheadSec), changed = changed,
         ) { d -> onProfile { it.copy(predictAheadSec = stepChoice(NavSettings.PREDICT_AHEAD_CHOICES_SEC, it.predictAheadSec, d)) } }
         else -> Unit
     }
@@ -473,25 +480,25 @@ private fun ItemScope.AltItems() {
             s.aglNegative,
             note = stringResource(R.string.agl_negative_note),
             default = def.aglNegative,
-            changed = s.aglNegative != def.aglNegative,
+            changed = changed,
         ) { v -> onChange { it.copy(aglNegative = v) } }
         SettingKey.ALT_OFFSET -> Stepper(
             stringResource(R.string.alt_offset), "%.0f".format(Locale.US, s.altOffsetM),
-            note = stringResource(R.string.alt_offset_note), defaultText = meters(def.altOffsetM), changed = s.altOffsetM != def.altOffsetM,
+            note = stringResource(R.string.alt_offset_note), defaultText = meters(def.altOffsetM), changed = changed,
         ) { d -> onChange { it.copy(altOffsetM = (it.altOffsetM + d).coerceIn(NavSettings.ALT_OFFSET_M_RANGE)) } }
         // 高度のテープの塗りの濃さ（共通の値。ボタンの不透明度と同じ並び。初期値 100% は不透明。% がそのまま不透明度）
         SettingKey.ALT_FILL -> Choice(
             stringResource(R.string.alt_fill), percentChoices(AltFill.CHOICES_PCT), s.altFillPct,
-            note = stringResource(R.string.alt_fill_note), default = def.altFillPct, changed = s.altFillPct != def.altFillPct,
+            note = stringResource(R.string.alt_fill_note), default = def.altFillPct, changed = changed,
         ) { v -> onChange { it.copy(altFillPct = v) } }
         // 高度のテープの目盛りの数字・印の文字の大きさ（共通の値。80〜150%、10% 刻み。初期値 130%・100%。中央の枠には効かない）
         SettingKey.ALT_LABEL_SIZE -> Stepper(
             stringResource(R.string.alt_label_size), pct(s.altLabelPct), note = stringResource(R.string.alt_label_size_note),
-            defaultText = pct(def.altLabelPct), changed = s.altLabelPct != def.altLabelPct,
+            defaultText = pct(def.altLabelPct), changed = changed,
         ) { d -> onChange { it.copy(altLabelPct = stepChoice(NavSettings.ALT_TEXT_CHOICES_PCT, it.altLabelPct, d)) } }
         SettingKey.ALT_MARK_SIZE -> Stepper(
             stringResource(R.string.alt_mark_size), pct(s.altMarkPct), note = stringResource(R.string.alt_mark_size_note),
-            defaultText = pct(def.altMarkPct), changed = s.altMarkPct != def.altMarkPct,
+            defaultText = pct(def.altMarkPct), changed = changed,
         ) { d -> onChange { it.copy(altMarkPct = stepChoice(NavSettings.ALT_TEXT_CHOICES_PCT, it.altMarkPct, d)) } }
         SettingKey.ALT_TAPE, SettingKey.ALT_TAPE_TAPE, SettingKey.ALT_TAPE_VS_BAR, SettingKey.ALT_TAPE_ARROW, SettingKey.ALT_TAPE_WP,
         SettingKey.ALT_TAPE_GROUND, SettingKey.ALT_TAPE_SEA, SettingKey.ALT_TAPE_WARN -> {
@@ -507,7 +514,7 @@ private fun ItemScope.AltItems() {
                 SettingKey.ALT_TAPE_SEA -> AltToggle(R.string.alt_tape_sea_part, R.string.alt_tape_sea_note, { it.sea }) { t, v -> t.copy(sea = v) }
                 else -> AltToggle(R.string.alt_tape_warn, R.string.alt_tape_warn_note, { it.warn }) { t, v -> t.copy(warn = v) }
             }
-            Toggle(stringResource(label), get(c), note = stringResource(note), default = get(d0), changed = get(c) != get(d0)) { v ->
+            Toggle(stringResource(label), get(c), note = stringResource(note), default = get(d0), changed = changed) { v ->
                 onProfile { it.copy(altTape = set(it.altTape, v)) }
             }
         }
@@ -518,35 +525,35 @@ private fun ItemScope.AltItems() {
             s.altTape.auto,
             note = stringResource(R.string.alt_tape_scale_note, Tuning.ALT_TAPE_SHRINK_HOLD_SEC),
             default = def.altTape.auto,
-            changed = s.altTape.auto != def.altTape.auto,
+            changed = changed,
         ) { v -> onProfile { it.copy(altTape = it.altTape.copy(auto = v)) } }
         // 最小の幅・手動の幅: 20・50・100・200・500・1000・2000・5000 m（テープ全体の幅）
         SettingKey.ALT_TAPE_MIN_SPAN -> Stepper(
             stringResource(R.string.alt_tape_min_span), "${s.altTape.minSpanM} m", note = stringResource(R.string.alt_tape_min_span_note),
-            defaultText = "${def.altTape.minSpanM} m", changed = s.altTape.minSpanM != def.altTape.minSpanM,
+            defaultText = "${def.altTape.minSpanM} m", changed = changed,
         ) { d -> onProfile { it.copy(altTape = it.altTape.copy(minSpanM = stepChoice(AltTape.SPAN_CHOICES_M, it.altTape.minSpanM, d))) } }
         SettingKey.ALT_TAPE_AUTO_SEC -> Stepper(
             stringResource(R.string.alt_tape_auto_sec), seconds(s.altTape.autoSec), note = stringResource(R.string.alt_tape_auto_sec_note),
-            defaultText = seconds(def.altTape.autoSec), changed = s.altTape.autoSec != def.altTape.autoSec,
+            defaultText = seconds(def.altTape.autoSec), changed = changed,
         ) { d -> onProfile { it.copy(altTape = it.altTape.copy(autoSec = stepChoice(AltTape.AUTO_SEC_CHOICES, it.altTape.autoSec, d))) } }
         SettingKey.ALT_TAPE_SPAN -> Stepper(
             stringResource(R.string.alt_tape_span), "${s.altTape.spanM} m", note = stringResource(R.string.alt_tape_span_note),
-            defaultText = "${def.altTape.spanM} m", changed = s.altTape.spanM != def.altTape.spanM,
+            defaultText = "${def.altTape.spanM} m", changed = changed,
         ) { d -> onProfile { it.copy(altTape = it.altTape.copy(spanM = stepChoice(AltTape.SPAN_CHOICES_M, it.altTape.spanM, d))) } }
         // 矢印の秒数: 5〜30 秒、5 秒刻み
         SettingKey.ALT_TAPE_ARROW_SEC -> Stepper(
             stringResource(R.string.alt_tape_arrow_sec), seconds(s.altTape.arrowSec), note = stringResource(R.string.alt_tape_arrow_sec_note),
-            defaultText = seconds(def.altTape.arrowSec), changed = s.altTape.arrowSec != def.altTape.arrowSec,
+            defaultText = seconds(def.altTape.arrowSec), changed = changed,
         ) { d -> onProfile { it.copy(altTape = it.altTape.copy(arrowSec = stepChoice(AltTape.ARROW_SEC_CHOICES, it.altTape.arrowSec, d))) } }
         // V/S の振れ幅: 0.2〜20 m/s
         SettingKey.ALT_TAPE_VS_FULL -> Stepper(
             stringResource(R.string.alt_tape_vs_full), mps(s.altTape.vsFullMps), note = stringResource(R.string.alt_tape_vs_full_note),
-            defaultText = mps(def.altTape.vsFullMps), changed = s.altTape.vsFullMps != def.altTape.vsFullMps,
+            defaultText = mps(def.altTape.vsFullMps), changed = changed,
         ) { d -> onProfile { it.copy(altTape = it.altTape.copy(vsFullMps = stepChoice(AltTape.VS_FULL_CHOICES_MPS, it.altTape.vsFullMps, d))) } }
         // 警告の高さ: 10〜500 m
         SettingKey.ALT_TAPE_WARN_M -> Stepper(
             stringResource(R.string.alt_tape_warn_m), "${s.altTape.warnM} m", note = stringResource(R.string.alt_tape_warn_m_note),
-            defaultText = "${def.altTape.warnM} m", changed = s.altTape.warnM != def.altTape.warnM,
+            defaultText = "${def.altTape.warnM} m", changed = changed,
         ) { d -> onProfile { it.copy(altTape = it.altTape.copy(warnM = stepChoice(AltTape.WARN_CHOICES_M, it.altTape.warnM, d))) } }
         else -> Unit
     }
@@ -563,7 +570,7 @@ private fun ItemScope.TrackItems() {
             s.trackStepM,
             note = stringResource(R.string.track_step_note),
             default = def.trackStepM,
-            changed = s.trackStepM != def.trackStepM,
+            changed = changed,
         ) { v -> onProfile { it.copy(trackStepM = v) } }
         // 軌跡のなめらかさ: なし / 2 / 3 / 4 m
         SettingKey.TRACK_SMOOTH -> Choice(
@@ -572,7 +579,7 @@ private fun ItemScope.TrackItems() {
             s.trackSmoothM,
             note = stringResource(R.string.track_smooth_note),
             default = def.trackSmoothM,
-            changed = s.trackSmoothM != def.trackSmoothM,
+            changed = changed,
         ) { v -> onProfile { it.copy(trackSmoothM = v) } }
         else -> Unit
     }
@@ -583,10 +590,10 @@ private fun ItemScope.TrackItems() {
 private fun ItemScope.LookItems() {
     when (key) {
         SettingKey.UI_COLOR -> Choice(
-            stringResource(R.string.ui_color), env.colors, s.uiTheme, note = stringResource(R.string.ui_color_note), default = def.uiTheme, changed = s.uiTheme != def.uiTheme,
+            stringResource(R.string.ui_color), env.colors, s.uiTheme, note = stringResource(R.string.ui_color_note), default = def.uiTheme, changed = changed,
         ) { v -> onChange { it.copy(uiTheme = v) } }
         SettingKey.MAP_COLOR -> Choice(
-            stringResource(R.string.map_color), env.colors, s.mapTheme, note = stringResource(R.string.map_color_note), default = def.mapTheme, changed = s.mapTheme != def.mapTheme,
+            stringResource(R.string.map_color), env.colors, s.mapTheme, note = stringResource(R.string.map_color_note), default = def.mapTheme, changed = changed,
         ) { v -> onChange { it.copy(mapTheme = v) } }
         SettingKey.TRACK_COLOR -> Choice(
             stringResource(R.string.track_color),
@@ -601,39 +608,39 @@ private fun ItemScope.LookItems() {
             s.trackColor,
             note = stringResource(R.string.track_color_note),
             default = def.trackColor,
-            changed = s.trackColor != def.trackColor,
+            changed = changed,
         ) { v -> onChange { it.copy(trackColor = v) } }
         SettingKey.BUTTON_OPACITY -> Choice(
             stringResource(R.string.button_opacity), percentChoices(NavSettings.OPACITY_CHOICES_PCT), s.buttonOpacityPct, default = def.buttonOpacityPct,
-            changed = s.buttonOpacityPct != def.buttonOpacityPct,
+            changed = changed,
         ) { v -> onChange { it.copy(buttonOpacityPct = v) } }
         SettingKey.NUMBERS_OPACITY -> Choice(
             stringResource(R.string.numbers_opacity), percentChoices(NavSettings.OPACITY_CHOICES_PCT), s.numbersOpacityPct,
-            note = stringResource(R.string.numbers_opacity_note), default = def.numbersOpacityPct, changed = s.numbersOpacityPct != def.numbersOpacityPct,
+            note = stringResource(R.string.numbers_opacity_note), default = def.numbersOpacityPct, changed = changed,
         ) { v -> onChange { it.copy(numbersOpacityPct = v) } }
         SettingKey.MAP_LINE_BRIGHTNESS -> Choice(
             stringResource(R.string.map_line_brightness), LINE_LEVELS, s.mapLineBrightness, enabled = s.baseMap, default = def.mapLineBrightness,
-            changed = s.mapLineBrightness != def.mapLineBrightness,
+            changed = changed,
         ) { v -> onChange { it.copy(mapLineBrightness = v) } }
         SettingKey.LANDMARK_BRIGHTNESS -> Choice(
             stringResource(R.string.landmark_brightness), LINE_LEVELS, s.landmarkBrightness, default = def.landmarkBrightness,
-            changed = s.landmarkBrightness != def.landmarkBrightness,
+            changed = changed,
         ) { v -> onChange { it.copy(landmarkBrightness = v) } }
         // 距離環の明るさ [%]。距離環の線だけ
         SettingKey.RING_BRIGHTNESS -> Choice(
             stringResource(R.string.ring_brightness), percentChoices(NavSettings.RING_BRIGHTNESS_CHOICES_PCT), s.ringBrightnessPct, default = def.ringBrightnessPct,
-            changed = s.ringBrightnessPct != def.ringBrightnessPct,
+            changed = changed,
         ) { v -> onChange { it.copy(ringBrightnessPct = v) } }
         SettingKey.TRACK_BRIGHTNESS -> Choice(
             stringResource(R.string.track_brightness), percentChoices(NavSettings.TRACK_BRIGHTNESS_CHOICES_PCT), s.trackBrightnessPct, default = def.trackBrightnessPct,
-            changed = s.trackBrightnessPct != def.trackBrightnessPct,
+            changed = changed,
         ) { v -> onChange { it.copy(trackBrightnessPct = v) } }
         SettingKey.MAP_LINE_WIDTH -> Choice(
-            stringResource(R.string.map_line_width), LINE_LEVELS, s.mapLineWidth, enabled = s.baseMap, default = def.mapLineWidth, changed = s.mapLineWidth != def.mapLineWidth,
+            stringResource(R.string.map_line_width), LINE_LEVELS, s.mapLineWidth, enabled = s.baseMap, default = def.mapLineWidth, changed = changed,
         ) { v -> onChange { it.copy(mapLineWidth = v) } }
         SettingKey.RING_LABEL_SIZE -> Choice(
             stringResource(R.string.ring_label_size), percentChoices(NavSettings.RING_LABEL_SCALE_CHOICES_PCT), s.ringLabelScalePct, default = def.ringLabelScalePct,
-            changed = s.ringLabelScalePct != def.ringLabelScalePct,
+            changed = changed,
         ) { v -> onChange { it.copy(ringLabelScalePct = v) } }
         else -> Unit
     }
@@ -646,12 +653,12 @@ private fun ItemScope.PositionItems() {
         // 決まった値から選ぶ（＋ / − で次の値へ）: 3 / 5 / 10 / 15 / 20 / 30 / 50 / 100 m
         SettingKey.MAX_GPS_ACC -> Stepper(
             stringResource(R.string.max_gps_acc), meters(s.maxGpsAccM),
-            note = stringResource(R.string.max_gps_acc_note), defaultText = meters(def.maxGpsAccM), changed = s.maxGpsAccM != def.maxGpsAccM,
+            note = stringResource(R.string.max_gps_acc_note), defaultText = meters(def.maxGpsAccM), changed = changed,
         ) { d -> onChange { it.copy(maxGpsAccM = stepChoice(NavSettings.MAX_GPS_ACC_CHOICES_M, it.maxGpsAccM, d)) } }
         // 決まった値から選ぶ: 3 / 5 / 10 / 15 / 20 / 30 / 60 / 120 秒
         SettingKey.NO_FIX_TIMEOUT -> Stepper(
             stringResource(R.string.no_fix_timeout), seconds(s.noFixTimeoutSec),
-            note = stringResource(R.string.no_fix_timeout_note), defaultText = seconds(def.noFixTimeoutSec), changed = s.noFixTimeoutSec != def.noFixTimeoutSec,
+            note = stringResource(R.string.no_fix_timeout_note), defaultText = seconds(def.noFixTimeoutSec), changed = changed,
         ) { d -> onChange { it.copy(noFixTimeoutSec = stepChoice(NavSettings.NO_FIX_TIMEOUT_CHOICES_SEC, it.noFixTimeoutSec, d)) } }
         // 方位の出し方: GPS / GPS＋位置
         SettingKey.HEADING_METHOD -> Choice(
@@ -665,13 +672,13 @@ private fun ItemScope.PositionItems() {
             s.headingMethod,
             note = stringResource(R.string.heading_method_note),
             default = def.headingMethod,
-            changed = s.headingMethod != def.headingMethod,
+            changed = changed,
         ) { v -> onProfile { it.copy(headingMethod = v) } }
         // 方位を止める・戻す速度: km/h の整数（1〜36）、1 km/h 刻み。戻す速度は止める速度より 2 km/h 以上大きい（NavSettings.holdSpeedsKmh）
         SettingKey.HOLD_ENTER -> {
             val now = NavSettings.holdSpeedKmh(s.holdEnterSpeedMps)
             val d0 = NavSettings.holdSpeedKmh(def.holdEnterSpeedMps)
-            Stepper(stringResource(R.string.hold_enter), kmh(now), note = stringResource(R.string.hold_enter_note), defaultText = kmh(d0), changed = now != d0) { d ->
+            Stepper(stringResource(R.string.hold_enter), kmh(now), note = stringResource(R.string.hold_enter_note), defaultText = kmh(d0), changed = changed) { d ->
                 onProfile {
                     val (enter, exit) = NavSettings.holdSpeedsKmh(it.holdEnterKmh + d, it.holdExitKmh)
                     it.copy(holdEnterKmh = enter, holdExitKmh = exit)
@@ -681,7 +688,7 @@ private fun ItemScope.PositionItems() {
         SettingKey.HOLD_EXIT -> {
             val now = NavSettings.holdSpeedKmh(s.holdExitSpeedMps)
             val d0 = NavSettings.holdSpeedKmh(def.holdExitSpeedMps)
-            Stepper(stringResource(R.string.hold_exit), kmh(now), note = stringResource(R.string.hold_exit_note), defaultText = kmh(d0), changed = now != d0) { d ->
+            Stepper(stringResource(R.string.hold_exit), kmh(now), note = stringResource(R.string.hold_exit_note), defaultText = kmh(d0), changed = changed) { d ->
                 // 戻す速度は止める速度 + 2 より下げない（止める速度は動かさない）
                 onProfile {
                     val (_, exit) = NavSettings.holdSpeedsKmh(it.holdEnterKmh, it.holdExitKmh + d)
@@ -693,14 +700,14 @@ private fun ItemScope.PositionItems() {
         SettingKey.MAX_GPS_BEARING_ACC -> Stepper(
             stringResource(R.string.max_gps_bearing_acc), deg(s.maxGpsBearingAccDeg),
             note = stringResource(R.string.max_gps_bearing_acc_note),
-            defaultText = deg(def.maxGpsBearingAccDeg), changed = s.maxGpsBearingAccDeg != def.maxGpsBearingAccDeg,
+            defaultText = deg(def.maxGpsBearingAccDeg), changed = changed,
         ) { d -> onProfile { it.copy(maxBearingAccDeg = (it.maxBearingAccDeg + d * 5).coerceIn(NavSettings.MAX_GPS_BEARING_ACC_DEG_RANGE)) } }
         // 位置から求める向きの距離（3〜20 m、1 m 刻み）
         SettingKey.TRACK_DISTANCE -> Stepper(
             stringResource(R.string.track_distance), "${s.trackDistanceM} m",
             // 精度が悪いときは自動で長くなる（最長 Tuning.TRACK_HEADING_ACC_MAX_M）
             note = stringResource(R.string.track_distance_note, Tuning.TRACK_HEADING_ACC_MAX_M.toInt()),
-            defaultText = "${def.trackDistanceM} m", changed = s.trackDistanceM != def.trackDistanceM,
+            defaultText = "${def.trackDistanceM} m", changed = changed,
         ) { d -> onProfile { it.copy(trackDistanceM = (it.trackDistanceM + d).coerceIn(NavSettings.TRACK_DISTANCE_M_RANGE)) } }
         else -> Unit
     }
@@ -711,7 +718,7 @@ private fun ItemScope.PositionItems() {
 private fun ItemScope.OtherItems() {
     when (key) {
         SettingKey.KEEP_SCREEN_ON -> Toggle(
-            stringResource(R.string.keep_screen_on), s.keepScreenOn, default = def.keepScreenOn, changed = s.keepScreenOn != def.keepScreenOn,
+            stringResource(R.string.keep_screen_on), s.keepScreenOn, default = def.keepScreenOn, changed = changed,
         ) { v -> onChange { it.copy(keepScreenOn = v) } }
         // 選ぶと画面が作り直されて、すぐに切り替わる。「設定を初期値に戻す」では変えない（NavSettings の外）
         SettingKey.APP_LANGUAGE -> Choice(
@@ -723,12 +730,12 @@ private fun ItemScope.OtherItems() {
             ),
             env.language,
             default = LanguageMode.SYSTEM,
-            changed = env.language != LanguageMode.SYSTEM,
+            changed = changed,
             onSelect = env.onLanguage,
         )
         // 開発者モード（端末の設定で、設定ファイルには入れない。設定を変えた回数にも数えない）
         SettingKey.DEV_MODE -> Toggle(
-            stringResource(R.string.dev_mode), env.devMode, note = stringResource(R.string.dev_mode_note), default = false, changed = env.devMode,
+            stringResource(R.string.dev_mode), env.devMode, note = stringResource(R.string.dev_mode_note), default = false, changed = changed,
             onChange = env.onDevMode,
         )
         // 回数を 0 に戻す（開発者モードが ON のときだけ。確かめのあと、今の設定ファイルの回数を全部 0 にする）

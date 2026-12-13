@@ -1,0 +1,13 @@
+{
+  "kind": "NavHUD-settings",
+  "fileFormat": 2,
+  "name": "初期値のまま",
+  "shortName": "初期",
+  "comment": "",
+  "settings": {
+    "settingsFormat": "2",
+    "custom1.base": "CAR",
+    "custom2.base": "CAR",
+    "custom3.base": "CAR"
+  }
+}

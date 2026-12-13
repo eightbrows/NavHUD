@@ -1,0 +1,16 @@
+{
+  "kind": "NavHUD-settings",
+  "fileFormat": 2,
+  "name": "空 (2)",
+  "shortName": "AIR2",
+  "comment": "同じ名前",
+  "settings": {
+    "settingsFormat": "2",
+    "air.altTapeAuto": "false",
+    "air.altTapeSpanM": "200",
+    "air.mapItems": "RAILWAY:UPTO_50KM",
+    "custom1.base": "CAR",
+    "custom2.base": "CAR",
+    "custom3.base": "CAR"
+  }
+}

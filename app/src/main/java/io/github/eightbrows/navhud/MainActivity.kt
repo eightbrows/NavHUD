@@ -10,6 +10,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.View
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -33,7 +35,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.io.FolderRole
 import io.github.eightbrows.navhud.core.io.PickLoad
@@ -50,6 +54,7 @@ import io.github.eightbrows.navhud.source.FileAccess
 import io.github.eightbrows.navhud.source.PickerFiles
 import io.github.eightbrows.navhud.source.TrackDocumentStore
 import io.github.eightbrows.navhud.source.WaypointDocumentStore
+import io.github.eightbrows.navhud.ui.AppStartup
 import io.github.eightbrows.navhud.ui.ConfirmDialog
 import io.github.eightbrows.navhud.ui.DebugScreen
 import io.github.eightbrows.navhud.ui.HudColors
@@ -69,6 +74,7 @@ import io.github.eightbrows.navhud.ui.WaypointSettingsScreen
 import io.github.eightbrows.navhud.ui.ZipSessionDialog
 import io.github.eightbrows.navhud.ui.theme.NavHUDTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** 画面の切り替え（ライブラリは使わない）。 */
 private enum class Screen { MAIN, WAYPOINTS, SETTINGS, DEBUG }
@@ -90,8 +96,26 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        AppLanguage.migrate(this)
         enableEdgeToEdge()
+        // 保存と設定ファイルは、画面のスレッドでない所で読む。読み終わるまで最初の絵を出さない（端末の起動の絵のまま）
+        val startup = AppStartup.begin(application)
+        if (startup.isCompleted) {
+            showUi()
+            return
+        }
+        val content = findViewById<View>(android.R.id.content)
+        val hold = ViewTreeObserver.OnPreDrawListener { false }
+        content.viewTreeObserver.addOnPreDrawListener(hold)
+        lifecycleScope.launch {
+            startup.await()
+            content.viewTreeObserver.removeOnPreDrawListener(hold)
+            showUi()
+        }
+    }
+
+    /** 画面を作る（起動のときの読み込みが終わってから） */
+    private fun showUi() {
+        AppLanguage.migrate(this)
         vm = ViewModelProvider(this)[NavViewModel::class.java]
         setContent {
             NavHUDTheme {
@@ -424,11 +448,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        // 読み終わる前に前面に来ていたら、前面に来たときのことをここでする
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) onForegroundReady()
     }
 
     // フォアグラウンドのみで動作する（§6.8）。前面に来たら GPS を開始し、裏に回ったら止める
     override fun onStart() {
         super.onStart()
+        if (::vm.isInitialized) onForegroundReady()
+    }
+
+    private fun onForegroundReady() {
         // 設定画面から戻ったときなど、今の許可を反映する（まだ聞いていなければ聞くまで待つ）
         val fine = granted(Manifest.permission.ACCESS_FINE_LOCATION)
         if (fine || vm.live.value.permission != LocationPermission.UNKNOWN) {
@@ -445,7 +475,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         // 言語の切り替えなどで画面を作り直すだけのときは、止めない（すぐ onStart に戻る。再生も続ける）
-        if (!isChangingConfigurations) vm.onBackground()
+        if (!isChangingConfigurations && ::vm.isInitialized) vm.onBackground()
     }
 
     private fun granted(permission: String): Boolean =

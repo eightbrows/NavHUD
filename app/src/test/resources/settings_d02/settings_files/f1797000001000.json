@@ -1,0 +1,21 @@
+{
+  "kind": "NavHUD-settings",
+  "fileFormat": 2,
+  "name": "自端末の設定のコピー",
+  "shortName": "私",
+  "comment": "複製の\nコメント",
+  "changeCounts": {
+    "REACH_RADIUS": 1,
+    "UI_COLOR": 3
+  },
+  "settings": {
+    "settingsFormat": "2",
+    "displayMode": "NORTH_UP",
+    "uiTheme": "AMBER",
+    "keepScreenOn": "false",
+    "car.reachRadiusM": "200.0",
+    "custom1.base": "CAR",
+    "custom2.base": "CAR",
+    "custom3.base": "CAR"
+  }
+}

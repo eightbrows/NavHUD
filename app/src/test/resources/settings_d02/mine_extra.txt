@@ -1,0 +1,3 @@
+mineComment	自端末\nの説明
+mineShortName	私
+mineChangeCounts	REACH_RADIUS:1,UI_COLOR:3

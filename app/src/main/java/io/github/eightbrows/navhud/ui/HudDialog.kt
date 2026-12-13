@@ -12,14 +12,15 @@ import io.github.eightbrows.navhud.R
 
 /**
  * ダイアログの形（題・中身・する・やめる）。どの画面のダイアログもこれを使う。
- * confirm は「する」のボタン（null なら出さない）、dismiss は「やめる」の側のボタン（右の端が「する」のすぐ左。null なら出さない）
+ * confirm は「する」のボタン（null なら出さない）、dismiss は「やめる」の側のボタン（右の端が「する」のすぐ左。null なら出さない）。
+ * やめるボタンの文字は共通の「やめる」（英語は Cancel）
  */
 @Composable
 internal fun HudDialog(
     title: String,
     onDismiss: () -> Unit,
     confirm: (@Composable () -> Unit)?,
-    dismiss: (@Composable RowScope.() -> Unit)? = { DialogButton(stringResource(R.string.cancel), onDismiss) },
+    dismiss: (@Composable RowScope.() -> Unit)? = { DialogButton(stringResource(R.string.quit), onDismiss) },
     content: @Composable () -> Unit,
 ) {
     AlertDialog(
@@ -39,9 +40,8 @@ internal fun ConfirmDialog(
     confirmText: String,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
-    dismissText: String = stringResource(R.string.cancel),
 ) {
-    HudDialog(title, onDismiss, confirm = { DialogButton(confirmText, onConfirm) }, dismiss = { DialogButton(dismissText, onDismiss) }) { Text(text) }
+    HudDialog(title, onDismiss, confirm = { DialogButton(confirmText, onConfirm) }) { Text(text) }
 }
 
 /** ダイアログのボタン（文字だけ） */

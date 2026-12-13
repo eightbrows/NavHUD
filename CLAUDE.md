@@ -26,11 +26,11 @@
   - 軌跡・WP のファイル: TrackCsv・StepsCsv（見出しと行の読み方は共通の CsvTable）、WaypointCsv・WaypointGpx、CoordinateText（座標の貼り付け）、SessionZip・ZipIndex（GpsLogger の zip）、FileKind・FileKindException（種類の見分け）
   - assets のファイル: BaseMapFile（背景地図）、MaxElevFile（最高標高。地上高に使う）
   - 覚え: LastFileMemory（前回のファイル）、RecentFiles（最近のファイル）、AppVersions（版の比べ方と版の覚え）
-  - 軌跡と WP を選ぶ画面: TrackWpPicks（選び方と「読み込む」ですること・確かめを出すか）、FolderScan（フォルダのスキャン）、Favorites（お気に入りの組と favorites.json）、PickerCache・PickerMemory（キャッシュと画面の覚え）、AppFolder（保存フォルダ Documents/NavHUD）
-  - SettingsFiles 設定ファイルの JSON と、名前・識別名・コメントの決まり
+  - 軌跡と WP を選ぶ画面: TrackWpPicks（選び方と「読み込む」ですること・確かめを出すか）、PickerSteps（選ぶ・✕・お気に入り・行を消したときの選びの変わり方）、FolderScan（フォルダのスキャン）、Favorites（お気に入りの組と favorites.json）、PickerCache（キャッシュのファイル・メモリの覚え StampMemo・開けるかの確かめ OpenChecks）・PickerMemory（画面の覚え）、AppFolder（保存フォルダ Documents/NavHUD）
+  - SettingsFiles 設定ファイルの JSON と、名前・識別名・コメントの決まり。SettingsFileDir（設定ファイルを置くフォルダの読み書き。書くのは渡された所で、アプリでは画面のスレッドの外）
 - `nav` ナビ計算
   - 中心: NavEngine（Fix と tick から NavState を作る）、NavState（画面が見る計算済みの値）
-  - 設定: NavSettings（共通の値とプリセットの値の ReachProfile）、Presets（移動のプリセット）、SettingsCodec（保存の形）、SettingsLibrary（設定ファイルの一覧と切り替え）、ChangeCounts（設定を変えた回数）、MapItems（地図とランドマークの項目と縮尺）、LanguageMode
+  - 設定: NavSettings（共通の値とプリセットの値の ReachProfile）、Presets（移動のプリセット）、SettingsCodec（保存の形）、SettingsLibrary（設定ファイルの一覧と切り替え。読んだ一覧を覚えておき、書いた分だけ直す）、ChangeCounts（設定を変えた回数）、MapItems（地図とランドマークの項目と縮尺）、LanguageMode
   - 方位と動き: HeadingSelector・TrackHeading（方位。位置から求める向き）、RateTracker（GS・ETA の平均）、VerticalSpeed（V/S）、Trail（軌跡）、StepsTimeline（歩数）、FixStatus・NoFix（位置の状態）、LastPosition
   - WP と到達: WaypointNav、PassDetector・SidePassDetector（到達の判定）、WaypointTimes（逆順・時刻の一括調整）、EtaMinutes、TemporaryWaypoints（開発用）
   - 縮尺と地図の操作: RangeSelector（段と AUTO）、Pan
@@ -39,7 +39,7 @@
   - HUD: HudSceneBuilder → HudScene（描くもの）、BaseMapBuilder（背景地図）、AltTapeBuilder（高度の表示）、ProfileBuilder（標高プロファイル）、RingLabelPlacement（距離環の数字）、CircleClip（環の弧）、TargetFrame（画面外の矢印と AUTO の枠）、HudViewport、HudGeometry（点・四角。重なりと隅の計算はここ）、HudFormat（文字と時刻の形はここ）
   - メイン画面の部品: MainLayout（ボタンの置き場所）、TopBarFit、NumberRows（数値の欄）、RangeButtonFace、WpStripLayout、LoadSummary（読み込んだひとこと）、BackExit（戻るを 2 回で閉じる）
   - 指の操作: PinchSteps、TwoFingerTap
-  - 設定画面: SettingsOutline（欄と項目の並び）、SettingsFilter（絞り込みと NEW）、SettingsFilesLayout
+  - 設定画面: SettingsOutline（欄と項目の並び）、SettingsFilter（絞り込みと NEW。「初期値から変えたか」の決まりもここだけ。項目の印も絞り込みも changedItems を使う）、SettingsFilesLayout
   - 選ぶ画面・WP設定: TrackPreview（プレビュー）、SelectionText、WpOps、ItemWrap
 
 ### source（端末の機能とつなぐ所）
@@ -49,6 +49,7 @@
 
 ### ui（画面）
 - `MainActivity`（パッケージの直下） 入口。画面の切り替え、ファイルを選ぶ画面の呼び出し、権限のお願い、戻るの扱い
+- `AppStartup` 起動のときの読み込み（保存の設定・設定ファイル）を画面のスレッドの外でする。済むまで最初の画面を出さない
 - `NavViewModel` LIVE と INPUT の切り替え・時計の tick・縮尺と PAN。ほかは次の係に分ける
   - NavCore（係が共有するもの: NavEngine・NavState・知らせ・背景地図）、OpenedFiles（前回・最近のファイルと許可を返す決まり）
   - ReplayController（軌跡の読み込みと再生）、WaypointController（WP の読み書きと編集）、SettingsController（設定と設定ファイル）、PickerController・PickerFavorites（軌跡と WP を選ぶ画面とお気に入り）

@@ -1,0 +1,17 @@
+{
+  "kind": "NavHUD-settings",
+  "fileFormat": 2,
+  "name": "カスタム",
+  "shortName": "C1",
+  "comment": "1 行目\n2 行目 \"引用\" \\ タブ\t絵文字😀",
+  "settings": {
+    "settingsFormat": "2",
+    "trackColor": "BLUE",
+    "custom1.base": "CAR",
+    "custom1.predictRings": "true",
+    "custom1.predictTextPct": "120",
+    "custom1.wpRing": "MID",
+    "custom2.base": "CAR",
+    "custom3.base": "CAR"
+  }
+}

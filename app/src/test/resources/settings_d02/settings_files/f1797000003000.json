@@ -1,0 +1,23 @@
+{
+  "kind": "NavHUD-settings",
+  "fileFormat": 2,
+  "name": "空",
+  "shortName": "AIR",
+  "comment": "地図を足した",
+  "appVersion": "20261212-D10",
+  "exportedAt": "2026-12-12T10:00:00+09:00",
+  "travelMode": "AIR",
+  "device": { "manufacturer": "Google", "model": "Pixel 8", "androidVersion": "15" },
+  "changeCounts": {
+    "MAP_TABLE": 2
+  },
+  "settings": {
+    "settingsFormat": "2",
+    "air.altTapeAuto": "false",
+    "air.altTapeSpanM": "200",
+    "air.mapItems": "RAILWAY:UPTO_50KM",
+    "custom1.base": "CAR",
+    "custom2.base": "CAR",
+    "custom3.base": "CAR"
+  }
+}

@@ -11,7 +11,6 @@ import io.github.eightbrows.navhud.core.nav.FixBlink
 import io.github.eightbrows.navhud.core.nav.LastPositionSaver
 import io.github.eightbrows.navhud.core.nav.NavEngine
 import io.github.eightbrows.navhud.core.nav.NavState
-import io.github.eightbrows.navhud.core.nav.SettingsLibrary
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.replay.LiveClock
 import io.github.eightbrows.navhud.core.view.HudViewport
@@ -20,7 +19,6 @@ import io.github.eightbrows.navhud.source.BaseMapStore
 import io.github.eightbrows.navhud.source.LiveLocationBus
 import io.github.eightbrows.navhud.source.MaxElevStore
 import io.github.eightbrows.navhud.source.NavLocationService
-import io.github.eightbrows.navhud.source.SettingsFileStore
 import io.github.eightbrows.navhud.source.SettingsStore
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
@@ -40,15 +38,17 @@ import kotlinx.coroutines.withContext
  */
 class NavViewModel(app: Application) : AndroidViewModel(app) {
 
+    /** 起動のときに読んでおいたもの（AppStartup。画面は読み終わってからこのクラスを作る） */
+    private val startup = AppStartup.get(app)
+    private val settingsStore = startup.settingsStore
+    private val fileStore = startup.fileStore
+    private val library = startup.library
+
     /**
-     * 版の覚え: 起動のとき 1 回。ほかの保存を書く前に、保存があるか（前の版から上げたか）を調べる（なので、いちばん先に作る）。
+     * 版の覚え: 起動のとき 1 回。ほかの保存を書く前に、保存があるか（前の版から上げたか）を調べる（なので、ほかの係より先に作る）。
      * 前に使っていた版より新しい版に入った設定の項目に NEW を付ける（SettingsFilter.newItems）
      */
-    val launchVersions: LaunchVersions = SettingsStore(app).recordLaunch(AppVersion.name(app), SettingsStore.hasSaves(app))
-
-    private val settingsStore = SettingsStore(app)
-    private val fileStore = SettingsFileStore(app, settingsStore)
-    private val library = SettingsLibrary(fileStore)
+    val launchVersions: LaunchVersions = settingsStore.recordLaunch(AppVersion.name(app), SettingsStore.hasSaves(app))
 
     // 使っている設定ファイル（ふだんは自端末の設定）と INPUT（LIVE / REPLAY）で始める
     private val core = NavCore(app, viewModelScope, NavEngine(library.loadActive(), { ZoneId.systemDefault() }, settingsStore.input))

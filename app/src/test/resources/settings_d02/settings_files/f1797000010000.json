@@ -1,0 +1,15 @@
+{
+  "kind": "NavHUD-settings",
+  "fileFormat": 2,
+  "name": "最後の設定",
+  "shortName": "LAST",
+  "comment": "",
+  "settings": {
+    "settingsFormat": "2",
+    "walk.etaFactor": "0.5",
+    "walk.predictLine": "true",
+    "custom1.base": "CAR",
+    "custom2.base": "CAR",
+    "custom3.base": "CAR"
+  }
+}

@@ -11,6 +11,7 @@ import io.github.eightbrows.navhud.core.io.Favorites
 import io.github.eightbrows.navhud.core.io.FavoritesJson
 import io.github.eightbrows.navhud.core.io.FavoritesRead
 import io.github.eightbrows.navhud.core.io.FolderRole
+import io.github.eightbrows.navhud.core.io.PickerSteps
 import io.github.eightbrows.navhud.core.io.WpChoice
 import io.github.eightbrows.navhud.source.PickerFiles
 import kotlinx.coroutines.Dispatchers
@@ -49,19 +50,15 @@ class PickerFavorites internal constructor(private val core: NavCore, private va
         core.scope.launch {
             val r = runCatching {
                 withContext(Dispatchers.IO) {
-                    val files = box.files.favoriteFiles(tree, favId)
-                    val (read, text) = box.files.readFavorites(tree, favId)
-                    Triple(files, read, text)
+                    val dir = box.files.favoritesDir(tree, favId)
+                    val (read, text) = box.files.readFavorites(dir)
+                    Triple(dir, read, text)
                 }
             }
             val ui = r.fold(
-                { (files, read, text) ->
+                { (dir, read, text) ->
                     when (read) {
-                        is FavoritesRead.Ok -> {
-                            text?.let { box.memory.lastFavorites = it }
-                            favSources.prune(read.list.map { it.key })
-                            FavoritesUi(chosen = true, rows = read.list.map { f -> FavoriteRow(f, files[f.track]?.first?.toString(), f.wp?.let { files[it]?.first?.toString() }) })
-                        }
+                        is FavoritesRead.Ok -> shown(dir, read.list, text)
                         is FavoritesRead.Error -> FavoritesUi(chosen = true, bad = true)
                     }
                 },
@@ -70,6 +67,22 @@ class PickerFavorites internal constructor(private val core: NavCore, private va
             box.update { withStar(it.copy(favorites = ui)) }
         }
     }
+
+    /**
+     * 読めた一覧を出す形にする（行のファイルはフォルダの中から探す）。text は favorites.json の中身（前に読んだ一覧として覚える）。
+     * 入れる・外すのあとは、問い合わせ直さずに、その操作で直したフォルダの中と一覧で出す
+     */
+    private fun shown(dir: PickerFiles.FavDir, list: List<Favorite>, text: String?): FavoritesUi {
+        text?.let { box.memory.lastFavorites = it }
+        favSources.prune(list.map { it.key })
+        return FavoritesUi(chosen = true, rows = list.map { f -> FavoriteRow(f, dir.uriOf(f.track), f.wp?.let(dir::uriOf)) })
+    }
+
+    /** 入れる・外すが済んだ: その操作で読んだ（書いた）一覧を出す */
+    private fun showAfter(done: FavDone) = box.update { withStar(it.copy(favorites = shown(done.dir, done.list, done.text))) }
+
+    /** 入れる・外すの結果: フォルダの中と、そのあとの一覧（favorites.json の中身） */
+    private class FavDone(val dir: PickerFiles.FavDir, val list: List<Favorite>, val text: String?)
 
     /** 前に読んだ一覧（フォルダを読めないときに薄く出す） */
     private fun lastRows(): List<FavoriteRow> =
@@ -200,18 +213,20 @@ class PickerFavorites internal constructor(private val core: NavCore, private va
         core.scope.launch {
             val r = runCatching {
                 withContext(Dispatchers.IO) {
-                    val (read, _) = box.files.readFavorites(tree, favId)
+                    val dir = box.files.favoritesDir(tree, favId)
+                    val (read, text) = box.files.readFavorites(dir)
                     val list = (read as? FavoritesRead.Ok)?.list ?: throw FavoritesUnreadable()
-                    if (list.size >= Tuning.FAVORITES_MAX) return@withContext Favorites.AddResult.Full to null
-                    val trackName = box.files.copyIn(tree, favId, track.uri.toUri())
-                    val wpName = wpUri?.let { box.files.copyIn(tree, favId, it.toUri()) }
+                    if (list.size >= Tuning.FAVORITES_MAX) return@withContext Triple(Favorites.AddResult.Full, null, FavDone(dir, list, text))
+                    val trackName = box.files.copyIn(dir, track.uri.toUri())
+                    val wpName = wpUri?.let { box.files.copyIn(dir, it.toUri()) }
                     val fav = Favorite(trackName, track.entry, wpName, System.currentTimeMillis())
-                    val res = Favorites.add(list, fav)
-                    if (res is Favorites.AddResult.Added) box.memory.lastFavorites = box.files.writeFavorites(tree, favId, res.list)
-                    res to fav.key
+                    when (val res = Favorites.add(list, fav)) {
+                        is Favorites.AddResult.Added -> Triple(res, fav.key, FavDone(dir, res.list, box.files.writeFavorites(dir, res.list)))
+                        else -> Triple(res, fav.key, FavDone(dir, list, text))
+                    }
                 }
             }
-            r.onSuccess { (res, key) ->
+            r.onSuccess { (res, key, done) ->
                 if (key != null && res != Favorites.AddResult.Full) favSources.set(FavoriteSources.Source(track.uri, track.entry, wpUri), key)
                 box.update {
                     it.copy(
@@ -222,7 +237,7 @@ class PickerFavorites internal constructor(private val core: NavCore, private va
                         },
                     )
                 }
-                load()
+                showAfter(done)
             }.onFailure { e ->
                 showFailure(e)
                 if (e !is FavoritesUnreadable) load()
@@ -244,31 +259,28 @@ class PickerFavorites internal constructor(private val core: NavCore, private va
         core.scope.launch {
             val r = runCatching {
                 withContext(Dispatchers.IO) {
-                    val (read, _) = box.files.readFavorites(tree, favId)
+                    val dir = box.files.favoritesDir(tree, favId)
+                    val (read, text) = box.files.readFavorites(dir)
                     val list = (read as? FavoritesRead.Ok)?.list ?: throw FavoritesUnreadable()
-                    val fav = list.firstOrNull { it.key == key } ?: return@withContext emptyList<String>() to emptyList<String>()
+                    val fav = list.firstOrNull { it.key == key } ?: return@withContext Triple(emptyList<String>(), emptyList<String>(), FavDone(dir, list, text))
                     val rest = Favorites.remove(list, key)
-                    box.memory.lastFavorites = box.files.writeFavorites(tree, favId, rest)
-                    if (!deleteFiles) return@withContext emptyList<String>() to emptyList<String>()
+                    val done = FavDone(dir, rest, box.files.writeFavorites(dir, rest))
+                    if (!deleteFiles) return@withContext Triple(emptyList<String>(), emptyList<String>(), done)
                     val (del, kept) = Favorites.filesOnRemove(fav, rest)
-                    box.files.deleteFavoriteFiles(tree, favId, del) to kept
+                    Triple(box.files.deleteFavoriteFiles(dir, del), kept, done)
                 }
             }
-            r.onSuccess { (deleted, kept) ->
+            r.onSuccess { (deleted, kept, done) ->
                 val p = box.ui.value
                 val files = p?.favorites?.rows?.firstOrNull { it.fav.key == key }
                 val gone = listOfNotNull(files?.trackUri?.takeIf { files.fav.track in deleted }, files?.wpUri?.takeIf { files.fav.wp in deleted })
                 box.update { now ->
-                    val clearTrack = now.track?.uri in gone
-                    val clearWp = (now.wp as? WpChoice.File)?.uri in gone
-                    now.copy(
+                    now.withPick(PickerSteps.filesGone(now.pick, gone)).copy(
                         favBusy = false,
-                        track = if (clearTrack) null else now.track, trackName = if (clearTrack) null else now.trackName,
-                        wp = if (clearWp) WpChoice.None else now.wp, wpName = if (clearWp) null else now.wpName,
                         message = if (kept.isEmpty()) uiText(R.string.msg_fav_removed) else uiText(R.string.msg_fav_kept, UiNames(kept)),
                     )
                 }
-                load()
+                showAfter(done)
                 if (gone.isNotEmpty()) refreshPreview()
             }.onFailure { e ->
                 showFailure(e)

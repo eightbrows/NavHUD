@@ -7,6 +7,7 @@ import io.github.eightbrows.navhud.core.io.SettingsFileJson
 import io.github.eightbrows.navhud.core.io.SettingsFileNames
 import io.github.eightbrows.navhud.core.io.SettingsFileRead
 import io.github.eightbrows.navhud.core.io.SettingsFileSource
+import io.github.eightbrows.navhud.core.io.StoredSettingsFile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

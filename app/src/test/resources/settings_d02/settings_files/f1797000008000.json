@@ -1,0 +1,14 @@
+{
+  "kind": "NavHUD-settings",
+  "fileFormat": 2,
+  "name": "English name",
+  "shortName": "EN",
+  "comment": "comment",
+  "settings": {
+    "settingsFormat": "2",
+    "displayMode": "NORTH_UP",
+    "custom1.base": "CAR",
+    "custom2.base": "CAR",
+    "custom3.base": "CAR"
+  }
+}

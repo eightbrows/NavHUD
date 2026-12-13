@@ -1,0 +1,9 @@
+car.reachRadiusM	200.0
+custom1.base	CAR
+custom2.base	CAR
+custom3.base	CAR
+displayMode	NORTH_UP
+keepScreenOn	false
+settingsFormat	2
+travelMode	CAR
+uiTheme	AMBER

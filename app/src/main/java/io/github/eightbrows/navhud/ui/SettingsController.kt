@@ -144,18 +144,16 @@ class SettingsController(
     }
 
     private fun refreshFiles(message: UiText? = _files.value.message) {
-        val active = library.activeId
-        val f = active?.let(library::file)
+        val s = library.summary()
         _files.value = SettingsFilesUi(
-            rows = library.rows(""),
-            activeId = active,
-            activeName = f?.doc?.name,
-            // 自端末の設定の識別名は、覚えていなければ空（画面の言語の「自分」で出す）
-            activeShortName = f?.doc?.shortName ?: fileStore.mineShortName.orEmpty(),
-            activeComment = f?.doc?.comment ?: fileStore.mineComment,
-            full = library.isFull,
+            rows = s.rows,
+            activeId = s.activeId,
+            activeName = s.activeName,
+            activeShortName = s.activeShortName,
+            activeComment = s.activeComment,
+            full = s.full,
             message = message,
-            counts = library.counts(),
+            counts = s.counts,
         )
     }
 

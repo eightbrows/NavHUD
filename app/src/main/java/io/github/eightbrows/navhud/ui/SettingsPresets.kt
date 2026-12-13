@@ -149,7 +149,7 @@ internal fun PresetDialogBox(d: PresetDialog, s: NavSettings, onDismiss: () -> U
     when (d) {
         is PresetDialog.ResetFixed -> ConfirmDialog(
             stringResource(R.string.band_reset), stringResource(R.string.dialog_reset_fixed, presetName(d.mode), d.count), stringResource(R.string.band_reset),
-            onConfirm = { onAction(PresetAction.Apply { it.resetPreset(d.mode) }) }, onDismiss = onDismiss, dismissText = quit,
+            onConfirm = { onAction(PresetAction.Apply { it.resetPreset(d.mode) }) }, onDismiss = onDismiss,
         )
         is PresetDialog.ResetCustom -> HudDialog(
             stringResource(R.string.band_reset), onDismiss, confirm = null, dismiss = { DialogButton(quit, onDismiss) },
@@ -182,11 +182,11 @@ internal fun PresetDialogBox(d: PresetDialog, s: NavSettings, onDismiss: () -> U
         is PresetDialog.CopyOverwrite -> ConfirmDialog(
             stringResource(R.string.dialog_copy_title), stringResource(R.string.dialog_copy_overwrite, presetName(d.mode), d.count, presetName(d.src)),
             stringResource(R.string.dialog_copy_ok),
-            onConfirm = { onAction(PresetAction.Apply { it.copyToCustom(d.mode, d.src) }) }, onDismiss = onDismiss, dismissText = quit,
+            onConfirm = { onAction(PresetAction.Apply { it.copyToCustom(d.mode, d.src) }) }, onDismiss = onDismiss,
         )
         PresetDialog.ResetAll -> ConfirmDialog(
             stringResource(R.string.reset_settings), stringResource(R.string.dialog_reset_all), stringResource(R.string.band_reset),
-            onConfirm = { onAction(PresetAction.ResetAll) }, onDismiss = onDismiss, dismissText = quit,
+            onConfirm = { onAction(PresetAction.ResetAll) }, onDismiss = onDismiss,
         )
     }
 }

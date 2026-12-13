@@ -4,6 +4,7 @@ import io.github.eightbrows.navhud.core.io.SettingsFileDoc
 import io.github.eightbrows.navhud.core.io.SettingsFileJson
 import io.github.eightbrows.navhud.core.io.SettingsFileRead
 import io.github.eightbrows.navhud.core.io.SettingsFileSource
+import io.github.eightbrows.navhud.core.io.StoredSettingsFile
 import io.github.eightbrows.navhud.core.view.SettingKey
 import io.github.eightbrows.navhud.core.view.SettingsOutline
 import org.junit.Assert.assertEquals

@@ -1,0 +1,20 @@
+{
+  "kind": "NavHUD-settings",
+  "fileFormat": 2,
+  "name": "回数",
+  "shortName": "回数",
+  "comment": "",
+  "changeCounts": {
+    "A": 2,
+    "KEEP_SCREEN_ON": 1
+  },
+  "settings": {
+    "settingsFormat": "2",
+    "keepScreenOn": "false",
+    "walk.etaFactor": "0.5",
+    "walk.predictLine": "true",
+    "custom1.base": "CAR",
+    "custom2.base": "CAR",
+    "custom3.base": "CAR"
+  }
+}

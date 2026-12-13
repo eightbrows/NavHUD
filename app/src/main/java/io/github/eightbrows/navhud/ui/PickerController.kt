@@ -6,10 +6,14 @@ import androidx.core.net.toUri
 import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.io.FolderRole
 import io.github.eightbrows.navhud.core.io.LatLon
+import io.github.eightbrows.navhud.core.io.OpenChecks
 import io.github.eightbrows.navhud.core.io.PickLoad
 import io.github.eightbrows.navhud.core.io.PickSelection
+import io.github.eightbrows.navhud.core.io.PickerCache
 import io.github.eightbrows.navhud.core.io.PickerMemory
+import io.github.eightbrows.navhud.core.io.PickerPick
 import io.github.eightbrows.navhud.core.io.PickerSource
+import io.github.eightbrows.navhud.core.io.PickerSteps
 import io.github.eightbrows.navhud.core.io.PickerTab
 import io.github.eightbrows.navhud.core.io.RecentFile
 import io.github.eightbrows.navhud.core.io.TrackKey
@@ -44,6 +48,15 @@ class PickerController(
     /** 開けるかを確かめた結果（URI → 開けるか）。画面を開くたびに確かめ直す */
     private var readable: Map<String, Boolean> = emptyMap()
 
+    /** 開けるか・WP の数の確かめ（大きさ・更新日時が前と同じファイルは、前の結果を使う） */
+    private val checks = OpenChecks(
+        object : OpenChecks.Probe {
+            override fun stamp(uri: String): String? = box.files.stat(uri.toUri()).let { PickerCache.knownStamp(it.size, it.modifiedMs) }
+            override fun canOpen(uri: String): Boolean = FileAccess.canOpen(core.app, uri)
+            override fun count(uri: String): Int? = runCatching { files.waypoints.load(uri.toUri(), core.zone).result.waypoints.size }.getOrNull()
+        },
+    )
+
     private var previewJob: Job? = null
 
     /**
@@ -54,7 +67,7 @@ class PickerController(
         readable = emptyMap()
         val tracks = files.tracks.recent.map { it.row() }
         val now = currentPick()
-        val trackRow = tracks.firstOrNull { it.key == now.track }
+        val pick = PickerSteps.open(now, tracks.firstOrNull { it.key == now.track }?.name, replay.state.value.fileName, waypoints.state.value.listName)
         box.ui.value = favorites.withStar(
             TrackPickerUi(
                 tab = box.memory.tab,
@@ -64,11 +77,9 @@ class PickerController(
                 trackFolder = FolderUi(chosen = box.memory.folder(FolderRole.TRACK) != null),
                 wpFolder = FolderUi(chosen = box.memory.folder(FolderRole.WP) != null),
                 favorites = FavoritesUi(chosen = box.memory.folder(FolderRole.FAVORITES) != null, loading = true),
-                track = now.track, trackName = trackRow?.name ?: now.track?.let { replay.state.value.fileName },
-                wp = now.wp, wpName = (now.wp as? WpChoice.File)?.let { waypoints.state.value.listName },
                 now = now,
                 previewShow = box.memory.previewShow,
-            ),
+            ).withPick(pick),
         )
         checkReadable()
         loadCachedScans()
@@ -109,26 +120,20 @@ class PickerController(
     )
 
     /** 軌跡のタブの行（フォルダ・履歴）: 軌跡だけを替える */
-    fun selectTrack(key: TrackKey, name: String) {
-        box.update { favorites.withStar(it.copy(track = key, trackName = name, message = null)) }
-        refreshPreview()
-    }
+    fun selectTrack(key: TrackKey, name: String) = step { PickerSteps.selectTrack(it, key, name) }
 
     /** 中央のブロックの軌跡の ✕: 軌跡を「なし」にする（読み込むと今の軌跡を外す） */
-    fun clearTrack() {
-        box.update { favorites.withStar(it.copy(track = null, trackName = null, message = null)) }
-        refreshPreview()
-    }
+    fun clearTrack() = step(PickerSteps::clearTrack)
 
     /** WP のタブの行: WP だけを替える */
-    fun selectWp(uri: String, name: String?) {
-        box.update { favorites.withStar(it.copy(wp = WpChoice.File(uri), wpName = name, message = null)) }
-        refreshPreview()
-    }
+    fun selectWp(uri: String, name: String?) = step { PickerSteps.selectWp(it, uri, name) }
 
     /** 中央のブロックの WP の ✕: WP を「なし」にする（読み込むと今の WP を外す） */
-    fun clearWp() {
-        box.update { favorites.withStar(it.copy(wp = WpChoice.None, wpName = null, message = null)) }
+    fun clearWp() = step(PickerSteps::clearWp)
+
+    /** 選んでいるものを変える（知らせは消し、☆ とプレビューを直す） */
+    private fun step(f: (PickerPick) -> PickerPick) {
+        box.update { favorites.withStar(it.withPick(f(it.pick)).copy(message = null)) }
         refreshPreview()
     }
 
@@ -136,27 +141,21 @@ class PickerController(
     fun selectFavorite(row: FavoriteRow) {
         if (row.missing) return
         val t = row.trackUri ?: return
-        box.update {
-            favorites.withStar(
-                PickSelection.favorite(TrackKey(t, row.fav.session), row.wpUri).let { s ->
-                    it.copy(track = s.track, trackName = row.fav.track, wp = s.wp, wpName = row.fav.wp, message = null)
-                },
-            )
-        }
-        refreshPreview()
+        step { PickerSteps.favorite(t, row.fav, row.wpUri) }
     }
 
-    /** 開けるか・WP の数を確かめて、一覧と自動で選ぶものを直す */
+    /**
+     * 開けるか・WP の数を確かめて、一覧を直す。前の版で入れた WP の行は数がないので、読んで数える（読めなければ数なし）。
+     * 大きさ・更新日時が前に確かめたときと同じファイルは、前の結果を使う（OpenChecks）
+     */
     private fun checkReadable() {
         val p = box.ui.value ?: return
         core.scope.launch {
             val (checked, counts) = withContext(Dispatchers.IO) {
-                val uris = (p.tracks + p.wps).map { it.uri }.distinct()
-                val ok = uris.associateWith { FileAccess.canOpen(core.app, it) }
-                // 前の版で入れた WP の行は数がないので、読んで数える（読めなければ数なし）
-                val n = p.wps.filter { it.count == null && ok[it.uri] == true }
-                    .mapNotNull { r -> runCatching { r.uri to files.waypoints.load(r.uri.toUri(), core.zone).result.waypoints.size }.getOrNull() }.toMap()
-                ok to n
+                val needCount = p.wps.filter { it.count == null }.map { it.uri }.toSet()
+                val results = (p.tracks + p.wps).map { it.uri }.distinct().associateWith { checks.check(it, wantCount = it in needCount) }
+                results.mapValues { it.value.openable } to
+                    results.filterKeys { it in needCount }.mapNotNull { (uri, r) -> r.count?.let { uri to it } }.toMap()
             }
             readable = readable + checked
             for ((uri, n) in counts) files.waypoints.recent.firstOrNull { it.uri == uri }?.let { files.waypoints.updateRecent(it.copy(count = n)) }
@@ -233,32 +232,18 @@ class PickerController(
     fun removeTrack(key: TrackKey) {
         files.removeRecent(files.tracks, key.uri, key.entry)
         val p = box.ui.value ?: return
-        val tracks = p.tracks.filter { it.key != key }
-        val removed = p.track == key && p.now.track != key
-        box.ui.value = favorites.withStar(
-            p.copy(
-                tracks = tracks,
-                track = if (removed) p.now.track else p.track,
-                trackName = if (removed) p.now.track?.let { replay.state.value.fileName } else p.trackName,
-            ),
-        )
-        if (removed) refreshPreview()
+        val next = PickerSteps.removeTrackRow(p.pick, key, p.now, replay.state.value.fileName)
+        box.ui.value = favorites.withStar(p.copy(tracks = p.tracks.filter { it.key != key }).withPick(next))
+        if (PickerSteps.changed(p.pick, next)) refreshPreview()
     }
 
     /** WP の履歴から消す（✕）。選んでいたリストなら、選びは今読み込んでいるもの（開いたときと同じ）に戻す */
     fun removeWp(uri: String) {
         files.removeRecent(files.waypoints, uri)
         val p = box.ui.value ?: return
-        val wps = p.wps.filter { it.uri != uri }
-        val removed = p.wp == WpChoice.File(uri) && p.now.wp != p.wp
-        box.ui.value = favorites.withStar(
-            p.copy(
-                wps = wps,
-                wp = if (removed) p.now.wp else p.wp,
-                wpName = if (removed) (p.now.wp as? WpChoice.File)?.let { waypoints.state.value.listName } else p.wpName,
-            ),
-        )
-        if (removed) refreshPreview()
+        val next = PickerSteps.removeWpRow(p.pick, uri, p.now, waypoints.state.value.listName)
+        box.ui.value = favorites.withStar(p.copy(wps = p.wps.filter { it.uri != uri }).withPick(next))
+        if (PickerSteps.changed(p.pick, next)) refreshPreview()
     }
 
     /**

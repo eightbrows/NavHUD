@@ -379,7 +379,7 @@ private fun WaypointEditDialog(
         confirm = { DialogButton(stringResource(R.string.save), ::save) },
         dismiss = {
             if (!isNew) DialogButton(stringResource(R.string.delete), onDelete, color = HudColors.Warning)
-            DialogButton(stringResource(R.string.cancel), onDismiss)
+            DialogButton(stringResource(R.string.quit), onDismiss)
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

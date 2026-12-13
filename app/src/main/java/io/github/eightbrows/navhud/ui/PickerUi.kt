@@ -5,6 +5,7 @@ import io.github.eightbrows.navhud.core.io.FavoriteKey
 import io.github.eightbrows.navhud.core.io.FolderScanResult
 import io.github.eightbrows.navhud.core.io.LatLon
 import io.github.eightbrows.navhud.core.io.PickSelection
+import io.github.eightbrows.navhud.core.io.PickerPick
 import io.github.eightbrows.navhud.core.io.PickerSource
 import io.github.eightbrows.navhud.core.io.PickerTab
 import io.github.eightbrows.navhud.core.io.RecentFile
@@ -108,6 +109,11 @@ data class TrackPickerUi(
 
     /** 選んでいるもの */
     val selection: PickSelection get() = PickSelection(track, wp)
+
+    /** 選んでいるものと名前（PickerSteps で変える） */
+    val pick: PickerPick get() = PickerPick(track, trackName, wp, wpName)
+
+    fun withPick(p: PickerPick): TrackPickerUi = copy(track = p.track, trackName = p.trackName, wp = p.wp, wpName = p.wpName)
 }
 
 /**

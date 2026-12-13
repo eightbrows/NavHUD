@@ -1,2 +1,5 @@
 # フックは bash で実行するため改行を LF に固定する
 .githooks/* text eol=lf
+
+# 前の版が書いた設定ファイルの見本（テストで 1 バイトずつ比べるので、改行を変えない）
+app/src/test/resources/settings_d02/** -text

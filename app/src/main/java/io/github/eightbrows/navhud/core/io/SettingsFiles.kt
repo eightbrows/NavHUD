@@ -4,13 +4,12 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * 設定ファイル（20261209-D04。SPEC §5.7）。Android に依存しない。
+ * 設定ファイル（SPEC §5.7）。Android に依存しない。
  *
- * 「自分の設定」（今までの保存の設定）のほかに、設定ファイルを 10 個まで端末の中（アプリの領域）に持つ。
+ * 「自端末の設定」（端末の保存の設定）のほかに、設定ファイルを 10 個まで端末の中（アプリの領域）に持つ。
  * 中身は SettingsCodec.encode の形（初期値から変えた所だけ。プリセットの値と共通の値）と、設定ファイル名・識別名・コメント。
- * 書き出し（JSON。20261209-D05 から Android のファイル保存の画面で保存する。前は共有メニュー）と
- * 読み込み（Android のファイル選択で選んだファイル）も同じ形の JSON。
- * 20261209-D05: 識別名（4 文字まで・空は不可）を足し、形式の番号を 2 にした（形式 1 のファイルは読み込まない。公開前なので下位互換は持たない）
+ * 書き出し（Android のファイル保存の画面）と読み込み（ファイル選択）も同じ形の JSON。
+ * 形式は 2（識別名が要る）。公開前なので、形式 1 のファイルは読み込まない（アプリの領域に残っているものだけ書き直す）
  */
 
 /**
@@ -27,9 +26,9 @@ data class SettingsFileSource(
 )
 
 /**
- * 設定ファイルの中身。name は設定ファイル名、shortName は識別名（20261209-D05。4 文字まで・空は不可。上部バーのボタンに出す）。
+ * 設定ファイルの中身。name は設定ファイル名、shortName は識別名（4 文字まで・空は不可。上部バーのボタンに出す）。
  * values は保存の形 2 の名前と文字（初期値から変えた所だけ。settingsFormat・travelMode は入れない）。
- * counts は設定を変えた回数（20261212-D07。設定画面の項目の名前ごと。0 は入れない。値ではないので違いの画面には出さない）
+ * counts は設定を変えた回数（設定画面の項目の名前ごと。0 は入れない。値ではないので違いの画面には出さない）
  */
 data class SettingsFileDoc(
     val name: String,
@@ -51,10 +50,10 @@ enum class SettingsFileError {
     /** NavHUD の設定ファイルでない（kind が違う・settings がない） */
     UNKNOWN_FORMAT,
 
-    /** NavHUD の設定ファイルだが、形式の番号が違う（20261209-D05。前の版の形式 1 など。Error.format に番号） */
+    /** NavHUD の設定ファイルだが、形式の番号が違う（形式 1 など。Error.format に番号） */
     OTHER_FORMAT,
 
-    /** 識別名がない（20261209-D05。形式が違うとして止める） */
+    /** 識別名がない（形式が違うとして止める） */
     SHORT_NAME_MISSING,
 
     /** 識別名が空（空白だけも） */
@@ -65,7 +64,8 @@ enum class SettingsFileError {
 }
 
 sealed interface SettingsFileRead {
-    data class Ok(val doc: SettingsFileDoc) : SettingsFileRead
+    /** oldFormat は形式 1 のファイルを readStored で読んだとき（呼んだ側が形式 2 で書き直す） */
+    data class Ok(val doc: SettingsFileDoc, val oldFormat: Boolean = false) : SettingsFileRead
 
     /** format は OTHER_FORMAT のときのファイルの形式の番号（分からなければ null） */
     data class Error(val reason: SettingsFileError, val format: Long? = null) : SettingsFileRead
@@ -75,23 +75,24 @@ sealed interface SettingsFileRead {
  * 設定ファイルの JSON（書き出し・読み込み・端末の中の保存で同じ形）:
  * ```
  * { "kind": "NavHUD-settings", "fileFormat": 2, "name": "…", "shortName": "山道", "comment": "…",
- *   "appVersion": "20261209-D05", "exportedAt": "2026-12-09T13:05:00+09:00", "travelMode": "CAR",
+ *   "appVersion": "…", "exportedAt": "2026-12-09T13:05:00+09:00", "travelMode": "CAR",
  *   "device": { "manufacturer": "…", "model": "…", "androidVersion": "14" },
+ *   "changeCounts": { "UI_COLOR": 3, … },
  *   "settings": { "settingsFormat": "2", "car.predictRings": "true", … } }
  * ```
- * 20261212-D07 から "changeCounts": { "UI_COLOR": 3, … }（設定を変えた回数。settings の前。0 の項目は書かない）。
+ * changeCounts は設定を変えた回数（0 の項目は書かない。なくてもよい）。
  * 入れないもの: 最後の位置・最近開いたファイル・WP や記録のファイルの名前やパス・INPUT・設定画面の閉じた欄やスクロール位置・表示言語
  * （どれも NavSettings の外。settings に入るのは SettingsCodec.encode の名前だけ）
  */
 object SettingsFileJson {
     const val KIND = "NavHUD-settings"
     /**
-     * 形式の番号（20261209-D05 から 2。識別名を足した。1 は 20261209-D04 の形で、読み込まない）。
-     * 20261212-D07 の設定を変えた回数（changeCounts。なくてもよい）は番号を上げずに足した（前の版も読める。回数は読み飛ばされる）
+     * 形式の番号: 2（識別名が要る）。1（識別名なし）は読み込まない。
+     * 設定を変えた回数（changeCounts）は番号を上げずに足した（なくてもよい。知らない版は読み飛ばす）
      */
     const val FILE_FORMAT = 2L
 
-    /** 20261209-D04 の形式（アプリの領域に残っているファイルだけ、readStored で読み替える） */
+    /** 識別名のない形式（アプリの領域に残っているファイルだけ、readStored で読み替える） */
     const val OLD_FILE_FORMAT = 1L
 
     /** 読み込むファイルの大きさの上限 [バイト]（変えた所を全部入れても 20 KB ほど） */
@@ -142,7 +143,7 @@ object SettingsFileJson {
     fun read(bytes: ByteArray): SettingsFileRead = read(bytes, acceptOld = false)
 
     /**
-     * アプリの領域に置いた設定ファイルを読む（20261209-D05）。20261209-D04 の形式 1（識別名なし）も読み、識別名は
+     * アプリの領域に置いた設定ファイルを読む。形式 1（識別名なし）も読み、識別名は
      * 設定ファイル名の初めの 4 文字にする（SettingsFileNames.shortNameFromName）。呼んだ側が形式 2 で書き直す
      */
     fun readStored(bytes: ByteArray): SettingsFileRead = read(bytes, acceptOld = true)
@@ -179,7 +180,7 @@ object SettingsFileJson {
                 else -> v.toString()
             }
         }
-        // 設定を変えた回数（20261212-D07。なければ全部 0。数でないもの・0 以下は読み飛ばす）
+        // 設定を変えた回数（なければ全部 0。数でないもの・0 以下は読み飛ばす）
         val counts = LinkedHashMap<String, Int>()
         (root["changeCounts"] as? Map<*, *>)?.forEach { (k, v) ->
             val key = (k as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: return@forEach
@@ -204,6 +205,7 @@ object SettingsFileJson {
                 ),
                 counts = counts,
             ),
+            oldFormat = old,
         )
     }
 
@@ -226,7 +228,7 @@ object SettingsFileJson {
 
 /** 設定ファイル名・識別名・コメントの決まり */
 object SettingsFileNames {
-    /** 識別名の長さの上限 [文字]（20261209-D05。全角・半角とも 1 文字。上部バーのボタンに出す） */
+    /** 識別名の長さの上限 [文字]（全角・半角とも 1 文字。上部バーのボタンに出す） */
     const val SHORT_MAX = 4
 
     enum class ShortNameCheck { OK, EMPTY, TOO_LONG }
@@ -250,7 +252,7 @@ object SettingsFileNames {
     /** 前の形式（識別名なし）の設定ファイル名から識別名を作る: 空白を除いた初めの 4 文字。空なら「FILE」 */
     fun shortNameFromName(name: String): String = cut(cleanShortName(name).replace(Regex("\\s+"), ""), SHORT_MAX).ifEmpty { "FILE" }
 
-    /** 「自分の設定」のほかに持てる設定ファイルの数 */
+    /** 「自端末の設定」のほかに持てる設定ファイルの数 */
     const val MAX_FILES = 10
 
     /** 設定ファイル名の長さの上限 [字]（改行は入れない） */

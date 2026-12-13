@@ -1,0 +1,17 @@
+{
+  "kind": "NavHUD-settings",
+  "fileFormat": 2,
+  "name": "名前がとても長い設定ファイルの名前名前がとても長い設定ファイルの名前名前がとても",
+  "shortName": "長",
+  "comment": "c",
+  "settings": {
+    "settingsFormat": "2",
+    "trackColor": "BLUE",
+    "custom1.base": "CAR",
+    "custom1.predictRings": "true",
+    "custom1.predictTextPct": "120",
+    "custom1.wpRing": "MID",
+    "custom2.base": "CAR",
+    "custom3.base": "CAR"
+  }
+}
