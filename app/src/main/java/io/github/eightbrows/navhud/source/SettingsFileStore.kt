@@ -1,11 +1,11 @@
 package io.github.eightbrows.navhud.source
 
 import android.content.Context
-import io.github.eightbrows.navhud.core.io.SettingsFileDir
-import io.github.eightbrows.navhud.core.io.StoredSettingsFile
-import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.SettingsLibraryBackend
-import io.github.eightbrows.navhud.core.nav.TravelMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.SettingsFileDir
+import io.github.eightbrows.navhud.core.settings.SettingsLibraryBackend
+import io.github.eightbrows.navhud.core.settings.StoredSettingsFile
+import io.github.eightbrows.navhud.core.settings.TravelMode
 import java.io.File
 import java.util.concurrent.Executors
 

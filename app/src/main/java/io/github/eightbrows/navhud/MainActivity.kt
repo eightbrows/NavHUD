@@ -7,10 +7,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
-import android.util.Log
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import android.view.View
 import android.view.ViewTreeObserver
 import android.view.WindowManager
@@ -23,9 +23,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,10 +45,12 @@ import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.io.FolderRole
 import io.github.eightbrows.navhud.core.io.PickLoad
 import io.github.eightbrows.navhud.core.io.PickerTab
-import io.github.eightbrows.navhud.core.nav.SettingsLibrary
+import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.settings.SettingsLibrary
+import io.github.eightbrows.navhud.core.settings.SettingsOutline
 import io.github.eightbrows.navhud.core.view.BackExit
-import io.github.eightbrows.navhud.core.view.SettingsOutline
+import io.github.eightbrows.navhud.core.view.RebuildCounts
 import io.github.eightbrows.navhud.core.view.WpOps
 import io.github.eightbrows.navhud.source.AppLanguage
 import io.github.eightbrows.navhud.source.AppPermissions
@@ -78,8 +80,6 @@ import io.github.eightbrows.navhud.ui.ZipSessionDialog
 import io.github.eightbrows.navhud.ui.theme.NavHUDTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
-import io.github.eightbrows.navhud.core.nav.NavState
-import io.github.eightbrows.navhud.core.view.RebuildCounts
 import kotlinx.coroutines.launch
 
 /** 画面の切り替え（ライブラリは使わない）。 */

@@ -4,9 +4,10 @@ import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.nav.NavEngine
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.PassDetector
 import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.editPreset
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -52,7 +53,7 @@ class PassSampleTest {
     }
 
     // 前の版の判定（到達半径 100m と通過判定）を確かめる。真横通過は切る
-    private val radius100 = NavSettings(reachRadiusM = 100.0, sidePass = false)
+    private val radius100 = NavSettings().editPreset { it.copy(reachRadiusM = 100.0, sidePass = false) }
 
     @Test
     fun waypointOffTheRoadIsReachedByPassing() {
@@ -62,7 +63,7 @@ class PassSampleTest {
             .flatMap { off -> listOf(mid, mid + 300, mid - 300).map { besideTrack(it, off) } }
             .first { closest(it).let { (point, seg) -> point > 110.0 && seg < 250.0 } }
 
-        assertFalse("到達半径 100m だけでは到達しない", reached(w, radius100.copy(passDetection = false)))
+        assertFalse("到達半径 100m だけでは到達しない", reached(w, radius100.editPreset { it.copy(passDetection = false) }))
         assertTrue("通過判定で到達になる", reached(w, radius100))
     }
 
@@ -83,7 +84,7 @@ class PassSampleTest {
         val w = Waypoint("GAP", (a.lat + b.lat) / 2, (a.lon + b.lon) / 2)
         assertTrue("どの Fix からも到達半径より遠い", closest(w).first > 110.0)
 
-        assertFalse(reached(w, radius100.copy(passDetection = false)))
+        assertFalse(reached(w, radius100.editPreset { it.copy(passDetection = false) }))
         assertTrue(reached(w, radius100))
     }
 }

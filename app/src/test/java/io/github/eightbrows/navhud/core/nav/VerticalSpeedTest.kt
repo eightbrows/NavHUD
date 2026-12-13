@@ -4,16 +4,17 @@ import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.replay.ReplayPlayer
+import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.view.HudFormat
-import java.time.ZoneId
-import kotlin.math.abs
-import kotlin.math.exp
-import kotlin.math.sin
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.ZoneId
+import kotlin.math.abs
+import kotlin.math.exp
+import kotlin.math.sin
 
 /**
  * V/S（昇降率。20261108-D01 から）: 点ごとの傾き r を時定数 τ（8 秒）の一次遅れでなまらせる。

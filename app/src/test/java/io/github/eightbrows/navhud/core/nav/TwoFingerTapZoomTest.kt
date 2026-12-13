@@ -2,6 +2,8 @@ package io.github.eightbrows.navhud.core.nav
 
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.fixAt
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.editPreset
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudViewport
@@ -26,7 +28,7 @@ class TwoFingerTapZoomTest {
     private val lon0 = TestGeo.LON0
     private val viewport = HudViewport(HudRect(0f, 0f, 720f, 690f), reserved = HudInsets(right = 102f, bottom = 81.6f))
 
-    private fun engine(s: NavSettings = NavSettings(initialRangeKm = 2.0, autoRange = false)) =
+    private fun engine(s: NavSettings = NavSettings().editPreset { it.copy(initialRangeKm = 2.0, autoRange = false) }) =
         NavEngine(s, ZoneId.of("Asia/Tokyo"), SourceKind.LIVE).apply { setViewport(viewport) }
 
     // ---- 縮尺（NavEngine） ----
@@ -34,8 +36,8 @@ class TwoFingerTapZoomTest {
     @Test
     fun sameAsTheMinusButton() {
         // AUTO が ON・PAN でない: − と同じに 1 段広域になり、AUTO は OFF。PAN にはしない
-        val tap = engine(NavSettings(initialRangeKm = 2.0)).apply { onFix(fixAt(0), 0) }
-        val minus = engine(NavSettings(initialRangeKm = 2.0)).apply { onFix(fixAt(0), 0) }
+        val tap = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0) }).apply { onFix(fixAt(0), 0) }
+        val minus = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0) }).apply { onFix(fixAt(0), 0) }
         assertEquals(true, tap.state.rangeAuto)
         val a = tap.zoomOutByTwoFingerTap()
         val b = minus.zoomOut()
@@ -49,7 +51,7 @@ class TwoFingerTapZoomTest {
     @Test
     fun keepsAutoAndThePanWhilePanning() {
         // PAN 中: − と同じに AUTO はそのまま、PAN のまま（中心も変えない）
-        val e = engine(NavSettings(initialRangeKm = 2.0)).apply { onFix(fixAt(0), 0) }
+        val e = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0) }).apply { onFix(fixAt(0), 0) }
         e.panBy(-80f, 30f)
         val pan = e.state.pan
         assertNotNull(pan)
@@ -64,7 +66,7 @@ class TwoFingerTapZoomTest {
     @Test
     fun doesNothingAtTheWidestStep() {
         // 使う段が R1 250 m・500 m・1 km で、起動時の縮尺がいちばん広域（2 km = R1 1 km）。AUTO は ON
-        val e = engine(NavSettings(initialRangeKm = 2.0, rangeStepsKm = listOf(0.5, 1.0, 2.0)))
+        val e = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0, rangeStepsKm = listOf(0.5, 1.0, 2.0)) })
         val top = e.state
         assertEquals(2_000.0, top.rangeM, 0.0)
         assertEquals(true, top.rangeAuto)
@@ -75,7 +77,7 @@ class TwoFingerTapZoomTest {
         assertEquals(false, e.zoomOut().rangeAuto)
         assertEquals(2_000.0, e.state.rangeM, 0.0)
         // PAN 中でも、いちばん広域では何もしない
-        val pan = engine(NavSettings(initialRangeKm = 2.0, rangeStepsKm = listOf(0.5, 1.0, 2.0))).apply { onFix(fixAt(0), 0); panBy(-10f, 0f) }
+        val pan = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0, rangeStepsKm = listOf(0.5, 1.0, 2.0)) }).apply { onFix(fixAt(0), 0); panBy(-10f, 0f) }
         repeat(3) { pan.zoomOut() }
         val panTop = pan.state
         assertSame(panTop, pan.zoomOutByTwoFingerTap())

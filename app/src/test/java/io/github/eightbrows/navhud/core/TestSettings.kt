@@ -1,11 +1,12 @@
 package io.github.eightbrows.navhud.core
 
-import io.github.eightbrows.navhud.core.nav.DisplayMode
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
-import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.OwnshipPosition
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.OwnshipPosition
+import io.github.eightbrows.navhud.core.settings.editPreset
 
 /** テスト用の設定。 */
 object TestSettings {
@@ -16,12 +17,13 @@ object TestSettings {
      */
     val BEFORE_D03 = NavSettings(
         displayMode = DisplayMode.ARC,
+        ownshipPosition = OwnshipPosition.HIGH,
+        hudWpCount = 15,
+    ).editPreset { it.copy(
         rangeStepsKm = listOf(0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0),
         initialRangeKm = 1.0,
         autoMaxRangeKm = 1.0,
-        ownshipPosition = OwnshipPosition.HIGH,
-        hudWpCount = 15,
-    )
+    ) }
 
     /** 20261024-D09 までの背景地図の項目の初期値（高速道路・国道は「〜100k」、ほかは OFF） */
     val MAP_ITEMS_BEFORE_1025_D01: Map<MapItem, MapRange> = MapItem.entries.associateWith {
@@ -43,13 +45,14 @@ object TestSettings {
      */
     val BEFORE_1025_D01 = NavSettings(
         displayMode = DisplayMode.ARC,
-        rangeStepsKm = listOf(0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0),
         ownshipPosition = OwnshipPosition.HIGHER,
-        mapItems = MAP_ITEMS_BEFORE_1025_D01,
-        landmarks = LANDMARKS_BEFORE_1025_D01,
         landmarkBrightness = 4,
         mapLineWidth = 4,
         mapLineBrightness = 4,
         trackBrightnessPct = 75,
-    )
+    ).editPreset { it.copy(
+        rangeStepsKm = listOf(0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0),
+        mapItems = MAP_ITEMS_BEFORE_1025_D01,
+        landmarks = LANDMARKS_BEFORE_1025_D01,
+    ) }
 }

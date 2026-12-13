@@ -3,8 +3,8 @@ package io.github.eightbrows.navhud.core.view
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.model.Waypoint
-import io.github.eightbrows.navhud.core.nav.DisplayMode
 import io.github.eightbrows.navhud.core.nav.NavState
+import io.github.eightbrows.navhud.core.settings.DisplayMode
 import io.github.eightbrows.navhud.core.stateAt
 import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
@@ -370,10 +370,10 @@ class HudSceneBuilderTest {
         // 画面外の矢印は回避枠の内側（操作列の左）
         assertEquals(618f - m.edgeInset, scene.arrows.single().at.x, 1e-3f)
         // 高め: 84
-        val high = state(headingDeg = 0f).let { it.copy(settings = it.settings.copy(ownshipPosition = io.github.eightbrows.navhud.core.nav.OwnshipPosition.HIGH)) }
+        val high = state(headingDeg = 0f).let { it.copy(settings = it.settings.copy(ownshipPosition = io.github.eightbrows.navhud.core.settings.OwnshipPosition.HIGH)) }
         assertEquals(608.4f - m.arcOriginFromBottomHigh, HudSceneBuilder.build(high, r, m, reserved).ownShip!!.at.y, 1e-3f)
         // さらに高め: 144（60 ずつ）
-        val higher = state(headingDeg = 0f).let { it.copy(settings = it.settings.copy(ownshipPosition = io.github.eightbrows.navhud.core.nav.OwnshipPosition.HIGHER)) }
+        val higher = state(headingDeg = 0f).let { it.copy(settings = it.settings.copy(ownshipPosition = io.github.eightbrows.navhud.core.settings.OwnshipPosition.HIGHER)) }
         assertEquals(60f, m.arcOriginFromBottomHigher - m.arcOriginFromBottomHigh, 1e-3f)
         assertEquals(608.4f - m.arcOriginFromBottomHigher, HudSceneBuilder.build(higher, r, m, reserved).ownShip!!.at.y, 1e-3f)
     }
@@ -381,7 +381,7 @@ class HudSceneBuilderTest {
     @Test
     fun higherOwnshipStopsBelowTheTopMarker() {
         // 自機の記号（半高 ownShipClear）は上部の方位マーカー（三角。先端から下へ pointerSize）にかからない
-        val higher = io.github.eightbrows.navhud.core.nav.OwnshipPosition.HIGHER
+        val higher = io.github.eightbrows.navhud.core.settings.OwnshipPosition.HIGHER
         val tip = HudSceneBuilder.arcMarkerTipY(0f, m)
         val highest = tip + m.pointerSize + m.ownShipClear
         // 回避枠が十分に高ければ、段のとおり（下端から 144）
@@ -397,7 +397,7 @@ class HudSceneBuilderTest {
         // とても低い回避枠でも、標準（下端から 24）より下にはしない
         val tiny = HudRect(0f, 0f, 720f, 60f)
         assertEquals(60f - m.arcOriginFromBottom, HudSceneBuilder.arcOriginY(higher, tiny, m), 1e-3f)
-        assertEquals(60f - m.arcOriginFromBottom, HudSceneBuilder.arcOriginY(io.github.eightbrows.navhud.core.nav.OwnshipPosition.STANDARD, tiny, m), 1e-3f)
+        assertEquals(60f - m.arcOriginFromBottom, HudSceneBuilder.arcOriginY(io.github.eightbrows.navhud.core.settings.OwnshipPosition.STANDARD, tiny, m), 1e-3f)
     }
 
     @Test

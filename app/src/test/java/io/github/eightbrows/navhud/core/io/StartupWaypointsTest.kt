@@ -1,7 +1,7 @@
 package io.github.eightbrows.navhud.core.io
 
-import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

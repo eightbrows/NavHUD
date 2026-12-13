@@ -4,11 +4,8 @@ import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.model.Waypoint
-import io.github.eightbrows.navhud.core.nav.DisplayMode
 import io.github.eightbrows.navhud.core.nav.EtaMinutes
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.NavState
-import io.github.eightbrows.navhud.core.nav.OwnshipPosition
 import io.github.eightbrows.navhud.core.nav.PanView
 import io.github.eightbrows.navhud.core.nav.PredictRingStyle
 import io.github.eightbrows.navhud.core.nav.RangeMinutes
@@ -16,6 +13,10 @@ import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.TrackPoint
 import io.github.eightbrows.navhud.core.nav.Trail
 import io.github.eightbrows.navhud.core.nav.WpRingMode
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.OwnshipPosition
+import io.github.eightbrows.navhud.core.settings.activePreset
 import kotlin.math.hypot
 
 /**
@@ -140,13 +141,13 @@ object HudSceneBuilder {
 
         // 背景地図: 今の R1（縮尺の 1/2）に合う、間引いた段を使う
         val map = if (baseMap != null && ref != null) {
-            val items = if (s.baseMap) s.mapItems else emptyMap()
+            val items = if (s.baseMap) s.activePreset.mapItems else emptyMap()
             fun make(): BaseMapScene {
                 RebuildCounts.map.incrementAndGet()
-                return BaseMapBuilder.build(baseMap, items, s.landmarks, ref.first, ref.second, proj, rect, range / 2, s.mapLineWidth, s.mapLineBrightness, s.landmarkBrightness, m)
+                return BaseMapBuilder.build(baseMap, items, s.activePreset.landmarks, ref.first, ref.second, proj, rect, range / 2, s.mapLineWidth, s.mapLineBrightness, s.landmarkBrightness, m)
             }
             cache?.map?.get(
-                listOf(HudSceneCache.Same(baseMap), items, s.landmarks, ref, proj, rect, range, s.mapLineWidth, s.mapLineBrightness, s.landmarkBrightness, m),
+                listOf(HudSceneCache.Same(baseMap), items, s.activePreset.landmarks, ref, proj, rect, range, s.mapLineWidth, s.mapLineBrightness, s.landmarkBrightness, m),
                 ::make,
             ) ?: make()
         } else null
@@ -225,7 +226,7 @@ object HudSceneBuilder {
         val c = ownAt ?: return none
         if (state.fix == null) return none
         val s = state.settings
-        val onRange = s.predictRingStyle == PredictRingStyle.ON_RANGE
+        val onRange = s.activePreset.predictRingStyle == PredictRingStyle.ON_RANGE
         val gap = Tuning.PREDICT_RING_LABEL_GAP_DP * m.density
         val corner = rect.farthestCornerPx(c)
         val nearest = HudGeometry.dist(c, P(c.x.coerceIn(rect.left, rect.right), c.y.coerceIn(rect.top, rect.bottom)))
@@ -268,7 +269,7 @@ object HudSceneBuilder {
             out += PredictRingDraw(c, r, ring.minutes, label(r, text, left = false), text = text)
         }
         val minutes = if (onRange) {
-            rangeMinutes(c, pr.speedMps, s.etaFactor, ringIntervalM * proj.pxPerM, ringIntervalM, s.displayMode == DisplayMode.NORTH_UP, rect, top, bottom, m, ringSp, gap, placed, trackColumn)
+            rangeMinutes(c, pr.speedMps, s.activePreset.etaFactor, ringIntervalM * proj.pxPerM, ringIntervalM, s.displayMode == DisplayMode.NORTH_UP, rect, top, bottom, m, ringSp, gap, placed, trackColumn)
         } else emptyList()
         return out to minutes
     }
@@ -331,7 +332,7 @@ object HudSceneBuilder {
      * PAN 中も描く（中心・自機とも PAN の地図の上の位置）
      */
     private fun wpRing(state: NavState, proj: HudProjection, ref: Pair<Double, Double>?, rect: HudRect): List<List<P>> {
-        val mode = state.settings.wpRing
+        val mode = state.settings.activePreset.wpRing
         if (mode == WpRingMode.OFF || state.noFix) return emptyList()
         val fix = state.fix ?: return emptyList()
         val wp = state.nextWpIndex?.let { state.waypoints.getOrNull(it) } ?: return emptyList()
@@ -626,7 +627,7 @@ object HudSceneBuilder {
      * 予測の距離環の文字の大きさ [sp]: 距離環の数字の大きさ × 予測の距離環の文字の大きさ（80〜150%）。
      * 距離環に分・時間の環・1 本残す環の文字
      */
-    fun predictSp(s: NavSettings): Float = ringSp(s) * s.predictTextPct / 100f
+    fun predictSp(s: NavSettings): Float = ringSp(s) * s.activePreset.predictTextPct / 100f
 
     /**
      * 軌跡（§6.7）。REPLAY はトラック全体を暗い細線、再生済みの部分（今の Fix まで）をテーマの薄い色で重ねる。

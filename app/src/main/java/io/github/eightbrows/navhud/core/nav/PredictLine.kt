@@ -4,6 +4,8 @@ import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.geo.EN
 import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.TravelMode
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.exp

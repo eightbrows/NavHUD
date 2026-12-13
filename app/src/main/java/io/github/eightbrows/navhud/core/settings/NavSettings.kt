@@ -1,7 +1,16 @@
-package io.github.eightbrows.navhud.core.nav
+package io.github.eightbrows.navhud.core.settings
 
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.io.MapLayer
+import io.github.eightbrows.navhud.core.nav.AltFill
+import io.github.eightbrows.navhud.core.nav.AltTapeConfig
+import io.github.eightbrows.navhud.core.nav.LandmarkItem
+import io.github.eightbrows.navhud.core.nav.MapItem
+import io.github.eightbrows.navhud.core.nav.MapRange
+import io.github.eightbrows.navhud.core.nav.PredictRing
+import io.github.eightbrows.navhud.core.nav.PredictRingStyle
+import io.github.eightbrows.navhud.core.nav.PredictRings
+import io.github.eightbrows.navhud.core.nav.WpRingMode
 
 enum class DisplayMode { ARC, NORTH_UP }
 
@@ -41,7 +50,7 @@ enum class ProfileSize { OFF, SMALL, MEDIUM, LARGE }
  */
 enum class TravelMode {
     CAR, WALK,
-    /** 航空機（20261212-D08。歩行のあと・カスタムの前。初期値は ReachProfile.AIR） */
+    /** 航空機（20261212-D08。歩行のあと・カスタムの前。初期値は PresetValues.AIR） */
     AIR,
     CUSTOM1, CUSTOM2, CUSTOM3;
 
@@ -63,12 +72,12 @@ enum class TravelMode {
 enum class HeadingMethod { GPS, GPS_TRACK, TRACK_ONLY }
 
 /**
- * 移動のプリセットの値の組（§5.4。到達の判定・方位・数値の平均・縮尺・地図とランドマークの表・標高プロファイル）。名前は前からの ReachProfile のまま。
+ * 移動のプリセットの値の組（§5.4。到達の判定・方位・数値の平均・縮尺・地図とランドマークの表・標高プロファイル）（20261213-D05 に ReachProfile から名前を替えた。保存の名前は前のまま）。
  * 20261121-D01 で、方位の出し方・方位精度の上限・GS の平均・ETA の平均速度を足した。
  * 20261121-D03 で、位置から求める向きの距離・縮尺（使う縮尺・起動時の縮尺・起動時に自動縮尺・自動縮尺の限度 2 つ・細かい調整 3 つ）・
  * 地図の項目の表・ランドマークの表・標高プロファイルを足した（歩行の初期値は自動車と同じ）
  */
-data class ReachProfile(
+data class PresetValues(
     val reachRadiusM: Double,
     val sidePass: Boolean,
     val sidePassMaxM: Double,
@@ -148,7 +157,7 @@ data class ReachProfile(
 ) {
     companion object {
         /** 自動車の推奨値 */
-        val CAR = ReachProfile(
+        val CAR = PresetValues(
             reachRadiusM = Tuning.CAR_ARRIVAL_RADIUS_M,
             sidePass = Tuning.CAR_SIDE_PASS,
             sidePassMaxM = Tuning.CAR_SIDE_PASS_MAX_M,
@@ -167,7 +176,7 @@ data class ReachProfile(
         )
 
         /** 歩行の初期値（20261121-D01。調べ 20261119-D03-WALK の案。20261121-D03 で足した値は自動車と同じ） */
-        val WALK = ReachProfile(
+        val WALK = PresetValues(
             reachRadiusM = Tuning.WALK_ARRIVAL_RADIUS_M,
             sidePass = Tuning.WALK_SIDE_PASS,
             sidePassMaxM = Tuning.WALK_SIDE_PASS_MAX_M,
@@ -205,7 +214,7 @@ data class ReachProfile(
          * 到着半径・真横通過・通過判定は大きく、方位は GPS（止める / 戻す速度は地上を動く速さ）、進み具合の係数 1.0、
          * 高度の表示 ON（20261210-D03 のおすすめの値）、空港の敷地は R1 25 km まで。値は Tuning.AIR_*
          */
-        val AIR = ReachProfile(
+        val AIR = PresetValues(
             reachRadiusM = Tuning.AIR_ARRIVAL_RADIUS_M,
             sidePass = true,
             sidePassMaxM = Tuning.AIR_SIDE_PASS_MAX_M,
@@ -240,93 +249,26 @@ data class ReachProfile(
 
 /** 仕様の設定値（既定値つき）。SettingsStore が SharedPreferences に保存する（§6.9）。 */
 data class NavSettings(
-    /**
-     * GPS 方位の保持に入る速度 [m/s]（これ未満で保持）。設定画面では km/h の整数（1〜34、既定 4 km/h。20261119-D01 まで 7 km/h）で選ぶ。
-     * 20261119-D03 から到達判定のプリセットの値（ReachProfile.holdEnterKmh。自動車は 4 km/h で決まった値）。
-     * ここには選んでいるプリセットの値が入る（selectTravelMode / editReach で変える）
-     */
-    val holdEnterSpeedMps: Float = kmhToMps(Tuning.HOLD_ENTER_SPEED_DEFAULT_KMH),
-    /**
-     * GPS 方位の保持を解く速度 [m/s]（これを超えたら GPS 方位に戻る）。km/h の整数（既定 6 km/h。20261119-D01 まで 11 km/h）。
-     * 保持に入る速度より Tuning.HOLD_SPEED_MIN_GAP_KMH（2 km/h）以上大きい。真横通過の判定には使わない（sidePassMinKmh）。
-     * 20261119-D03 から到達判定のプリセットの値（ReachProfile.holdExitKmh。自動車は 6 km/h で決まった値）
-     */
-    val holdExitSpeedMps: Float = kmhToMps(Tuning.HOLD_EXIT_SPEED_DEFAULT_KMH),
     /** GPS 方位を使う最大の水平精度 [m]（§5.2）。3 / 5 / 10 / 15 / 20 / 30 / 50 / 100 から選ぶ */
     val maxGpsAccM: Float = 15f,
     /**
-     * GPS 方位を使う最大の方位の精度 [°]（値を出している端末のみ）。20261121-D01 から移動のプリセットの値（ReachProfile.maxBearingAccDeg。
-     * 自動車 20°・歩行 30°）。ここには選んでいるプリセットの値が入る
-     */
-    val maxGpsBearingAccDeg: Float = Tuning.CAR_MAX_BEARING_ACC_DEG,
-    /** 方位の出し方（20261121-D01。移動のプリセットの値。ここには選んでいるプリセットの値が入る） */
-    val headingMethod: HeadingMethod = HeadingMethod.GPS,
-    /** 画面の GS の平均 [秒]（20261121-D01。移動のプリセットの値。1 = 今の点の速さ） */
-    val gsAverageSec: Int = Tuning.CAR_GS_AVERAGE_SEC,
-    /** 画面の ETA の平均速度を測る時間 [秒]（20261121-D01。移動のプリセットの値） */
-    val etaAverageSec: Int = Tuning.CAR_ETA_AVERAGE_SEC,
-    /** 進み具合の係数（20261209-D02。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
-    val etaFactor: Double = Tuning.CAR_ETA_FACTOR,
-    /** 位置から求める向きの距離 [m]（20261121-D03。移動のプリセットの値） */
-    val trackDistanceM: Int = Tuning.TRACK_HEADING_DISTANCE_M.toInt(),
-    /** 予測の線（試験の表示。20261208-D01。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
-    val predictLine: Boolean = false,
-    val predictResponse: Int = Tuning.PREDICT_RESPONSE_DEFAULT,
-    val predictTurnSmoothSec: Int = Tuning.PREDICT_TURN_SMOOTH_DEFAULT_SEC,
-    val predictTurnDecaySec: Double = Tuning.PREDICT_TURN_DECAY_DEFAULT_SEC,
-    val predictAheadSec: Int = Tuning.CAR_PREDICT_AHEAD_SEC,
-    /** 予測の距離環（20261209-D01。移動のプリセットの値。意味は ReachProfile の同じ名前の値。1 本残す環・次の WP の環は 20261209-D03） */
-    val predictRings: Boolean = false,
-    val predictRingSlots: List<PredictRing> = PredictRings.CAR,
-    val predictKeepRing: Boolean = true,
-    /** 予測の距離環の形と文字の大きさ（20261210-D01。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
-    val predictRingStyle: PredictRingStyle = PredictRingStyle.TIME,
-    val predictTextPct: Int = Tuning.PREDICT_TEXT_DEFAULT_PCT,
-    /** WP の環（20261211-D02。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
-    val wpRing: WpRingMode = WpRingMode.OFF,
-    /** 高度の表示（20261210-D03。移動のプリセットの値。意味は ReachProfile の同じ名前の値） */
-    val altTape: AltTapeConfig = AltTapeConfig.CAR,
-    /** 軌跡の点の間隔（20261122-D03。移動のプリセットの値） */
-    val trackStepM: Int = Tuning.TRACK_DECIMATE_M.toInt(),
-    /** 軌跡のなめらかさ σ [m]（20261122-D04。移動のプリセットの値。0 = なし） */
-    val trackSmoothM: Int = 0,
-    /**
-     * 移動手段（§5.4・§6.9）。下の到達判定の値（reachRadiusM〜passHoldSec）は、選んでいる移動手段の値
-     * （自動車なら推奨値、カスタムならその枠の値）。切り替え・編集は selectTravelMode / editReach で行う
+     * 移動のプリセット（§5.4・§6.9）。計算と画面が使うプリセットの値は、このプリセットの値（activePreset。carPreset などのどれか 1 つで、写しは持たない）。
+     * 切り替えは selectTravelMode、値を変えるのは editPreset
      */
     val travelMode: TravelMode = TravelMode.CAR,
     /** カスタム1〜3 の枠ごとの値（3つ）。最初は自動車の値 */
-    val customReach: List<ReachProfile> = List(3) { ReachProfile.CAR },
+    val customPresets: List<PresetValues> = List(3) { PresetValues.CAR },
     /**
-     * 自動車・歩行の値（20261121-D03 から変えられる）。保存は初期値（ReachProfile.CAR / WALK）と違う所だけ。
-     * 選んでいるプリセットの値は、下の今の値（reachRadiusM など）にも入っている（selectTravelMode / storeActive）
+     * 自動車・歩行の値（20261121-D03 から変えられる）。保存は初期値（PresetValues.CAR / WALK）と違う所だけ
      */
-    val carProfile: ReachProfile = ReachProfile.CAR,
-    val walkProfile: ReachProfile = ReachProfile.WALK,
-    /** 航空機の値（20261212-D08。保存は初期値 ReachProfile.AIR と違う所だけ。前の版の保存・設定ファイルにないときは初期値） */
-    val airProfile: ReachProfile = ReachProfile.AIR,
+    val carPreset: PresetValues = PresetValues.CAR,
+    val walkPreset: PresetValues = PresetValues.WALK,
+    /** 航空機の値（20261212-D08。保存は初期値 PresetValues.AIR と違う所だけ。前の版の保存・設定ファイルにないときは初期値） */
+    val airPreset: PresetValues = PresetValues.AIR,
     /** カスタム1〜3 の元（自動車か歩行。20261121-D03）。変えたかどうかは元の初期値と比べる */
     val customBase: List<TravelMode> = List(3) { TravelMode.CAR },
     /** カスタム1〜3 を「今の自動車 / 今の歩行」からコピーしたか（帯の「（元：今の歩行）」の出し分け。20261121-D03） */
     val customCopied: List<Boolean> = List(3) { false },
-    /** 到着半径 [m]（全体の到達半径。停車・目的地そのものへ行く場合）。10 / 15 / 20 / 30 / 50 / 100 / 200 / 500 から選ぶ（§5.4。10〜20 は 20261121-D01 から） */
-    val reachRadiusM: Double = Tuning.CAR_ARRIVAL_RADIUS_M,
-    /** 真横通過（§5.4）: 走行中に WP が真横か後ろになり、いちばん近づいた距離から離れたら到達 */
-    val sidePass: Boolean = Tuning.CAR_SIDE_PASS,
-    /** 真横通過: WP までの距離の上限 [m] */
-    val sidePassMaxM: Double = Tuning.CAR_SIDE_PASS_MAX_M,
-    /** 真横通過: いちばん近づいた距離からこれだけ離れたら到達 [m] */
-    val sidePassDepartM: Double = Tuning.CAR_SIDE_PASS_DEPART_M,
-    /** 真横通過: 判定を始める速さ [km/h]（20261119-D01。前は方位を戻す速度。AUTO の「通り過ぎたか」も同じ値） */
-    val sidePassMinKmh: Int = Tuning.CAR_SIDE_PASS_MIN_SPEED_KMH,
-    /** 通過判定（§5.4 の予備。方位が取れない場面用）。最接近後に離れていったら到達とみなす */
-    val passDetection: Boolean = Tuning.CAR_PASS_DETECTION,
-    /** 通過判定: 最接近距離の上限 [m] */
-    val passMaxApproachM: Double = Tuning.CAR_PASS_MAX_APPROACH_M,
-    /** 通過判定: 最接近距離からこれだけ離れたら「離れた」[m] */
-    val passDepartM: Double = Tuning.CAR_PASS_DEPART_M,
-    /** 通過判定: 離れた状態がこれだけ続いたら到達 [秒] */
-    val passHoldSec: Int = Tuning.CAR_PASS_HOLD_SEC,
     /** NO FIX とみなす秒数（§5.5）。3 / 5 / 10 / 15 / 20 / 30 / 60 / 120 から選ぶ */
     val noFixTimeoutSec: Int = 10,
     /** 標高オフセット [m]。標高 = 楕円体高 − これ（§6.8） */
@@ -335,27 +277,6 @@ data class NavSettings(
     val aglNegative: AglNegative = AglNegative.ZERO,
     /** 表示モード（§6.1）。初期値は ARC（20261025-D03 で ARC に戻した。D01・D02 は実機の設定の North Up） */
     val displayMode: DisplayMode = DisplayMode.ARC,
-    /**
-     * 使う縮尺の段 [km]（RangeAuto.ALL_STEPS_KM の中から）。縮尺は ARC では基準の距離環が左右端に接する距離、
-     * North Up では縮尺の距離環（方位サークルはその1つ外側）。距離環の間隔は縮尺の 1/2
-     */
-    val rangeStepsKm: List<Double> = Tuning.RANGE_DEFAULT_STEPS_KM,
-    /** 起動時の縮尺 [km] */
-    val initialRangeKm: Double = Tuning.INITIAL_RANGE_KM,
-    /** 縮尺の AUTO（次の WP が収まる最小の段）を起動時に ON にする */
-    val autoRange: Boolean = true,
-    /** AUTO: 詳細にする方向は、条件がこれだけ続いてから切り替える [秒] */
-    val autoRangeZoomInDelaySec: Int = Tuning.AUTO_RANGE_ZOOM_IN_DELAY_SEC,
-    /** AUTO の詳細の限度・広域の限度 [km]（段。使う段から選ぶ。画面と設定画面では R1 = 1つ目の距離環の距離で出す） */
-    val autoMinRangeKm: Double = Tuning.AUTO_MIN_RANGE_KM,
-    val autoMaxRangeKm: Double = Tuning.AUTO_MAX_RANGE_KM,
-    /**
-     * 到達した WP を通り過ぎてから AUTO の段を動かさない時間 [秒]。0 / 5 / 10 / 15 / 20 / 30 / 60 から選ぶ。通り過ぎるまでも動かさない
-     * （真横通過・手動で到達にしたときは、到達してから数える）
-     */
-    val autoHoldAfterWpSec: Int = Tuning.AUTO_HOLD_AFTER_WP_SEC,
-    /** AUTO で詳細へ切り替える距離: 次の WP が「これ × 今の段の R1（1つ目の距離環）」以内のときだけ詳細にする。1.0〜2.0、0.1 刻み */
-    val autoZoomInDistRatio: Double = Tuning.AUTO_ZOOM_IN_DIST_RATIO,
     /** 横並びの WP ボタン列に一度に見せる数（ボタンの幅はこれで決まる。超える分は左右にスクロール） */
     val wpButtonsMax: Int = 5,
     /** HUD に描く WP の数（次の WP から先） */
@@ -366,18 +287,12 @@ data class NavSettings(
     val mapTheme: ColorTheme = ColorTheme.GREEN,
     /** ARC の自機の位置（5段）。既定は下から4段目（NEAR_CENTER。保存がない・読めない値も同じ。20261025-D01 で実機の設定に合わせた。前は HIGHER） */
     val ownshipPosition: OwnshipPosition = OwnshipPosition.NEAR_CENTER,
-    /** 標高プロファイルの表示サイズ（§6.6） */
-    val profileSize: ProfileSize = ProfileSize.OFF,
     /** PAN（ドラッグで地図を動かす）のあと、操作がないまま現在地へ戻るまで [秒] */
     val panReturnSec: Int = 30,
     /** 画面常時点灯（§6.8） */
     val keepScreenOn: Boolean = true,
     /** 背景地図（§8）の線を描く。OFF なら、mapItems によらず線を全部描かない（ランドマーク landmarks は別。20261021-D04） */
     val baseMap: Boolean = true,
-    /** 背景地図の項目ごとの、どの縮尺まで描くか（§8）。表にない項目は OFF（mapRangeOf で読む）。初期値は DEFAULT_MAP_ITEMS */
-    val mapItems: Map<MapItem, MapRange> = DEFAULT_MAP_ITEMS,
-    /** ランドマーク（空港・山頂の記号）の項目ごとの、どの縮尺まで描くか（20261021-D04）。baseMap によらない。初期値は DEFAULT_LANDMARKS */
-    val landmarks: Map<LandmarkItem, MapRange> = DEFAULT_LANDMARKS,
     /**
      * ランドマークの明るさの段（1〜6。20261022-D01）。段 4 が掛ける数 1 の見え方。空港の記号・敷地・略号・山頂の三角の全部に効く
      * （掛ける数は線の明るさと同じ Tuning.BASEMAP_BRIGHTNESS_FACTORS。明るくする方は白に近づける。HudColors.landmark）
@@ -395,7 +310,7 @@ data class NavSettings(
     val altFillPct: Int = AltFill.DEFAULT_PCT,
     /** 高度のテープの目盛りの数字の大きさ [%]（20261212-D10。Tuning.ALT_TAPE_LABEL_SP を 100% とする。中央の枠には掛けない） */
     val altLabelPct: Int = Tuning.ALT_LABEL_DEFAULT_PCT,
-    /** 高度のテープの印（「80 AGL ▶」など）の文字の大きさ [%]（20261212-D10。Tuning.ALT_TAPE_EDGE_SP を 100% とする） */
+    /** 高度のテープの印（「80 AGL ▶」など）の文字の大きさ [%]（20261212-D10。Tuning.ALT_TAPE_MARK_SP を 100% とする） */
     val altMarkPct: Int = Tuning.ALT_MARK_DEFAULT_PCT,
     /** 読み込んだ軌跡（REPLAY のトラック全体の線）の色。既定は黄 */
     val trackColor: TrackColor = TrackColor.YELLOW,
@@ -410,16 +325,16 @@ data class NavSettings(
     val ringBrightnessPct: Int = Tuning.RING_BRIGHTNESS_DEFAULT_PCT,
 ) {
     /** その項目をどの縮尺まで描くか */
-    fun mapRangeOf(item: MapItem): MapRange = mapItems[item] ?: MapRange.OFF
+    fun mapRangeOf(item: MapItem): MapRange = activePreset.mapItems[item] ?: MapRange.OFF
 
     /** その項目の描く縮尺を変えた設定 */
-    fun withMapRange(item: MapItem, range: MapRange): NavSettings = copy(mapItems = mapItems + (item to range))
+    fun withMapRange(item: MapItem, range: MapRange): NavSettings = editPreset { it.copy(mapItems = it.mapItems + (item to range)) }
 
     /** そのランドマークの項目をどの縮尺まで描くか */
-    fun landmarkRangeOf(item: LandmarkItem): MapRange = landmarks[item] ?: MapRange.OFF
+    fun landmarkRangeOf(item: LandmarkItem): MapRange = activePreset.landmarks[item] ?: MapRange.OFF
 
     /** そのランドマークの項目の描く縮尺を変えた設定 */
-    fun withLandmarkRange(item: LandmarkItem, range: MapRange): NavSettings = copy(landmarks = landmarks + (item to range))
+    fun withLandmarkRange(item: LandmarkItem, range: MapRange): NavSettings = editPreset { it.copy(landmarks = it.landmarks + (item to range)) }
 
     /**
      * OFF でない項目が使うファイルのレイヤ（使うときに開くレイヤ。BaseMap.preload）。点のレイヤは読み込みのときに全部読むので入れない。
@@ -595,69 +510,9 @@ data class NavSettings(
     }
 }
 
-/** 今の値（選んでいるプリセットの値）。 */
-val NavSettings.reachProfile: ReachProfile
-    get() = ReachProfile(
-        reachRadiusM, sidePass, sidePassMaxM, sidePassDepartM, passDetection, passMaxApproachM, passDepartM, passHoldSec, sidePassMinKmh,
-        holdEnterKmh = NavSettings.holdSpeedKmh(holdEnterSpeedMps), holdExitKmh = NavSettings.holdSpeedKmh(holdExitSpeedMps),
-        headingMethod = headingMethod, maxBearingAccDeg = maxGpsBearingAccDeg, gsAverageSec = gsAverageSec, etaAverageSec = etaAverageSec, etaFactor = etaFactor,
-        trackDistanceM = trackDistanceM,
-        predictLine = predictLine, predictResponse = predictResponse, predictTurnSmoothSec = predictTurnSmoothSec,
-        predictTurnDecaySec = predictTurnDecaySec, predictAheadSec = predictAheadSec,
-        predictRings = predictRings, predictRingSlots = predictRingSlots, predictKeepRing = predictKeepRing,
-        predictRingStyle = predictRingStyle, predictTextPct = predictTextPct, wpRing = wpRing,
-        altTape = altTape,
-        trackStepM = trackStepM, trackSmoothM = trackSmoothM,
-        rangeStepsKm = rangeStepsKm, initialRangeKm = initialRangeKm, autoRange = autoRange, autoMinRangeKm = autoMinRangeKm, autoMaxRangeKm = autoMaxRangeKm,
-        autoRangeZoomInDelaySec = autoRangeZoomInDelaySec, autoHoldAfterWpSec = autoHoldAfterWpSec, autoZoomInDistRatio = autoZoomInDistRatio,
-        mapItems = mapItems, landmarks = landmarks, profileSize = profileSize,
-    )
-
-/** 今の値を p にする（プリセットの選択・それぞれのプリセットの値は変えない）。 */
-fun NavSettings.withReachValues(p: ReachProfile): NavSettings = copy(
-    reachRadiusM = p.reachRadiusM,
-    sidePass = p.sidePass,
-    sidePassMaxM = p.sidePassMaxM,
-    sidePassDepartM = p.sidePassDepartM,
-    passDetection = p.passDetection,
-    passMaxApproachM = p.passMaxApproachM,
-    passDepartM = p.passDepartM,
-    passHoldSec = p.passHoldSec,
-    sidePassMinKmh = p.sidePassMinKmh,
-    holdEnterSpeedMps = NavSettings.kmhToMps(p.holdEnterKmh),
-    holdExitSpeedMps = NavSettings.kmhToMps(p.holdExitKmh),
-    headingMethod = p.headingMethod,
-    maxGpsBearingAccDeg = p.maxBearingAccDeg,
-    gsAverageSec = p.gsAverageSec,
-    etaAverageSec = p.etaAverageSec,
-    etaFactor = p.etaFactor,
-    trackDistanceM = p.trackDistanceM,
-    predictLine = p.predictLine,
-    predictResponse = p.predictResponse,
-    predictTurnSmoothSec = p.predictTurnSmoothSec,
-    predictTurnDecaySec = p.predictTurnDecaySec,
-    predictAheadSec = p.predictAheadSec,
-    predictRings = p.predictRings,
-    predictRingSlots = p.predictRingSlots,
-    predictKeepRing = p.predictKeepRing,
-    predictRingStyle = p.predictRingStyle,
-    predictTextPct = p.predictTextPct,
-    wpRing = p.wpRing,
-    altTape = p.altTape,
-    trackStepM = p.trackStepM,
-    trackSmoothM = p.trackSmoothM,
-    rangeStepsKm = p.rangeStepsKm,
-    initialRangeKm = p.initialRangeKm,
-    autoRange = p.autoRange,
-    autoMinRangeKm = p.autoMinRangeKm,
-    autoMaxRangeKm = p.autoMaxRangeKm,
-    autoRangeZoomInDelaySec = p.autoRangeZoomInDelaySec,
-    autoHoldAfterWpSec = p.autoHoldAfterWpSec,
-    autoZoomInDistRatio = p.autoZoomInDistRatio,
-    mapItems = p.mapItems,
-    landmarks = p.landmarks,
-    profileSize = p.profileSize,
-)
+/** 選んでいるプリセットの値（計算と画面が使う値。そのプリセットの値そのもので、写しではない）。 */
+val NavSettings.activePreset: PresetValues
+    get() = presetOf(travelMode)
 
 /** カスタムの枠の番号（0〜2）。自動車・歩行なら null。 */
 val TravelMode.customIndex: Int?
@@ -669,32 +524,23 @@ val TravelMode.customIndex: Int?
     }
 
 /** そのプリセットの値（選んでいなくても）。 */
-fun NavSettings.profileOf(m: TravelMode): ReachProfile = when (m) {
-    TravelMode.CAR -> carProfile
-    TravelMode.WALK -> walkProfile
-    TravelMode.AIR -> airProfile
-    else -> customReach.getOrNull(m.customIndex!!) ?: ReachProfile.CAR
+fun NavSettings.presetOf(m: TravelMode): PresetValues = when (m) {
+    TravelMode.CAR -> carPreset
+    TravelMode.WALK -> walkPreset
+    TravelMode.AIR -> airPreset
+    else -> customPresets.getOrNull(m.customIndex!!) ?: PresetValues.CAR
 }
 
-/** そのプリセットの値を p にする。選んでいるプリセットなら、今の値も p にする。 */
-fun NavSettings.withProfile(m: TravelMode, p: ReachProfile): NavSettings {
-    val next = when (m) {
-        TravelMode.CAR -> copy(carProfile = p)
-        TravelMode.WALK -> copy(walkProfile = p)
-        TravelMode.AIR -> copy(airProfile = p)
-        else -> copy(customReach = customReach.toMutableList().also { it[m.customIndex!!] = p })
-    }
-    return if (m == travelMode) next.withReachValues(p) else next
+/** そのプリセットの値を p にする（選んでいるプリセットなら、計算と画面が使う値も p になる）。 */
+fun NavSettings.withPreset(m: TravelMode, p: PresetValues): NavSettings = when (m) {
+    TravelMode.CAR -> copy(carPreset = p)
+    TravelMode.WALK -> copy(walkPreset = p)
+    TravelMode.AIR -> copy(airPreset = p)
+    else -> copy(customPresets = customPresets.toMutableList().also { it[m.customIndex!!] = p })
 }
 
-/**
- * 今の値（設定画面で変えた値）を、選んでいるプリセットの値に入れる（20261121-D03）。設定を変えたあと（NavViewModel.updateSettings）に呼ぶ。
- * 縮尺・地図の表などを今の値（copy）で変えても、プリセットに残るようにするため
- */
-fun NavSettings.storeActive(): NavSettings = withProfile(travelMode, reachProfile)
+/** 移動のプリセットを切り替える（それぞれのプリセットの値は変えない）。 */
+fun NavSettings.selectTravelMode(m: TravelMode): NavSettings = copy(travelMode = m)
 
-/** 移動のプリセットを切り替える。そのプリセットの値を今の値にする（ほかのプリセットの値は残す）。 */
-fun NavSettings.selectTravelMode(m: TravelMode): NavSettings = withReachValues(profileOf(m)).copy(travelMode = m)
-
-/** 選んでいるプリセットの値を変える（今の値と、そのプリセットに残す値の両方。20261121-D03 から自動車・歩行も変えられる）。 */
-fun NavSettings.editReach(f: (ReachProfile) -> ReachProfile): NavSettings = withProfile(travelMode, f(reachProfile))
+/** 選んでいるプリセットの値を変える（20261121-D03 から自動車・歩行も変えられる）。 */
+fun NavSettings.editPreset(f: (PresetValues) -> PresetValues): NavSettings = withPreset(travelMode, f(activePreset))

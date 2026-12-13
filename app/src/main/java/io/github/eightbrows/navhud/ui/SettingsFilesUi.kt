@@ -35,14 +35,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.github.eightbrows.navhud.R
-import io.github.eightbrows.navhud.core.io.SettingsFileNames
-import io.github.eightbrows.navhud.core.io.SettingsFileSource
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
-import io.github.eightbrows.navhud.core.nav.SettingsCodec
-import io.github.eightbrows.navhud.core.nav.SettingsLibrary
-import io.github.eightbrows.navhud.core.nav.TravelMode
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.SettingsFileNames
+import io.github.eightbrows.navhud.core.settings.SettingsFileSource
+import io.github.eightbrows.navhud.core.settings.SettingsLibrary
+import io.github.eightbrows.navhud.core.settings.SettingsTable
+import io.github.eightbrows.navhud.core.settings.TravelMode
 import io.github.eightbrows.navhud.core.view.SettingsFilesLayout
 
 /**
@@ -411,7 +412,7 @@ private fun fieldLabel(field: String): String {
     Regex("predictRing(\\d+)(On|Min)").matchEntire(field)?.let { m ->
         return stringResource(if (m.groupValues[2] == "On") R.string.diff_ring_on else R.string.diff_ring_min, m.groupValues[1].toInt())
     }
-    val id = FIELD_LABELS[field] ?: return field
+    val id = OTHER_FIELD_LABELS[field] ?: SettingsTable.BY_NAME[field]?.key?.let { SETTING_TITLES[it] } ?: return field
     return stringResource(id)
 }
 
@@ -426,88 +427,11 @@ private fun valueText(field: String, v: String): String = when {
     else -> v
 }
 
-/** 保存の名前 → 設定画面の項目名（共通の値・プリセットの値） */
-private val FIELD_LABELS: Map<String, Int> = mapOf(
-    // 共通の値
-    "maxGpsAccM" to R.string.max_gps_acc,
-    "noFixTimeoutSec" to R.string.no_fix_timeout,
-    "altOffsetM" to R.string.alt_offset,
-    "aglNegative" to R.string.agl_negative,
+/** 設定の表にない保存の名前 → 違いの画面の項目名（表の名前は、表の項目から SETTING_TITLES で引く） */
+private val OTHER_FIELD_LABELS: Map<String, Int> = mapOf(
+    // 表示モード（設定画面にはない）
     "displayMode" to R.string.diff_display_mode,
-    "wpButtonsMax" to R.string.wp_buttons,
-    "hudWpCount" to R.string.hud_wp_count,
-    "uiTheme" to R.string.ui_color,
-    "mapTheme" to R.string.map_color,
-    "ownshipPosition" to R.string.ownship_position,
-    "panReturnSec" to R.string.pan_return,
-    "keepScreenOn" to R.string.keep_screen_on,
-    "baseMap" to R.string.base_map,
-    "landmarkBrightnessLevel" to R.string.landmark_brightness,
-    "mapLineWidthLevel" to R.string.map_line_width,
-    "mapLineBrightnessLevel" to R.string.map_line_brightness,
-    "buttonOpacityPct" to R.string.button_opacity,
-    "altFillPct" to R.string.alt_fill,
-    "altLabelPct" to R.string.alt_label_size,
-    "altMarkPct" to R.string.alt_mark_size,
-    "numbersOpacityPct" to R.string.numbers_opacity,
-    "trackColor" to R.string.track_color,
-    "trackBrightnessPct" to R.string.track_brightness,
-    "ringLabelScalePct" to R.string.ring_label_size,
-    "ringLineBrightnessPct" to R.string.ring_brightness,
-    // プリセットの値
+    // カスタムの元・コピーしたか
     "base" to R.string.diff_custom_base,
     "copied" to R.string.diff_custom_copied,
-    "reachRadiusM" to R.string.arrival_radius,
-    "sidePass" to R.string.side_pass,
-    "sidePassMaxM" to R.string.side_pass_max,
-    "sidePassDepartM" to R.string.side_pass_depart,
-    "passDetection" to R.string.pass_detection,
-    "passMaxApproachM" to R.string.pass_max,
-    "passDepartM" to R.string.pass_depart,
-    "passHoldSec" to R.string.pass_hold,
-    "sidePassMinKmh" to R.string.side_pass_min_speed,
-    "holdEnterKmh" to R.string.hold_enter,
-    "holdExitKmh" to R.string.hold_exit,
-    "headingMethod" to R.string.heading_method,
-    "maxBearingAccDeg" to R.string.max_gps_bearing_acc,
-    "gsAverageSec" to R.string.gs_average,
-    "etaAverageSec" to R.string.eta_average,
-    "etaFactor" to R.string.eta_factor,
-    "trackDistanceM" to R.string.track_distance,
-    "predictLine" to R.string.predict_line,
-    "predictResponse" to R.string.predict_response,
-    "predictTurnSmoothSec" to R.string.predict_turn_smooth,
-    "predictTurnDecaySec" to R.string.predict_turn_decay,
-    "predictLengthSec" to R.string.predict_ahead,
-    "predictRings" to R.string.predict_rings,
-    "predictKeepRing" to R.string.predict_keep_ring,
-    "predictRingStyle" to R.string.predict_ring_style,
-    "predictTextPct" to R.string.predict_text_size,
-    "wpRing" to R.string.wp_ring,
-    "altTape" to R.string.alt_tape,
-    "altTapeTape" to R.string.alt_tape_tape,
-    "altTapeVsBar" to R.string.alt_tape_vs_bar,
-    "altTapeArrow" to R.string.alt_tape_arrow,
-    "altTapeWp" to R.string.alt_tape_wp,
-    "altTapeGround" to R.string.alt_tape_ground_part,
-    "altTapeSea" to R.string.alt_tape_sea_part,
-    "altTapeWarn" to R.string.alt_tape_warn,
-    "altTapeAuto" to R.string.alt_tape_scale,
-    "altTapeMinSpanM" to R.string.alt_tape_min_span,
-    "altTapeAutoSec" to R.string.alt_tape_auto_sec,
-    "altTapeSpanM" to R.string.alt_tape_span,
-    "altTapeArrowSec" to R.string.alt_tape_arrow_sec,
-    "altTapeVsFullMps" to R.string.alt_tape_vs_full,
-    "altTapeWarnM" to R.string.alt_tape_warn_m,
-    "trackStepM" to R.string.track_step,
-    "trackSmoothM" to R.string.track_smooth,
-    "rangeStepsKm" to R.string.range_steps,
-    "initialRangeKm" to R.string.initial_range,
-    "autoRange" to R.string.auto_on_start,
-    "autoRangeZoomInDelaySec" to R.string.zoom_in_delay,
-    "autoMinRangeKm" to R.string.auto_min,
-    "autoMaxRangeKm" to R.string.auto_max,
-    "autoHoldAfterWpSec" to R.string.hold_after_wp,
-    "autoZoomInR1Ratio" to R.string.zoom_in_ratio,
-    "profileSize" to R.string.profile,
 )

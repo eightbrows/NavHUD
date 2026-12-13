@@ -18,12 +18,13 @@ import io.github.eightbrows.navhud.core.io.baseMap
 import io.github.eightbrows.navhud.core.io.lines
 import io.github.eightbrows.navhud.core.io.mapLevel
 import io.github.eightbrows.navhud.core.io.mapLine
-import io.github.eightbrows.navhud.core.nav.DisplayMode
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.PanView
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.editPreset
 import io.github.eightbrows.navhud.core.stateAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -514,10 +515,10 @@ class BaseMapBuilderTest {
         assertEquals(listOf(Ink.COASTLINE, Ink.PREF_BOUNDARY, Ink.MAP_NATIONAL_ROAD), more.baseMap.map { it.ink })
         assertTrue(HudSceneBuilder.build(state(TestSettings.BEFORE_1025_D01.withLandmarkRange(LandmarkItem.AIRPORT_CIVIL_SMALL, MapRange.OFF)), rect, baseMap = map).baseMapMarks.isEmpty())
         // 背景地図を OFF にすると、選んだ線の項目によらず線は全部描かない。ランドマークは描く（20261021-D04）
-        val off = HudSceneBuilder.build(state(TestSettings.BEFORE_1025_D01.copy(baseMap = false, mapItems = all)), rect, baseMap = map)
+        val off = HudSceneBuilder.build(state(TestSettings.BEFORE_1025_D01.copy(baseMap = false).editPreset { it.copy(mapItems = all) }), rect, baseMap = map)
         assertTrue(off.baseMap.isEmpty())
         assertEquals(on.baseMapMarks, off.baseMapMarks)
-        val noMarks = TestSettings.BEFORE_1025_D01.copy(baseMap = false, landmarks = LandmarkItem.entries.associateWith { MapRange.OFF })
+        val noMarks = TestSettings.BEFORE_1025_D01.copy(baseMap = false).editPreset { it.copy(landmarks = LandmarkItem.entries.associateWith { MapRange.OFF }) }
         assertTrue(HudSceneBuilder.build(state(noMarks), rect, baseMap = map).let { it.baseMap.isEmpty() && it.baseMapMarks.isEmpty() })
         // 背景地図がまだ読めていない（null）ときは描かない
         assertTrue(HudSceneBuilder.build(state(), rect, baseMap = null).baseMap.isEmpty())
@@ -539,6 +540,6 @@ class BaseMapBuilderTest {
         val prefMap = baseMap(listOf(road(RoadKind.SECONDARY, -300.0 to -300.0, 300.0 to 300.0)))
         assertTrue(HudSceneBuilder.build(state(), rect, baseMap = prefMap).baseMap.isEmpty())
         assertEquals(1, HudSceneBuilder.build(state(TestSettings.BEFORE_1025_D01.withMapRange(MapItem.PREF_ROAD, MapRange.UPTO_10KM)), rect, baseMap = prefMap).baseMap.size)
-        assertEquals(listOf(Ink.COASTLINE), HudSceneBuilder.build(state(NavSettings(mapItems = mapOf(MapItem.COASTLINE to MapRange.UPTO_100KM, MapItem.PREF_BOUNDARY to MapRange.OFF))), rect, baseMap = map).baseMap.map { it.ink })
+        assertEquals(listOf(Ink.COASTLINE), HudSceneBuilder.build(state(NavSettings().editPreset { it.copy(mapItems = mapOf(MapItem.COASTLINE to MapRange.UPTO_100KM, MapItem.PREF_BOUNDARY to MapRange.OFF)) }), rect, baseMap = map).baseMap.map { it.ink })
     }
 }

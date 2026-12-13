@@ -45,7 +45,7 @@ import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.nav.MapRange
 import io.github.eightbrows.navhud.core.nav.PredictRing
-import io.github.eightbrows.navhud.core.view.SettingsOutline
+import io.github.eightbrows.navhud.core.settings.SettingsOutline
 
 /** いま描いている項目の、設定を変えた回数の文字（「×3」。null は出さない） */
 internal val LocalCountLabel = compositionLocalOf<String?> { null }

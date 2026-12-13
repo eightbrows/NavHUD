@@ -19,7 +19,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.nav.NavState
-import io.github.eightbrows.navhud.core.nav.ProfileSize
+import io.github.eightbrows.navhud.core.settings.ProfileSize
+import io.github.eightbrows.navhud.core.settings.activePreset
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.P
 import io.github.eightbrows.navhud.core.view.ProfileBuilder
@@ -35,7 +36,7 @@ fun ProfileView(state: NavState, modifier: Modifier = Modifier) {
     val metrics = remember(density) { ProfileMetrics().scaled(density) }
     var size by remember { mutableStateOf(IntSize.Zero) }
     // 中・大では WP の名前も描く（小は高さが足りない）
-    val showNames = state.settings.profileSize == ProfileSize.MEDIUM || state.settings.profileSize == ProfileSize.LARGE
+    val showNames = state.settings.activePreset.profileSize == ProfileSize.MEDIUM || state.settings.activePreset.profileSize == ProfileSize.LARGE
     val scene = remember(state, size, metrics, showNames) {
         if (size == IntSize.Zero) null
         else ProfileBuilder.build(state, HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, showNames)

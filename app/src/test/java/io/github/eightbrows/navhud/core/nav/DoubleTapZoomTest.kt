@@ -5,6 +5,9 @@ import io.github.eightbrows.navhud.core.geo.EN
 import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.editPreset
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudRect
@@ -29,7 +32,7 @@ class DoubleTapZoomTest {
     private val viewport = HudViewport(rect, reserved = reserved)
 
     private fun engine(mode: DisplayMode): NavEngine {
-        val e = NavEngine(NavSettings(displayMode = mode, initialRangeKm = 2.0, autoMaxRangeKm = 20.0), sourceKind = SourceKind.LIVE)
+        val e = NavEngine(NavSettings(displayMode = mode).editPreset { it.copy(initialRangeKm = 2.0, autoMaxRangeKm = 20.0) }, sourceKind = SourceKind.LIVE)
         e.setViewport(viewport)
         e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(1_500.0), lon0)))
         // 東へ 20 m/s（ARC は方位 090 が上）
@@ -109,7 +112,7 @@ class DoubleTapZoomTest {
 
     @Test
     fun nothingWithoutFixOrViewport() {
-        val e = NavEngine(NavSettings(initialRangeKm = 2.0), sourceKind = SourceKind.LIVE)
+        val e = NavEngine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0) }, sourceKind = SourceKind.LIVE)
         e.zoomInAt(100f, 100f)
         assertNull(e.state.pan)
         assertEquals(2_000.0, e.state.rangeM, 0.0)

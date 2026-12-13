@@ -3,6 +3,7 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.geo.EN
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.settings.NavSettings
 
 /** 位置のもと。 */
 enum class SourceKind { LIVE, REPLAY }

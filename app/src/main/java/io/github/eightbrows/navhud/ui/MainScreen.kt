@@ -32,9 +32,10 @@ import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.nav.FixBlink
 import io.github.eightbrows.navhud.core.nav.NavState
-import io.github.eightbrows.navhud.core.nav.ProfileSize
 import io.github.eightbrows.navhud.core.nav.SourceKind
-import io.github.eightbrows.navhud.core.nav.TravelMode
+import io.github.eightbrows.navhud.core.settings.ProfileSize
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.activePreset
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudViewport
@@ -168,7 +169,7 @@ fun MainScreen(
         // 下: WP ボタン列（いつも出す）・標高プロファイル・ナビゲーションバー
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().onSizeChanged { bottomPx = it.height }) {
             Box(Modifier.onSizeChanged { stripPx = it.height }) { WpStrip(state, onToggleReached, onPanToWaypoint) }
-            profileHeight(state.settings.profileSize)?.let { h ->
+            profileHeight(state.settings.activePreset.profileSize)?.let { h ->
                 ProfileView(state, Modifier.fillMaxWidth().height(h))
             }
             Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))

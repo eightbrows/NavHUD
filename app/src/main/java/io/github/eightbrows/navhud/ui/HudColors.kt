@@ -7,8 +7,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.nav.AltFill
-import io.github.eightbrows.navhud.core.nav.ColorTheme
-import io.github.eightbrows.navhud.core.nav.TrackColor
+import io.github.eightbrows.navhud.core.settings.ColorTheme
+import io.github.eightbrows.navhud.core.settings.TrackColor
 import io.github.eightbrows.navhud.core.view.Ink
 
 /** テーマで変わる基本色（目盛り・距離環・文字・自機・有効な WP・見出し）。 */

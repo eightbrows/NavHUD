@@ -1,4 +1,4 @@
-package io.github.eightbrows.navhud.core.nav
+package io.github.eightbrows.navhud.core.settings
 
 /**
  * 設定を変えた回数（20261212-D07）。Android に依存しない。

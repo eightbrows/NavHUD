@@ -1,7 +1,7 @@
 package io.github.eightbrows.navhud.core.view
 
 import io.github.eightbrows.navhud.core.model.Waypoint
-import io.github.eightbrows.navhud.core.nav.NavSettings
+import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.stateAt
 import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals

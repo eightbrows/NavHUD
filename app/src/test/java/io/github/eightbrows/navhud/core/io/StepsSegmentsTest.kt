@@ -1,10 +1,10 @@
 package io.github.eightbrows.navhud.core.io
 
 import io.github.eightbrows.navhud.core.nav.NavEngine
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.StepsTimeline
 import io.github.eightbrows.navhud.core.nav.Trail
+import io.github.eightbrows.navhud.core.settings.NavSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

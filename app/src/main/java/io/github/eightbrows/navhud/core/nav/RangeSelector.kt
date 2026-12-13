@@ -2,6 +2,8 @@ package io.github.eightbrows.navhud.core.nav
 
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.geo.EN
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.activePreset
 
 /**
  * 縮尺（ARC では基準の距離環が左右端に接する距離、North Up では縮尺の距離環）の段の扱い。
@@ -95,7 +97,7 @@ class RangeSelector(
     initialKm: Double,
     auto: Boolean,
     /** 既定は NavSettings の既定値（autoRangeZoomInDelaySec）から取る（二重に定義しない） */
-    var zoomInDelayMs: Long = NavSettings().autoRangeZoomInDelaySec * 1000L,
+    var zoomInDelayMs: Long = NavSettings().activePreset.autoRangeZoomInDelaySec * 1000L,
     autoMinKm: Double = Tuning.AUTO_MIN_RANGE_KM,
     autoMaxKm: Double = Tuning.AUTO_MAX_RANGE_KM,
 ) {
@@ -121,10 +123,10 @@ class RangeSelector(
         private set
 
     /** WP を通り過ぎてから AUTO が動くまで [ms]（設定 autoHoldAfterWpSec） */
-    var holdAfterWpMs: Long = NavSettings().autoHoldAfterWpSec * 1000L
+    var holdAfterWpMs: Long = NavSettings().activePreset.autoHoldAfterWpSec * 1000L
 
     /** 詳細へ切り替える距離: 次の WP が「これ × 今の段の R1」以内のときだけ詳細にする（設定 autoZoomInDistRatio） */
-    var zoomInDistRatio: Double = NavSettings().autoZoomInDistRatio
+    var zoomInDistRatio: Double = NavSettings().activePreset.autoZoomInDistRatio
 
     private var decideNow = false
 

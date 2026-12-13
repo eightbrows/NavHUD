@@ -2,10 +2,10 @@ package io.github.eightbrows.navhud.core
 
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.nav.NavEngine
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.TemporaryWaypoints
 import io.github.eightbrows.navhud.core.replay.ReplayHarness
+import io.github.eightbrows.navhud.core.settings.NavSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull

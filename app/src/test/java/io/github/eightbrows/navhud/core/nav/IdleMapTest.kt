@@ -8,6 +8,8 @@ import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.io.MapLayer
 import io.github.eightbrows.navhud.core.io.MapLevel
 import io.github.eightbrows.navhud.core.io.MapPoint
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.editPreset
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
@@ -33,7 +35,7 @@ class IdleMapTest {
     private val rect = HudRect(0f, 0f, 720f, 690f)
     private val viewport = HudViewport(rect, reserved = HudInsets(right = 102f, bottom = 81.6f))
 
-    private fun engine(s: NavSettings = NavSettings(initialRangeKm = 2.0)) =
+    private fun engine(s: NavSettings = NavSettings().editPreset { it.copy(initialRangeKm = 2.0) }) =
         NavEngine(s, ZoneId.of("Asia/Tokyo"), SourceKind.LIVE).apply { setViewport(viewport) }
 
     @Test
@@ -50,7 +52,7 @@ class IdleMapTest {
         assertEquals(plain, e.onFix(fixAt(5_000), 5_000).rangeM, 0.0)
         assertEquals(true, e.state.rangeAuto)
         // AUTO が OFF: 位置が来たら、起動したときの段（設定の起動時の縮尺）に戻す
-        val manual = engine(NavSettings(initialRangeKm = 2.0, autoRange = false))
+        val manual = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0, autoRange = false) })
         assertEquals(20_000.0, manual.setIdleCenter(lat0, lon0).rangeM, 0.0)
         assertEquals(2_000.0, manual.onFix(fixAt(0), 0).rangeM, 0.0)
         // 位置が一度来たら、あとで位置の中心を決め直しても（呼ばれても）縮尺は変えない
@@ -77,7 +79,7 @@ class IdleMapTest {
     @Test
     fun manualRangeChangedWhileIdleIsKeptWhenTheFixArrives() {
         // AUTO が OFF（起動時の縮尺 2 km）: 位置がないあいだに ＋ で変えた段は、位置が来ても戻さない（20261024-D08）
-        val plus = engine(NavSettings(initialRangeKm = 2.0, autoRange = false))
+        val plus = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0, autoRange = false) })
         assertEquals(20_000.0, plus.setIdleCenter(lat0, lon0).rangeM, 0.0)
         assertEquals(10_000.0, plus.zoomIn().rangeM, 0.0)
         assertEquals(10_000.0, plus.onFix(fixAt(0), 0).rangeM, 0.0)
@@ -85,15 +87,15 @@ class IdleMapTest {
         // 時間が進んで次の位置が来ても、そのまま
         assertEquals(10_000.0, plus.onFix(fixAt(1_000), 1_000).rangeM, 0.0)
         // − ・ピンチでも同じ
-        val minus = engine(NavSettings(initialRangeKm = 2.0, autoRange = false)).apply { setIdleCenter(lat0, lon0) }
+        val minus = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0, autoRange = false) }).apply { setIdleCenter(lat0, lon0) }
         assertEquals(50_000.0, minus.zoomOut().rangeM, 0.0)
         assertEquals(50_000.0, minus.onFix(fixAt(0), 0).rangeM, 0.0)
-        val pinch = engine(NavSettings(initialRangeKm = 2.0, autoRange = false)).apply { setIdleCenter(lat0, lon0) }
+        val pinch = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0, autoRange = false) }).apply { setIdleCenter(lat0, lon0) }
         val pinched = pinch.zoomBy(2).rangeM
         assertTrue(pinched < 20_000.0)
         assertEquals(pinched, pinch.onFix(fixAt(0), 0).rangeM, 0.0)
         // ＋ のあと − で元の段（R1 10 km）に戻した: 段を操作したので、その段（R1 10 km）のまま
-        val back = engine(NavSettings(initialRangeKm = 2.0, autoRange = false)).apply { setIdleCenter(lat0, lon0) }
+        val back = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0, autoRange = false) }).apply { setIdleCenter(lat0, lon0) }
         back.zoomIn(); back.zoomOut()
         assertEquals(20_000.0, back.onFix(fixAt(0), 0).rangeM, 0.0)
     }
@@ -101,12 +103,12 @@ class IdleMapTest {
     @Test
     fun manualRangeNotChangedWhileIdleGoesBackToTheStartupRange() {
         // AUTO が OFF で段を変えていなければ、今までどおり起動したときの段（2 km）に戻す
-        val e = engine(NavSettings(initialRangeKm = 2.0, autoRange = false))
+        val e = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0, autoRange = false) })
         e.setIdleCenter(lat0, lon0)
         e.onTick(5_000)
         assertEquals(2_000.0, e.onFix(fixAt(5_000), 5_000).rangeM, 0.0)
         // PAN（ドラッグ）だけで段を変えていなければ、PAN が終わったとき起動したときの段
-        val panOnly = engine(NavSettings(initialRangeKm = 2.0, autoRange = false))
+        val panOnly = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0, autoRange = false) })
         panOnly.setIdleCenter(lat0, lon0)
         panOnly.panBy(-50f, 0f)
         panOnly.onFix(fixAt(0), 0)
@@ -117,7 +119,7 @@ class IdleMapTest {
     @Test
     fun doubleTapWhileIdleWithAutoOffIsKeptAfterThePan() {
         // AUTO が OFF: 位置がないあいだのダブルタップ（PAN になる）で変えた段も、PAN が終わったあと変えた段のまま（20261024-D08）
-        val e = engine(NavSettings(initialRangeKm = 2.0, autoRange = false))
+        val e = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0, autoRange = false) })
         e.setIdleCenter(lat0, lon0)
         e.zoomInAt(300f, 300f)
         assertEquals(10_000.0, e.state.rangeM, 0.0)

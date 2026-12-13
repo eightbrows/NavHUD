@@ -34,26 +34,27 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.eightbrows.navhud.R
-import io.github.eightbrows.navhud.core.io.LaunchVersions
 import io.github.eightbrows.navhud.core.nav.AltTape
-import io.github.eightbrows.navhud.core.nav.ColorTheme
-import io.github.eightbrows.navhud.core.nav.ConfirmKind
-import io.github.eightbrows.navhud.core.nav.HeadingMethod
-import io.github.eightbrows.navhud.core.nav.LanguageMode
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.PredictRingStyle
-import io.github.eightbrows.navhud.core.nav.bandResetConfirm
-import io.github.eightbrows.navhud.core.nav.changedCount
-import io.github.eightbrows.navhud.core.nav.defaultsForDisplay
-import io.github.eightbrows.navhud.core.nav.resetAllConfirm
-import io.github.eightbrows.navhud.core.nav.selectTravelMode
-import io.github.eightbrows.navhud.core.view.SettingKey
-import io.github.eightbrows.navhud.core.view.SettingsFilter
-import io.github.eightbrows.navhud.core.view.SettingsOutline
-import io.github.eightbrows.navhud.core.view.SettingsSectionDef
-import io.github.eightbrows.navhud.core.view.SettingsSectionId
-import io.github.eightbrows.navhud.core.view.SettingsSelection
-import io.github.eightbrows.navhud.core.view.SettingsView
+import io.github.eightbrows.navhud.core.settings.ColorTheme
+import io.github.eightbrows.navhud.core.settings.ConfirmKind
+import io.github.eightbrows.navhud.core.settings.HeadingMethod
+import io.github.eightbrows.navhud.core.settings.LanguageMode
+import io.github.eightbrows.navhud.core.settings.LaunchVersions
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.SettingKey
+import io.github.eightbrows.navhud.core.settings.SettingsFilter
+import io.github.eightbrows.navhud.core.settings.SettingsOutline
+import io.github.eightbrows.navhud.core.settings.SettingsSectionDef
+import io.github.eightbrows.navhud.core.settings.SettingsSectionId
+import io.github.eightbrows.navhud.core.settings.SettingsSelection
+import io.github.eightbrows.navhud.core.settings.SettingsView
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.bandResetConfirm
+import io.github.eightbrows.navhud.core.settings.changedCount
+import io.github.eightbrows.navhud.core.settings.defaultsForDisplay
+import io.github.eightbrows.navhud.core.settings.resetAllConfirm
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import io.github.eightbrows.navhud.source.PermissionStatus
 import kotlinx.coroutines.launch
 
@@ -290,16 +291,16 @@ private class SettingsBody(private val env: SettingsEnv, private val newItems: S
         val s = env.s
         when (k) {
             // 方位の出し方で使わない側は薄くして「使わない」
-            SettingKey.GPS_BOX -> LineBox(stringResource(R.string.box_gps), HudColors.HeadingGps, "GPS", used = s.headingMethod != HeadingMethod.TRACK_ONLY) {
+            SettingKey.GPS_BOX -> LineBox(stringResource(R.string.box_gps), HudColors.HeadingGps, "GPS", used = s.activePreset.headingMethod != HeadingMethod.TRACK_ONLY) {
                 for (k2 in SettingsOutline.GPS_BOX_ITEMS.filter(inner)) Single(k2)
             }
-            SettingKey.TRK_BOX -> LineBox(stringResource(R.string.box_trk), HudColors.HeadingTrack, "TRK", used = s.headingMethod != HeadingMethod.GPS) {
+            SettingKey.TRK_BOX -> LineBox(stringResource(R.string.box_trk), HudColors.HeadingTrack, "TRK", used = s.activePreset.headingMethod != HeadingMethod.GPS) {
                 for (k2 in SettingsOutline.TRK_BOX_ITEMS.filter(inner)) Single(k2)
             }
             // 全体のスイッチが OFF のときは、ほかの項目を薄くする
             SettingKey.PREDICT_GROUP -> LineBox(stringResource(R.string.predict_box), HudColors.Predict) {
                 if (inner(SettingKey.PREDICT_LINE)) Single(SettingKey.PREDICT_LINE)
-                Dimmable(!s.predictLine) {
+                Dimmable(!s.activePreset.predictLine) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         for (k2 in SettingsOutline.PREDICT_DETAIL_ITEMS.filter(inner)) Single(k2)
                     }
@@ -307,11 +308,11 @@ private class SettingsBody(private val env: SettingsEnv, private val newItems: S
             }
             SettingKey.PREDICT_RINGS_GROUP -> LineBox(stringResource(R.string.predict_rings_box), HudColors.Predict) {
                 for (k2 in SettingsOutline.PREDICT_RINGS_ITEMS.filter(inner)) {
-                    Dimmable(SettingsOutline.predictRingsDimmed(k2, s.predictRings, s.predictRingStyle == PredictRingStyle.ON_RANGE)) { Single(k2) }
+                    Dimmable(SettingsOutline.predictRingsDimmed(k2, s.activePreset.predictRings, s.activePreset.predictRingStyle == PredictRingStyle.ON_RANGE)) { Single(k2) }
                 }
             }
             SettingKey.ALT_TAPE_GROUP -> LineBox(stringResource(R.string.alt_tape_box), HudColors.AltTape) {
-                for (k2 in SettingsOutline.ALT_TAPE_ITEMS.filter(inner)) Dimmable(SettingsOutline.altTapeDimmed(k2, s.altTape)) { Single(k2) }
+                for (k2 in SettingsOutline.ALT_TAPE_ITEMS.filter(inner)) Dimmable(SettingsOutline.altTapeDimmed(k2, s.activePreset.altTape)) { Single(k2) }
             }
             else -> Single(k)
         }

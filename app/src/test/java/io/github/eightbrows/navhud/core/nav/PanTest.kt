@@ -6,6 +6,9 @@ import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.geo.Screen
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.editPreset
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudViewport
@@ -66,7 +69,7 @@ class PanTest {
     private fun engine(): NavEngine {
         val e = NavEngine(
             // AUTO の広域の限度は 20km の段（PAN の前後で AUTO が動くことを見るため）
-            NavSettings(displayMode = DisplayMode.NORTH_UP, initialRangeKm = 2.0, autoMaxRangeKm = 20.0),
+            NavSettings(displayMode = DisplayMode.NORTH_UP).editPreset { it.copy(initialRangeKm = 2.0, autoMaxRangeKm = 20.0) },
             sourceKind = SourceKind.LIVE,
         )
         e.setViewport(viewport)

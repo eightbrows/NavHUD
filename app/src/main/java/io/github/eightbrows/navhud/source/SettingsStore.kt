@@ -2,12 +2,12 @@ package io.github.eightbrows.navhud.source
 
 import android.content.Context
 import androidx.core.content.edit
-import io.github.eightbrows.navhud.core.io.LaunchVersions
-import io.github.eightbrows.navhud.core.io.VersionMemory
-import io.github.eightbrows.navhud.core.nav.ChangeCounts
-import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.SettingsCodec
 import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.settings.ChangeCounts
+import io.github.eightbrows.navhud.core.settings.LaunchVersions
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.VersionMemory
 
 /** 設定の保存（SharedPreferences）。値の変換は SettingsCodec。 */
 class SettingsStore(context: Context) {
@@ -45,7 +45,7 @@ class SettingsStore(context: Context) {
      * 移動のプリセットの選択だけを書く（20261209-D04。ほかの設定ファイルを使っているとき。選択は設定ファイルで切り替えないので、
      * 自分の設定と同じ所に置く。自分の設定のほかの値は書かない）
      */
-    fun saveTravelMode(m: io.github.eightbrows.navhud.core.nav.TravelMode) = prefs.edit { putString("travelMode", m.name) }
+    fun saveTravelMode(m: io.github.eightbrows.navhud.core.settings.TravelMode) = prefs.edit { putString("travelMode", m.name) }
 
     /** 自分の設定のコメント（20261209-D04。値ではないので NavSettings の外） */
     var mineComment: String

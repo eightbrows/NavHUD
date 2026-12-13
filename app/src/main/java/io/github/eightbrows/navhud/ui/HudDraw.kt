@@ -5,8 +5,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.nav.GroundInk
-import io.github.eightbrows.navhud.core.view.AltEdgeKind
 import io.github.eightbrows.navhud.core.view.AltMarkArrow
+import io.github.eightbrows.navhud.core.view.AltMarkKind
 import io.github.eightbrows.navhud.core.view.AltTapeBuilder
 import io.github.eightbrows.navhud.core.view.AltTapeDraw
 import io.github.eightbrows.navhud.core.view.AltTapeLayer
@@ -572,18 +572,18 @@ private fun HudPainter.drawAltTape(t: AltTapeDraw, st: HudStyles, fillPct: Int) 
  * （数字の桁数によらず、名前と三角が縦にそろう）。文字の大きさは設定（t.markSp）。どの部品も HUD のほかの文字と同じ細い黒の縁取り
  */
 private fun HudPainter.drawAltMarks(t: AltTapeDraw, st: HudStyles, groundColor: (GroundInk) -> Color) {
-    if (t.edges.isEmpty()) return
+    if (t.marks.isEmpty()) return
     val base = HudTextStyle(t.markSp, bold = true)
     fun width(s: String, style: HudTextStyle) = measure(s, style).width.toFloat()
     fun columns(style: HudTextStyle) = AltTapeBuilder.markColumns(
-        t.frame.left, AltEdgeKind.entries.maxOf { width(it.name, style) }, AltMarkArrow.entries.maxOf { width(it.glyph, style) }, width(" ", style),
+        t.frame.left, AltMarkKind.entries.maxOf { width(it.name, style) }, AltMarkArrow.entries.maxOf { width(it.glyph, style) }, width(" ", style),
     )
     val baseColumns = columns(base)
-    for (e in t.edges) {
+    for (e in t.marks) {
         val c = when (e.kind) {
-            AltEdgeKind.WP -> HudColors.Active
-            AltEdgeKind.SEA -> HudColors.AltSea
-            AltEdgeKind.AGL -> groundColor(e.ink)
+            AltMarkKind.WP -> HudColors.Active
+            AltMarkKind.SEA -> HudColors.AltSea
+            AltMarkKind.AGL -> groundColor(e.ink)
         }
         val parts = AltTapeBuilder.markParts(e)
         // 同じ高さに右の操作列のボタンがあれば、その右の端（minLeft）までに収まるよう文字を小さくする

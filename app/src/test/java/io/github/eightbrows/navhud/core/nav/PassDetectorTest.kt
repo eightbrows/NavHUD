@@ -3,6 +3,8 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.fixAt
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.editPreset
 import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -107,7 +109,7 @@ class PassDetectorTest {
         val on = run(NavSettings())
         assertTrue(on.waypoints[0].reached)
         assertEquals(1, on.nextWpIndex)
-        val off = run(NavSettings(passDetection = false))
+        val off = run(NavSettings().editPreset { it.copy(passDetection = false) })
         assertFalse(off.waypoints[0].reached)
         assertEquals(0, off.nextWpIndex)
     }

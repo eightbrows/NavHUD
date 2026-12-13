@@ -275,7 +275,7 @@ object Tuning {
     const val WALK_GS_AVERAGE_SEC = 5
     const val WALK_ETA_AVERAGE_SEC = 60
 
-    // ---- 航空機の初期値（ReachProfile.AIR。空を飛ぶ・地上を走る前提）----
+    // ---- 航空機の初期値（PresetValues.AIR。空を飛ぶ・地上を走る前提）----
     /** 到着半径 [m]（選べる値のいちばん大きい値） */
     const val AIR_ARRIVAL_RADIUS_M = 1000.0
     /** 真横通過: WP までの距離の上限 [m]・離れたとみなす距離 [m]・判定を始める速さ [km/h]（地上を走る速さより上） */
@@ -598,7 +598,7 @@ object Tuning {
     /** 文字の大きさ [sp]: 目盛りのラベル・中央の枠の高度・印（「80 AGL ▶」など）。ラベルと印は設定の % を掛ける（中央の枠には掛けない） */
     const val ALT_TAPE_LABEL_SP = 12f
     const val ALT_TAPE_VALUE_SP = 16f
-    const val ALT_TAPE_EDGE_SP = 12f
+    const val ALT_TAPE_MARK_SP = 12f
 
     /**
      * 中央の枠: 幅 [dp]（テープの右の縁から左へ。「-999」「12345」が入る幅。テープより左は地図の上に張り出す）・上下の余白 [dp]・

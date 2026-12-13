@@ -1,4 +1,4 @@
-package io.github.eightbrows.navhud.core.nav
+package io.github.eightbrows.navhud.core.settings
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

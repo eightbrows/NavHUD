@@ -4,6 +4,17 @@ import io.github.eightbrows.navhud.core.FIX_T0
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.fixSec
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.PresetValues
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.changedCount
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.presetOf
+import io.github.eightbrows.navhud.core.settings.resetCustom
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
 import org.junit.Assert.assertEquals
@@ -27,7 +38,7 @@ class PredictRingsTest {
     private val rect = HudRect(0f, 0f, 720f, 1280f)
 
     private fun engine(mode: TravelMode = TravelMode.WALK, on: Boolean = true, display: DisplayMode = DisplayMode.ARC): NavEngine =
-        NavEngine(NavSettings(displayMode = display).selectTravelMode(mode).editReach { it.copy(predictRings = on) }, zone, SourceKind.REPLAY)
+        NavEngine(NavSettings(displayMode = display).selectTravelMode(mode).editPreset { it.copy(predictRings = on) }, zone, SourceKind.REPLAY)
 
     /** 東へ v [m/s] で n 秒 */
     private fun goEast(e: NavEngine, n: Int, v: Double = 1.5): NavState {
@@ -42,20 +53,20 @@ class PredictRingsTest {
     @Test
     fun defaults() {
         // 全体はどのプリセットも OFF。自動車 30・60・120 分（ON）・ほかは OFF、歩行 5・10・15 分（ON）・ほかは OFF（20261209-D03 から 10 本）
-        assertFalse(ReachProfile.CAR.predictRings)
-        assertFalse(ReachProfile.WALK.predictRings)
-        assertFalse(NavSettings().predictRings)
+        assertFalse(PresetValues.CAR.predictRings)
+        assertFalse(PresetValues.WALK.predictRings)
+        assertFalse(NavSettings().activePreset.predictRings)
         assertEquals(
             listOf(PredictRing(true, 30), PredictRing(true, 60), PredictRing(true, 120), PredictRing(false, 240), PredictRing(false, 480))
                 + listOf(5, 10, 15, 90, 180).map { PredictRing(false, it) },
-            ReachProfile.CAR.predictRingSlots,
+            PresetValues.CAR.predictRingSlots,
         )
         assertEquals(
             listOf(PredictRing(true, 5), PredictRing(true, 10), PredictRing(true, 15), PredictRing(false, 20), PredictRing(false, 30))
                 + listOf(1, 2, 3, 40, 60).map { PredictRing(false, it) },
-            ReachProfile.WALK.predictRingSlots,
+            PresetValues.WALK.predictRingSlots,
         )
-        assertEquals(PredictRings.WALK, NavSettings().selectTravelMode(TravelMode.WALK).predictRingSlots)
+        assertEquals(PredictRings.WALK, NavSettings().selectTravelMode(TravelMode.WALK).activePreset.predictRingSlots)
         // 選べる分: 1〜600 分の中で小さい順・重なりなし、短い所が細かい（1〜10 は 1 分刻み）。初期値は全部選べる値
         val c = PredictRings.MIN_CHOICES
         assertEquals(1, c.first())
@@ -103,7 +114,7 @@ class PredictRingsTest {
         assertEquals(listOf(5, 10, 15), pr.rings.map { it.minutes })
         // 半径 = 速さ × 時間 × 進み具合の係数（歩行 0.8。20261209-D02）
         assertEquals(1.5 * 300 * 0.8, pr.rings[0].radiusM, 3.0)
-        assertEquals(1.5 * 300, goEast(NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editReach { it.copy(predictRings = true, etaFactor = 1.0) }, zone, SourceKind.REPLAY), 30)
+        assertEquals(1.5 * 300, goEast(NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(predictRings = true, etaFactor = 1.0) }, zone, SourceKind.REPLAY), 30)
             .predictRings!!.rings[0].radiusM, 3.0)
         // 全体が OFF（初期値）なら出さない
         assertNull(goEast(engine(on = false), 30).predictRings)
@@ -158,8 +169,8 @@ class PredictRingsTest {
     @Test
     fun displayOnly() {
         // 予測の距離環のオン / オフ・枠を変えても、HDG・GS・ETA・縮尺・到達の判定は同じ
-        fun run(f: (ReachProfile) -> ReachProfile): List<String> {
-            val e = NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editReach(f), zone, SourceKind.REPLAY)
+        fun run(f: (PresetValues) -> PresetValues): List<String> {
+            val e = NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editPreset(f), zone, SourceKind.REPLAY)
             e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(60.0))))
             return (0..40).map { i ->
                 val fx = fixSec(i.toDouble(), 1.5 * i, 0.3 * sin(i.toDouble()), 1.5, 90.0 + 5 * sin(i * 0.7))
@@ -178,7 +189,7 @@ class PredictRingsTest {
         // 初期値のままなら保存しない
         assertTrue(SettingsCodec.encode(NavSettings()).keys.none { "predictRing" in it })
         // 変えた所: 全体 1・4 本目の ON と分で 3
-        val c = NavSettings().selectTravelMode(TravelMode.WALK).editReach { p ->
+        val c = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { p ->
             p.copy(predictRings = true, predictRingSlots = p.predictRingSlots.mapIndexed { k, r -> if (k == 3) PredictRing(true, 40) else r })
         }
         assertEquals(3, c.changedCount(TravelMode.WALK))
@@ -190,20 +201,20 @@ class PredictRingsTest {
         assertEquals(c, SettingsCodec.decode(enc))
         // 範囲の外・選べない値は、そのプリセットの初期値（歩行の 2 本目は 10 分、4 本目は 20 分）
         for (bad in listOf("0", "11", "601", "35", "abc", "-5")) {
-            val d = SettingsCodec.decode(enc + mapOf("walk.predictRing2Min" to bad, "walk.predictRing4Min" to bad)).walkProfile
+            val d = SettingsCodec.decode(enc + mapOf("walk.predictRing2Min" to bad, "walk.predictRing4Min" to bad)).walkPreset
             assertEquals(bad, 10, d.predictRingSlots[1].min)
             assertEquals(bad, 20, d.predictRingSlots[3].min)
             assertTrue(d.predictRingSlots[3].on)
         }
         // 自動車の範囲の外は自動車の初期値
-        val car = SettingsCodec.decode(mapOf(SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT, "car.predictRing1Min" to "1000")).carProfile
+        val car = SettingsCodec.decode(mapOf(SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT, "car.predictRing1Min" to "1000")).carPreset
         assertEquals(30, car.predictRingSlots[0].min)
         // カスタムは元の初期値と比べる・読む（歩行から作ったカスタムの 5・10・15 分は変えた所でない）
         val cu = NavSettings().resetCustom(TravelMode.CUSTOM2, TravelMode.WALK)
-        assertEquals(PredictRings.WALK, cu.profileOf(TravelMode.CUSTOM2).predictRingSlots)
+        assertEquals(PredictRings.WALK, cu.presetOf(TravelMode.CUSTOM2).predictRingSlots)
         assertEquals(0, cu.changedCount(TravelMode.CUSTOM2))
         val cuBad = SettingsCodec.decode(SettingsCodec.encode(cu) + mapOf("custom2.predictRing3Min" to "7000"))
-        assertEquals(15, cuBad.profileOf(TravelMode.CUSTOM2).predictRingSlots[2].min)
+        assertEquals(15, cuBad.presetOf(TravelMode.CUSTOM2).predictRingSlots[2].min)
         // 名前は設定の名前（保存のときの片付けで消さない）
         assertTrue(SettingsCodec.isSettingsKey("walk.predictRing4Min"))
         assertFalse(SettingsCodec.isObsoleteKey("walk.predictRing4Min"))

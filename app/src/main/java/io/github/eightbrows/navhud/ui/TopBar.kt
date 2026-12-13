@@ -43,11 +43,11 @@ import io.github.eightbrows.navhud.core.model.HeadingSrc
 import io.github.eightbrows.navhud.core.nav.FixBlink
 import io.github.eightbrows.navhud.core.nav.FixStatus
 import io.github.eightbrows.navhud.core.nav.NavState
-import io.github.eightbrows.navhud.core.nav.TravelMode
+import io.github.eightbrows.navhud.core.settings.TravelMode
 import io.github.eightbrows.navhud.core.view.MainLayout
 import io.github.eightbrows.navhud.core.view.TopBarFit
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 /**
  * 上部バー: 「プリセット ｜ 識別名 ｜（まん中）｜ ARC ｜ ⚙」。
@@ -87,16 +87,19 @@ internal fun TopBar(
         // 識別名は全角 4 文字と今の識別名の幅の大きい方で見積もる
         // ボタン 1 つの文字のほかの幅 [dp]: 内側の左右の余白と枠（左右 1dp）、丸めの分 1dp
         val buttonPadDp = hudButtonPadH(false).value * Tuning.TOP_BAR_BUTTON_PAD_SCALE * 2 + 3f
-        fun textDp(t: String) = with(density) { tm.measure(t, hudButtonStyle(false)).size.width.toDp().value }
-        val gearW = MainLayout.gearWidthDp(textDp(MainLayout.SETTINGS_LABEL), buttonPadDp).dp
-        val scale = with(density) {
+        // 文字を測るのは、名前・画面の幅・文字の大きさが変わったときだけ（0.2 秒ごとの位置の更新では測り直さない）
+        val maxWidthPx = constraints.maxWidth
+        val (gearW, scale) = remember(presetNames, shortName, density, maxWidthPx) {
+            fun textDp(t: String) = with(density) { tm.measure(t, hudButtonStyle(false)).size.width.toDp().value }
+            val gearDp = textDp(MainLayout.SETTINGS_LABEL)
             val widest = MainLayout.longestBy(presetNames) { textDp(it) }
             val widestShort = MainLayout.longestBy(listOf(MainLayout.SHORT_NAME_REFERENCE, shortName)) { textDp(it) }
             val widths = MainLayout.topBarWidths(
                 presetDp = textDp(widest), shortDp = textDp(widestShort), statusDp = textDp(MainLayout.NO_FIX_LABEL),
-                displayDp = textDp(MainLayout.LONGEST_DISPLAY), gearDp = textDp(MainLayout.SETTINGS_LABEL), buttonPadDp = buttonPadDp,
+                displayDp = textDp(MainLayout.LONGEST_DISPLAY), gearDp = gearDp, buttonPadDp = buttonPadDp,
             )
-            TopBarFit.textScale(constraints.maxWidth.toDp().value, widths.scaledTextDp, widths.fixedDp)
+            MainLayout.gearWidthDp(gearDp, buttonPadDp).dp to
+                TopBarFit.textScale(with(density) { maxWidthPx.toDp().value }, widths.scaledTextDp, widths.fixedDp)
         }
         val pad = Tuning.TOP_BAR_BUTTON_PAD_SCALE
         val h = Tuning.TOP_BAR_BUTTON_HEIGHT_DP.dp
@@ -230,7 +233,9 @@ private fun FixStatusBadge(status: FixStatus, blink: FixBlink, textScale: Float,
     }
     val strong = status != FixStatus.FIX
     val tm = rememberTextMeasurer()
-    val w = with(LocalDensity.current) { tm.measure(MainLayout.NO_FIX_LABEL, style.copy(fontWeight = FontWeight.Bold)).size.width.toDp() }
+    val density = LocalDensity.current
+    // 枠の幅は文字の大きさが変わったときだけ測る
+    val w = remember(textScale, density) { with(density) { tm.measure(MainLayout.NO_FIX_LABEL, style.copy(fontWeight = FontWeight.Bold)).size.width.toDp() } }
     // WEAK・NO FIX になってから 30 秒は 0.5 秒ずつ点く・消える（core の FixBlink。時計は端末の経過時間）。
     // 消えている間も文字を出す（core の FixLook）: WEAK は明るい黄色 ⇔ 暗い黄色、NO FIX は反転 ⇔ 通常（暗い地に赤の文字）。
     // 30 秒たったら点いたまま

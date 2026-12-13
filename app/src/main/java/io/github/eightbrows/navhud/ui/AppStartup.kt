@@ -2,7 +2,7 @@ package io.github.eightbrows.navhud.ui
 
 import android.app.Application
 import android.content.Context
-import io.github.eightbrows.navhud.core.nav.SettingsLibrary
+import io.github.eightbrows.navhud.core.settings.SettingsLibrary
 import io.github.eightbrows.navhud.source.SettingsFileStore
 import io.github.eightbrows.navhud.source.SettingsStore
 import kotlinx.coroutines.CoroutineScope

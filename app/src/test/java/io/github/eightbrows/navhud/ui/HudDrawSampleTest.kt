@@ -7,13 +7,13 @@ import io.github.eightbrows.navhud.core.io.BaseMapFile
 import io.github.eightbrows.navhud.core.io.TrackCsv
 import io.github.eightbrows.navhud.core.io.WaypointCsv
 import io.github.eightbrows.navhud.core.model.Waypoint
-import io.github.eightbrows.navhud.core.nav.DisplayMode
 import io.github.eightbrows.navhud.core.nav.NavEngine
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.NavState
-import io.github.eightbrows.navhud.core.nav.TravelMode
-import io.github.eightbrows.navhud.core.nav.editReach
-import io.github.eightbrows.navhud.core.nav.selectTravelMode
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudScene
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
@@ -42,6 +42,9 @@ class HudDrawSampleTest {
 
     /** HudScene の文字の形のうち、版で書き方だけが変わる所をそろえる（予測の距離環の文字そのもの） */
     private fun sceneText(s: HudScene) = s.toString().replace(Regex(", text=[^,)]*"), "")
+
+    /** NavState の文字（設定は入力なので除く。設定の読み書きは SettingsCodecDumpTest で比べる） */
+    private fun stateText(s: NavState) = s.toString().replace(s.settings.toString(), "settings")
 
     private class Lang(val name: String, val ring: String, val keep: String)
 
@@ -74,7 +77,7 @@ class HudDrawSampleTest {
                 for (mode in listOf(TravelMode.CAR, TravelMode.WALK, TravelMode.AIR)) for (d in DisplayMode.entries) for (x in 0..1) {
                     if (lang.name == "en" && x == 0) continue
                     var s = NavSettings(displayMode = d).selectTravelMode(mode)
-                    if (x == 1) s = s.editReach { it.copy(predictRings = true, predictLine = true, altTape = it.altTape.copy(on = true)) }
+                    if (x == 1) s = s.editPreset { it.copy(predictRings = true, predictLine = true, altTape = it.altTape.copy(on = true)) }
                     val e = NavEngine(s, ZoneId.of("Asia/Tokyo"))
                     e.setWaypoints(wps)
                     // 背景地図と軌跡の覚え: 点を受け取った直後の画面を先に作り、0.5 秒あとの画面はその覚えを使う（同じ位置）
@@ -100,7 +103,7 @@ class HudDrawSampleTest {
                             rec.drawHud(sc, density, t.settings.buttonOpacityPct / 100f, HudSceneBuilder.ringSp(t.settings), HudSceneBuilder.predictSp(t.settings), t.settings.altFillPct, drawCache)
                             total += rec.count
                             texts += rec.measured.size
-                            sb.append(i).append('\t').append(sha(st.toString())).append('\t').append(sha(t.toString())).append('\t').append(sha(sceneText(sc)))
+                            sb.append(i).append('\t').append(sha(stateText(st))).append('\t').append(sha(stateText(t))).append('\t').append(sha(sceneText(sc)))
                                 .append('\t').append(hex(md.digest())).append('\t').append(rec.count).append('\t').append(ring.toString().trim()).append('\n')
                         }
                     }

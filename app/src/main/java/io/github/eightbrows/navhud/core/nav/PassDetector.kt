@@ -3,6 +3,8 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.activePreset
 import kotlin.math.hypot
 
 /**
@@ -47,9 +49,9 @@ class PassDetector {
             farSinceMs = null
             return false
         }
-        if (now >= minDistM + s.passDepartM) {
+        if (now >= minDistM + s.activePreset.passDepartM) {
             val since = farSinceMs ?: fix.timeMs.also { farSinceMs = it }
-            return fix.timeMs - since >= s.passHoldSec * 1000L
+            return fix.timeMs - since >= s.activePreset.passHoldSec * 1000L
         }
         farSinceMs = null
         return false
@@ -58,7 +60,7 @@ class PassDetector {
     companion object {
         /** 最接近距離の上限。WP ごとの到達半径があれば max(全体の上限, 半径 × 3)。 */
         fun maxApproachM(wp: Waypoint, s: NavSettings): Double =
-            maxOf(s.passMaxApproachM, (wp.radiusM ?: 0.0) * 3)
+            maxOf(s.activePreset.passMaxApproachM, (wp.radiusM ?: 0.0) * 3)
 
         /** WP から線分 a→b への最短距離 [m]（WP を原点とする平面近似）。 */
         fun segmentDistanceM(a: Fix, b: Fix, wp: Waypoint): Double {

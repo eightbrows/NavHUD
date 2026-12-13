@@ -4,8 +4,9 @@ import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.nav.NavEngine
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.editPreset
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -26,7 +27,7 @@ class PassTimingSampleTest {
         private val OFFSETS = listOf(10.0, 30.0, 50.0, 70.0, 90.0)
 
         /** 前の規則（D05 まで）: 到達半径 100m、真横通過なし、通過判定 300m・+50m・5 秒 */
-        val OLD = NavSettings(reachRadiusM = 100.0, sidePass = false)
+        val OLD = NavSettings().editPreset { it.copy(reachRadiusM = 100.0, sidePass = false) }
 
         /** 新しい規則: 自動車の推奨値（到着半径 30m、真横通過 150m・+10m、通過判定） */
         val NEW = NavSettings()

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.nav.NavState
+import io.github.eightbrows.navhud.core.settings.activePreset
 import io.github.eightbrows.navhud.core.view.HudFormat
 import java.time.ZoneId
 import java.util.Locale
@@ -81,7 +82,7 @@ fun DebugScreen(
         Line("ALT", state.altM?.let { "%.0f m".format(Locale.US, it) } ?: "---", value)
         Line("GS", state.groundSpeedMps?.let { "%.1f km/h".format(Locale.US, it * 3.6) } ?: "---", value)
         Line("HDG", state.heading.deg?.let { "%03.0f°".format(Locale.US, it) } ?: "---", value)
-        Line("HDG SRC", "${state.heading.src}  (${state.settings.headingMethod})", value)
+        Line("HDG SRC", "${state.heading.src}  (${state.settings.activePreset.headingMethod})", value)
         Line("V/S", state.verticalSpeedMpm?.let { "%+.1f m/min".format(Locale.US, it) } ?: "---", value)
 
         val next = state.nextWpIndex

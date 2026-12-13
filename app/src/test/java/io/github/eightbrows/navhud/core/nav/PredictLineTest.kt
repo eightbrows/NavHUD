@@ -5,6 +5,18 @@ import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.fixSec
 import io.github.eightbrows.navhud.core.geo.EN
 import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.PresetFields
+import io.github.eightbrows.navhud.core.settings.PresetValues
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.changedCount
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.presetOf
+import io.github.eightbrows.navhud.core.settings.resetCustom
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudRect
@@ -179,7 +191,7 @@ class PredictLineTest {
     }
 
     private fun walkEngine(on: Boolean = true, mode: DisplayMode = DisplayMode.ARC): NavEngine {
-        val s = NavSettings(displayMode = mode).selectTravelMode(TravelMode.WALK).editReach { it.copy(predictLine = on) }
+        val s = NavSettings(displayMode = mode).selectTravelMode(TravelMode.WALK).editPreset { it.copy(predictLine = on) }
         return NavEngine(s, zone, SourceKind.REPLAY)
     }
 
@@ -197,8 +209,8 @@ class PredictLineTest {
     fun hiddenWhenOffStoppedPanOrNoFix() {
         // オフ（どのプリセットも初期値はオフ）なら出さない
         assertNull(walkEast(walkEngine(on = false), 20).predict)
-        assertFalse(ReachProfile.CAR.predictLine)
-        assertFalse(ReachProfile.WALK.predictLine)
+        assertFalse(PresetValues.CAR.predictLine)
+        assertFalse(PresetValues.WALK.predictLine)
         val e = walkEngine()
         val st = walkEast(e, 20)
         val pr = assertNotNull(st.predict).let { st.predict!! }
@@ -295,7 +307,7 @@ class PredictLineTest {
     @Test
     fun hiddenWhileHeadingHeld() {
         // 20261209-D02: 画面の HDG が止めた向き（HLD）を保っている間は描かない（判定は HDG の止め方と同じ。自動車 4 / 6 km/h）
-        val s = NavSettings().selectTravelMode(TravelMode.CAR).editReach { it.copy(predictLine = true) }
+        val s = NavSettings().selectTravelMode(TravelMode.CAR).editPreset { it.copy(predictLine = true) }
         val e = NavEngine(s, zone, SourceKind.REPLAY)
         var x = 0.0
         fun drive(from: Int, to: Int, v: Double): List<NavState> = (from..to).map { i ->
@@ -316,7 +328,7 @@ class PredictLineTest {
         assertFalse(back.heading.held)
         assertNotNull(back.predict)
         // 歩行（位置だけ）は HLD にならない: 同じ遅さでも描く
-        val w = NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editReach { it.copy(predictLine = true) }, zone, SourceKind.REPLAY)
+        val w = NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(predictLine = true) }, zone, SourceKind.REPLAY)
         var y = 0.0
         val ws = (0..40).map { i ->
             y += 0.8
@@ -330,8 +342,8 @@ class PredictLineTest {
     @Test
     fun displayOnly() {
         // 予測の線のオン / オフ・設定を変えても、HDG・GS・ETA・縮尺・到達の判定の元になる値は変わらない（線だけ）
-        fun run(f: (ReachProfile) -> ReachProfile): List<String> {
-            val e = NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editReach(f), zone, SourceKind.REPLAY)
+        fun run(f: (PresetValues) -> PresetValues): List<String> {
+            val e = NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editPreset(f), zone, SourceKind.REPLAY)
             e.setWaypoints(listOf(io.github.eightbrows.navhud.core.model.Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(60.0))))
             return (0..40).map { i ->
                 val f = fixSec(i.toDouble(), 1.5 * i, 0.3 * sin(i.toDouble()), 1.5, 90.0 + 5 * sin(i * 0.7))
@@ -347,14 +359,14 @@ class PredictLineTest {
     @Test
     fun settingsDefaultsAndSaving() {
         // 初期値: どのプリセットもオフ・反応の速さ 3（q 0.5）・ならす 4 秒・弱まる 2 秒。予測する秒数は自動車 30 秒・歩行 10 秒
-        for (p in listOf(ReachProfile.CAR, ReachProfile.WALK)) {
+        for (p in listOf(PresetValues.CAR, PresetValues.WALK)) {
             assertEquals(false, p.predictLine)
             assertEquals(3, p.predictResponse)
             assertEquals(4, p.predictTurnSmoothSec)
             assertEquals(2.0, p.predictTurnDecaySec, 0.0)
         }
-        assertEquals(30, ReachProfile.CAR.predictAheadSec)
-        assertEquals(10, ReachProfile.WALK.predictAheadSec)
+        assertEquals(30, PresetValues.CAR.predictAheadSec)
+        assertEquals(10, PresetValues.WALK.predictAheadSec)
         assertEquals(0.5, PredictLine.qOf(3), 0.0)
         assertEquals(listOf(0.1, 0.2, 0.5, 1.0, 2.0), (1..5).map(PredictLine::qOf))
         assertEquals(1..5, NavSettings.PREDICT_RESPONSE_RANGE)
@@ -362,16 +374,16 @@ class PredictLineTest {
         assertEquals(listOf(0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0), NavSettings.PREDICT_TURN_DECAY_CHOICES_SEC)
         assertEquals((5..60 step 5).toList(), NavSettings.PREDICT_AHEAD_CHOICES_SEC)
         // 今の値は選んでいるプリセットの値
-        assertEquals(10, NavSettings().selectTravelMode(TravelMode.WALK).predictAheadSec)
-        assertEquals(30, NavSettings().predictAheadSec)
+        assertEquals(10, NavSettings().selectTravelMode(TravelMode.WALK).activePreset.predictAheadSec)
+        assertEquals(30, NavSettings().activePreset.predictAheadSec)
         // 初期値のままなら保存しない
         assertTrue(SettingsCodec.encode(NavSettings().selectTravelMode(TravelMode.WALK)).keys.none { "predict" in it })
         // 予測する秒数（20261209-D01 で「線の長さ」から替えた）: 保存のキーは前の predictLengthSec のまま、同じ数として読む
-        assertEquals(45, SettingsCodec.decode(mapOf(SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT, "walk.predictLengthSec" to "45")).walkProfile.predictAheadSec)
-        assertEquals(20, SettingsCodec.decode(mapOf(SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT, "car.predictLengthSec" to "20")).carProfile.predictAheadSec)
+        assertEquals(45, SettingsCodec.decode(mapOf(SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT, "walk.predictLengthSec" to "45")).walkPreset.predictAheadSec)
+        assertEquals(20, SettingsCodec.decode(mapOf(SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT, "car.predictLengthSec" to "20")).carPreset.predictAheadSec)
         // 変えたら変えた所（5 つ）。保存して読むと同じ
         val c = NavSettings().selectTravelMode(TravelMode.WALK)
-            .editReach { it.copy(predictLine = true, predictResponse = 1, predictTurnSmoothSec = 7, predictTurnDecaySec = 0.5, predictAheadSec = 45) }
+            .editPreset { it.copy(predictLine = true, predictResponse = 1, predictTurnSmoothSec = 7, predictTurnDecaySec = 0.5, predictAheadSec = 45) }
         assertEquals(5, c.changedCount(TravelMode.WALK))
         val enc = SettingsCodec.encode(c)
         assertEquals("true", enc["walk.predictLine"])
@@ -383,7 +395,7 @@ class PredictLineTest {
         // 範囲の外・選べない値は、そのプリセットの初期値
         val bad = SettingsCodec.decode(
             enc + mapOf("walk.predictResponse" to "6", "walk.predictTurnSmoothSec" to "0", "walk.predictTurnDecaySec" to "2.5", "walk.predictLengthSec" to "7"),
-        ).walkProfile
+        ).walkPreset
         assertEquals(3, bad.predictResponse)
         assertEquals(4, bad.predictTurnSmoothSec)
         assertEquals(2.0, bad.predictTurnDecaySec, 0.0)
@@ -391,7 +403,7 @@ class PredictLineTest {
         assertEquals(true, bad.predictLine)
         // カスタムは元の初期値と比べる（歩行から作ったカスタムの予測する秒数 10 秒は変えた所でない）
         val cu = NavSettings().resetCustom(TravelMode.CUSTOM1, TravelMode.WALK)
-        assertEquals(10, cu.profileOf(TravelMode.CUSTOM1).predictAheadSec)
+        assertEquals(10, cu.presetOf(TravelMode.CUSTOM1).predictAheadSec)
         assertEquals(0, cu.changedCount(TravelMode.CUSTOM1))
     }
 
@@ -411,8 +423,8 @@ class PredictLineTest {
         val b = SettingsCodec.decode(other)
         assertEquals(b, a)
         assertEquals(TravelMode.WALK, a.travelMode)
-        assertEquals(5, a.carProfile.trackStepM)
-        assertEquals(30.0, a.walkProfile.reachRadiusM, 0.0)
+        assertEquals(5, a.carPreset.trackStepM)
+        assertEquals(30.0, a.walkPreset.reachRadiusM, 0.0)
         // 変えた所の数に入らない（自動車は軌跡の点の間隔だけ・歩行は到着半径だけ）
         assertEquals(1, a.changedCount(TravelMode.CAR))
         assertEquals(1, a.changedCount(TravelMode.WALK))

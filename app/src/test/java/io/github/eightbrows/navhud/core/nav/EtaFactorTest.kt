@@ -3,6 +3,14 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.fixSec
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.PresetValues
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.changedCount
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -21,9 +29,9 @@ class EtaFactorTest {
 
     @Test
     fun defaultsAndChoices() {
-        assertEquals(0.6, ReachProfile.CAR.etaFactor, 0.0)
-        assertEquals(0.8, ReachProfile.WALK.etaFactor, 0.0)
-        assertEquals(0.6, NavSettings().etaFactor, 0.0)
+        assertEquals(0.6, PresetValues.CAR.etaFactor, 0.0)
+        assertEquals(0.8, PresetValues.WALK.etaFactor, 0.0)
+        assertEquals(0.6, NavSettings().activePreset.etaFactor, 0.0)
         val c = NavSettings.ETA_FACTOR_CHOICES
         assertEquals(15, c.size)
         assertEquals(0.3, c.first(), 1e-12)
@@ -40,7 +48,7 @@ class EtaFactorTest {
     fun settingsSaving() {
         // 初期値のままなら保存しない。変えた所は 1 つ
         assertTrue(SettingsCodec.encode(NavSettings()).keys.none { "etaFactor" in it })
-        val c = NavSettings().editReach { it.copy(etaFactor = 1.0) }
+        val c = NavSettings().editPreset { it.copy(etaFactor = 1.0) }
         assertEquals(1, c.changedCount(TravelMode.CAR))
         val enc = SettingsCodec.encode(c)
         assertEquals("1.0", enc["car.etaFactor"])
@@ -48,16 +56,16 @@ class EtaFactorTest {
         // 範囲の外・選べない値は、そのプリセットの初期値
         for (bad in listOf("0.25", "0.62", "1.5", "x", "NaN")) {
             val d = SettingsCodec.decode(enc + mapOf("car.etaFactor" to bad, "walk.etaFactor" to bad))
-            assertEquals(bad, 0.6, d.carProfile.etaFactor, 0.0)
-            assertEquals(bad, 0.8, d.walkProfile.etaFactor, 0.0)
+            assertEquals(bad, 0.6, d.carPreset.etaFactor, 0.0)
+            assertEquals(bad, 0.8, d.walkPreset.etaFactor, 0.0)
         }
-        assertEquals(0.35, SettingsCodec.decode(mapOf(SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT, "walk.etaFactor" to "0.35")).walkProfile.etaFactor, 1e-12)
+        assertEquals(0.35, SettingsCodec.decode(mapOf(SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT, "walk.etaFactor" to "0.35")).walkPreset.etaFactor, 1e-12)
         assertTrue(SettingsCodec.isSettingsKey("car.etaFactor"))
     }
 
     /** 東へ v [m/s] で走り、点ごとの状態を返す（WP は東 5 km） */
-    private fun run(mode: TravelMode, edit: (ReachProfile) -> ReachProfile, v: Double = 10.0): List<NavState> {
-        val e = NavEngine(NavSettings().selectTravelMode(mode).editReach(edit), zone, SourceKind.REPLAY)
+    private fun run(mode: TravelMode, edit: (PresetValues) -> PresetValues, v: Double = 10.0): List<NavState> {
+        val e = NavEngine(NavSettings().selectTravelMode(mode).editPreset(edit), zone, SourceKind.REPLAY)
         e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(5000.0))))
         return (0..60).map { i ->
             val f = fixSec(i.toDouble(), v * i, 0.3 * sin(i.toDouble()), v, 90.0 + 3 * sin(i * 0.7))

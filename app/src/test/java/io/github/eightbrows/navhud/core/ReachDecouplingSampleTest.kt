@@ -5,8 +5,9 @@ import io.github.eightbrows.navhud.core.io.SessionZip
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.nav.NavEngine
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.editPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -95,7 +96,7 @@ class ReachDecouplingSampleTest {
         val base = results(NavSettings(), cases)
         // 前の初期値 7 / 11 km/h・とても低い 2 / 4 km/h・とても高い 20 / 30 km/h でも、到達の判定は同じ
         for ((enter, exit) in listOf(7 to 11, 2 to 4, 20 to 30)) {
-            val s = NavSettings(holdEnterSpeedMps = NavSettings.kmhToMps(enter), holdExitSpeedMps = NavSettings.kmhToMps(exit))
+            val s = NavSettings().editPreset { it.copy(holdEnterKmh = enter, holdExitKmh = exit) }
             val r = results(s, cases)
             val diff = base.indices.filter { base[it] != r[it] }.map { "${base[it]} → ${r[it]}" }
             assertEquals("$enter / $exit km/h で変わった WP:\n" + diff.take(20).joinToString("\n"), 0, diff.size)

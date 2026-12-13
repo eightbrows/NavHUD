@@ -3,6 +3,8 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.activePreset
 import kotlin.math.abs
 
 /**
@@ -32,7 +34,7 @@ class SidePassDetector {
      * @param key 次の WP を見分けるキー（番号と座標など）。変わったら記録をリセットする
      */
     fun update(fix: Fix, wp: Waypoint, key: Any, s: NavSettings): Boolean =
-        track(fix, wp, key, s) { now -> s.sidePass && now <= s.sidePassMaxM }
+        track(fix, wp, key, s) { now -> s.activePreset.sidePass && now <= s.activePreset.sidePassMaxM }
 
     /**
      * 到達した WP を「通り過ぎた」か（§6.1 の AUTO の待機）。真横通過と同じ条件（判定を始める速さ・方位・WP が真横か後ろ・
@@ -55,11 +57,11 @@ class SidePassDetector {
         // 走行中で、GPS 方位が使えるとき（判定を始める速さ以上。方位の止める / 戻す速度とは別の値）
         val speed = fix.speedMps ?: return false
         val course = fix.bearingDeg ?: return false
-        if (speed < NavSettings.kmhToMps(s.sidePassMinKmh)) return false
-        fix.bearingAccDeg?.let { if (it > s.maxGpsBearingAccDeg) return false }
+        if (speed < NavSettings.kmhToMps(s.activePreset.sidePassMinKmh)) return false
+        fix.bearingAccDeg?.let { if (it > s.activePreset.maxBearingAccDeg) return false }
         // WP が真横か後ろ
         val toWp = Geo.bearingDeg(fix.lat, fix.lon, wp.lat, wp.lon)
         if (abs(Geo.angleDiff(course.toDouble(), toWp)) < 90.0) return false
-        return now >= minDistM + s.sidePassDepartM
+        return now >= minDistM + s.activePreset.sidePassDepartM
     }
 }

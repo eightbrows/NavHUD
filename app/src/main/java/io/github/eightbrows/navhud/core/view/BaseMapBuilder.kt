@@ -15,7 +15,7 @@ import io.github.eightbrows.navhud.core.io.WaterKind
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
-import io.github.eightbrows.navhud.core.nav.NavSettings
+import io.github.eightbrows.navhud.core.settings.NavSettings
 import kotlin.math.cos
 import kotlin.math.sin
 

@@ -26,18 +26,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.eightbrows.navhud.R
-import io.github.eightbrows.navhud.core.nav.ConfirmKind
-import io.github.eightbrows.navhud.core.nav.LanguageMode
-import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.TravelMode
-import io.github.eightbrows.navhud.core.nav.baseOf
-import io.github.eightbrows.navhud.core.nav.changedCount
-import io.github.eightbrows.navhud.core.nav.commonChangedCount
-import io.github.eightbrows.navhud.core.nav.copyConfirm
-import io.github.eightbrows.navhud.core.nav.copyToCustom
-import io.github.eightbrows.navhud.core.nav.customIndex
-import io.github.eightbrows.navhud.core.nav.resetCustom
-import io.github.eightbrows.navhud.core.nav.resetPreset
+import io.github.eightbrows.navhud.core.settings.ConfirmKind
+import io.github.eightbrows.navhud.core.settings.LanguageMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.baseOf
+import io.github.eightbrows.navhud.core.settings.changedCount
+import io.github.eightbrows.navhud.core.settings.commonChangedCount
+import io.github.eightbrows.navhud.core.settings.copyConfirm
+import io.github.eightbrows.navhud.core.settings.copyToCustom
+import io.github.eightbrows.navhud.core.settings.customIndex
+import io.github.eightbrows.navhud.core.settings.resetCustom
+import io.github.eightbrows.navhud.core.settings.resetPreset
 
 // ---- 移動のプリセットの帯と確かめの枠----
 

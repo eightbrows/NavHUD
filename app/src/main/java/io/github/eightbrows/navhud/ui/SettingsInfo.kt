@@ -18,7 +18,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.eightbrows.navhud.R
-import io.github.eightbrows.navhud.core.view.SettingKey
+import io.github.eightbrows.navhud.core.settings.SettingKey
 import io.github.eightbrows.navhud.source.AppPermission
 
 /** 権限・情報・データの出典（見るだけ） */

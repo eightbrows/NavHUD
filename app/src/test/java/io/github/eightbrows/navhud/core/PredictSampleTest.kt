@@ -2,15 +2,16 @@ package io.github.eightbrows.navhud.core
 
 import io.github.eightbrows.navhud.core.io.TrackCsv
 import io.github.eightbrows.navhud.core.model.Fix
-import io.github.eightbrows.navhud.core.nav.DisplayMode
 import io.github.eightbrows.navhud.core.nav.KeepRing
 import io.github.eightbrows.navhud.core.nav.NavEngine
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.PredictLine
 import io.github.eightbrows.navhud.core.nav.SourceKind
-import io.github.eightbrows.navhud.core.nav.TravelMode
-import io.github.eightbrows.navhud.core.nav.editReach
-import io.github.eightbrows.navhud.core.nav.selectTravelMode
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -64,7 +65,7 @@ class PredictSampleTest {
     private fun dump(name: String, fixes: List<Fix>, mode: TravelMode, response: Int, out: File, display: DisplayMode = DisplayMode.ARC): Int {
         val rangeKm = if (mode == TravelMode.WALK) 0.1 else 1.0
         val nup = display == DisplayMode.NORTH_UP
-        val s = NavSettings(displayMode = display).selectTravelMode(mode).editReach {
+        val s = NavSettings(displayMode = display).selectTravelMode(mode).editPreset {
             it.copy(predictLine = true, predictResponse = response, autoRange = false, initialRangeKm = rangeKm)
         }
         val e = NavEngine(s, ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY)
@@ -164,10 +165,10 @@ class PredictSampleTest {
         // 速さの並び（時刻・係数を掛けた ETA の速さ [m/s]。速さがない点は空）: 切り替わりの決まりの比べ（調べ）に使う
         File(out, "keep_speed.csv").bufferedWriter().use { w ->
             w.write("time_ms,speed_mps\n")
-            val s = NavSettings().selectTravelMode(TravelMode.CAR).editReach { it.copy(predictRings = true) }
+            val s = NavSettings().selectTravelMode(TravelMode.CAR).editPreset { it.copy(predictRings = true) }
             val e = NavEngine(s, ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY)
             for (fix in fixes) {
-                val v = e.onFix(fix, fix.timeMs).predictRings?.speedMps?.times(s.etaFactor)
+                val v = e.onFix(fix, fix.timeMs).predictRings?.speedMps?.times(s.activePreset.etaFactor)
                 w.write("${fix.timeMs},${v ?: ""}\n")
             }
         }
@@ -182,7 +183,7 @@ class PredictSampleTest {
             w.write("mode,range_km,limit_m,d03_limit_m,d03_shown_min,d03_switches,d03_per_min,shown_min,switches,per_min,switches_nohyst,per_min_nohyst,appear,gone_after_1min,max_r1min_before_gone_m,min_r1min_after_gone_m,values\n")
             for (mode in DisplayMode.entries) for (rangeKm in listOf(0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0)) {
                 val s = NavSettings(displayMode = mode).selectTravelMode(TravelMode.CAR)
-                    .editReach { it.copy(predictRings = true, autoRange = false, initialRangeKm = rangeKm) }
+                    .editPreset { it.copy(predictRings = true, autoRange = false, initialRangeKm = rangeKm) }
                 val e = NavEngine(s, ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY)
                 e.setViewport(vp)
                 val noHyst = KeepRing(upMargin = 0.0, upHoldMs = 0L)
@@ -209,19 +210,19 @@ class PredictSampleTest {
                     val pr = st.predictRings
                     val k = pr?.keep?.minutes
                     limitM = vp.keepRingLimitM(st.rangeM, st.settings)
-                    val k0 = pr?.let { noHyst.update(it.speedMps * s.etaFactor, limitM, fix.timeMs) }.also { if (pr == null) noHyst.reset() }
+                    val k0 = pr?.let { noHyst.update(it.speedMps * s.activePreset.etaFactor, limitM, fix.timeMs) }.also { if (pr == null) noHyst.reset() }
                     if (k != null && prev != null && k != prev) sw++
                     if (k != null && prev == null) appear++
                     // 1 分の環が消えた（速さが上がって 1 分でも縁を越えた）: 消える直前の半径
                     if (pr != null && k == null && prev == 1) {
                         gone1++
                         maxR1 = maxOf(maxR1, prevR ?: 0.0)
-                        minAfter = minOf(minAfter, pr.speedMps * s.etaFactor * 60.0)
+                        minAfter = minOf(minAfter, pr.speedMps * s.activePreset.etaFactor * 60.0)
                         // 消えるのは 1 分の環が縁を越えたときだけ
-                        assertTrue("$mode $rangeKm", pr.speedMps * s.etaFactor * 60.0 > limitM)
+                        assertTrue("$mode $rangeKm", pr.speedMps * s.activePreset.etaFactor * 60.0 > limitM)
                     }
                     if (k0 != null && prev0 != null && k0 != prev0) sw0++
-                    val kd = pr?.let { d03.update(it.speedMps * s.etaFactor, st.rangeM, fix.timeMs) }.also { if (pr == null) d03.reset() }
+                    val kd = pr?.let { d03.update(it.speedMps * s.activePreset.etaFactor, st.rangeM, fix.timeMs) }.also { if (pr == null) d03.reset() }
                     if (kd != null && prevD != null && kd != prevD) swD++
                     if (kd != null && prevD != null) lastT?.let { shownD += fix.timeMs - it }
                     prevD = kd

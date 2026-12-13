@@ -5,7 +5,7 @@
 
 ## ビルド・テスト
 - 単体テスト: `./gradlew test`（Windows では `gradlew.bat test`）
-- 調べ用のテスト（20261213-D01）: `./gradlew testDebugUnitTest -Pstudy`。記録全体を細かく見る・調べの道具（tools/）のために書き出す・時間を測るテストで、JUnit の印 `@Category(StudyTest::class)`（app/src/test の core/StudyTest.kt）を付ける。ふだんの `test` では動かず、`-Pstudy` を付けると調べ用だけが動く（分け方は app/build.gradle.kts の testOptions）。今は PredictSampleTest・BaseMapSampleTest・HudDrawSampleTest（どれも全部）と ReachDecouplingSampleTest の細かい形（WP 90 点ごと。ふだんは 270 点ごと）
+- 調べ用のテスト（20261213-D01）: `./gradlew testDebugUnitTest -Pstudy`。記録全体を細かく見る・調べの道具（tools/）のために書き出す・時間を測るテストで、JUnit の印 `@Category(StudyTest::class)`（app/src/test の core/StudyTest.kt）を付ける。ふだんの `test` では動かず、`-Pstudy` を付けると調べ用だけが動く（分け方は app/build.gradle.kts の testOptions）。今は PredictSampleTest・BaseMapSampleTest・HudDrawSampleTest・SettingsCodecDumpTest（どれも全部）と ReachDecouplingSampleTest の細かい形（WP 90 点ごと。ふだんは 270 点ごと）
 - **リリース（R の版）の前は、ふだんのテストと調べ用のテストの両方を動かして、全部通ることを確かめる**
 - テストでよく使う準備の関数（fixAt・fixSec・wpAt・stateAt など）は core/TestFixtures.kt、基準点と記録の読み込みは core/TestData.kt、背景地図の線を作る・ファイルを書く部品は core/io/BaseMapFixtures.kt（どれも app/src/test）。新しいテストではこれを使う
 - JDK が PATH にない場合は Android Studio 同梱のものを使う:
@@ -25,12 +25,17 @@
 - `io` ファイルの読み書きと覚え
   - 軌跡・WP のファイル: TrackCsv・StepsCsv（見出しと行の読み方は共通の CsvTable）、WaypointCsv・WaypointGpx、CoordinateText（座標の貼り付け）、SessionZip・ZipIndex（GpsLogger の zip）、FileKind・FileKindException（種類の見分け）
   - assets のファイル: BaseMapFile（背景地図）、MaxElevFile（最高標高。地上高に使う）
-  - 覚え: LastFileMemory（前回のファイル）、RecentFiles（最近のファイル）、AppVersions（版の比べ方と版の覚え）
+  - 覚え: LastFileMemory（前回のファイル）、RecentFiles（最近のファイル）
   - 軌跡と WP を選ぶ画面: TrackWpPicks（選び方と「読み込む」ですること・確かめを出すか）、PickerSteps（選ぶ・✕・お気に入り・行を消したときの選びの変わり方）、FolderScan（フォルダのスキャン）、Favorites（お気に入りの組と favorites.json）、PickerCache（キャッシュのファイル・メモリの覚え StampMemo・開けるかの確かめ OpenChecks）・PickerMemory（画面の覚え）、AppFolder（保存フォルダ Documents/NavHUD）
-  - SettingsFiles 設定ファイルの JSON と、名前・識別名・コメントの決まり。SettingsFileDir（設定ファイルを置くフォルダの読み書き。書くのは渡された所で、アプリでは画面のスレッドの外）
+- `settings` 設定（値・保存・設定ファイル・設定画面の並びと絞り込み）
+  - 値: NavSettings（共通の値と、プリセットごとの PresetValues。計算が使うのは選んでいるプリセットの activePreset。変えるのは editPreset）、Presets（移動のプリセットの初期値・変えた所の数・初期値に戻す・コピー。確かめの種類 ConfirmKind もここ）、LanguageMode
+  - 設定の表: SettingsTable（設定の値 1 つを 1 行に: 保存の名前・設定画面の項目・読み方・書き方・タグ・入った版）。保存の読み書き（SettingsCodec）・変えた所の数（PresetFields）・絞り込みと変えた印（SettingsFilter）・違いの画面の項目名（ui の SettingTitles）は表から作る。表に入れないもの（地図とランドマークの表・プリセットの組み立て・前の版の名前の読み替え）は SettingsTable の先頭に書いてある
+  - 保存: SettingsCodec（保存の形）、ChangeCounts（設定を変えた回数）、AppVersions（版の比べ方と版の覚え）
+  - 設定ファイル: SettingsFiles（JSON と、名前・識別名・コメントの決まり）、SettingsFileDir（設定ファイルを置くフォルダの読み書き。書くのは渡された所で、アプリでは画面のスレッドの外）、SettingsLibrary（設定ファイルの一覧と切り替え。読んだ一覧を覚えておき、書いた分だけ直す）
+  - 設定画面: SettingsOutline（欄と項目の並び）、SettingsFilter（絞り込みと NEW。「初期値から変えたか」の決まりもここだけ。項目の印も絞り込みも changedItems を使う）
 - `nav` ナビ計算
   - 中心: NavEngine（Fix と tick から NavState を作る）、NavState（画面が見る計算済みの値）
-  - 設定: NavSettings（共通の値とプリセットの値の ReachProfile）、Presets（移動のプリセット）、SettingsCodec（保存の形）、SettingsLibrary（設定ファイルの一覧と切り替え。読んだ一覧を覚えておき、書いた分だけ直す）、ChangeCounts（設定を変えた回数）、MapItems（地図とランドマークの項目と縮尺）、LanguageMode
+  - 地図: MapItems（地図とランドマークの項目と縮尺）
   - 方位と動き: HeadingSelector・TrackHeading（方位。位置から求める向き）、RateTracker（GS・ETA の平均）、VerticalSpeed（V/S）、Trail（軌跡）、StepsTimeline（歩数）、FixStatus・NoFix（位置の状態）、LastPosition
   - WP と到達: WaypointNav、PassDetector・SidePassDetector（到達の判定）、WaypointTimes（逆順・時刻の一括調整）、EtaMinutes、TemporaryWaypoints（開発用）
   - 縮尺と地図の操作: RangeSelector（段と AUTO）、Pan
@@ -39,7 +44,7 @@
   - HUD: HudSceneBuilder → HudScene（描くもの）、HudSceneCache（背景地図と軌跡の覚え。条件が同じなら作り直さない。作り直しの回数 RebuildCounts もここ）、BaseMapBuilder（背景地図。地図の点を画面に移すのは MapProjector だけ）、AltTapeBuilder（高度の表示）、ProfileBuilder（標高プロファイル）、RingLabelPlacement（距離環の数字）、CircleClip（環の弧）、TargetFrame（画面外の矢印と AUTO の枠）、HudViewport、HudGeometry（点・四角。重なりと隅の計算はここ）、HudFormat（文字と時刻の形はここ）
   - メイン画面の部品: MainLayout（ボタンの置き場所）、TopBarFit、NumberRows（数値の欄）、RangeButtonFace、WpStripLayout、LoadSummary（読み込んだひとこと）、BackExit（戻るを 2 回で閉じる）
   - 指の操作: PinchSteps、TwoFingerTap
-  - 設定画面: SettingsOutline（欄と項目の並び）、SettingsFilter（絞り込みと NEW。「初期値から変えたか」の決まりもここだけ。項目の印も絞り込みも changedItems を使う）、SettingsFilesLayout
+  - 設定画面: SettingsFilesLayout（設定ファイルの欄の並び）
   - 選ぶ画面・WP設定: TrackPreview（プレビュー）、SelectionText、WpOps、ItemWrap
 
 ### source（端末の機能とつなぐ所）
@@ -54,7 +59,7 @@
   - NavCore（係が共有するもの: NavEngine・NavState・知らせ・背景地図）、OpenedFiles（前回・最近のファイルと許可を返す決まり）
   - ReplayController（軌跡の読み込みと再生）、WaypointController（WP の読み書きと編集）、SettingsController（設定と設定ファイル）、PickerController・PickerFavorites（軌跡と WP を選ぶ画面とお気に入り）
 - メイン画面: MainScreen（重ね方）、TopBar、NumbersPanel、TrackColumn（左の列と再生のバー）、SideColumn（右の操作列）、WpStrip、MainNotices（知らせと案内）、ProfileView（標高プロファイル）、HudCanvas（HUD の部品。指の操作も）、HudDraw（HUD に描く中身。線の描き方と背景地図・軌跡の道筋の作り置きは HudDrawCache）、HudPainter（描く先の決まり。アプリは Compose の Canvas、テストは描いたものを書き出す HudDrawRecorder）
-- 設定画面: SettingsScreen（目次・絞り込み・欄の枠）、SettingsItems（欄ごとの項目）、SettingsParts（選ぶボタン・±・ON/OFF・表・囲み）、SettingsPresets（プリセットの帯と確かめ）、SettingsInfo（権限・情報・データの出典）、SettingsLabels（欄と値の文字）、SettingsFilesUi（設定ファイル）、PresetLabels
+- 設定画面: SettingsScreen（目次・絞り込み・欄の枠）、SettingsItems（欄ごとの項目）、SettingsParts（選ぶボタン・±・ON/OFF・表・囲み）、SettingsPresets（プリセットの帯と確かめ）、SettingsInfo（権限・情報・データの出典）、SettingsLabels（欄と値の文字）、SettingTitles（設定の値の項目の名前。設定画面と設定ファイルの違いの画面の両方が使う）、SettingsFilesUi（設定ファイル）、PresetLabels
 - 軌跡と WP を選ぶ画面（FILE）: TrackPickerSheet（上から プレビュー・中央のブロック（「読み込む」と、選んでいる軌跡と WP・☆）・タブと一覧）、PickerUi（画面の状態と行の型）、ZipSessionDialog
 - WP設定: WaypointSettingsScreen（FILE の WP タブのいちばん下から開く）
 - 開発用: DebugScreen（開発者モードのときだけ、⚙ の長押しで開く）
@@ -80,7 +85,7 @@
 ## 背景地図
 - 仕様は SPEC §8。元のデータ（地球地図日本・山岳標高一覧の CSV・国土数値情報の空港データ・OurAirports の airports.csv と runways.csv）は `mapdata/`（git 管理外）に置き、`pwsh tools/gm2basemap.ps1` で変換する。
 - 背景地図を作り直したら、`app/src/main/assets/basemap.bin`・`docs/airports.html`・`tools/airport_ids.csv` を一緒にコミットする（開発者がコミットする）。
-- 線の項目・ランドマークの項目と初期値は `core/nav/MapItems.kt` と `NavSettings`（DEFAULT_MAP_ITEMS・DEFAULT_LANDMARKS）。見た目の寸法は `core/Tuning.kt`、色は `ui/HudColors`。
+- 線の項目・ランドマークの項目と初期値は `core/nav/MapItems.kt` と `core/settings/NavSettings`（DEFAULT_MAP_ITEMS・DEFAULT_LANDMARKS）。見た目の寸法は `core/Tuning.kt`、色は `ui/HudColors`。
 - 地上高の最高標高のファイル（maxelev.bin）は `mapdata/G04-d/`（git 管理外）の ZIP から `tools/build_maxelev.py` で作る。作り直したら `app/src/main/assets/maxelev.bin` をコミットする（開発者がコミットする）。
 
 ## エミュレータ・実機
@@ -103,7 +108,7 @@
 
 ## 保留中
 - 画像の背景（SPEC §8.9 の保留の案）は使っていない（レポートの「次の作業」には挙げない）。
-- 調整値（設定画面で変えられないしきい値・時間・寸法）は `core/Tuning.kt` に集めてある。設定画面で変えられる値の初期値は、プリセットの値（方位・到達の判定・縮尺・地図とランドマークの表・標高プロファイル・GS / ETA の平均・進み具合の係数・予測・高度の表示）が `ReachProfile.CAR` / `WALK` / `AIR`（カスタム1〜3 も）、共通の値が `NavSettings` の既定値（開発者の実機の設定に合わせてある）。前の保存・設定ファイルにプリセットの値がなければ初期値にする。
+- 調整値（設定画面で変えられないしきい値・時間・寸法）は `core/Tuning.kt` に集めてある。設定画面で変えられる値の初期値は、プリセットの値（方位・到達の判定・縮尺・地図とランドマークの表・標高プロファイル・GS / ETA の平均・進み具合の係数・予測・高度の表示）が `PresetValues.CAR` / `WALK` / `AIR`（カスタム1〜3 も）、共通の値が `NavSettings` の既定値（開発者の実機の設定に合わせてある）。前の保存・設定ファイルにプリセットの値がなければ初期値にする。
 - 設定に出さない決まり（全プリセット）: 向きを求める距離を水平精度に合わせて伸ばす（× 1.0・最長 15 m）、向きを変えるのは 5 秒前の位置から 4.2 m 離れたときだけ。
 - 予測の線（試験。設定画面では廃止予定）・予測の距離環・WP の環・高度の表示は、どのプリセットも初期値 OFF。
 - 歩数（GpsLogger の steps.csv）は、zip から読み込んで知らせに合計を出し、REPLAY で流すだけで、今は向き・到達の判定などの計算には使っていない（SPEC §6.7。LIVE の歩数のセンサーはまだ作っていない）。

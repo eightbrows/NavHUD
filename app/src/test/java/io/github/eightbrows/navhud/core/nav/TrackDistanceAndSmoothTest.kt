@@ -4,6 +4,15 @@ import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.settings.HeadingMethod
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.PresetValues
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.changedCount
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -86,7 +95,7 @@ class TrackDistanceAndSmoothTest {
         assertTrue(run(walk, 3f) in 3..5)
         assertTrue(run(walk, 10f) in 9..11)
         // 自動車を位置だけにしても同じ決まり（下限は自動車の 8 m）
-        val car = NavSettings().editReach { it.copy(headingMethod = HeadingMethod.TRACK_ONLY) }
+        val car = NavSettings().editPreset { it.copy(headingMethod = HeadingMethod.TRACK_ONLY) }
         assertTrue(run(car, 3f) in 7..9)
         assertTrue(run(car, 12f) in 11..13)
     }
@@ -186,25 +195,25 @@ class TrackDistanceAndSmoothTest {
 
     @Test
     fun presetValuesAndTheEngine() {
-        assertEquals(0, ReachProfile.CAR.trackSmoothM)
-        assertEquals(3, ReachProfile.WALK.trackSmoothM)
+        assertEquals(0, PresetValues.CAR.trackSmoothM)
+        assertEquals(3, PresetValues.WALK.trackSmoothM)
         assertEquals(listOf(0, 2, 3, 4), NavSettings.TRACK_SMOOTH_CHOICES_M)
-        assertEquals(0, NavSettings().trackSmoothM)
+        assertEquals(0, NavSettings().activePreset.trackSmoothM)
         val walk = NavSettings().selectTravelMode(TravelMode.WALK)
-        assertEquals(3, walk.trackSmoothM)
+        assertEquals(3, walk.activePreset.trackSmoothM)
         // 保存: 初期値のままなら書かない・変えたら変えた所。選べない値はプリセットの初期値
         assertEquals(null, SettingsCodec.encode(walk)["walk.trackSmoothM"])
-        val c = NavSettings().editReach { it.copy(trackSmoothM = 2) }
+        val c = NavSettings().editPreset { it.copy(trackSmoothM = 2) }
         assertEquals(1, c.changedCount(TravelMode.CAR))
         assertEquals("2", SettingsCodec.encode(c)["car.trackSmoothM"])
         assertEquals(c, SettingsCodec.decode(SettingsCodec.encode(c)))
-        assertEquals(0, SettingsCodec.decode(SettingsCodec.encode(c) + mapOf("car.trackSmoothM" to "5")).trackSmoothM)
+        assertEquals(0, SettingsCodec.decode(SettingsCodec.encode(c) + mapOf("car.trackSmoothM" to "5")).activePreset.trackSmoothM)
         // エンジン: 歩行は読み込んだ軌跡をなめらかにしてから間引く。自動車（なし）は間引くだけ。プリセットを変えると作り直す
         val raw = lShape(1.0)
         val e = NavEngine(NavSettings(), ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY)
         assertEquals(Trail.thin(raw, 10.0), e.setReplayTrack(raw).replayTrack)
         assertEquals(Trail.thin(Trail.smooth(raw, 3.0, 10_000L), 3.0), e.updateSettings(walk).replayTrack)
-        assertEquals(Trail.thin(raw, 3.0), e.updateSettings(walk.editReach { it.copy(trackSmoothM = 0) }).replayTrack)
+        assertEquals(Trail.thin(raw, 3.0), e.updateSettings(walk.editPreset { it.copy(trackSmoothM = 0) }).replayTrack)
         assertEquals(Trail.thin(raw, 10.0), e.updateSettings(NavSettings()).replayTrack)
     }
 
@@ -213,7 +222,7 @@ class TrackDistanceAndSmoothTest {
         // なめらかさを変えても、HDG・GS・到達の判定の元になる値は変わらない（線だけ）
         val raw = lShape(1.0)
         fun run(sm: Int): List<String> {
-            val s = NavSettings().selectTravelMode(TravelMode.WALK).editReach { it.copy(trackSmoothM = sm) }
+            val s = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(trackSmoothM = sm) }
             val e = NavEngine(s, ZoneId.of("Asia/Tokyo"), SourceKind.LIVE)
             return raw.map { p ->
                 val st = e.onFix(Fix(timeMs = p.timeMs, lat = p.lat, lon = p.lon, speedMps = 1f, horizAccM = 4f), p.timeMs)

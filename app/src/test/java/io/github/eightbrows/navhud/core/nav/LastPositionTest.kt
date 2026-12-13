@@ -8,6 +8,7 @@ import io.github.eightbrows.navhud.core.io.MapLayer
 import io.github.eightbrows.navhud.core.io.MapLevel
 import io.github.eightbrows.navhud.core.io.MapPoint
 import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
 import org.junit.Assert.assertEquals

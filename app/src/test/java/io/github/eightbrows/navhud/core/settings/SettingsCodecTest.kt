@@ -1,5 +1,9 @@
-package io.github.eightbrows.navhud.core.nav
+package io.github.eightbrows.navhud.core.settings
 
+import io.github.eightbrows.navhud.core.nav.LandmarkItem
+import io.github.eightbrows.navhud.core.nav.MapItem
+import io.github.eightbrows.navhud.core.nav.MapRange
+import io.github.eightbrows.navhud.core.nav.RangeAuto
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,15 +14,15 @@ class SettingsCodecTest {
     @Test
     fun roundTripOfEveryValue() {
         // 既定値とすべて違う値にする
-        val p1 = ReachProfile(
+        val p1 = PresetValues(
             50.0, false, 100.0, 15.0, false, 250.0, 40.0, 4, sidePassMinKmh = 8, holdEnterKmh = 5, holdExitKmh = 15,
             headingMethod = HeadingMethod.GPS_TRACK, maxBearingAccDeg = 25f, gsAverageSec = 3, etaAverageSec = 20,
         )
-        val p2 = ReachProfile(
+        val p2 = PresetValues(
             200.0, false, 200.0, 20.0, false, 450.0, 80.0, 8, sidePassMinKmh = 15, holdEnterKmh = 3, holdExitKmh = 8,
             headingMethod = HeadingMethod.GPS_TRACK, maxBearingAccDeg = 35f, gsAverageSec = 5, etaAverageSec = 60,
         )
-        val p3 = ReachProfile(
+        val p3 = PresetValues(
             15.0, false, 300.0, 30.0, false, 500.0, 60.0, 10, sidePassMinKmh = 20, holdEnterKmh = 7, holdExitKmh = 11,
             headingMethod = HeadingMethod.GPS_TRACK, maxBearingAccDeg = 40f, gsAverageSec = 10, etaAverageSec = 120,
         )
@@ -28,21 +32,14 @@ class SettingsCodecTest {
             altOffsetM = 35.5,
             displayMode = DisplayMode.NORTH_UP,
             aglNegative = AglNegative.SHOW,
-            rangeStepsKm = listOf(0.05, 2.0, 50.0),
-            initialRangeKm = 2.0,
-            autoRange = false,
-            autoRangeZoomInDelaySec = 8,
             wpButtonsMax = 6,
             hudWpCount = 4,
             uiTheme = ColorTheme.AMBER,
             mapTheme = ColorTheme.WHITE,
             ownshipPosition = OwnshipPosition.STANDARD,
-            profileSize = ProfileSize.LARGE,
             panReturnSec = 45,
             keepScreenOn = false,
             baseMap = false,
-            mapItems = NavSettings.DEFAULT_MAP_ITEMS + mapOf(MapItem.MOTORWAY to MapRange.UPTO_100KM, MapItem.WATER to MapRange.UPTO_25KM),
-            landmarks = NavSettings.DEFAULT_LANDMARKS + mapOf(LandmarkItem.PEAK_LOW to MapRange.OFF, LandmarkItem.AIRPORT_MIL_LARGE to MapRange.UPTO_50KM),
             landmarkBrightness = 2,
             mapLineWidth = 3,
             mapLineBrightness = 2,
@@ -52,14 +49,10 @@ class SettingsCodecTest {
             trackBrightnessPct = 40,
             ringLabelScalePct = 175,
             ringBrightnessPct = 40,
-            autoMinRangeKm = 0.2,
-            autoMaxRangeKm = 5.0,
-            autoHoldAfterWpSec = 20,
-            autoZoomInDistRatio = 2.0,
             // 移動手段: カスタム2 を選んでいて、3つの枠はどれも自動車の値と違う
             travelMode = TravelMode.CUSTOM2,
-            customReach = listOf(p1, p2, p3),
-        ).withReachValues(p2)
+            customPresets = listOf(p1, p2, p3),
+        )
         // 20261121-D03: 保存は初期値から変えた所だけ。初期値のままなら、保存の形・移動のプリセット・カスタムの元だけ
         assertEquals(
             setOf("settingsFormat", "travelMode", "custom1.base", "custom2.base", "custom3.base"),
@@ -75,7 +68,7 @@ class SettingsCodecTest {
         for (k in common) assert(k in enc) { "書いていない: $k" }
         // カスタムの値は、元（自動車）の初期値と違う所だけ
         assertEquals("50.0", enc["custom1.reachRadiusM"])
-        assertEquals(null, enc["custom1.passMaxApproachM"].takeIf { p1.passMaxApproachM == ReachProfile.CAR.passMaxApproachM })
+        assertEquals(null, enc["custom1.passMaxApproachM"].takeIf { p1.passMaxApproachM == PresetValues.CAR.passMaxApproachM })
         assertEquals("CUSTOM2", enc["travelMode"])
 
         assertEquals(s, SettingsCodec.decode(SettingsCodec.encode(s)))
@@ -84,24 +77,24 @@ class SettingsCodecTest {
     @Test
     fun autoLimitsDefaultsAndInvalidValues() {
         // 既定: 詳細の限度 100m の段（R1 50m）、広域の限度 500m の段（R1 250m。D03 から。前は 1km の段）
-        assertEquals(0.1, NavSettings().autoMinRangeKm, 0.0)
-        assertEquals(0.5, NavSettings().autoMaxRangeKm, 0.0)
+        assertEquals(0.1, NavSettings().activePreset.autoMinRangeKm, 0.0)
+        assertEquals(0.5, NavSettings().activePreset.autoMaxRangeKm, 0.0)
         // 段の一覧にない値・読めない値は既定値
         val s = SettingsCodec.decode(mapOf("autoMinRangeKm" to "0.3", "autoMaxRangeKm" to "x"))
-        assertEquals(0.1, s.autoMinRangeKm, 0.0)
-        assertEquals(0.5, s.autoMaxRangeKm, 0.0)
-        assertEquals(0.05, SettingsCodec.decode(mapOf("autoMinRangeKm" to "0.05")).autoMinRangeKm, 0.0)
+        assertEquals(0.1, s.activePreset.autoMinRangeKm, 0.0)
+        assertEquals(0.5, s.activePreset.autoMaxRangeKm, 0.0)
+        assertEquals(0.05, SettingsCodec.decode(mapOf("autoMinRangeKm" to "0.05")).activePreset.autoMinRangeKm, 0.0)
         // WP 通過後の待機（既定 10 秒）と、詳細へ切り替える距離（既定 1.3、1.0〜2.0 の 0.1 刻み。今の段の R1 が基準）
-        assertEquals(10, NavSettings().autoHoldAfterWpSec)
-        assertEquals(1.3, NavSettings().autoZoomInDistRatio, 0.0)
-        assertEquals(0, SettingsCodec.decode(mapOf("autoHoldAfterWpSec" to "0")).autoHoldAfterWpSec)
-        assertEquals(1.7, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "1.7")).autoZoomInDistRatio, 0.0)
+        assertEquals(10, NavSettings().activePreset.autoHoldAfterWpSec)
+        assertEquals(1.3, NavSettings().activePreset.autoZoomInDistRatio, 0.0)
+        assertEquals(0, SettingsCodec.decode(mapOf("autoHoldAfterWpSec" to "0")).activePreset.autoHoldAfterWpSec)
+        assertEquals(1.7, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "1.7")).activePreset.autoZoomInDistRatio, 0.0)
         val choices = NavSettings.AUTO_ZOOM_IN_DIST_RATIO_CHOICES
         assertEquals(11, choices.size)
         assertEquals((10..20).map { it / 10.0 }, choices)
         // 保存は新しいキー（20261121-D03 からプリセットの値: 「car.」を付けて、初期値と違うときだけ）
         assertEquals(null, SettingsCodec.encode(NavSettings())["car.autoZoomInR1Ratio"])
-        assertEquals("1.5", SettingsCodec.encode(NavSettings().editReach { it.copy(autoZoomInDistRatio = 1.5) })["car.autoZoomInR1Ratio"])
+        assertEquals("1.5", SettingsCodec.encode(NavSettings().editPreset { it.copy(autoZoomInDistRatio = 1.5) })["car.autoZoomInR1Ratio"])
         assertEquals(null, SettingsCodec.encode(NavSettings())["autoZoomInDistRatio"])
     }
 
@@ -109,8 +102,8 @@ class SettingsCodecTest {
     fun oldZoomInRatioIsNotUsed() {
         // 前の版の倍率（1つ詳細側の段の R1 が基準）は意味が違うので読まず、初期値（1.3）にする。ほかの設定はそのまま読む
         val s = SettingsCodec.decode(mapOf("travelMode" to "CAR", "autoZoomInDistRatio" to "2.5", "autoHoldAfterWpSec" to "20"))
-        assertEquals(1.3, s.autoZoomInDistRatio, 0.0)
-        assertEquals(20, s.autoHoldAfterWpSec)
+        assertEquals(1.3, s.activePreset.autoZoomInDistRatio, 0.0)
+        assertEquals(20, s.activePreset.autoHoldAfterWpSec)
         // 前の版の倍率だけが保存されていても、前の版の設定として扱う（移動手段の移行と同じ）
         assertEquals(TravelMode.CUSTOM1, SettingsCodec.decode(mapOf("autoZoomInDistRatio" to "2.0")).travelMode)
     }
@@ -259,7 +252,7 @@ class SettingsCodecTest {
         // 設定の項目が1つでもあれば前の版の設定（カスタム1 に移す）
         val old = SettingsCodec.decode(mapOf("input" to "REPLAY", "reachRadiusM" to "100.0"))
         assertEquals(TravelMode.CUSTOM1, old.travelMode)
-        assertEquals(100.0, old.customReach[0].reachRadiusM, 0.0)
+        assertEquals(100.0, old.customPresets[0].reachRadiusM, 0.0)
     }
 
     @Test
@@ -284,17 +277,17 @@ class SettingsCodecTest {
     fun zoomInRatioAboveTheUpperLimitIsReadAsTwo() {
         // 詳細へ切り替える距離の上限は 2.0 倍（D04 から。前は 3.0）。保存されていた値が 2.0 を超えていたら 2.0 として読む
         for (saved in listOf("2.1", "2.5", "3.0", "3.5", "99")) {
-            assertEquals(saved, 2.0, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to saved)).autoZoomInDistRatio, 0.0)
+            assertEquals(saved, 2.0, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to saved)).activePreset.autoZoomInDistRatio, 0.0)
         }
         // 2.0 以下はそのまま。下限より小さければ下限。0.1 刻みに乗っていない値は一番近い値
-        assertEquals(2.0, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "2.0")).autoZoomInDistRatio, 0.0)
-        assertEquals(1.0, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "1.0")).autoZoomInDistRatio, 0.0)
-        assertEquals(1.0, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "0.4")).autoZoomInDistRatio, 0.0)
-        assertEquals(1.3, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "1.26")).autoZoomInDistRatio, 0.0)
-        assertEquals(1.2, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "1.24")).autoZoomInDistRatio, 0.0)
+        assertEquals(2.0, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "2.0")).activePreset.autoZoomInDistRatio, 0.0)
+        assertEquals(1.0, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "1.0")).activePreset.autoZoomInDistRatio, 0.0)
+        assertEquals(1.0, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "0.4")).activePreset.autoZoomInDistRatio, 0.0)
+        assertEquals(1.3, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "1.26")).activePreset.autoZoomInDistRatio, 0.0)
+        assertEquals(1.2, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "1.24")).activePreset.autoZoomInDistRatio, 0.0)
         // 数でない値・保存がないときは既定値
-        assertEquals(1.3, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "x")).autoZoomInDistRatio, 0.0)
-        assertEquals(1.3, SettingsCodec.decode(mapOf("travelMode" to "CAR")).autoZoomInDistRatio, 0.0)
+        assertEquals(1.3, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "x")).activePreset.autoZoomInDistRatio, 0.0)
+        assertEquals(1.3, SettingsCodec.decode(mapOf("travelMode" to "CAR")).activePreset.autoZoomInDistRatio, 0.0)
         // 読み替えた値は、保存して読み直しても同じ
         val s = SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to "3.0"))
         assertEquals(s, SettingsCodec.decode(SettingsCodec.encode(s)))
@@ -310,7 +303,7 @@ class SettingsCodecTest {
         val d = NavSettings()
         assertEquals(10, d.noFixTimeoutSec)
         assertEquals(15f, d.maxGpsAccM, 0f)
-        assertEquals(10, d.autoHoldAfterWpSec)
+        assertEquals(10, d.activePreset.autoHoldAfterWpSec)
         // NO FIX とみなす時間（前は 3〜120 秒の 1 秒刻み）
         val noFix = mapOf("3" to 3, "4" to 3, "7" to 5, "8" to 10, "12" to 10, "13" to 15, "25" to 20, "26" to 30, "45" to 30, "46" to 60, "90" to 60, "91" to 120, "120" to 120, "0" to 3, "999" to 120)
         for ((saved, expected) in noFix) assertEquals(saved, expected, SettingsCodec.decode(mapOf("noFixTimeoutSec" to saved)).noFixTimeoutSec)
@@ -319,12 +312,12 @@ class SettingsCodecTest {
         for ((saved, expected) in acc) assertEquals(saved, expected, SettingsCodec.decode(mapOf("maxGpsAccM" to saved)).maxGpsAccM, 0f)
         // WP を通り過ぎてから縮尺を変えるまで（前は 0〜60 秒の 1 秒刻み）
         val hold = mapOf("0" to 0, "2" to 0, "3" to 5, "7" to 5, "8" to 10, "17" to 15, "18" to 20, "26" to 30, "45" to 30, "46" to 60, "61" to 60, "-5" to 0)
-        for ((saved, expected) in hold) assertEquals(saved, expected, SettingsCodec.decode(mapOf("autoHoldAfterWpSec" to saved)).autoHoldAfterWpSec)
+        for ((saved, expected) in hold) assertEquals(saved, expected, SettingsCodec.decode(mapOf("autoHoldAfterWpSec" to saved)).activePreset.autoHoldAfterWpSec)
         // 数でない値・保存がないときは既定値。ほかの項目はそのまま
         val bad = SettingsCodec.decode(mapOf("noFixTimeoutSec" to "x", "maxGpsAccM" to "", "autoHoldAfterWpSec" to "1.5", "buttonOpacityPct" to "40"))
         assertEquals(10, bad.noFixTimeoutSec)
         assertEquals(15f, bad.maxGpsAccM, 0f)
-        assertEquals(10, bad.autoHoldAfterWpSec)
+        assertEquals(10, bad.activePreset.autoHoldAfterWpSec)
         assertEquals(40, bad.buttonOpacityPct)
         // 読み替えた値は、保存して読み直しても同じ
         val s = SettingsCodec.decode(mapOf("noFixTimeoutSec" to "45", "maxGpsAccM" to "42", "autoHoldAfterWpSec" to "7"))
@@ -343,8 +336,8 @@ class SettingsCodecTest {
             ),
         )
         val d = NavSettings()
-        assertEquals(d.holdEnterSpeedMps, s.holdEnterSpeedMps)
-        assertEquals(d.rangeStepsKm, s.rangeStepsKm)
+        assertEquals(NavSettings.kmhToMps(d.activePreset.holdEnterKmh), NavSettings.kmhToMps(s.activePreset.holdEnterKmh))
+        assertEquals(d.activePreset.rangeStepsKm, s.activePreset.rangeStepsKm)
         assertEquals(6, s.wpButtonsMax)
         assertEquals(1, s.hudWpCount)
         assertEquals(d.keepScreenOn, s.keepScreenOn)
@@ -353,31 +346,31 @@ class SettingsCodecTest {
     @Test
     fun rangeStepsAreFilteredAndSorted() {
         val s = SettingsCodec.decode(mapOf("rangeStepsKm" to "10, 0.5,3 ,0.5,1"))
-        assertEquals(listOf(0.5, 1.0, 10.0), s.rangeStepsKm)
+        assertEquals(listOf(0.5, 1.0, 10.0), s.activePreset.rangeStepsKm)
         // 7b までの段（0.25km）は、今の段にないので捨てる
-        assertEquals(listOf(0.5, 2.0), SettingsCodec.decode(mapOf("rangeStepsKm" to "0.25,0.5,2")).rangeStepsKm)
+        assertEquals(listOf(0.5, 2.0), SettingsCodec.decode(mapOf("rangeStepsKm" to "0.25,0.5,2")).activePreset.rangeStepsKm)
     }
 
     @Test
     fun defaultsAreWithinTheRanges() {
         val d = NavSettings()
-        assertTrue(NavSettings.holdSpeedKmh(d.holdEnterSpeedMps) in NavSettings.HOLD_SPEED_KMH_RANGE)
-        assertTrue(NavSettings.holdSpeedKmh(d.holdExitSpeedMps) in NavSettings.HOLD_SPEED_KMH_RANGE)
-        assertTrue(d.holdExitSpeedMps > d.holdEnterSpeedMps)
+        assertTrue(d.activePreset.holdEnterKmh in NavSettings.HOLD_SPEED_KMH_RANGE)
+        assertTrue(d.activePreset.holdExitKmh in NavSettings.HOLD_SPEED_KMH_RANGE)
+        assertTrue(NavSettings.kmhToMps(d.activePreset.holdExitKmh) > NavSettings.kmhToMps(d.activePreset.holdEnterKmh))
         assertTrue(d.maxGpsAccM in NavSettings.MAX_GPS_ACC_CHOICES_M)
-        assertTrue(d.autoHoldAfterWpSec in NavSettings.AUTO_HOLD_AFTER_WP_CHOICES_SEC)
-        assertTrue(d.autoZoomInDistRatio in NavSettings.AUTO_ZOOM_IN_DIST_RATIO_CHOICES)
-        assertTrue(d.maxGpsBearingAccDeg in NavSettings.MAX_GPS_BEARING_ACC_DEG_RANGE)
-        assertTrue(d.reachRadiusM in NavSettings.REACH_RADIUS_CHOICES_M)
-        assertTrue(d.sidePassMaxM in NavSettings.SIDE_PASS_MAX_M_RANGE)
-        assertTrue(d.sidePassDepartM in NavSettings.SIDE_PASS_DEPART_M_RANGE)
-        assertTrue(d.passMaxApproachM in NavSettings.PASS_MAX_APPROACH_M_RANGE)
-        assertTrue(d.passDepartM in NavSettings.PASS_DEPART_M_RANGE)
-        assertTrue(d.passHoldSec in NavSettings.PASS_HOLD_SEC_RANGE)
+        assertTrue(d.activePreset.autoHoldAfterWpSec in NavSettings.AUTO_HOLD_AFTER_WP_CHOICES_SEC)
+        assertTrue(d.activePreset.autoZoomInDistRatio in NavSettings.AUTO_ZOOM_IN_DIST_RATIO_CHOICES)
+        assertTrue(d.activePreset.maxBearingAccDeg in NavSettings.MAX_GPS_BEARING_ACC_DEG_RANGE)
+        assertTrue(d.activePreset.reachRadiusM in NavSettings.REACH_RADIUS_CHOICES_M)
+        assertTrue(d.activePreset.sidePassMaxM in NavSettings.SIDE_PASS_MAX_M_RANGE)
+        assertTrue(d.activePreset.sidePassDepartM in NavSettings.SIDE_PASS_DEPART_M_RANGE)
+        assertTrue(d.activePreset.passMaxApproachM in NavSettings.PASS_MAX_APPROACH_M_RANGE)
+        assertTrue(d.activePreset.passDepartM in NavSettings.PASS_DEPART_M_RANGE)
+        assertTrue(d.activePreset.passHoldSec in NavSettings.PASS_HOLD_SEC_RANGE)
         assertTrue(d.noFixTimeoutSec in NavSettings.NO_FIX_TIMEOUT_CHOICES_SEC)
         assertTrue(d.altOffsetM in NavSettings.ALT_OFFSET_M_RANGE)
-        assertTrue(d.autoRangeZoomInDelaySec in NavSettings.AUTO_RANGE_ZOOM_IN_DELAY_SEC_RANGE)
-        assertTrue(d.initialRangeKm in RangeAuto.ALL_STEPS_KM)
+        assertTrue(d.activePreset.autoRangeZoomInDelaySec in NavSettings.AUTO_RANGE_ZOOM_IN_DELAY_SEC_RANGE)
+        assertTrue(d.activePreset.initialRangeKm in RangeAuto.ALL_STEPS_KM)
     }
 
     @Test
@@ -396,28 +389,28 @@ class SettingsCodecTest {
         assertEquals(d, s)
         // 範囲内なら使う（決まった値から選ぶ項目は valuesNotInTheChoicesGoToTheNearestChoice）
         val ok = SettingsCodec.decode(mapOf("travelMode" to "CUSTOM1", "custom1.maxBearingAccDeg" to "42", "altOffsetM" to "-200", "initialRangeKm" to "50.0"))
-        assertEquals(42f, ok.maxGpsBearingAccDeg, 0f)
-        assertEquals(42f, ok.customReach[0].maxBearingAccDeg, 0f)
+        assertEquals(42f, ok.activePreset.maxBearingAccDeg, 0f)
+        assertEquals(42f, ok.customPresets[0].maxBearingAccDeg, 0f)
         assertEquals(-200.0, ok.altOffsetM, 0.0)
-        assertEquals(50.0, ok.initialRangeKm, 0.0)
+        assertEquals(50.0, ok.activePreset.initialRangeKm, 0.0)
     }
 
     @Test
     fun holdSpeedsAreWholeKmhAndInOrder() {
         // 方位を止める / 戻す速度: 1〜36 km/h の整数、1 km/h 刻み。初期値は 4 / 6 km/h（20261119-D01。前は 7 / 11 km/h）。
         // 20261119-D03 から到達判定のプリセットの値（保存は custom1.〜custom3. の holdEnterKmh / holdExitKmh。自動車は 4 / 6 km/h で決まった値）
-        fun kmh(s: NavSettings) = NavSettings.holdSpeedKmh(s.holdEnterSpeedMps) to NavSettings.holdSpeedKmh(s.holdExitSpeedMps)
+        fun kmh(s: NavSettings) = s.activePreset.holdEnterKmh to s.activePreset.holdExitKmh
         fun custom1(enter: String?, exit: String?) =
             SettingsCodec.decode(listOfNotNull(enter?.let { "custom1.holdEnterKmh" to it }, exit?.let { "custom1.holdExitKmh" to it }, "travelMode" to "CUSTOM1").toMap())
         val d = NavSettings()
         assertEquals(4 to 6, kmh(d))
-        assertEquals(4 / 3.6f, d.holdEnterSpeedMps, 1e-6f)
-        assertEquals(6 / 3.6f, d.holdExitSpeedMps, 1e-6f)
+        assertEquals(4 / 3.6f, NavSettings.kmhToMps(d.activePreset.holdEnterKmh), 1e-6f)
+        assertEquals(6 / 3.6f, NavSettings.kmhToMps(d.activePreset.holdExitKmh), 1e-6f)
         assertEquals(1..36, NavSettings.HOLD_SPEED_KMH_RANGE)
-        assertEquals(4 to 6, ReachProfile.CAR.holdEnterKmh to ReachProfile.CAR.holdExitKmh)
+        assertEquals(4 to 6, PresetValues.CAR.holdEnterKmh to PresetValues.CAR.holdExitKmh)
         // カスタムの値
         assertEquals(5 to 15, kmh(custom1("5", "15")))
-        assertEquals(5 / 3.6f, custom1("5", "15").holdEnterSpeedMps, 1e-6f)
+        assertEquals(5 / 3.6f, NavSettings.kmhToMps(custom1("5", "15").activePreset.holdEnterKmh), 1e-6f)
         // 戻す速度は止める速度より 2 km/h 以上大きい（20261119-D01。前は 1 km/h）: 足りなければ 止める速度 + 2。止める速度は 1〜34
         assertEquals(2, NavSettings.HOLD_SPEED_MIN_GAP_KMH)
         assertEquals(9 to 11, kmh(custom1("9", "9")))
@@ -434,10 +427,10 @@ class SettingsCodecTest {
         // 自動車では、保存に何があっても 4 / 6 km/h
         val car = SettingsCodec.decode(mapOf("custom1.holdEnterKmh" to "9", "custom1.holdExitKmh" to "20", "travelMode" to "CAR"))
         assertEquals(4 to 6, kmh(car))
-        assertEquals(9 to 20, car.customReach[0].holdEnterKmh to car.customReach[0].holdExitKmh)
+        assertEquals(9 to 20, car.customPresets[0].holdEnterKmh to car.customPresets[0].holdExitKmh)
         // 保存して読み直しても同じ（差が 2 km/h 以上のどの組でも）
         for (enter in 1..34) for (exit in listOf(enter + 2, 36)) {
-            val s = NavSettings().selectTravelMode(TravelMode.CUSTOM2).editReach { it.copy(holdEnterKmh = enter, holdExitKmh = exit) }
+            val s = NavSettings().selectTravelMode(TravelMode.CUSTOM2).editPreset { it.copy(holdEnterKmh = enter, holdExitKmh = exit) }
             val back = SettingsCodec.decode(SettingsCodec.encode(s))
             assertEquals(enter to exit, kmh(back))
             assertEquals(s, back)
@@ -468,23 +461,23 @@ class SettingsCodecTest {
                     TravelMode.AIR -> 8 to 12
                     else -> 4 to 6
                 }
-                assertEquals("$enter / $exit $mode", en / 3.6f, s.holdEnterSpeedMps, 1e-6f)
-                assertEquals("$enter / $exit $mode", ex / 3.6f, s.holdExitSpeedMps, 1e-6f)
-                assertEquals(listOf(4, 4, 4), s.customReach.map { it.holdEnterKmh })
-                assertEquals(listOf(6, 6, 6), s.customReach.map { it.holdExitKmh })
+                assertEquals("$enter / $exit $mode", en / 3.6f, NavSettings.kmhToMps(s.activePreset.holdEnterKmh), 1e-6f)
+                assertEquals("$enter / $exit $mode", ex / 3.6f, NavSettings.kmhToMps(s.activePreset.holdExitKmh), 1e-6f)
+                assertEquals(listOf(4, 4, 4), s.customPresets.map { it.holdEnterKmh })
+                assertEquals(listOf(6, 6, 6), s.customPresets.map { it.holdExitKmh })
             }
         }
         // 前の全体の保存だけがある端末（D06 より前のように見えても）は「前の版の設定」として扱い、到達判定のプリセットはカスタム1
         // （前からの決まり。移動手段の項目がない設定は、保存してあった到達判定の値をカスタム1 に移す）
         val onlyHold = SettingsCodec.decode(mapOf("holdEnterSpeedMps" to "1.9444445", "holdExitSpeedMps" to "3.0555556"))
         assertEquals(TravelMode.CUSTOM1, onlyHold.travelMode)
-        assertEquals(4 / 3.6f, onlyHold.holdEnterSpeedMps, 1e-6f)
+        assertEquals(4 / 3.6f, NavSettings.kmhToMps(onlyHold.activePreset.holdEnterKmh), 1e-6f)
     }
 
     @Test
     fun outOfRangeReachValuesFallBackPerSlot() {
         // カスタム枠の値も範囲を確かめる。範囲外の項目だけ、その枠の初期値（自動車の値）
-        val car = ReachProfile.CAR
+        val car = PresetValues.CAR
         val s = SettingsCodec.decode(
             mapOf(
                 "travelMode" to "CUSTOM2",
@@ -496,9 +489,9 @@ class SettingsCodecTest {
                 "custom2.passHoldSec" to "0",
             ),
         )
-        assertEquals(car.copy(sidePassDepartM = 40.0), s.customReach[1])
-        assertEquals(car.copy(sidePassDepartM = 40.0), s.reachProfile)
-        assertEquals(40.0, s.sidePassDepartM, 0.0)
+        assertEquals(car.copy(sidePassDepartM = 40.0), s.customPresets[1])
+        assertEquals(car.copy(sidePassDepartM = 40.0), s.activePreset)
+        assertEquals(40.0, s.activePreset.sidePassDepartM, 0.0)
         // 範囲内の値（到着半径 200m、通過判定 1000m・+20m・10 秒）はそのまま
         val ok = SettingsCodec.decode(
             mapOf(
@@ -506,7 +499,7 @@ class SettingsCodecTest {
                 "custom3.passDepartM" to "20.0", "custom3.passHoldSec" to "10",
             ),
         )
-        assertEquals(car.copy(reachRadiusM = 200.0, passMaxApproachM = 1000.0, passDepartM = 20.0, passHoldSec = 10), ok.customReach[2])
+        assertEquals(car.copy(reachRadiusM = 200.0, passMaxApproachM = 1000.0, passDepartM = 20.0, passHoldSec = 10), ok.customPresets[2])
     }
 
     @Test
@@ -532,13 +525,13 @@ class SettingsCodecTest {
         for (mode in listOf("HYBRID", "COMPASS", "GPS")) {
             val s = SettingsCodec.decode(mapOf("travelMode" to "CAR", "sourceMode" to mode, "maxGpsBearingAccDeg" to "45.0"))
             assertEquals(NavSettings(), s)
-            assertEquals(HeadingMethod.GPS, s.headingMethod)
-            assertEquals(20f, s.maxGpsBearingAccDeg)
+            assertEquals(HeadingMethod.GPS, s.activePreset.headingMethod)
+            assertEquals(20f, s.activePreset.maxBearingAccDeg)
         }
         // 前の全体の値はカスタムにも入らない（カスタムは自動車の値 20° から）
         val c = SettingsCodec.decode(mapOf("travelMode" to "CUSTOM1", "custom1.reachRadiusM" to "50.0", "maxGpsBearingAccDeg" to "45.0", "sourceMode" to "HYBRID"))
-        assertEquals(20f, c.maxGpsBearingAccDeg)
-        assertEquals(HeadingMethod.GPS, c.headingMethod)
+        assertEquals(20f, c.activePreset.maxBearingAccDeg)
+        assertEquals(HeadingMethod.GPS, c.activePreset.headingMethod)
         // 前の版の保存だけ（移動のプリセットの項目なし）でも、前の版の設定として扱う（カスタム1。前からの決まり）
         assertEquals(TravelMode.CUSTOM1, SettingsCodec.decode(mapOf("sourceMode" to "HYBRID")).travelMode)
     }
@@ -548,20 +541,20 @@ class SettingsCodecTest {
     fun presetHeadingAndAveragingValues() {
         fun c1(vararg kv: Pair<String, String>) = SettingsCodec.decode(mapOf("travelMode" to "CUSTOM1", *kv))
         val ok = c1("custom1.headingMethod" to "GPS_TRACK", "custom1.maxBearingAccDeg" to "45", "custom1.gsAverageSec" to "10", "custom1.etaAverageSec" to "120")
-        assertEquals(HeadingMethod.GPS_TRACK, ok.headingMethod)
-        assertEquals(45f, ok.maxGpsBearingAccDeg)
-        assertEquals(10, ok.gsAverageSec)
-        assertEquals(120, ok.etaAverageSec)
+        assertEquals(HeadingMethod.GPS_TRACK, ok.activePreset.headingMethod)
+        assertEquals(45f, ok.activePreset.maxBearingAccDeg)
+        assertEquals(10, ok.activePreset.gsAverageSec)
+        assertEquals(120, ok.activePreset.etaAverageSec)
         val bad = c1("custom1.headingMethod" to "COMPASS", "custom1.maxBearingAccDeg" to "95", "custom1.gsAverageSec" to "4", "custom1.etaAverageSec" to "45")
-        assertEquals(HeadingMethod.GPS, bad.headingMethod)
-        assertEquals(20f, bad.maxGpsBearingAccDeg)
-        assertEquals(1, bad.gsAverageSec)
-        assertEquals(10, bad.etaAverageSec)
+        assertEquals(HeadingMethod.GPS, bad.activePreset.headingMethod)
+        assertEquals(20f, bad.activePreset.maxBearingAccDeg)
+        assertEquals(1, bad.activePreset.gsAverageSec)
+        assertEquals(10, bad.activePreset.etaAverageSec)
         assertEquals(listOf(1, 3, 5, 10), NavSettings.GS_AVERAGE_CHOICES_SEC)
         assertEquals(listOf(10, 20, 30, 60, 120), NavSettings.ETA_AVERAGE_CHOICES_SEC)
         // 歩行は保存に何があっても歩行の値
         val w = SettingsCodec.decode(mapOf("travelMode" to "WALK", "custom1.maxBearingAccDeg" to "45"))
-        assertEquals(ReachProfile.WALK, w.reachProfile)
+        assertEquals(PresetValues.WALK, w.activePreset)
     }
 
     /** 20261121-D01: 到着半径の選択肢に 10・15・20 m を足した（自動車は 30 m のまま） */
@@ -569,11 +562,11 @@ class SettingsCodecTest {
     fun arrivalRadiusChoices() {
         // 20261212-D09 から 1000 m も
         assertEquals(listOf(10.0, 15.0, 20.0, 30.0, 50.0, 100.0, 200.0, 500.0, 1000.0), NavSettings.REACH_RADIUS_CHOICES_M)
-        assertEquals(30.0, NavSettings().reachRadiusM, 0.0)
+        assertEquals(30.0, NavSettings().activePreset.reachRadiusM, 0.0)
         for (r in listOf(10.0, 15.0, 20.0)) {
-            assertEquals(r, SettingsCodec.decode(mapOf("travelMode" to "CUSTOM1", "custom1.reachRadiusM" to r.toString())).reachRadiusM, 0.0)
+            assertEquals(r, SettingsCodec.decode(mapOf("travelMode" to "CUSTOM1", "custom1.reachRadiusM" to r.toString())).activePreset.reachRadiusM, 0.0)
         }
         // 選択肢にない値は自動車の値
-        assertEquals(30.0, SettingsCodec.decode(mapOf("travelMode" to "CUSTOM1", "custom1.reachRadiusM" to "12.0")).reachRadiusM, 0.0)
+        assertEquals(30.0, SettingsCodec.decode(mapOf("travelMode" to "CUSTOM1", "custom1.reachRadiusM" to "12.0")).activePreset.reachRadiusM, 0.0)
     }
 }

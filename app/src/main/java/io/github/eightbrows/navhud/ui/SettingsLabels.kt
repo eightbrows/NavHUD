@@ -6,12 +6,12 @@ import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
+import io.github.eightbrows.navhud.core.settings.SettingsGroupId
+import io.github.eightbrows.navhud.core.settings.SettingsSectionId
+import io.github.eightbrows.navhud.core.settings.SettingsState
+import io.github.eightbrows.navhud.core.settings.SettingsTag
+import io.github.eightbrows.navhud.core.settings.SettingsView
 import io.github.eightbrows.navhud.core.view.HudFormat
-import io.github.eightbrows.navhud.core.view.SettingsGroupId
-import io.github.eightbrows.navhud.core.view.SettingsSectionId
-import io.github.eightbrows.navhud.core.view.SettingsState
-import io.github.eightbrows.navhud.core.view.SettingsTag
-import io.github.eightbrows.navhud.core.view.SettingsView
 import java.util.Locale
 
 // 移動のプリセットの名前と色（presetName・presetColor）は PresetLabels.kt（メイン画面の上部バーでも使う）
@@ -25,7 +25,7 @@ internal fun sectionTitle(id: SettingsSectionId): String = stringResource(
         SettingsSectionId.WP -> R.string.sec_wp
         SettingsSectionId.NUMBERS -> R.string.sec_numbers
         SettingsSectionId.TRACK -> R.string.sec_track
-        SettingsSectionId.MAP -> R.string.sec_map_layers
+        SettingsSectionId.MAP -> R.string.sec_map
         SettingsSectionId.LANDMARKS -> R.string.sec_landmarks
         SettingsSectionId.ALT -> R.string.sec_alt
         SettingsSectionId.PREDICT -> R.string.sec_predict
@@ -82,17 +82,17 @@ internal fun mapRangeLabel(r: MapRange): String = stringResource(
 )
 
 internal fun mapItemLabel(item: MapItem): Int = when (item) {
-    MapItem.COASTLINE -> R.string.map_layer_coastline
-    MapItem.PREF_BOUNDARY -> R.string.map_layer_pref_boundary
-    MapItem.MUNI_BOUNDARY -> R.string.map_layer_muni_boundary
+    MapItem.COASTLINE -> R.string.map_item_coastline
+    MapItem.PREF_BOUNDARY -> R.string.map_item_pref_boundary
+    MapItem.MUNI_BOUNDARY -> R.string.map_item_muni_boundary
     MapItem.MOTORWAY -> R.string.map_item_motorway
     MapItem.OTHER_MOTORWAY -> R.string.map_item_other_motorway
     MapItem.NATIONAL_ROAD -> R.string.map_item_national_road
     MapItem.PREF_ROAD -> R.string.map_item_pref_road
     MapItem.SHINKANSEN -> R.string.map_item_shinkansen
-    MapItem.RAILWAY -> R.string.map_layer_railway
+    MapItem.RAILWAY -> R.string.map_item_railway
     MapItem.WATER -> R.string.map_item_water
-    MapItem.FERRY -> R.string.map_layer_ferry
+    MapItem.FERRY -> R.string.map_item_ferry
 }
 
 internal fun landmarkLabel(item: LandmarkItem): Int = when (item) {

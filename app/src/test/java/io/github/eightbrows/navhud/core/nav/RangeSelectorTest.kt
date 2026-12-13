@@ -1,5 +1,7 @@
 package io.github.eightbrows.navhud.core.nav
 
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.activePreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -46,7 +48,7 @@ class RangeSelectorTest {
     @Test
     fun limitsAreSnappedToTheUsedSteps() {
         // D02 までの既定: 詳細の限度 100m の段（R1 50m）、広域の限度 1km の段（R1 500m）
-        assertEquals(0.1 to 1.0, RangeAuto.limitsKm(NavSettings().rangeStepsKm, 0.1, 1.0))
+        assertEquals(0.1 to 1.0, RangeAuto.limitsKm(NavSettings().activePreset.rangeStepsKm, 0.1, 1.0))
         assertEquals(listOf(100.0, 200.0, 500.0, 1_000.0), selector(1.0).autoSteps)
         // 使う段にない詳細の限度・広域の限度は、詳細の限度は上の段へ、広域の限度は下の段へ寄せる
         assertEquals(0.2 to 0.5, RangeAuto.limitsKm(listOf(0.2, 0.5, 2.0), 0.1, 1.0))
@@ -328,7 +330,7 @@ class RangeSelectorTest {
         // 20261017-D02 から R1 50 km・100 km（100・200 km の段）を足した 12 段。使う段の初期値は 20261025-D01 から全部の 12 段
         // （前は R1 25 km までの 10 段）
         assertEquals(listOf(0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0), RangeAuto.ALL_STEPS_KM)
-        assertEquals(RangeAuto.ALL_STEPS_KM, NavSettings().rangeStepsKm)
+        assertEquals(RangeAuto.ALL_STEPS_KM, NavSettings().activePreset.rangeStepsKm)
     }
 
     @Test
@@ -347,7 +349,7 @@ class RangeSelectorTest {
         assertEquals(200_000.0, RangeAuto.desired(steps.map { it * 1000 }, 150_000.0, null)!!, 0.0)
         // 使う段に入っていなければ、AUTO の広域の限度にしても使う段の端に寄る（R1 25 km までの使う段（20261024-D09 までの初期値）では R1 25 km まで）。
         // 20261025-D01 からの初期値の使う段（全部）では R1 100 km
-        assertEquals(0.1 to 50.0, RangeAuto.limitsKm(io.github.eightbrows.navhud.core.TestSettings.BEFORE_1025_D01.rangeStepsKm, 0.1, 200.0))
-        assertEquals(0.1 to 200.0, RangeAuto.limitsKm(NavSettings().rangeStepsKm, 0.1, 200.0))
+        assertEquals(0.1 to 50.0, RangeAuto.limitsKm(io.github.eightbrows.navhud.core.TestSettings.BEFORE_1025_D01.activePreset.rangeStepsKm, 0.1, 200.0))
+        assertEquals(0.1 to 200.0, RangeAuto.limitsKm(NavSettings().activePreset.rangeStepsKm, 0.1, 200.0))
     }
 }

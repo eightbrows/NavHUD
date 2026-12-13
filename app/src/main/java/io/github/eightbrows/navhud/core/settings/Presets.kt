@@ -1,4 +1,8 @@
-package io.github.eightbrows.navhud.core.nav
+package io.github.eightbrows.navhud.core.settings
+
+import io.github.eightbrows.navhud.core.nav.LandmarkItem
+import io.github.eightbrows.navhud.core.nav.MapItem
+import io.github.eightbrows.navhud.core.nav.MapRange
 
 /**
  * 移動のプリセットの決まり（20261121-D03）。Android に依存しない。
@@ -16,9 +20,9 @@ package io.github.eightbrows.navhud.core.nav
  * @param walk 歩行の初期値
  * @param air 航空機の初期値（20261212-D08）
  */
-data class SettingsDefaults(val common: NavSettings, val car: ReachProfile, val walk: ReachProfile, val air: ReachProfile = ReachProfile.AIR) {
+data class SettingsDefaults(val common: NavSettings, val car: PresetValues, val walk: PresetValues, val air: PresetValues = PresetValues.AIR) {
     /** 元のプリセット（自動車・歩行・航空機）の初期値 */
-    fun of(base: TravelMode): ReachProfile = when (base) {
+    fun of(base: TravelMode): PresetValues = when (base) {
         TravelMode.WALK -> walk
         TravelMode.AIR -> air
         else -> car
@@ -26,17 +30,17 @@ data class SettingsDefaults(val common: NavSettings, val car: ReachProfile, val 
 
     /** 初期値のままの設定（全部のプリセットが初期値、自動車を選んでいる） */
     fun initialSettings(): NavSettings = common.copy(
-        carProfile = car,
-        walkProfile = walk,
-        airProfile = air,
-        customReach = List(3) { car },
+        carPreset = car,
+        walkPreset = walk,
+        airPreset = air,
+        customPresets = List(3) { car },
         customBase = List(3) { TravelMode.CAR },
         customCopied = List(3) { false },
         travelMode = TravelMode.CAR,
     ).selectTravelMode(TravelMode.CAR)
 
     companion object {
-        val CURRENT: SettingsDefaults by lazy { SettingsDefaults(NavSettings(), ReachProfile.CAR, ReachProfile.WALK, ReachProfile.AIR) }
+        val CURRENT: SettingsDefaults by lazy { SettingsDefaults(NavSettings(), PresetValues.CAR, PresetValues.WALK, PresetValues.AIR) }
     }
 }
 
@@ -47,96 +51,32 @@ fun NavSettings.baseOf(m: TravelMode): TravelMode = when (m) {
 }
 
 /** そのプリセットと比べる初期値（元の初期値） */
-fun NavSettings.defaultProfileOf(m: TravelMode, d: SettingsDefaults = SettingsDefaults.CURRENT): ReachProfile = d.of(baseOf(m))
+fun NavSettings.defaultPresetOf(m: TravelMode, d: SettingsDefaults = SettingsDefaults.CURRENT): PresetValues = d.of(baseOf(m))
 
 /**
  * 今のプリセットの初期値を入れた NavSettings（設定画面の「（初期値：…）」と、変えた値の強調に使う）。
  * プリセットの値の所は今のプリセットの元の初期値、共通の値の所はアプリの初期値
  */
 fun NavSettings.defaultsForDisplay(d: SettingsDefaults = SettingsDefaults.CURRENT): NavSettings =
-    d.common.withReachValues(defaultProfileOf(travelMode, d))
+    d.common.copy(travelMode = travelMode, customBase = customBase).withPreset(travelMode, defaultPresetOf(travelMode, d))
 
 /**
- * プリセットの値の 1 つ 1 つ（変えた所の数を数える単位）。地図の項目の表・ランドマークの表は行ごとに 1 つ。
- * 方位を止める / 戻す速度は 2 つ
+ * プリセットの値の 1 つ 1 つ（変えた所の数を数える単位）。設定の表（SettingsTable.PRESET）の行と、地図の項目の表・ランドマークの表の行。
+ * 名前は保存の名前（表の行は「mapItems.MOTORWAY」「landmarks.PEAK_HIGH」）。方位を止める / 戻す速度は 2 つ、予測の距離環の枠は ON / OFF と分の 2 つ
  */
 object PresetFields {
-    val ALL: List<Pair<String, (ReachProfile) -> Any?>> = listOf<Pair<String, (ReachProfile) -> Any?>>(
-        "headingMethod" to { it.headingMethod },
-        "holdEnterKmh" to { it.holdEnterKmh },
-        "holdExitKmh" to { it.holdExitKmh },
-        "maxBearingAccDeg" to { it.maxBearingAccDeg },
-        "trackDistanceM" to { it.trackDistanceM },
-        // 予測の線（試験。20261208-D01）。平均した方位線の 2 つ（avgHeadingLine・avgHeadingSec）は外した（数にも入らない）
-        "predictLine" to { it.predictLine },
-        "predictResponse" to { it.predictResponse },
-        "predictTurnSmoothSec" to { it.predictTurnSmoothSec },
-        "predictTurnDecaySec" to { it.predictTurnDecaySec },
-        // 予測する秒数（20261209-D01 で「線の長さ」から替えた。名前は保存のキーと同じ前のまま）
-        "predictLengthSec" to { it.predictAheadSec },
-        // 予測の距離環（20261209-D01）: 全体の ON / OFF と、10 本の枠（20261209-D03 から。前は 5 本）の ON / OFF・分（枠ごとに 2 つ）
-        "predictRings" to { it.predictRings },
-        // 画面に 1 本残す環（20261209-D03）
-        "predictKeepRing" to { it.predictKeepRing },
-        // 予測の距離環の形と文字の大きさ（20261210-D01）
-        "predictRingStyle" to { it.predictRingStyle },
-        "predictTextPct" to { it.predictTextPct },
-        // WP の環（20261211-D02。前の次の WP の環・WP 中心の環をまとめた）
-        "wpRing" to { it.wpRing },
-        // 高度の表示（20261210-D03）: 全体・部品 7 つ・目盛り（自動 / 手動・最小の幅・自動の秒数・手動の幅）・矢印の秒数・振れ幅・警告の高さ
-        "altTape" to { it.altTape.on },
-        "altTapeTape" to { it.altTape.tape },
-        "altTapeVsBar" to { it.altTape.vsBar },
-        "altTapeArrow" to { it.altTape.arrow },
-        "altTapeWp" to { it.altTape.wpMark },
-        "altTapeGround" to { it.altTape.ground },
-        "altTapeSea" to { it.altTape.sea },
-        "altTapeWarn" to { it.altTape.warn },
-        "altTapeAuto" to { it.altTape.auto },
-        "altTapeMinSpanM" to { it.altTape.minSpanM },
-        "altTapeAutoSec" to { it.altTape.autoSec },
-        "altTapeSpanM" to { it.altTape.spanM },
-        "altTapeArrowSec" to { it.altTape.arrowSec },
-        "altTapeVsFullMps" to { it.altTape.vsFullMps },
-        "altTapeWarnM" to { it.altTape.warnM },
-        "trackStepM" to { it.trackStepM },
-        "trackSmoothM" to { it.trackSmoothM },
-        "reachRadiusM" to { it.reachRadiusM },
-        "sidePass" to { it.sidePass },
-        "sidePassMaxM" to { it.sidePassMaxM },
-        "sidePassDepartM" to { it.sidePassDepartM },
-        "sidePassMinKmh" to { it.sidePassMinKmh },
-        "passDetection" to { it.passDetection },
-        "passMaxApproachM" to { it.passMaxApproachM },
-        "passDepartM" to { it.passDepartM },
-        "passHoldSec" to { it.passHoldSec },
-        "rangeStepsKm" to { it.rangeStepsKm },
-        "initialRangeKm" to { it.initialRangeKm },
-        "autoRange" to { it.autoRange },
-        "autoMinRangeKm" to { it.autoMinRangeKm },
-        "autoMaxRangeKm" to { it.autoMaxRangeKm },
-        "autoRangeZoomInDelaySec" to { it.autoRangeZoomInDelaySec },
-        "autoHoldAfterWpSec" to { it.autoHoldAfterWpSec },
-        "autoZoomInDistRatio" to { it.autoZoomInDistRatio },
-        "profileSize" to { it.profileSize },
-        "gsAverageSec" to { it.gsAverageSec },
-        "etaAverageSec" to { it.etaAverageSec },
-        "etaFactor" to { it.etaFactor },
-    ) + (1..PredictRings.SLOTS).flatMap { i ->
-        listOf<Pair<String, (ReachProfile) -> Any?>>(
-            "predictRing${i}On" to { p -> p.predictRingSlots.getOrNull(i - 1)?.on },
-            "predictRing${i}Min" to { p -> p.predictRingSlots.getOrNull(i - 1)?.min },
-        )
-    } + MapItem.entries.map { item -> "mapItems.${item.name}" to { p: ReachProfile -> p.mapItems[item] ?: MapRange.OFF } } +
-        LandmarkItem.entries.map { item -> "landmarks.${item.name}" to { p: ReachProfile -> p.landmarks[item] ?: MapRange.OFF } }
+    val ALL: List<Pair<String, (PresetValues) -> Any?>> =
+        SettingsTable.PRESET.map { f -> f.name to { p: PresetValues -> f.valueOf(p) } } +
+            MapItem.entries.map { item -> "mapItems.${item.name}" to { p: PresetValues -> p.mapItems[item] ?: MapRange.OFF } } +
+            LandmarkItem.entries.map { item -> "landmarks.${item.name}" to { p: PresetValues -> p.landmarks[item] ?: MapRange.OFF } }
 }
 
 /** base（初期値）と比べて変えた所の名前（PresetFields の名前）。 */
-fun ReachProfile.changesFrom(base: ReachProfile): List<String> = PresetFields.ALL.filter { (_, get) -> get(this) != get(base) }.map { it.first }
+fun PresetValues.changesFrom(base: PresetValues): List<String> = PresetFields.ALL.filter { (_, get) -> get(this) != get(base) }.map { it.first }
 
 /** そのプリセットの変えた所の数（元の初期値と比べる）。 */
 fun NavSettings.changedCount(m: TravelMode, d: SettingsDefaults = SettingsDefaults.CURRENT): Int =
-    profileOf(m).changesFrom(defaultProfileOf(m, d)).size
+    presetOf(m).changesFrom(defaultPresetOf(m, d)).size
 
 /**
  * 共通の値の変えた所の数（アプリの初期値と比べる。20261121-D04）。
@@ -168,7 +108,7 @@ fun NavSettings.resetAllConfirm(): ConfirmKind = ConfirmKind.RESET_ALL
 /** 自動車・歩行を初期値に戻す（共通の値・ほかのプリセットは変えない）。カスタムは resetCustom を使う */
 fun NavSettings.resetPreset(m: TravelMode, d: SettingsDefaults = SettingsDefaults.CURRENT): NavSettings {
     require(m in TravelMode.FIXED)
-    return withProfile(m, d.of(m))
+    return withPreset(m, d.of(m))
 }
 
 /** カスタムを、元 base（自動車か歩行）の初期値にする（変えた所は消える。元も base になる） */
@@ -178,7 +118,7 @@ fun NavSettings.resetCustom(m: TravelMode, base: TravelMode, d: SettingsDefaults
     return copy(
         customBase = customBase.toMutableList().also { it[i] = base },
         customCopied = customCopied.toMutableList().also { it[i] = false },
-    ).withProfile(m, d.of(base))
+    ).withPreset(m, d.of(base))
 }
 
 /** カスタムに、今の自動車・今の歩行の値（変えた所も含めて）を入れる。元はそのプリセットになる */
@@ -188,7 +128,7 @@ fun NavSettings.copyToCustom(m: TravelMode, src: TravelMode): NavSettings {
     return copy(
         customBase = customBase.toMutableList().also { it[i] = src },
         customCopied = customCopied.toMutableList().also { it[i] = true },
-    ).withProfile(m, profileOf(src))
+    ).withPreset(m, presetOf(src))
 }
 
 /** 「設定を初期値に戻す」（§6.9。20261121-D03 から全部のプリセットと共通の値を初期値にする。前はカスタムの値を残した） */

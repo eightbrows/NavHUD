@@ -1,6 +1,6 @@
 package io.github.eightbrows.navhud.core.view
 
-import io.github.eightbrows.navhud.core.nav.AglNegative
+import io.github.eightbrows.navhud.core.settings.AglNegative
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

@@ -1,5 +1,8 @@
-package io.github.eightbrows.navhud.core.nav
+package io.github.eightbrows.navhud.core.settings
 
+import io.github.eightbrows.navhud.core.nav.LandmarkItem
+import io.github.eightbrows.navhud.core.nav.MapItem
+import io.github.eightbrows.navhud.core.nav.MapRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -12,8 +15,8 @@ import org.junit.Test
  */
 class PresetsTest {
 
-    private val car = ReachProfile.CAR
-    private val walk = ReachProfile.WALK
+    private val car = PresetValues.CAR
+    private val walk = PresetValues.WALK
 
     @Test
     fun onlyChangedValuesAreSaved() {
@@ -24,13 +27,13 @@ class PresetsTest {
         )
         // 自動車の到着半径・地図の表 1 行・共通の値（色）を変える → その 3 つだけ
         val s = NavSettings(uiTheme = ColorTheme.GREEN)
-            .editReach { it.copy(reachRadiusM = 50.0, mapItems = it.mapItems + (MapItem.RAILWAY to MapRange.UPTO_10KM)) }
+            .editPreset { it.copy(reachRadiusM = 50.0, mapItems = it.mapItems + (MapItem.RAILWAY to MapRange.UPTO_10KM)) }
         val enc = SettingsCodec.encode(s) - setOf("settingsFormat", "travelMode", "custom1.base", "custom2.base", "custom3.base")
         assertEquals(mapOf("uiTheme" to "GREEN", "car.reachRadiusM" to "50.0", "car.mapItems" to "RAILWAY:UPTO_10KM"), enc)
         assertEquals(s, SettingsCodec.decode(SettingsCodec.encode(s)))
         assertEquals(2, s.changedCount(TravelMode.CAR))
         // 初期値と同じ値に戻すと、変えた所から外れる（保存しない）
-        val back = s.editReach { it.copy(reachRadiusM = car.reachRadiusM) }
+        val back = s.editPreset { it.copy(reachRadiusM = car.reachRadiusM) }
         assertEquals(1, back.changedCount(TravelMode.CAR))
         assertNull(SettingsCodec.encode(back)["car.reachRadiusM"])
     }
@@ -38,7 +41,7 @@ class PresetsTest {
     @Test
     fun comparedDefaults() {
         // 自動車は自動車の初期値、歩行は歩行の初期値と比べる
-        val s = NavSettings().selectTravelMode(TravelMode.WALK).editReach { it.copy(reachRadiusM = 30.0) }
+        val s = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(reachRadiusM = 30.0) }
         // 歩行の 30 m は歩行の初期値（15 m）と違う → 変えた所（自動車の初期値 30 m とは同じでも）
         assertEquals(1, s.changedCount(TravelMode.WALK))
         assertEquals("30.0", SettingsCodec.encode(s)["walk.reachRadiusM"])
@@ -46,13 +49,13 @@ class PresetsTest {
         // カスタムは元の初期値と比べる: 元が歩行なら、歩行の値は変えた所ではない
         val c = NavSettings().resetCustom(TravelMode.CUSTOM2, TravelMode.WALK)
         assertEquals(TravelMode.WALK, c.baseOf(TravelMode.CUSTOM2))
-        assertEquals(walk, c.profileOf(TravelMode.CUSTOM2))
+        assertEquals(walk, c.presetOf(TravelMode.CUSTOM2))
         assertEquals(0, c.changedCount(TravelMode.CUSTOM2))
         assertEquals("WALK", SettingsCodec.encode(c)["custom2.base"])
         assertTrue(SettingsCodec.encode(c).keys.none { it.startsWith("custom2.") && it != "custom2.base" })
         // 設定画面の初期値: プリセットの値は今のプリセットの元の初期値、共通の値はアプリの初期値
         val d = c.selectTravelMode(TravelMode.CUSTOM2).copy(uiTheme = ColorTheme.AMBER).defaultsForDisplay()
-        assertEquals(15.0, d.reachRadiusM, 0.0)
+        assertEquals(15.0, d.activePreset.reachRadiusM, 0.0)
         assertEquals(NavSettings().uiTheme, d.uiTheme)
         // 共通の値はアプリの初期値と比べる（プリセットの変えた所には数えない）
         assertEquals(0, NavSettings(uiTheme = ColorTheme.AMBER).changedCount(TravelMode.CAR))
@@ -60,7 +63,7 @@ class PresetsTest {
 
     @Test
     fun countsAreByItemAndTableRow() {
-        val s = NavSettings().editReach {
+        val s = NavSettings().editPreset {
             it.copy(
                 holdEnterKmh = 2, holdExitKmh = 8, trackDistanceM = 12, profileSize = ProfileSize.SMALL,
                 mapItems = it.mapItems + (MapItem.RAILWAY to MapRange.UPTO_10KM) + (MapItem.PREF_ROAD to MapRange.UPTO_5KM),
@@ -71,35 +74,35 @@ class PresetsTest {
         assertEquals(7, s.changedCount(TravelMode.CAR))
         assertEquals(
             setOf("holdEnterKmh", "holdExitKmh", "trackDistanceM", "profileSize", "mapItems.RAILWAY", "mapItems.PREF_ROAD", "landmarks.PEAK_LOW"),
-            s.carProfile.changesFrom(car).toSet(),
+            s.carPreset.changesFrom(car).toSet(),
         )
     }
 
     @Test
     fun resetPresetAndResetCustom() {
         val s = NavSettings(uiTheme = ColorTheme.GREEN)
-            .editReach { it.copy(reachRadiusM = 50.0, passHoldSec = 9, gsAverageSec = 3) }
-            .selectTravelMode(TravelMode.WALK).editReach { it.copy(reachRadiusM = 20.0) }
+            .editPreset { it.copy(reachRadiusM = 50.0, passHoldSec = 9, gsAverageSec = 3) }
+            .selectTravelMode(TravelMode.WALK).editPreset { it.copy(reachRadiusM = 20.0) }
             .selectTravelMode(TravelMode.CAR)
         assertEquals(3, s.changedCount(TravelMode.CAR))
         // 自動車の「初期値に戻す」: 自動車だけ。共通の値・歩行は変わらない。選んでいれば今の値も戻る
         val r = s.resetPreset(TravelMode.CAR)
-        assertEquals(car, r.carProfile)
-        assertEquals(car, r.reachProfile)
+        assertEquals(car, r.carPreset)
+        assertEquals(car, r.activePreset)
         assertEquals(ColorTheme.GREEN, r.uiTheme)
-        assertEquals(20.0, r.walkProfile.reachRadiusM, 0.0)
+        assertEquals(20.0, r.walkPreset.reachRadiusM, 0.0)
         assertEquals(0, r.changedCount(TravelMode.CAR))
         // カスタムの「初期値に戻す…」: 自動車の初期値・歩行の初期値（元も替わる）
-        val c = s.selectTravelMode(TravelMode.CUSTOM1).editReach { it.copy(passHoldSec = 20) }
+        val c = s.selectTravelMode(TravelMode.CUSTOM1).editPreset { it.copy(passHoldSec = 20) }
         val cw = c.resetCustom(TravelMode.CUSTOM1, TravelMode.WALK)
-        assertEquals(walk, cw.reachProfile)
+        assertEquals(walk, cw.activePreset)
         assertEquals(TravelMode.WALK, cw.baseOf(TravelMode.CUSTOM1))
         assertFalse(cw.customCopied[0])
         val cc = cw.resetCustom(TravelMode.CUSTOM1, TravelMode.CAR)
-        assertEquals(car, cc.reachProfile)
+        assertEquals(car, cc.activePreset)
         assertEquals(TravelMode.CAR, cc.baseOf(TravelMode.CUSTOM1))
         // 変えた所がなくても使える（元を替えるだけ）
-        assertEquals(walk, NavSettings().resetCustom(TravelMode.CUSTOM3, TravelMode.WALK).profileOf(TravelMode.CUSTOM3))
+        assertEquals(walk, NavSettings().resetCustom(TravelMode.CUSTOM3, TravelMode.WALK).presetOf(TravelMode.CUSTOM3))
         // 「設定を初期値に戻す」は全部
         assertEquals(NavSettings(), cw.resetAll())
     }
@@ -107,11 +110,11 @@ class PresetsTest {
     @Test
     fun copyToCustom() {
         val s = NavSettings()
-            .selectTravelMode(TravelMode.WALK).editReach { it.copy(reachRadiusM = 20.0, trackDistanceM = 10) }
+            .selectTravelMode(TravelMode.WALK).editPreset { it.copy(reachRadiusM = 20.0, trackDistanceM = 10) }
             .selectTravelMode(TravelMode.CUSTOM2)
         // 「今の歩行」を入れる: 変えた所も含めて。元は歩行、コピーした印
         val c = s.copyToCustom(TravelMode.CUSTOM2, TravelMode.WALK)
-        assertEquals(s.walkProfile, c.reachProfile)
+        assertEquals(s.walkPreset, c.activePreset)
         assertEquals(TravelMode.WALK, c.baseOf(TravelMode.CUSTOM2))
         assertTrue(c.customCopied[1])
         // 比べるのは歩行の初期値なので、変えた所の数は今の歩行と同じ
@@ -120,12 +123,12 @@ class PresetsTest {
         assertEquals("true", SettingsCodec.encode(c)["custom2.copied"])
         // 「今の自動車」（初期値のまま）を入れる
         val cc = c.copyToCustom(TravelMode.CUSTOM2, TravelMode.CAR)
-        assertEquals(car, cc.reachProfile)
+        assertEquals(car, cc.activePreset)
         assertEquals(0, cc.changedCount(TravelMode.CUSTOM2))
         // 選んでいないカスタムに入れても、今の値は変わらない
         val other = s.copyToCustom(TravelMode.CUSTOM3, TravelMode.WALK)
-        assertEquals(s.reachProfile, other.reachProfile)
-        assertEquals(s.walkProfile, other.profileOf(TravelMode.CUSTOM3))
+        assertEquals(s.activePreset, other.activePreset)
+        assertEquals(s.walkPreset, other.presetOf(TravelMode.CUSTOM3))
     }
 
     /** 初期値を差し替えて、変えていない項目が新しい初期値になり、変えた項目は残ることを確かめる */
@@ -133,8 +136,8 @@ class PresetsTest {
     fun unchangedValuesFollowNewDefaults() {
         val old = SettingsDefaults.CURRENT
         val s = NavSettings(noFixTimeoutSec = 30)
-            .editReach { it.copy(reachRadiusM = 50.0) }
-            .selectTravelMode(TravelMode.WALK).editReach { it.copy(sidePassMinKmh = 3) }
+            .editPreset { it.copy(reachRadiusM = 50.0) }
+            .selectTravelMode(TravelMode.WALK).editPreset { it.copy(sidePassMinKmh = 3) }
             .selectTravelMode(TravelMode.CAR)
         val saved = SettingsCodec.encode(s, old)
         // 新しい初期値: 自動車の止める / 戻す速度 5 / 8、真横通過の距離 120 m、歩行の到着半径 10 m、共通の位置精度の上限 10 m
@@ -143,18 +146,18 @@ class PresetsTest {
         val new = SettingsDefaults(old.common.copy(maxGpsAccM = 10f), newCar, newWalk)
         val r = SettingsCodec.decode(saved, new)
         // 変えていない項目は新しい初期値
-        assertEquals(5 to 8, r.carProfile.holdEnterKmh to r.carProfile.holdExitKmh)
-        assertEquals(120.0, r.carProfile.sidePassMaxM, 0.0)
-        assertEquals(10.0, r.walkProfile.reachRadiusM, 0.0)
+        assertEquals(5 to 8, r.carPreset.holdEnterKmh to r.carPreset.holdExitKmh)
+        assertEquals(120.0, r.carPreset.sidePassMaxM, 0.0)
+        assertEquals(10.0, r.walkPreset.reachRadiusM, 0.0)
         assertEquals(10f, r.maxGpsAccM)
         // 変えた項目は残る
-        assertEquals(50.0, r.carProfile.reachRadiusM, 0.0)
-        assertEquals(3, r.walkProfile.sidePassMinKmh)
+        assertEquals(50.0, r.carPreset.reachRadiusM, 0.0)
+        assertEquals(3, r.walkPreset.sidePassMinKmh)
         assertEquals(30, r.noFixTimeoutSec)
         // カスタム（元：自動車の初期値）も新しい自動車の初期値に付いていく
-        assertEquals(newCar, r.profileOf(TravelMode.CUSTOM1))
+        assertEquals(newCar, r.presetOf(TravelMode.CUSTOM1))
         // 今の値は自動車（新しい初期値 + 変えた所）
-        assertEquals(newCar.copy(reachRadiusM = 50.0), r.reachProfile)
+        assertEquals(newCar.copy(reachRadiusM = 50.0), r.activePreset)
         // 変えた所の数は新しい初期値と比べて同じ
         assertEquals(1, r.changedCount(TravelMode.CAR, new))
         assertEquals(1, r.changedCount(TravelMode.WALK, new))
@@ -177,9 +180,9 @@ class PresetsTest {
         )
         val s = SettingsCodec.decode(legacy)
         // 全体の値は全部のプリセットに入る（20261212-D08 の航空機は前の版になかったので初期値のまま）
-        assertEquals(ReachProfile.AIR, s.airProfile)
+        assertEquals(PresetValues.AIR, s.airPreset)
         for (m in TravelMode.entries - TravelMode.AIR) {
-            val p = s.profileOf(m)
+            val p = s.presetOf(m)
             assertEquals(m.name, listOf(0.1, 0.2, 0.5, 1.0, 2.0), p.rangeStepsKm)
             assertEquals(1.0, p.initialRangeKm, 0.0)
             assertFalse(p.autoRange)
@@ -193,11 +196,11 @@ class PresetsTest {
             assertEquals(ProfileSize.SMALL, p.profileSize)
         }
         // 自動車・歩行の到達の判定などは初期値のまま（前は変えられなかった）
-        assertEquals(30.0, s.carProfile.reachRadiusM, 0.0)
-        assertEquals(walk.reachRadiusM, s.walkProfile.reachRadiusM, 0.0)
+        assertEquals(30.0, s.carPreset.reachRadiusM, 0.0)
+        assertEquals(walk.reachRadiusM, s.walkPreset.reachRadiusM, 0.0)
         // カスタム1 は元：自動車の初期値。保存の値で違う所（到着半径）が変えた所
         assertEquals(TravelMode.CAR, s.baseOf(TravelMode.CUSTOM1))
-        assertEquals(50.0, s.reachRadiusM, 0.0)
+        assertEquals(50.0, s.activePreset.reachRadiusM, 0.0)
         assertEquals(TravelMode.CUSTOM1, s.travelMode)
         // 変えた所の数: 全体の値（11 項目のうち 縮尺 8・表 2 行・標高プロファイル）＋ カスタム1 は到着半径も
         assertEquals(11, s.changedCount(TravelMode.CAR))
@@ -240,27 +243,27 @@ class PresetsTest {
         assertEquals(3..20, NavSettings.TRACK_DISTANCE_M_RANGE)
         assertEquals(8, car.trackDistanceM)
         assertEquals(4, walk.trackDistanceM)
-        assertEquals(8, NavSettings().trackDistanceM)
-        assertEquals(4, NavSettings().selectTravelMode(TravelMode.WALK).trackDistanceM)
-        val s = NavSettings().selectTravelMode(TravelMode.WALK).editReach { it.copy(trackDistanceM = 12) }
-        assertEquals(12, s.trackDistanceM)
+        assertEquals(8, NavSettings().activePreset.trackDistanceM)
+        assertEquals(4, NavSettings().selectTravelMode(TravelMode.WALK).activePreset.trackDistanceM)
+        val s = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(trackDistanceM = 12) }
+        assertEquals(12, s.activePreset.trackDistanceM)
         assertEquals("12", SettingsCodec.encode(s)["walk.trackDistanceM"])
         assertEquals(s, SettingsCodec.decode(SettingsCodec.encode(s)))
         // 範囲の外は、そのプリセットの初期値（歩行は 4 m）
-        assertEquals(4, SettingsCodec.decode(SettingsCodec.encode(s) + ("walk.trackDistanceM" to "25")).trackDistanceM)
-        assertEquals(4, SettingsCodec.decode(SettingsCodec.encode(s) + ("walk.trackDistanceM" to "2")).trackDistanceM)
+        assertEquals(4, SettingsCodec.decode(SettingsCodec.encode(s) + ("walk.trackDistanceM" to "25")).activePreset.trackDistanceM)
+        assertEquals(4, SettingsCodec.decode(SettingsCodec.encode(s) + ("walk.trackDistanceM" to "2")).activePreset.trackDistanceM)
     }
 
-    /** 今の値（縮尺・表など）を変えると、選んでいるプリセットに残る（storeActive。NavViewModel.updateSettings が呼ぶ） */
+    /** 選んでいるプリセットの値（縮尺・表など）を変えると、そのプリセットに残る（editPreset） */
     @Test
     fun currentValuesAreStoredInTheActivePreset() {
-        val s = NavSettings().selectTravelMode(TravelMode.WALK).copy(rangeStepsKm = listOf(0.1, 0.5), profileSize = ProfileSize.LARGE).storeActive()
-        assertEquals(listOf(0.1, 0.5), s.walkProfile.rangeStepsKm)
-        assertEquals(ProfileSize.LARGE, s.walkProfile.profileSize)
-        assertEquals(car, s.carProfile)
+        val s = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(rangeStepsKm = listOf(0.1, 0.5), profileSize = ProfileSize.LARGE) }
+        assertEquals(listOf(0.1, 0.5), s.walkPreset.rangeStepsKm)
+        assertEquals(ProfileSize.LARGE, s.walkPreset.profileSize)
+        assertEquals(car, s.carPreset)
         // 自動車に切り替えると自動車の縮尺、歩行に戻すと歩行の縮尺
-        assertEquals(car.rangeStepsKm, s.selectTravelMode(TravelMode.CAR).rangeStepsKm)
-        assertEquals(listOf(0.1, 0.5), s.selectTravelMode(TravelMode.CAR).selectTravelMode(TravelMode.WALK).rangeStepsKm)
+        assertEquals(car.rangeStepsKm, s.selectTravelMode(TravelMode.CAR).activePreset.rangeStepsKm)
+        assertEquals(listOf(0.1, 0.5), s.selectTravelMode(TravelMode.CAR).selectTravelMode(TravelMode.WALK).activePreset.rangeStepsKm)
     }
 
     /** 20261121-D04: 共通の値の変えた所の数（アプリの初期値と比べる。プリセットの値は入れない） */
@@ -268,7 +271,7 @@ class PresetsTest {
     fun commonChangedCount() {
         assertEquals(0, NavSettings().commonChangedCount())
         val s = NavSettings(uiTheme = ColorTheme.GREEN, noFixTimeoutSec = 30, keepScreenOn = false)
-            .editReach { it.copy(reachRadiusM = 50.0) }
+            .editPreset { it.copy(reachRadiusM = 50.0) }
         assertEquals(3, s.commonChangedCount())
         assertEquals(setOf("uiTheme", "noFixTimeoutSec", "keepScreenOn"), SettingsCodec.commonChanges(s).toSet())
         assertEquals(1, s.changedCount(TravelMode.CAR))
@@ -279,7 +282,7 @@ class PresetsTest {
         // 設定を初期値に戻すと 0
         assertEquals(0, s.resetAll().commonChangedCount())
         // 初期値を差し替えると、その初期値と比べる
-        val d = SettingsDefaults(NavSettings(uiTheme = ColorTheme.GREEN), ReachProfile.CAR, ReachProfile.WALK)
+        val d = SettingsDefaults(NavSettings(uiTheme = ColorTheme.GREEN), PresetValues.CAR, PresetValues.WALK)
         assertEquals(2, s.commonChangedCount(d = d))
         // 表示言語（NavSettings の外）も、端末に合わせる以外なら 1 つ
         assertEquals(4, s.commonChangedCount(LanguageMode.ENGLISH))
@@ -293,12 +296,12 @@ class PresetsTest {
         val s = NavSettings()
         // 帯の「初期値に戻す」: 変えた所がない自動車・歩行は押せない（確かめなし）、あれば確かめ。カスタムはいつも（初期値の選択）
         assertEquals(null, s.bandResetConfirm())
-        assertEquals(ConfirmKind.RESET_PRESET, s.editReach { it.copy(reachRadiusM = 50.0) }.bandResetConfirm())
+        assertEquals(ConfirmKind.RESET_PRESET, s.editPreset { it.copy(reachRadiusM = 50.0) }.bandResetConfirm())
         assertEquals(null, s.selectTravelMode(TravelMode.WALK).bandResetConfirm())
         assertEquals(ConfirmKind.RESET_CUSTOM, s.selectTravelMode(TravelMode.CUSTOM2).bandResetConfirm())
         // コピー: そのカスタムに変えた所があれば上書きの確かめ、なければそのまま
         assertEquals(null, s.copyConfirm(TravelMode.CUSTOM1))
-        val c = s.selectTravelMode(TravelMode.CUSTOM1).editReach { it.copy(passHoldSec = 9) }
+        val c = s.selectTravelMode(TravelMode.CUSTOM1).editPreset { it.copy(passHoldSec = 9) }
         assertEquals(ConfirmKind.COPY_OVERWRITE, c.copyConfirm(TravelMode.CUSTOM1))
         // 設定を初期値に戻す: 全部のプリセットと共通の値を消すので、いつも確かめ
         assertEquals(ConfirmKind.RESET_ALL, s.resetAllConfirm())
@@ -316,27 +319,27 @@ class PresetsTest {
         val unchanged = mapOf("settingsFormat" to "2", "travelMode" to "WALK", "walk.reachRadiusM" to "20",
             "custom1.base" to "WALK", "custom2.base" to "CAR", "custom3.base" to "CAR")
         val a = SettingsCodec.decode(unchanged)
-        assertEquals(HeadingMethod.TRACK_ONLY, a.walkProfile.headingMethod)
-        assertEquals(HeadingMethod.TRACK_ONLY, a.headingMethod)
-        assertEquals(HeadingMethod.TRACK_ONLY, a.profileOf(TravelMode.CUSTOM1).headingMethod)
-        assertEquals(HeadingMethod.GPS, a.carProfile.headingMethod)
-        assertEquals(20.0, a.walkProfile.reachRadiusM, 0.0)
+        assertEquals(HeadingMethod.TRACK_ONLY, a.walkPreset.headingMethod)
+        assertEquals(HeadingMethod.TRACK_ONLY, a.activePreset.headingMethod)
+        assertEquals(HeadingMethod.TRACK_ONLY, a.presetOf(TravelMode.CUSTOM1).headingMethod)
+        assertEquals(HeadingMethod.GPS, a.carPreset.headingMethod)
+        assertEquals(20.0, a.walkPreset.reachRadiusM, 0.0)
         assertEquals(1, a.changedCount(TravelMode.WALK))
         // 歩行の方位の出し方を GPS に変えていた端末は GPS のまま（変えた所として残る）
         val gps = SettingsCodec.decode(unchanged + ("walk.headingMethod" to "GPS"))
-        assertEquals(HeadingMethod.GPS, gps.walkProfile.headingMethod)
-        assertEquals(HeadingMethod.GPS, gps.headingMethod)
+        assertEquals(HeadingMethod.GPS, gps.walkPreset.headingMethod)
+        assertEquals(HeadingMethod.GPS, gps.activePreset.headingMethod)
         assertEquals(2, gps.changedCount(TravelMode.WALK))
         assertEquals("GPS", SettingsCodec.encode(gps)["walk.headingMethod"])
         // 前に位置だけを選んでいた端末は、新しい初期値と同じになるので変えた所から外れ、次の保存で書かれない
         val trk = SettingsCodec.decode(unchanged + ("walk.headingMethod" to "TRACK_ONLY"))
-        assertEquals(HeadingMethod.TRACK_ONLY, trk.walkProfile.headingMethod)
+        assertEquals(HeadingMethod.TRACK_ONLY, trk.walkPreset.headingMethod)
         assertEquals(1, trk.changedCount(TravelMode.WALK))
         assertEquals(null, SettingsCodec.encode(trk)["walk.headingMethod"])
         // 前の初期値（GPS ＋ 位置）に戻したい端末は、選べば変えた所として保存される
-        val back = a.editReach { it.copy(headingMethod = HeadingMethod.GPS_TRACK) }
+        val back = a.editPreset { it.copy(headingMethod = HeadingMethod.GPS_TRACK) }
         assertEquals("GPS_TRACK", SettingsCodec.encode(back)["walk.headingMethod"])
-        assertEquals(HeadingMethod.GPS_TRACK, SettingsCodec.decode(SettingsCodec.encode(back)).walkProfile.headingMethod)
+        assertEquals(HeadingMethod.GPS_TRACK, SettingsCodec.decode(SettingsCodec.encode(back)).walkPreset.headingMethod)
     }
 
     /**
@@ -349,29 +352,29 @@ class PresetsTest {
         val d06 = mapOf("settingsFormat" to "2", "travelMode" to "WALK", "walk.reachRadiusM" to "20",
             "custom1.base" to "WALK", "custom2.base" to "CAR", "custom3.base" to "CAR")
         val a = SettingsCodec.decode(d06)
-        assertEquals(4, a.walkProfile.trackDistanceM)
-        assertEquals(4, a.trackDistanceM)
-        assertEquals(4, a.profileOf(TravelMode.CUSTOM1).trackDistanceM)
-        assertEquals(8, a.profileOf(TravelMode.CUSTOM2).trackDistanceM)
-        assertEquals(8, a.carProfile.trackDistanceM)
-        assertEquals(HeadingMethod.TRACK_ONLY, a.walkProfile.headingMethod)
+        assertEquals(4, a.walkPreset.trackDistanceM)
+        assertEquals(4, a.activePreset.trackDistanceM)
+        assertEquals(4, a.presetOf(TravelMode.CUSTOM1).trackDistanceM)
+        assertEquals(8, a.presetOf(TravelMode.CUSTOM2).trackDistanceM)
+        assertEquals(8, a.carPreset.trackDistanceM)
+        assertEquals(HeadingMethod.TRACK_ONLY, a.walkPreset.headingMethod)
         assertEquals(1, a.changedCount(TravelMode.WALK))
         // 歩行の距離を 10 m に変えていた端末は 10 m のまま（変えた所として残る）
         val ten = SettingsCodec.decode(d06 + ("walk.trackDistanceM" to "10"))
-        assertEquals(10, ten.walkProfile.trackDistanceM)
+        assertEquals(10, ten.walkPreset.trackDistanceM)
         assertEquals(2, ten.changedCount(TravelMode.WALK))
         assertEquals("10", SettingsCodec.encode(ten)["walk.trackDistanceM"])
         // 前に 4 m を選んでいた端末は、新しい初期値と同じになるので変えた所から外れ、次の保存で書かれない
         val four = SettingsCodec.decode(d06 + ("walk.trackDistanceM" to "4"))
-        assertEquals(4, four.walkProfile.trackDistanceM)
+        assertEquals(4, four.walkPreset.trackDistanceM)
         assertEquals(1, four.changedCount(TravelMode.WALK))
         assertEquals(null, SettingsCodec.encode(four)["walk.trackDistanceM"])
         // 前の初期値（8 m）に戻したい端末は、選べば変えた所として保存される
-        val eight = a.editReach { it.copy(trackDistanceM = 8) }
+        val eight = a.editPreset { it.copy(trackDistanceM = 8) }
         assertEquals("8", SettingsCodec.encode(eight)["walk.trackDistanceM"])
-        assertEquals(8, SettingsCodec.decode(SettingsCodec.encode(eight)).walkProfile.trackDistanceM)
+        assertEquals(8, SettingsCodec.decode(SettingsCodec.encode(eight)).walkPreset.trackDistanceM)
         // 自動車で 4 m にすると、自動車では変えた所（自動車の初期値は 8 m）
-        val car4 = NavSettings().editReach { it.copy(trackDistanceM = 4) }
+        val car4 = NavSettings().editPreset { it.copy(trackDistanceM = 4) }
         assertEquals("4", SettingsCodec.encode(car4)["car.trackDistanceM"])
     }
 }

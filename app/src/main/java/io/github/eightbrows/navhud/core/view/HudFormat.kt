@@ -3,7 +3,7 @@ package io.github.eightbrows.navhud.core.view
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.model.ReachInfo
 import io.github.eightbrows.navhud.core.model.ReachReason
-import io.github.eightbrows.navhud.core.nav.AglNegative
+import io.github.eightbrows.navhud.core.settings.AglNegative
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter

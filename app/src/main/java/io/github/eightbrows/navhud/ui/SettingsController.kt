@@ -3,37 +3,36 @@ package io.github.eightbrows.navhud.ui
 import android.net.Uri
 import android.os.Build
 import io.github.eightbrows.navhud.R
-import io.github.eightbrows.navhud.core.io.SettingsFileDoc
-import io.github.eightbrows.navhud.core.io.SettingsFileError
-import io.github.eightbrows.navhud.core.io.SettingsFileJson
-import io.github.eightbrows.navhud.core.io.SettingsFileNames
-import io.github.eightbrows.navhud.core.io.SettingsFileRead
-import io.github.eightbrows.navhud.core.io.SettingsFileSource
-import io.github.eightbrows.navhud.core.nav.DisplayMode
-import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.SettingsCodec
-import io.github.eightbrows.navhud.core.nav.SettingsLibrary
-import io.github.eightbrows.navhud.core.nav.SettingsSession
-import io.github.eightbrows.navhud.core.nav.TravelMode
-import io.github.eightbrows.navhud.core.nav.resetAll
-import io.github.eightbrows.navhud.core.nav.selectTravelMode
-import io.github.eightbrows.navhud.core.nav.storeActive
-import io.github.eightbrows.navhud.core.view.SettingsFilter
-import io.github.eightbrows.navhud.core.view.SettingsView
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.SettingsFileDoc
+import io.github.eightbrows.navhud.core.settings.SettingsFileError
+import io.github.eightbrows.navhud.core.settings.SettingsFileJson
+import io.github.eightbrows.navhud.core.settings.SettingsFileNames
+import io.github.eightbrows.navhud.core.settings.SettingsFileRead
+import io.github.eightbrows.navhud.core.settings.SettingsFileSource
+import io.github.eightbrows.navhud.core.settings.SettingsFilter
+import io.github.eightbrows.navhud.core.settings.SettingsLibrary
+import io.github.eightbrows.navhud.core.settings.SettingsSession
+import io.github.eightbrows.navhud.core.settings.SettingsView
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.resetAll
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import io.github.eightbrows.navhud.source.FileAccess
 import io.github.eightbrows.navhud.source.SettingsFileStore
 import io.github.eightbrows.navhud.source.SettingsStore
-import java.io.ByteArrayOutputStream
-import java.time.LocalDateTime
-import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
-import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.time.LocalDateTime
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 /**
  * 設定の係: 値を変える・変えた回数を数える、設定ファイル（SPEC §5.7）の一覧・切り替え・複製・編集・書き出し・読み込み。
@@ -48,8 +47,7 @@ class SettingsController(
 
     /** 設定を変える（すぐ画面に反映し、使っている設定ファイルに保存する。設定を変えた回数には数えない） */
     fun update(transform: (NavSettings) -> NavSettings) {
-        // 今の値（縮尺・地図の表など）を変えたら、選んでいるプリセットの値にも入れる
-        val next = transform(core.engine.settings).storeActive()
+        val next = transform(core.engine.settings)
         core.applySettings(next)
         library.save(next)
     }

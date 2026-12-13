@@ -1,8 +1,8 @@
 package io.github.eightbrows.navhud.core.view
 
-import io.github.eightbrows.navhud.core.nav.AglNegative
-import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.AglNegative
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
 import io.github.eightbrows.navhud.core.view.HudFormat.AglText
 import org.junit.Assert.assertEquals
 import org.junit.Test

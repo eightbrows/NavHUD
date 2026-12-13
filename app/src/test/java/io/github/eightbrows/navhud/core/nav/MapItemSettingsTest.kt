@@ -1,6 +1,11 @@
 package io.github.eightbrows.navhud.core.nav
 
 import io.github.eightbrows.navhud.core.io.MapLayer
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.resetAll
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -130,13 +135,13 @@ class MapItemSettingsTest {
         assertEquals("NATIONAL_ROAD:UPTO_50KM,PREF_ROAD:UPTO_10KM,WATER:UPTO_25KM", enc["car.mapItems"])
         assertEquals("3", enc["mapLineWidthLevel"])
         val back = SettingsCodec.decode(enc)
-        assertEquals(s.mapItems, back.mapItems)
+        assertEquals(s.activePreset.mapItems, back.activePreset.mapItems)
         assertEquals(3, back.mapLineWidth)
         assertEquals(2, back.mapLineBrightness)
         // 保存がない・前の形（mapLayers など）だけの保存は初期値（前の形は引き継がない）
         val old = SettingsCodec.decode(mapOf("mapLayers" to "ROAD,CITY", "mapBrightness" to "ROAD:5", "mapPrefRoads" to "true"))
-        assertEquals(NavSettings.DEFAULT_MAP_ITEMS, old.mapItems)
-        assertEquals(NavSettings.DEFAULT_MAP_ITEMS, SettingsCodec.decode(emptyMap()).mapItems)
+        assertEquals(NavSettings.DEFAULT_MAP_ITEMS, old.activePreset.mapItems)
+        assertEquals(NavSettings.DEFAULT_MAP_ITEMS, SettingsCodec.decode(emptyMap()).activePreset.mapItems)
         // 読めない名前・縮尺は飛ばす（その項目は初期値）。保存にない項目も初期値
         val bad = SettingsCodec.decode(mapOf("mapItems" to "MOTORWAY:UPTO_25KM,FOO:ALL,COASTLINE:BAR,CITY,AIRPORT:UPTO_10KM", "mapLineWidthLevel" to "7", "mapLineBrightnessLevel" to "x"))
         assertEquals(MapRange.UPTO_25KM, bad.mapRangeOf(MapItem.MOTORWAY))
@@ -144,7 +149,7 @@ class MapItemSettingsTest {
         // 前の保存の線の項目の中の空港・山頂（AIRPORT・PEAK）は読み飛ばし、ランドマークは初期値で始める（20261021-D04。引き継がない）
         val oldPoints = SettingsCodec.decode(mapOf("mapItems" to "MOTORWAY:OFF,PEAK:OFF,AIRPORT:UPTO_10KM"))
         assertEquals(MapRange.OFF, oldPoints.mapRangeOf(MapItem.MOTORWAY))
-        assertEquals(NavSettings.DEFAULT_LANDMARKS, oldPoints.landmarks)
+        assertEquals(NavSettings.DEFAULT_LANDMARKS, oldPoints.activePreset.landmarks)
         assertTrue(SettingsCodec.encode(oldPoints).getValue("car.mapItems").split(',').none { it.startsWith("AIRPORT:") || it.startsWith("PEAK:") })
         // ランドマークは「landmarkItems」に「名前:縮尺」で保存し、読み戻せる（20261022-D01）。読めない名前・縮尺は飛ばす（その項目は初期値）
         val lm = NavSettings(landmarkBrightness = 6).withLandmarkRange(LandmarkItem.PEAK_LOW, MapRange.OFF).withLandmarkRange(LandmarkItem.AIRPORT_CODE, MapRange.UPTO_100KM)
@@ -152,7 +157,7 @@ class MapItemSettingsTest {
         // 20261121-D03 から初期値と違う行だけ（略号の 〜100k は初期値と同じなので書かない）
         assertEquals("PEAK_LOW:OFF", lmEnc["car.landmarkItems"])
         assertEquals("6", lmEnc["landmarkBrightnessLevel"])
-        assertEquals(lm.landmarks, SettingsCodec.decode(lmEnc).landmarks)
+        assertEquals(lm.activePreset.landmarks, SettingsCodec.decode(lmEnc).activePreset.landmarks)
         assertEquals(6, SettingsCodec.decode(lmEnc).landmarkBrightness)
         val badLm = SettingsCodec.decode(mapOf("landmarkItems" to "AIRPORT_MIL_SMALL:OFF,PEAK:OFF,PEAK_HIGH:FOO,CITY", "landmarkBrightnessLevel" to "9"))
         assertEquals(MapRange.OFF, badLm.landmarkRangeOf(LandmarkItem.AIRPORT_MIL_SMALL))
@@ -164,12 +169,12 @@ class MapItemSettingsTest {
         assertEquals(NavSettings.DEFAULT_LANDMARK_BRIGHTNESS, badLm.landmarkBrightness)
         // 前の版（20261021-D04）の「landmarks」は読まない（PEAK_HIGH・PEAK_LOW は名前が同じでも中身が違うので、引き継がない）
         val oldLm = SettingsCodec.decode(mapOf("landmarks" to "AIRPORT:OFF,PEAK_HIGH:OFF,PEAK_LOW:OFF,PEAK_OTHER:OFF"))
-        assertEquals(NavSettings.DEFAULT_LANDMARKS, oldLm.landmarks)
+        assertEquals(NavSettings.DEFAULT_LANDMARKS, oldLm.activePreset.landmarks)
         assertTrue("landmarks" !in SettingsCodec.encode(oldLm))
         // なくした項目（港・駅・ダムと堰の点・都市・市街地は 20261020-D01、ダム・堰の線は 20261020-D02）の保存は、読めない名前として飛ばす
         val removed = SettingsCodec.decode(mapOf("mapItems" to "PORT:ALL,STATION:ALL,DAM_POINT:ALL,CITY:ALL,BUILT_UP_AREA:ALL,DAM_LINE:ALL,RAILWAY:UPTO_50KM"))
         assertEquals(MapRange.UPTO_50KM, removed.mapRangeOf(MapItem.RAILWAY))
-        assertEquals(NavSettings.DEFAULT_MAP_ITEMS - MapItem.RAILWAY, removed.mapItems - MapItem.RAILWAY)
+        assertEquals(NavSettings.DEFAULT_MAP_ITEMS - MapItem.RAILWAY, removed.activePreset.mapItems - MapItem.RAILWAY)
         val savedNames = SettingsCodec.encode(removed).getValue("car.mapItems").split(',').map { it.substringBefore(':') }
         assertTrue(listOf("PORT", "STATION", "DAM_POINT", "CITY", "BUILT_UP_AREA", "DAM_LINE").none { it in savedNames })
         assertEquals(NavSettings.DEFAULT_MAP_LINE_WIDTH, bad.mapLineWidth)
@@ -186,13 +191,18 @@ class MapItemSettingsTest {
     @Test
     fun resetSettingsResetsTheMapSettings() {
         val changed = NavSettings(
-            baseMap = false, mapItems = MapItem.entries.associateWith { MapRange.UPTO_10KM }, mapLineWidth = 1, mapLineBrightness = 6,
-            landmarks = LandmarkItem.entries.associateWith { MapRange.OFF }, landmarkBrightness = 1,
-        )
+            baseMap = false,
+            mapLineWidth = 1,
+            mapLineBrightness = 6,
+            landmarkBrightness = 1,
+        ).editPreset { it.copy(
+            mapItems = MapItem.entries.associateWith { MapRange.UPTO_10KM },
+            landmarks = LandmarkItem.entries.associateWith { MapRange.OFF },
+        ) }
         val reset = changed.resetAll()
         assertTrue(reset.baseMap)
-        assertEquals(NavSettings.DEFAULT_MAP_ITEMS, reset.mapItems)
-        assertEquals(NavSettings.DEFAULT_LANDMARKS, reset.landmarks)
+        assertEquals(NavSettings.DEFAULT_MAP_ITEMS, reset.activePreset.mapItems)
+        assertEquals(NavSettings.DEFAULT_LANDMARKS, reset.activePreset.landmarks)
         assertEquals(NavSettings.DEFAULT_LANDMARK_BRIGHTNESS, reset.landmarkBrightness)
         assertEquals(NavSettings.DEFAULT_MAP_LINE_WIDTH, reset.mapLineWidth)
         assertEquals(NavSettings.DEFAULT_MAP_LINE_BRIGHTNESS, reset.mapLineBrightness)

@@ -4,14 +4,19 @@ import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.markText
 import io.github.eightbrows.navhud.core.model.Fix
-import io.github.eightbrows.navhud.core.nav.AglNegative
 import io.github.eightbrows.navhud.core.nav.AltTapeConfig
 import io.github.eightbrows.navhud.core.nav.AltTapeState
-import io.github.eightbrows.navhud.core.nav.LanguageMode
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.NavState
-import io.github.eightbrows.navhud.core.nav.SettingsCodec
-import io.github.eightbrows.navhud.core.nav.editReach
+import io.github.eightbrows.navhud.core.settings.AglNegative
+import io.github.eightbrows.navhud.core.settings.LanguageMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.SettingKey
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.SettingsFilter
+import io.github.eightbrows.navhud.core.settings.SettingsOutline
+import io.github.eightbrows.navhud.core.settings.SettingsSectionId
+import io.github.eightbrows.navhud.core.settings.SettingsTag
+import io.github.eightbrows.navhud.core.settings.editPreset
 import io.github.eightbrows.navhud.core.tagsOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,13 +39,13 @@ class AltTapeTextTest {
         neg: AglNegative = AglNegative.ZERO, cfg: (AltTapeConfig) -> AltTapeConfig = { it },
     ) = NavState(
         fix = f, noFix = false, rangeM = 1000.0, altM = alt, aglM = agl, verticalSpeedMpm = vsMps * 60,
-        settings = NavSettings(altLabelPct = label, altMarkPct = mark, aglNegative = neg).editReach { it.copy(altTape = cfg(AltTapeConfig.CAR.copy(on = true))) },
+        settings = NavSettings(altLabelPct = label, altMarkPct = mark, aglNegative = neg).editPreset { it.copy(altTape = cfg(AltTapeConfig.CAR.copy(on = true))) },
         altTape = AltTapeState(span, agl?.let { alt - it }, wp),
     )
 
     private fun draw(st: NavState, reserved: HudInsets = HudInsets()) = HudSceneBuilder.build(st, rect, m, reserved, emptyList()).altTape!!
     private fun lh(sp: Float) = HudSceneBuilder.lineHeight(sp, m)
-    private fun AltTapeDraw.mark(k: AltEdgeKind) = edges.single { it.kind == k }
+    private fun AltTapeDraw.mark(k: AltMarkKind) = marks.single { it.kind == k }
 
     // ---- 設定 ----
 
@@ -85,11 +90,11 @@ class AltTapeTextTest {
     fun sizesDoNotTouchTheCenterBox() {
         val base = draw(state(500.0, 80.0, 560.0))
         assertEquals(Tuning.ALT_TAPE_LABEL_SP * 1.3f, base.labelSp, 0.001f)
-        assertEquals(Tuning.ALT_TAPE_EDGE_SP, base.markSp, 0.001f)
+        assertEquals(Tuning.ALT_TAPE_MARK_SP, base.markSp, 0.001f)
         for (l in sizes) for (k in sizes) {
             val d = draw(state(500.0, 80.0, 560.0, label = l, mark = k))
             assertEquals(Tuning.ALT_TAPE_LABEL_SP * l / 100f, d.labelSp, 0.001f)
-            assertEquals(Tuning.ALT_TAPE_EDGE_SP * k / 100f, d.markSp, 0.001f)
+            assertEquals(Tuning.ALT_TAPE_MARK_SP * k / 100f, d.markSp, 0.001f)
             assertEquals(base.box, d.box)
             assertEquals(base.frame, d.frame)
             assertEquals(base.ticks.map { it.y }, d.ticks.map { it.y })
@@ -104,19 +109,19 @@ class AltTapeTextTest {
     @Test
     fun markTextIsNumberNameArrow() {
         val d = draw(state(500.0, 80.0, 410.0))
-        assertEquals("80 AGL ▶", AltTapeBuilder.markText(d.mark(AltEdgeKind.AGL)))
-        assertEquals("410 WP ▶", AltTapeBuilder.markText(d.mark(AltEdgeKind.WP)))
-        assertEquals(AltMarkParts("80", "AGL", "▶"), AltTapeBuilder.markParts(d.mark(AltEdgeKind.AGL)))
+        assertEquals("80 AGL ▶", AltTapeBuilder.markText(d.mark(AltMarkKind.AGL)))
+        assertEquals("410 WP ▶", AltTapeBuilder.markText(d.mark(AltMarkKind.WP)))
+        assertEquals(AltMarkParts("80", "AGL", "▶"), AltTapeBuilder.markParts(d.mark(AltMarkKind.AGL)))
         // 数字のない SEA（下の端を越えたので ▼。高度 100 ならテープの中で ▶）
-        assertEquals("SEA ▼", AltTapeBuilder.markText(d.mark(AltEdgeKind.SEA)))
-        val sea = draw(state(100.0)).mark(AltEdgeKind.SEA)
+        assertEquals("SEA ▼", AltTapeBuilder.markText(d.mark(AltMarkKind.SEA)))
+        val sea = draw(state(100.0)).mark(AltMarkKind.SEA)
         assertEquals("SEA ▶", AltTapeBuilder.markText(sea))
         assertNull(AltTapeBuilder.markParts(sea).number)
         // マイナス
-        assertEquals("-29 AGL ▶", AltTapeBuilder.markText(draw(state(500.0, -29.0, neg = AglNegative.SHOW)).mark(AltEdgeKind.AGL)))
-        assertEquals("-12 WP ▶", AltTapeBuilder.markText(draw(state(100.0, wp = -12.0)).mark(AltEdgeKind.WP)))
+        assertEquals("-29 AGL ▶", AltTapeBuilder.markText(draw(state(500.0, -29.0, neg = AglNegative.SHOW)).mark(AltMarkKind.AGL)))
+        assertEquals("-12 WP ▶", AltTapeBuilder.markText(draw(state(100.0, wp = -12.0)).mark(AltMarkKind.WP)))
         // 端を越えた三角
-        assertEquals("1410 WP ▲", AltTapeBuilder.markText(draw(state(500.0, wp = 1410.0)).mark(AltEdgeKind.WP)))
+        assertEquals("1410 WP ▲", AltTapeBuilder.markText(draw(state(500.0, wp = 1410.0)).mark(AltMarkKind.WP)))
     }
 
     /** 三角の右の縁はテープの左の縁、名前の始まりと数字の右の縁は決まった所（数字の桁数・名前の長さによらない） */
@@ -128,10 +133,10 @@ class AltTapeTextTest {
         assertEquals(700f - 9f - w - 3 * w, k.nameLeft, 0.001f)
         assertEquals(k.nameLeft - w, k.numberRight, 0.001f)
         // 名前（3 文字まで）は三角にかからない
-        for (kind in AltEdgeKind.entries) assertTrue(k.nameLeft + kind.name.length * w <= k.arrowRight - 9f)
+        for (kind in AltMarkKind.entries) assertTrue(k.nameLeft + kind.name.length * w <= k.arrowRight - 9f)
         // 印はどれも同じ右の縁（テープの左の縁）から置く
         val d = draw(state(500.0, 80.0, 1410.0))
-        assertTrue(d.edges.all { it.right == d.frame.left })
+        assertTrue(d.marks.all { it.right == d.frame.left })
     }
 
     // ---- 重ならない ----
@@ -150,12 +155,12 @@ class AltTapeTextTest {
                     val h = lh(d.markSp)
                     val lhh = lh(d.labelSp) / 2
                     val at = "label $l mark $k span $span alt $alt agl $agl wp $wp"
-                    for (i in d.edges.indices) for (j in i + 1 until d.edges.size) assertTrue(at, abs(d.edges[i].y - d.edges[j].y) >= h - 0.02f)
+                    for (i in d.marks.indices) for (j in i + 1 until d.marks.size) assertTrue(at, abs(d.marks[i].y - d.marks[j].y) >= h - 0.02f)
                     val box = d.box!!.rect
-                    for (e in d.edges) assertTrue(at, e.y + h / 2 <= box.top + 0.02f || e.y - h / 2 >= box.bottom - 0.02f)
+                    for (e in d.marks) assertTrue(at, e.y + h / 2 <= box.top + 0.02f || e.y - h / 2 >= box.bottom - 0.02f)
                     val labels = d.ticks.filter { it.label != null }
                     for (t in labels) {
-                        assertTrue(at, d.edges.none { abs(it.y - t.labelY) < h / 2 + lhh - 0.02f })
+                        assertTrue(at, d.marks.none { abs(it.y - t.labelY) < h / 2 + lhh - 0.02f })
                         assertTrue(at, t.labelY + lhh <= box.top + 0.02f || t.labelY - lhh >= box.bottom - 0.02f)
                         assertTrue(at, labels.none { it !== t && abs(it.labelY - t.labelY) < 2 * lhh - 0.02f })
                     }
@@ -167,25 +172,25 @@ class AltTapeTextTest {
     /** 押し出す所と 1 行の高さは印の文字の大きさに合わせる。端の印は、大きくした分だけテープの中へ（100% のときより外へ張り出さない） */
     @Test
     fun pushAndShiftFollowTheMarkSize() {
-        val lh100 = lh(Tuning.ALT_TAPE_EDGE_SP)
+        val lh100 = lh(Tuning.ALT_TAPE_MARK_SP)
         for (k in sizes) {
-            val h = lh(Tuning.ALT_TAPE_EDGE_SP * k / 100f)
+            val h = lh(Tuning.ALT_TAPE_MARK_SP * k / 100f)
             // 枠のすぐ下に WP（1 m 下）・その 1 行下に AGL（3 m 下）
             val near = draw(state(410.0, 3.0, 409.0, mark = k))
             val box = near.box!!.rect
-            assertEquals(box.bottom + h / 2, near.mark(AltEdgeKind.WP).y, 0.02f)
-            assertEquals(near.mark(AltEdgeKind.WP).y + h, near.mark(AltEdgeKind.AGL).y, 0.02f)
-            assertTrue(near.mark(AltEdgeKind.WP).pushed && near.mark(AltEdgeKind.WP).arrow == AltMarkArrow.RIGHT)
+            assertEquals(box.bottom + h / 2, near.mark(AltMarkKind.WP).y, 0.02f)
+            assertEquals(near.mark(AltMarkKind.WP).y + h, near.mark(AltMarkKind.AGL).y, 0.02f)
+            assertTrue(near.mark(AltMarkKind.WP).pushed && near.mark(AltMarkKind.WP).arrow == AltMarkArrow.RIGHT)
             // 下の端: 下から SEA・AGL・WP を 1 行ずつ。外の縁は 100% のときより外へ出ない
             val low = draw(state(1250.0, 930.0, 300.0, span = 100, mark = k))
-            val sea = low.mark(AltEdgeKind.SEA)
+            val sea = low.mark(AltMarkKind.SEA)
             val pad = ((h - lh100) / 2).coerceAtLeast(0f)
             assertEquals(low.frame.bottom - pad, sea.y, 0.02f)
             assertTrue(sea.y + h / 2 <= low.frame.bottom + lh100 / 2 + 0.02f)
-            assertEquals(sea.y - h, low.mark(AltEdgeKind.AGL).y, 0.02f)
-            assertEquals(sea.y - 2 * h, low.mark(AltEdgeKind.WP).y, 0.02f)
-            assertTrue(low.edges.all { it.arrow == AltMarkArrow.DOWN })
-            val up = draw(state(300.0, wp = 1410.0, span = 100, mark = k)).mark(AltEdgeKind.WP)
+            assertEquals(sea.y - h, low.mark(AltMarkKind.AGL).y, 0.02f)
+            assertEquals(sea.y - 2 * h, low.mark(AltMarkKind.WP).y, 0.02f)
+            assertTrue(low.marks.all { it.arrow == AltMarkArrow.DOWN })
+            val up = draw(state(300.0, wp = 1410.0, span = 100, mark = k)).mark(AltMarkKind.WP)
             assertEquals(low.frame.top + pad, up.y, 0.02f)
         }
     }
@@ -220,7 +225,7 @@ class AltTapeTextTest {
         assertTrue(order.indexOf(AltTapeLayer.ARROW) < order.indexOf(AltTapeLayer.BOX))
         assertEquals(AltTapeLayer.MARKS, order.last())
         // 印と矢印が重なる所があってもよい（印は消さない）
-        assertNotNull(draw(state(500.0, 20.0, vsMps = -4.0)).mark(AltEdgeKind.AGL))
+        assertNotNull(draw(state(500.0, 20.0, vsMps = -4.0)).mark(AltMarkKind.AGL))
     }
 
     /** 地図の文字を置かない所（テープと V/S のバー・中央の枠）は、文字の大きさ・矢印によらず前と同じ（テープのほかは変えない） */

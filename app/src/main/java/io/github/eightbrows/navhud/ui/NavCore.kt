@@ -6,10 +6,9 @@ import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.nav.FixBlink
 import io.github.eightbrows.navhud.core.nav.NavEngine
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SourceKind
-import java.time.ZoneId
+import io.github.eightbrows.navhud.core.settings.NavSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -18,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 
 /**
  * NavViewModel と、その係（再生・WP・設定・選ぶ画面）が共有するもの: 計算（NavEngine）とその結果の NavState、知らせのひとこと、背景地図。

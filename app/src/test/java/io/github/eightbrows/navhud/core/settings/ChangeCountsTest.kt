@@ -1,12 +1,7 @@
-package io.github.eightbrows.navhud.core.nav
+package io.github.eightbrows.navhud.core.settings
 
-import io.github.eightbrows.navhud.core.io.SettingsFileDoc
-import io.github.eightbrows.navhud.core.io.SettingsFileJson
-import io.github.eightbrows.navhud.core.io.SettingsFileRead
-import io.github.eightbrows.navhud.core.io.SettingsFileSource
-import io.github.eightbrows.navhud.core.io.StoredSettingsFile
-import io.github.eightbrows.navhud.core.view.SettingKey
-import io.github.eightbrows.navhud.core.view.SettingsOutline
+import io.github.eightbrows.navhud.core.nav.MapItem
+import io.github.eightbrows.navhud.core.nav.MapRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -19,7 +14,7 @@ import org.junit.Test
  */
 class ChangeCountsTest {
 
-    /** 設定画面を 1 回開いて閉じる（VM の updateSettingItem・updateSettings と同じく、変えたあと storeActive する） */
+    /** 設定画面を 1 回開いて閉じる（VM の updateSettingItem・updateSettings と同じ） */
     private class Screen(var s: NavSettings) {
         val session = SettingsSession(s)
 
@@ -27,12 +22,12 @@ class ChangeCountsTest {
         fun item(k: SettingKey, f: (NavSettings) -> NavSettings) = item(k.name, f)
         fun item(name: String, f: (NavSettings) -> NavSettings) {
             val before = s
-            s = f(s).storeActive()
+            s = f(s)
             session.record(name, before, s)
         }
 
         /** 項目の操作でない変更（プリセットの切り替え・初期値に戻す。数えない） */
-        fun other(f: (NavSettings) -> NavSettings) { s = f(s).storeActive() }
+        fun other(f: (NavSettings) -> NavSettings) { s = f(s) }
 
         fun close(): Set<String> = session.finish(s)
     }
@@ -44,7 +39,7 @@ class ChangeCountsTest {
         sc.item(SettingKey.BUTTON_OPACITY) { it.copy(buttonOpacityPct = 40) }
         sc.item(SettingKey.BUTTON_OPACITY) { it.copy(buttonOpacityPct = 60) }
         sc.item(SettingKey.BUTTON_OPACITY) { it.copy(buttonOpacityPct = 20) }
-        sc.item(SettingKey.ARRIVAL_RADIUS) { it.editReach { p -> p.copy(reachRadiusM = 50.0) } }
+        sc.item(SettingKey.ARRIVAL_RADIUS) { it.editPreset { p -> p.copy(reachRadiusM = 50.0) } }
         assertEquals(setOf("BUTTON_OPACITY", "ARRIVAL_RADIUS"), sc.close())
         val counts = ChangeCounts.add(ChangeCounts.add(emptyMap(), sc.close()), sc.close())
         assertEquals(mapOf("BUTTON_OPACITY" to 2, "ARRIVAL_RADIUS" to 2), counts)
@@ -84,9 +79,9 @@ class ChangeCountsTest {
     fun presetValuesAreOneCountPerItem() {
         // 自動車と歩行の両方で到達の半径を変えても、項目ごとに 1（どのプリセットで変えたかは分けない）
         val sc = Screen(NavSettings())
-        sc.item(SettingKey.ARRIVAL_RADIUS) { it.editReach { p -> p.copy(reachRadiusM = 50.0) } }
+        sc.item(SettingKey.ARRIVAL_RADIUS) { it.editPreset { p -> p.copy(reachRadiusM = 50.0) } }
         sc.other { it.selectTravelMode(TravelMode.WALK) }
-        sc.item(SettingKey.ARRIVAL_RADIUS) { it.editReach { p -> p.copy(reachRadiusM = 40.0) } }
+        sc.item(SettingKey.ARRIVAL_RADIUS) { it.editPreset { p -> p.copy(reachRadiusM = 40.0) } }
         assertEquals(setOf("ARRIVAL_RADIUS"), sc.close())
         // 表は行ごと（地図の表の高速道路）
         val sc2 = Screen(NavSettings())

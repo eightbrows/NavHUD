@@ -1,9 +1,17 @@
 package io.github.eightbrows.navhud.core.nav
 
-import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.TestGeo
+import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.PresetValues
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.changedCount
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,20 +24,20 @@ class TrackStepTest {
 
     @Test
     fun presetValues() {
-        assertEquals(10, ReachProfile.CAR.trackStepM)
-        assertEquals(3, ReachProfile.WALK.trackStepM)
+        assertEquals(10, PresetValues.CAR.trackStepM)
+        assertEquals(3, PresetValues.WALK.trackStepM)
         assertEquals(listOf(2, 3, 5, 10, 20), NavSettings.TRACK_STEP_CHOICES_M)
         // 今の値は選んでいるプリセットの値
         val w = NavSettings().selectTravelMode(TravelMode.WALK)
-        assertEquals(3, w.trackStepM)
+        assertEquals(3, w.activePreset.trackStepM)
         assertEquals(null, SettingsCodec.encode(w)["walk.trackStepM"])
-        val c = NavSettings().editReach { it.copy(trackStepM = 5) }
+        val c = NavSettings().editPreset { it.copy(trackStepM = 5) }
         assertEquals(1, c.changedCount(TravelMode.CAR))
         val enc = SettingsCodec.encode(c)
         assertEquals("5", enc["car.trackStepM"])
         assertEquals(c, SettingsCodec.decode(enc))
         // 選べない値は、そのプリセットの初期値
-        assertEquals(10, SettingsCodec.decode(enc + mapOf("car.trackStepM" to "7")).trackStepM)
+        assertEquals(10, SettingsCodec.decode(enc + mapOf("car.trackStepM" to "7")).activePreset.trackStepM)
     }
 
     @Test
@@ -64,7 +72,7 @@ class TrackStepTest {
         val car = e.setReplayTrack(pts).replayTrack
         assertEquals(Trail.thin(pts, 10.0), car)
         // 間隔だけを確かめる（軌跡のなめらかさ（20261122-D04）はなしにする。なめらかさは TrackDistanceAndSmoothTest）
-        val walk = NavSettings().selectTravelMode(TravelMode.WALK).editReach { it.copy(trackSmoothM = 0) }
+        val walk = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(trackSmoothM = 0) }
         assertEquals(Trail.thin(pts, 3.0), e.updateSettings(walk).replayTrack)
         assertTrue(Trail.thin(pts, 3.0).size > car.size * 2)
         assertEquals(car, e.updateSettings(NavSettings()).replayTrack)

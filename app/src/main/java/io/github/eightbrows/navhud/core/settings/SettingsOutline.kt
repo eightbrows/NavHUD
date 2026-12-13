@@ -1,7 +1,6 @@
-package io.github.eightbrows.navhud.core.view
+package io.github.eightbrows.navhud.core.settings
 
 import io.github.eightbrows.navhud.core.nav.AltTapeConfig
-import io.github.eightbrows.navhud.core.nav.ChangeCounts
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange

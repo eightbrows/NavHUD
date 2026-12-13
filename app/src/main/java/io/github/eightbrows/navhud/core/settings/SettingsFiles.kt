@@ -1,5 +1,6 @@
-package io.github.eightbrows.navhud.core.io
+package io.github.eightbrows.navhud.core.settings
 
+import io.github.eightbrows.navhud.core.io.MiniJson
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 

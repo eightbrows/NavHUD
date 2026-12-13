@@ -4,9 +4,9 @@ import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.nav.NavEngine
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.TrackPoint
+import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.ui.TrackPickerUi
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

@@ -7,6 +7,10 @@ import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.ReachInfo
 import io.github.eightbrows.navhud.core.model.ReachReason
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.baseOf
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -47,8 +51,8 @@ class NavEngine(
     /** 画面の GS の平均に使う、直前の Fix（GS の平均の選べる値のいちばん長い秒数まで持つ） */
     private val gsHistory = ArrayDeque<Fix>()
     private val rangeSelector = RangeSelector(
-        settings.rangeStepsKm, settings.initialRangeKm, settings.autoRange,
-        autoMinKm = settings.autoMinRangeKm, autoMaxKm = settings.autoMaxRangeKm,
+        settings.activePreset.rangeStepsKm, settings.activePreset.initialRangeKm, settings.activePreset.autoRange,
+        autoMinKm = settings.activePreset.autoMinRangeKm, autoMaxKm = settings.activePreset.autoMaxRangeKm,
     )
     /**
      * ETA の平均速度（ETA だけに使う）。秒数は移動のプリセットの値（自動車 10 秒・歩行 60 秒）。
@@ -159,9 +163,9 @@ class NavEngine(
         prevFix = lastFix
         lastFix = fix
         headingSelector.update(fix)
-        trackHeading.update(fix, settings.maxGpsAccM, settings.noFixTimeoutSec * 1000L, settings.trackDistanceM.toDouble())
+        trackHeading.update(fix, settings.maxGpsAccM, settings.noFixTimeoutSec * 1000L, settings.activePreset.trackDistanceM.toDouble())
         // 予測の線: 過去の点だけで位置・速度・向き・曲がり方を推定する（反応の速さ・曲がり方をならす時間はプリセットの値）
-        predictLine.update(fix, PredictLine.qOf(settings.predictResponse), settings.predictTurnSmoothSec.toDouble())
+        predictLine.update(fix, PredictLine.qOf(settings.activePreset.predictResponse), settings.activePreset.predictTurnSmoothSec.toDouble())
         addGroundSpeed(fix)
         rateTracker.add(fix)
         addVerticalSpeed(fix)
@@ -190,7 +194,7 @@ class NavEngine(
      */
     private fun groundSpeed(fix: Fix?): Float? {
         if (fix == null) return null
-        val n = settings.gsAverageSec
+        val n = settings.activePreset.gsAverageSec
         if (n <= 1) return fix.speedMps
         val v = gsHistory.filter { fix.timeMs - it.timeMs < n * 1000L }.mapNotNull { it.speedMps }
         return if (v.isEmpty()) null else (v.sumOf { it.toDouble() } / v.size).toFloat()
@@ -208,7 +212,7 @@ class NavEngine(
         // 標高オフセットが変わると高さが跳ぶ（楕円体高 − オフセットのとき）ので、V/S は測り直す
         if (s.altOffsetM != settings.altOffsetM) vsTracker.clear()
         // 軌跡の点の間隔・なめらかさ（プリセットの値）が変わったら、読み込んだ軌跡を作り直す（LIVE の軌跡は、これから足す点から）
-        val restep = s.trackStepM != settings.trackStepM || s.trackSmoothM != settings.trackSmoothM || s.noFixTimeoutSec != settings.noFixTimeoutSec
+        val restep = s.activePreset.trackStepM != settings.activePreset.trackStepM || s.activePreset.trackSmoothM != settings.activePreset.trackSmoothM || s.noFixTimeoutSec != settings.noFixTimeoutSec
         settings = s
         applySettings(s)
         if (restep) replayTrack = replayTrackOf(replayRaw)
@@ -216,18 +220,18 @@ class NavEngine(
     }
 
     private fun applySettings(s: NavSettings) {
-        liveTrail.minStepM = Trail.liveStepM(s.trackStepM)
+        liveTrail.minStepM = Trail.liveStepM(s.activePreset.trackStepM)
         liveTrail.gapMs = s.noFixTimeoutSec * 1000L
-        liveTrail.smoothM = s.trackSmoothM.toDouble()
-        headingSelector.holdEnterSpeedMps = s.holdEnterSpeedMps
-        headingSelector.holdExitSpeedMps = s.holdExitSpeedMps
+        liveTrail.smoothM = s.activePreset.trackSmoothM.toDouble()
+        headingSelector.holdEnterSpeedMps = NavSettings.kmhToMps(s.activePreset.holdEnterKmh)
+        headingSelector.holdExitSpeedMps = NavSettings.kmhToMps(s.activePreset.holdExitKmh)
         headingSelector.maxAccM = s.maxGpsAccM
-        headingSelector.maxBearingAccDeg = s.maxGpsBearingAccDeg
-        rangeSelector.setSteps(s.rangeStepsKm)
-        rangeSelector.zoomInDelayMs = s.autoRangeZoomInDelaySec * 1000L
-        rangeSelector.setAutoLimits(s.autoMinRangeKm, s.autoMaxRangeKm)
-        rangeSelector.holdAfterWpMs = s.autoHoldAfterWpSec * 1000L
-        rangeSelector.zoomInDistRatio = s.autoZoomInDistRatio
+        headingSelector.maxBearingAccDeg = s.activePreset.maxBearingAccDeg
+        rangeSelector.setSteps(s.activePreset.rangeStepsKm)
+        rangeSelector.zoomInDelayMs = s.activePreset.autoRangeZoomInDelaySec * 1000L
+        rangeSelector.setAutoLimits(s.activePreset.autoMinRangeKm, s.activePreset.autoMaxRangeKm)
+        rangeSelector.holdAfterWpMs = s.activePreset.autoHoldAfterWpSec * 1000L
+        rangeSelector.zoomInDistRatio = s.activePreset.autoZoomInDistRatio
     }
 
     /** 最高標高の検索を渡す（読み終わったとき）。地上高（NavState.aglM）が出るようになる */
@@ -460,7 +464,7 @@ class NavEngine(
      * 画面に描く線だけで、到達の判定・向き・GS などの計算には使わない
      */
     private fun replayTrackOf(points: List<TrackPoint>): List<TrackPoint> =
-        Trail.smoothThenThin(points, settings.trackSmoothM.toDouble(), settings.noFixTimeoutSec * 1000L, settings.trackStepM.toDouble())
+        Trail.smoothThenThin(points, settings.activePreset.trackSmoothM.toDouble(), settings.noFixTimeoutSec * 1000L, settings.activePreset.trackStepM.toDouble())
 
     /**
      * 読み込んでいるトラックをクリアする: トラックを読み込んでいないときと同じにする。
@@ -521,7 +525,7 @@ class NavEngine(
         val i = WaypointNav.nextIndex(waypoints) ?: return
         val wp = waypoints[i]
         closestTo(i, fix)
-        if (Geo.distanceM(fix.lat, fix.lon, wp.lat, wp.lon) <= (wp.radiusM ?: settings.reachRadiusM)) {
+        if (Geo.distanceM(fix.lat, fix.lon, wp.lat, wp.lon) <= (wp.radiusM ?: settings.activePreset.reachRadiusM)) {
             markReached(i, if (wp.radiusM != null) ReachReason.RADIUS else ReachReason.ARRIVAL, fix)
         }
     }
@@ -563,7 +567,7 @@ class NavEngine(
     /** 通過判定（§5.4 の予備。方位が取れない場面用）。次の WP に最接近したあと離れていったら到達にする。 */
     private fun checkPass(fix: Fix) {
         val i = WaypointNav.nextIndex(waypoints)
-        if (!settings.passDetection || i == null) {
+        if (!settings.activePreset.passDetection || i == null) {
             passDetector.reset()
             return
         }
@@ -628,7 +632,7 @@ class NavEngine(
         val lastFixMs = if (sourceKind == SourceKind.LIVE) lastFixAtMs else fix?.timeMs
         val noFix = now == null || isNoFix(now, lastFixMs, settings.noFixTimeoutSec * 1000L)
         // NO FIX 中の古い Fix の方位は「今使える GPS 方位」として扱わない
-        val heading = headingSelector.select(settings.headingMethod, noFix, trackHeading.deg)
+        val heading = headingSelector.select(settings.activePreset.headingMethod, noFix, trackHeading.deg)
         // V/S: NO FIX のときは出さない。測り始め・測り直しから τ 秒は出さない
         val vs = if (noFix) null else vsTracker.metersPerMinute()
 
@@ -637,9 +641,9 @@ class NavEngine(
         val dist = if (fix != null && wp != null) Geo.distanceM(fix.lat, fix.lon, wp.lat, wp.lon) else null
         val bearing = if (fix != null && wp != null) Geo.bearingDeg(fix.lat, fix.lon, wp.lat, wp.lon) else null
         // ETA: 直前 etaAverageSec 秒（移動のプリセットの値。自動車 10 秒）の平均速度。履歴が足りなければ、ある分（最低 10 秒）の平均速度
-        val etaSpeed = rateTracker.etaSpeed(settings.etaAverageSec)
+        val etaSpeed = rateTracker.etaSpeed(settings.activePreset.etaAverageSec)
         // 進み具合の係数（プリセットの値）を掛けた速さで残り時間を出す（出す / 出さないは掛ける前の速さで見る）
-        val eta = if (now != null && dist != null) WaypointNav.etaMs(now, dist, etaSpeed, settings.etaFactor) else null
+        val eta = if (now != null && dist != null) WaypointNav.etaMs(now, dist, etaSpeed, settings.activePreset.etaFactor) else null
         // 到達した WP を通り過ぎたら（真横通過・手動は到達したら）、そこから設定の秒数のあいだ AUTO の段を動かさない（時刻はトラックの時刻）
         if (wpChanged && now != null) {
             rangeSelector.holdForWpChange(now)
@@ -703,9 +707,9 @@ class NavEngine(
      * 曲がり方の上限は、プリセットの元（自動車 / 歩行）の値。線は ARC は 4 つ目、North Up は 3 つ目の距離環まで（PredictLine.reachM）
      */
     private fun predictPath(noFix: Boolean, rangeM: Double, heading: Heading): PredictPath? {
-        if (!settings.predictLine || noFix || pan != null || lastFix == null || heading.held) return null
+        if (!settings.activePreset.predictLine || noFix || pan != null || lastFix == null || heading.held) return null
         return predictLine.path(
-            settings.predictAheadSec, settings.predictTurnDecaySec, PredictLine.maxTurnOf(settings.baseOf(settings.travelMode)),
+            settings.activePreset.predictAheadSec, settings.activePreset.predictTurnDecaySec, PredictLine.maxTurnOf(settings.baseOf(settings.travelMode)),
             PredictLine.reachM(rangeM, settings.displayMode),
         )
     }
@@ -716,11 +720,11 @@ class NavEngine(
      * 次の WP の環は WP の環（画面の側の HudSceneBuilder.wpRing。予測の距離環によらない）
      */
     private fun predictRingsState(noFix: Boolean, fix: Fix?, etaSpeed: Double?, rangeM: Double, now: Long?): PredictRingsState? {
-        val base = if (noFix || fix == null) null else PredictRings.rings(settings.predictRings, settings.predictRingSlots, etaSpeed, settings.etaFactor)
-        if (base == null || !settings.predictKeepRing) keepRing.reset()
+        val base = if (noFix || fix == null) null else PredictRings.rings(settings.activePreset.predictRings, settings.activePreset.predictRingSlots, etaSpeed, settings.activePreset.etaFactor)
+        if (base == null || !settings.activePreset.predictKeepRing) keepRing.reset()
         base ?: return null
-        val keep = if (settings.predictKeepRing) {
-            val v = base.speedMps * settings.etaFactor
+        val keep = if (settings.activePreset.predictKeepRing) {
+            val v = base.speedMps * settings.activePreset.etaFactor
             val limit = viewport?.keepRingLimitM(rangeM, settings) ?: rangeM
             keepRing.update(v, limit, now ?: fix?.timeMs ?: 0L)?.let { PredictRingM(it, v * it * 60.0) }
         } else null
@@ -733,7 +737,7 @@ class NavEngine(
      * 足元の地面の標高 = 高度 − AGL（数値の欄と同じ値。AGL がなければ null）。次の WP の標高は WP の値、なければ標高のデータ（最高標高のファイル）のその地点の値
      */
     private fun altTapeState(fix: Fix?, vsMpm: Double?, wp: Waypoint?, now: Long?, agl: Double?): AltTapeState? {
-        val c = settings.altTape
+        val c = settings.activePreset.altTape
         if (!c.on) {
             altTapeSpan.reset()
             return null

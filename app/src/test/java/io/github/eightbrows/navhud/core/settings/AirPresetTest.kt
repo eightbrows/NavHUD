@@ -1,8 +1,11 @@
-package io.github.eightbrows.navhud.core.nav
+package io.github.eightbrows.navhud.core.settings
 
 import io.github.eightbrows.navhud.R
-import io.github.eightbrows.navhud.core.io.SettingsFileJson
-import io.github.eightbrows.navhud.core.io.SettingsFileRead
+import io.github.eightbrows.navhud.core.nav.AltTapeConfig
+import io.github.eightbrows.navhud.core.nav.LandmarkItem
+import io.github.eightbrows.navhud.core.nav.MapItem
+import io.github.eightbrows.navhud.core.nav.MapRange
+import io.github.eightbrows.navhud.core.nav.WpRingMode
 import io.github.eightbrows.navhud.core.view.MainLayout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,20 +25,20 @@ class AirPresetTest {
         assertEquals(listOf(TravelMode.CAR, TravelMode.WALK, TravelMode.AIR, TravelMode.CUSTOM1, TravelMode.CUSTOM2, TravelMode.CUSTOM3), TravelMode.entries)
         assertEquals(null, TravelMode.AIR.customIndex)
         assertEquals(TravelMode.AIR, NavSettings().baseOf(TravelMode.AIR))
-        assertEquals(ReachProfile.AIR, NavSettings().profileOf(TravelMode.AIR))
-        assertEquals(ReachProfile.AIR, SettingsDefaults.CURRENT.of(TravelMode.AIR))
+        assertEquals(PresetValues.AIR, NavSettings().presetOf(TravelMode.AIR))
+        assertEquals(PresetValues.AIR, SettingsDefaults.CURRENT.of(TravelMode.AIR))
     }
 
     @Test
     fun defaults() {
-        val a = ReachProfile.AIR
+        val a = PresetValues.AIR
         // 広域の縮尺: 初期 5 km・AUTO の詳細側 0.5 km・広域側 200 km（いちばん広域の段）
         assertEquals(5.0, a.initialRangeKm, 0.0)
         assertEquals(0.5, a.autoMinRangeKm, 0.0)
         assertEquals(200.0, a.autoMaxRangeKm, 0.0)
         assertEquals(a.rangeStepsKm.max(), a.autoMaxRangeKm, 0.0)
         assertTrue(a.autoRange)
-        assertTrue(a.autoMaxRangeKm > ReachProfile.CAR.autoMaxRangeKm)
+        assertTrue(a.autoMaxRangeKm > PresetValues.CAR.autoMaxRangeKm)
         // 到着半径 1000 m（20261212-D09。選べる値のいちばん大きい値）・横の通過・通過の判定
         assertEquals(1000.0, a.reachRadiusM, 0.0)
         assertTrue(a.sidePass && a.passDetection)
@@ -61,28 +64,28 @@ class AirPresetTest {
         // 空港・滑走路は広域まで
         assertEquals(MapRange.UPTO_100KM, a.landmarks[LandmarkItem.AIRPORT_CIVIL_LARGE])
         assertEquals(MapRange.UPTO_100KM, a.landmarks[LandmarkItem.RUNWAY])
-        assertTrue(a.landmarks.getValue(LandmarkItem.RUNWAY).ordinal >= ReachProfile.CAR.landmarks.getValue(LandmarkItem.RUNWAY).ordinal)
+        assertTrue(a.landmarks.getValue(LandmarkItem.RUNWAY).ordinal >= PresetValues.CAR.landmarks.getValue(LandmarkItem.RUNWAY).ordinal)
         assertEquals(MapRange.UPTO_10KM, a.mapItems[MapItem.NATIONAL_ROAD])
         // 予測の線・予測の距離環・WP の環は OFF（自動車・歩行と同じ）
         assertFalse(a.predictLine)
         assertFalse(a.predictRings)
         assertEquals(WpRingMode.OFF, a.wpRing)
         // 自動車・歩行とは違う
-        assertNotEquals(ReachProfile.CAR, a)
-        assertNotEquals(ReachProfile.WALK, a)
+        assertNotEquals(PresetValues.CAR, a)
+        assertNotEquals(PresetValues.WALK, a)
     }
 
     @Test
     fun oldSavesAndFilesGetTheDefaults() {
         // 前の版の保存（形 2・航空機の値なし）
-        val old = SettingsCodec.encode(NavSettings().editReach { it.copy(reachRadiusM = 50.0) }).filterKeys { !it.startsWith("air.") }
-        assertEquals(ReachProfile.AIR, SettingsCodec.decode(old).airProfile)
+        val old = SettingsCodec.encode(NavSettings().editPreset { it.copy(reachRadiusM = 50.0) }).filterKeys { !it.startsWith("air.") }
+        assertEquals(PresetValues.AIR, SettingsCodec.decode(old).airPreset)
         // 航空機を選んだまま保存して読み直す（変えた値も）
-        val s = NavSettings().selectTravelMode(TravelMode.AIR).editReach { it.copy(reachRadiusM = 200.0) }
+        val s = NavSettings().selectTravelMode(TravelMode.AIR).editPreset { it.copy(reachRadiusM = 200.0) }
         val back = SettingsCodec.decode(SettingsCodec.encode(s))
         assertEquals(TravelMode.AIR, back.travelMode)
-        assertEquals(200.0, back.profileOf(TravelMode.AIR).reachRadiusM, 0.0)
-        assertEquals(200.0, back.selectTravelMode(TravelMode.CAR).airProfile.reachRadiusM, 0.0)
+        assertEquals(200.0, back.presetOf(TravelMode.AIR).reachRadiusM, 0.0)
+        assertEquals(200.0, back.selectTravelMode(TravelMode.CAR).airPreset.reachRadiusM, 0.0)
         assertEquals(s, back)
         assertEquals(1, s.changedCount(TravelMode.AIR))
         // 初期値のままなら air. の値は書かない
@@ -91,8 +94,8 @@ class AirPresetTest {
         val json = """{"kind":"NavHUD-settings","fileFormat":2,"name":"旧","shortName":"旧","comment":"","settings":{"settingsFormat":"2","car.reachRadiusM":"50.0"}}"""
         val read = SettingsFileJson.read(json.toByteArray()) as SettingsFileRead.Ok
         val fs = SettingsLibrary.settingsOf(read.doc.values, TravelMode.AIR)
-        assertEquals(ReachProfile.AIR, fs.airProfile)
-        assertEquals(50.0, fs.carProfile.reachRadiusM, 0.0)
+        assertEquals(PresetValues.AIR, fs.airPreset)
+        assertEquals(50.0, fs.carPreset.reachRadiusM, 0.0)
         assertTrue(SettingsCodec.importIssues(read.doc.values).isEmpty())
         // 形式は 2 のまま
         assertEquals(2L, SettingsFileJson.FILE_FORMAT)
@@ -103,14 +106,14 @@ class AirPresetTest {
     fun customCanStartFromAir() {
         val s = NavSettings().resetCustom(TravelMode.CUSTOM2, TravelMode.AIR)
         assertEquals(TravelMode.AIR, s.baseOf(TravelMode.CUSTOM2))
-        assertEquals(ReachProfile.AIR, s.profileOf(TravelMode.CUSTOM2))
+        assertEquals(PresetValues.AIR, s.presetOf(TravelMode.CUSTOM2))
         assertEquals(0, s.changedCount(TravelMode.CUSTOM2))
-        val c = NavSettings().selectTravelMode(TravelMode.AIR).editReach { it.copy(etaFactor = 0.8) }.copyToCustom(TravelMode.CUSTOM1, TravelMode.AIR)
-        assertEquals(0.8, c.profileOf(TravelMode.CUSTOM1).etaFactor, 0.0)
+        val c = NavSettings().selectTravelMode(TravelMode.AIR).editPreset { it.copy(etaFactor = 0.8) }.copyToCustom(TravelMode.CUSTOM1, TravelMode.AIR)
+        assertEquals(0.8, c.presetOf(TravelMode.CUSTOM1).etaFactor, 0.0)
         assertEquals(c, SettingsCodec.decode(SettingsCodec.encode(c)))
         // 航空機は「初期値に戻す」で初期値に
-        val r = NavSettings().selectTravelMode(TravelMode.AIR).editReach { it.copy(reachRadiusM = 100.0) }.resetPreset(TravelMode.AIR)
-        assertEquals(ReachProfile.AIR, r.airProfile)
+        val r = NavSettings().selectTravelMode(TravelMode.AIR).editPreset { it.copy(reachRadiusM = 100.0) }.resetPreset(TravelMode.AIR)
+        assertEquals(PresetValues.AIR, r.airPreset)
     }
 
     /** 上部バーの名前（日本語「航空機」・英語「Air」）。上部バーの幅の見積もりはいちばん長い「カスタム1」のまま */

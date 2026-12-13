@@ -1,8 +1,5 @@
-package io.github.eightbrows.navhud.core.io
+package io.github.eightbrows.navhud.core.settings
 
-import io.github.eightbrows.navhud.core.view.SettingKey
-import io.github.eightbrows.navhud.core.view.SettingsFilter
-import io.github.eightbrows.navhud.core.view.SettingsSectionId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull

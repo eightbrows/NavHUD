@@ -1,9 +1,9 @@
 package io.github.eightbrows.navhud.core.view
 
 import io.github.eightbrows.navhud.core.Tuning
-import io.github.eightbrows.navhud.core.nav.DisplayMode
-import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
 import io.github.eightbrows.navhud.core.stateAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

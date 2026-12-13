@@ -5,11 +5,12 @@ import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.HeadingSrc
 import io.github.eightbrows.navhud.core.nav.Heading
 import io.github.eightbrows.navhud.core.nav.NavEngine
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.SourceKind
-import io.github.eightbrows.navhud.core.nav.TravelMode
-import io.github.eightbrows.navhud.core.nav.editReach
-import io.github.eightbrows.navhud.core.nav.selectTravelMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
@@ -94,13 +95,13 @@ class HeadingHoldSampleTest {
      */
     @Test
     fun customPresetHoldSpeedsDriveTheHeading() {
-        val custom = NavSettings().selectTravelMode(TravelMode.CUSTOM1).editReach { it.copy(holdEnterKmh = 9, holdExitKmh = 20) }
+        val custom = NavSettings().selectTravelMode(TravelMode.CUSTOM1).editPreset { it.copy(holdEnterKmh = 9, holdExitKmh = 20) }
         fun run(s: NavSettings): List<Heading> {
             val e = NavEngine(s, ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY)
             return fixes.map { e.onFix(it, it.timeMs).heading }
         }
         val h = run(custom)
-        val direct = run(NavSettings(holdEnterSpeedMps = NavSettings.kmhToMps(9), holdExitSpeedMps = NavSettings.kmhToMps(20)))
+        val direct = run(NavSettings().editPreset { it.copy(holdEnterKmh = 9, holdExitKmh = 20) })
         assertTrue(h == direct)
         assertTrue(h != headings)
         java.io.File("build").takeIf { it.isDirectory }?.let { dir ->
@@ -139,7 +140,7 @@ class HeadingHoldSampleTest {
             val before = (0 until stop.first)
                 .filter { t0 - fixes[it].timeMs in 1..BEFORE_STOP_MS }
                 .map { fixes[it] }
-                .filter { (it.speedMps ?: 0f) >= settings.holdExitSpeedMps && it.bearingDeg != null && (it.bearingAccDeg ?: 0f) <= 20f }
+                .filter { (it.speedMps ?: 0f) >= NavSettings.kmhToMps(settings.activePreset.holdExitKmh) && it.bearingDeg != null && (it.bearingAccDeg ?: 0f) <= 20f }
                 .map { it.bearingDeg!!.toDouble() }
             if (before.size < 2) continue
             checked++
@@ -170,8 +171,8 @@ class HeadingHoldSampleTest {
             val toggles = (from..to).filter { headings[it].held != headings[it - 1].held }
             for (i in toggles) {
                 val v = fixes[i].speedMps ?: continue
-                if (headings[i].held && v >= settings.holdEnterSpeedMps) bad += "${time(i)} ${v * 3.6f} km/h で止めた"
-                if (!headings[i].held && v <= settings.holdExitSpeedMps) bad += "${time(i)} ${v * 3.6f} km/h で戻した"
+                if (headings[i].held && v >= NavSettings.kmhToMps(settings.activePreset.holdEnterKmh)) bad += "${time(i)} ${v * 3.6f} km/h で止めた"
+                if (!headings[i].held && v <= NavSettings.kmhToMps(settings.activePreset.holdExitKmh)) bad += "${time(i)} ${v * 3.6f} km/h で戻した"
             }
             if (toggles.size > 2) many += "${time(stop.first)} 切り替わり ${toggles.size} 回"
         }

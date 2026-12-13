@@ -1,4 +1,4 @@
-package io.github.eightbrows.navhud.core.io
+package io.github.eightbrows.navhud.core.settings
 
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean

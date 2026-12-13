@@ -4,10 +4,12 @@ import io.github.eightbrows.navhud.core.io.WaypointCsv
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.ReachReason
 import io.github.eightbrows.navhud.core.nav.NavEngine
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SidePassDetector
 import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.editPreset
 import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudViewport
 import org.junit.Assert.assertTrue
@@ -85,7 +87,7 @@ class AutoRangeSampleTest {
         assertTrue(live.isNotEmpty() && replay.isNotEmpty())
         // どの段も、今の既定の AUTO の範囲（詳細の限度〜広域の限度）の中。
         // 範囲は数字で書かず、流すのに使った既定の設定から取る（既定が変わってもずれない）
-        val autoRangeM = settings.autoMinRangeKm * 1000..settings.autoMaxRangeKm * 1000
+        val autoRangeM = settings.activePreset.autoMinRangeKm * 1000..settings.activePreset.autoMaxRangeKm * 1000
         assertTrue((live + replay).all { it.toM in autoRangeM })
     }
 
@@ -111,7 +113,7 @@ class AutoRangeSampleTest {
         e.setWaypoints(wps)
         e.setViewport(vp)
         val rec = wps.map { WpTiming(it.name) }
-        val passSettings = settings.copy(sidePass = true, sidePassMaxM = Double.MAX_VALUE)
+        val passSettings = settings.editPreset { it.copy(sidePass = true, sidePassMaxM = Double.MAX_VALUE) }
         val det = SidePassDetector()
         var pending: Int? = null
         var last = e.state.rangeM

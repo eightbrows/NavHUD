@@ -3,19 +3,19 @@ package io.github.eightbrows.navhud.core
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.HeadingSrc
 import io.github.eightbrows.navhud.core.model.Waypoint
-import io.github.eightbrows.navhud.core.nav.DisplayMode
 import io.github.eightbrows.navhud.core.nav.Heading
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.NavState
-import io.github.eightbrows.navhud.core.nav.OwnshipPosition
 import io.github.eightbrows.navhud.core.nav.PanView
-import io.github.eightbrows.navhud.core.view.AltEdge
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.OwnshipPosition
+import io.github.eightbrows.navhud.core.settings.SettingKey
+import io.github.eightbrows.navhud.core.settings.SettingsFilter
+import io.github.eightbrows.navhud.core.settings.SettingsOutline
+import io.github.eightbrows.navhud.core.settings.SettingsSectionDef
+import io.github.eightbrows.navhud.core.settings.SettingsTag
+import io.github.eightbrows.navhud.core.view.AltMark
 import io.github.eightbrows.navhud.core.view.AltTapeBuilder
-import io.github.eightbrows.navhud.core.view.SettingKey
-import io.github.eightbrows.navhud.core.view.SettingsFilter
-import io.github.eightbrows.navhud.core.view.SettingsOutline
-import io.github.eightbrows.navhud.core.view.SettingsSectionDef
-import io.github.eightbrows.navhud.core.view.SettingsTag
 
 // テストでよく使う準備の関数（20261213-D01 にまとめた）。位置は TestGeo の基準点から北・東へ何 m かで書く
 
@@ -65,7 +65,7 @@ fun stateAt(
 )
 
 /** 高度のテープの印の文字を 1 行にしたもの（「80 AGL ▶」） */
-fun AltTapeBuilder.markText(e: AltEdge): String = markParts(e).let { listOfNotNull(it.number, it.name, it.arrow).joinToString(" ") }
+fun AltTapeBuilder.markText(e: AltMark): String = markParts(e).let { listOfNotNull(it.number, it.name, it.arrow).joinToString(" ") }
 
 /** 設定の項目に付いたタグ */
 fun SettingsFilter.tagsOf(k: SettingKey): Set<SettingsTag> = TAG_ITEMS.filterValues { k in it }.keys

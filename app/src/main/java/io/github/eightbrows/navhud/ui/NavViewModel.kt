@@ -5,7 +5,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.io.BaseMap
-import io.github.eightbrows.navhud.core.io.LaunchVersions
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.nav.FixBlink
 import io.github.eightbrows.navhud.core.nav.LastPositionSaver
@@ -13,6 +12,7 @@ import io.github.eightbrows.navhud.core.nav.NavEngine
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.replay.LiveClock
+import io.github.eightbrows.navhud.core.settings.LaunchVersions
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.source.AppVersion
 import io.github.eightbrows.navhud.source.BaseMapStore
@@ -20,7 +20,6 @@ import io.github.eightbrows.navhud.source.LiveLocationBus
 import io.github.eightbrows.navhud.source.MaxElevStore
 import io.github.eightbrows.navhud.source.NavLocationService
 import io.github.eightbrows.navhud.source.SettingsStore
-import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -30,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.ZoneId
 
 /**
  * 画面の元になるもの。NavState を StateFlow で公開する。LIVE は GPS（フォアグラウンドサービス）、REPLAY は track.csv。

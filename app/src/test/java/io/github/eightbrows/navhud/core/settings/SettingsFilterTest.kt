@@ -1,14 +1,7 @@
-package io.github.eightbrows.navhud.core.view
+package io.github.eightbrows.navhud.core.settings
 
-import io.github.eightbrows.navhud.core.nav.ColorTheme
-import io.github.eightbrows.navhud.core.nav.LanguageMode
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
-import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.PresetFields
-import io.github.eightbrows.navhud.core.nav.TravelMode
-import io.github.eightbrows.navhud.core.nav.editReach
-import io.github.eightbrows.navhud.core.nav.selectTravelMode
 import io.github.eightbrows.navhud.core.tagsOf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -105,7 +98,7 @@ class SettingsFilterTest {
     fun stateFilters() {
         // 変えた項目: 共通の値（UI の色）と今のプリセットの値（到着半径・地図の表の行）
         val s = NavSettings().copy(uiTheme = ColorTheme.AMBER)
-            .editReach { it.copy(reachRadiusM = 100.0) }
+            .editPreset { it.copy(reachRadiusM = 100.0) }
             .withMapRange(MapItem.RAILWAY, MapRange.UPTO_5KM)
         val changed = SettingsFilter.changedItems(s, LanguageMode.SYSTEM, devMode = false)
         assertEquals(setOf(SettingKey.UI_COLOR, SettingKey.ARRIVAL_RADIUS, SettingKey.MAP_TABLE), changed)
@@ -149,7 +142,7 @@ class SettingsFilterTest {
         val notValues = SettingsOutline.BOXES + SettingsOutline.DEV_ONLY + setOf(SettingKey.SETTINGS_FILE, SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES)
         assertEquals(all - notValues, SettingsFilter.VALUE_ITEMS)
         // プリセットの値を 1 つずつ変えると、その項目だけが変えた項目になる（初期値と違う値を選ぶ）
-        val s = NavSettings().editReach { it.copy(trackStepM = 2, etaFactor = 0.9) }
+        val s = NavSettings().editPreset { it.copy(trackStepM = 2, etaFactor = 0.9) }
         assertEquals(setOf(SettingKey.TRACK_STEP, SettingKey.ETA_FACTOR), SettingsFilter.changedItems(s, LanguageMode.SYSTEM, false))
     }
 

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -49,10 +50,13 @@ internal fun NoticeArea(boxes: List<Pair<String, Color>>, left: Float, width: Fl
     val gap = with(density) { Tuning.NOTICE_GAP_DP.dp.toPx() }
     val bottomPx = bottom - with(density) { Tuning.NOTICE_MARGIN_BOTTOM_DP.dp.toPx() }
     val l = left + m
-    val r = MainLayout.noticeRight(l, width - m, bottomPx, sideRect.copy(left = sideRect.left - m)) { wPx ->
-        val inner = (wPx - padH).roundToInt().coerceAtLeast(1)
-        boxes.sumOf { (t, _) -> tm.measure(t, NoticeStyle, constraints = Constraints(maxWidth = inner)).size.height.toDouble() + padV }.toFloat() +
-            gap * (boxes.size - 1)
+    // 文を測るのは、文・置き場所・文字の大きさが変わったときだけ
+    val r = remember(boxes, l, width, bottomPx, sideRect, density) {
+        MainLayout.noticeRight(l, width - m, bottomPx, sideRect.copy(left = sideRect.left - m)) { wPx ->
+            val inner = (wPx - padH).roundToInt().coerceAtLeast(1)
+            boxes.sumOf { (t, _) -> tm.measure(t, NoticeStyle, constraints = Constraints(maxWidth = inner)).size.height.toDouble() + padV }.toFloat() +
+                gap * (boxes.size - 1)
+        }
     }
     Box(
         Modifier

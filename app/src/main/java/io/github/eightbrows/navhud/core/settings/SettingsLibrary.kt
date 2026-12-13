@@ -1,9 +1,5 @@
-package io.github.eightbrows.navhud.core.nav
+package io.github.eightbrows.navhud.core.settings
 
-import io.github.eightbrows.navhud.core.io.SettingsFileDoc
-import io.github.eightbrows.navhud.core.io.SettingsFileNames
-import io.github.eightbrows.navhud.core.io.SettingsFileSource
-import io.github.eightbrows.navhud.core.io.StoredSettingsFile
 
 /**
  * 設定ファイルの置き場所（アプリでは SharedPreferences とアプリの領域のファイル。テストではフォルダか、覚えるだけ）。

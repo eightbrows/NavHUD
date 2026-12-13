@@ -2,6 +2,7 @@ package io.github.eightbrows.navhud.core.nav
 
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.HeadingSrc
+import io.github.eightbrows.navhud.core.settings.HeadingMethod
 
 /**
  * 実際に使う方位。deg == null のとき src == NONE。

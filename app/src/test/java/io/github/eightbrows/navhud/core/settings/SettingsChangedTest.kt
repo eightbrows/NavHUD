@@ -1,12 +1,5 @@
-package io.github.eightbrows.navhud.core.view
+package io.github.eightbrows.navhud.core.settings
 
-import io.github.eightbrows.navhud.core.nav.LanguageMode
-import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.TravelMode
-import io.github.eightbrows.navhud.core.nav.defaultsForDisplay
-import io.github.eightbrows.navhud.core.nav.editReach
-import io.github.eightbrows.navhud.core.nav.reachProfile
-import io.github.eightbrows.navhud.core.nav.selectTravelMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,55 +19,55 @@ class SettingsChangedTest {
     /** 前の版の画面の印の式（項目ごと） */
     private val REF: Map<SettingKey, Ctx.() -> Boolean> = mapOf(
         SettingKey.OWNSHIP_POSITION to { s.ownshipPosition != def.ownshipPosition },
-        SettingKey.PROFILE to { s.profileSize != def.profileSize },
-        SettingKey.GS_AVERAGE to { s.gsAverageSec != def.gsAverageSec },
-        SettingKey.ETA_AVERAGE to { s.etaAverageSec != def.etaAverageSec },
-        SettingKey.ETA_FACTOR to { NavSettings.etaFactorChoice(s.etaFactor) != NavSettings.etaFactorChoice(def.etaFactor) },
+        SettingKey.PROFILE to { s.activePreset.profileSize != def.activePreset.profileSize },
+        SettingKey.GS_AVERAGE to { s.activePreset.gsAverageSec != def.activePreset.gsAverageSec },
+        SettingKey.ETA_AVERAGE to { s.activePreset.etaAverageSec != def.activePreset.etaAverageSec },
+        SettingKey.ETA_FACTOR to { NavSettings.etaFactorChoice(s.activePreset.etaFactor) != NavSettings.etaFactorChoice(def.activePreset.etaFactor) },
         SettingKey.PAN_RETURN to { s.panReturnSec != def.panReturnSec },
-        SettingKey.RANGE_STEPS to { s.rangeStepsKm != def.rangeStepsKm },
-        SettingKey.INITIAL_RANGE to { s.initialRangeKm != def.initialRangeKm },
-        SettingKey.AUTO_ON_START to { s.autoRange != def.autoRange },
-        SettingKey.AUTO_MIN to { s.autoMinRangeKm != def.autoMinRangeKm },
-        SettingKey.AUTO_MAX to { s.autoMaxRangeKm != def.autoMaxRangeKm },
-        SettingKey.ZOOM_IN_DELAY to { s.autoRangeZoomInDelaySec != def.autoRangeZoomInDelaySec },
-        SettingKey.HOLD_AFTER_WP to { s.autoHoldAfterWpSec != def.autoHoldAfterWpSec },
-        SettingKey.ZOOM_IN_RATIO to { kotlin.math.abs(s.autoZoomInDistRatio - def.autoZoomInDistRatio) > 1e-9 },
+        SettingKey.RANGE_STEPS to { s.activePreset.rangeStepsKm != def.activePreset.rangeStepsKm },
+        SettingKey.INITIAL_RANGE to { s.activePreset.initialRangeKm != def.activePreset.initialRangeKm },
+        SettingKey.AUTO_ON_START to { s.activePreset.autoRange != def.activePreset.autoRange },
+        SettingKey.AUTO_MIN to { s.activePreset.autoMinRangeKm != def.activePreset.autoMinRangeKm },
+        SettingKey.AUTO_MAX to { s.activePreset.autoMaxRangeKm != def.activePreset.autoMaxRangeKm },
+        SettingKey.ZOOM_IN_DELAY to { s.activePreset.autoRangeZoomInDelaySec != def.activePreset.autoRangeZoomInDelaySec },
+        SettingKey.HOLD_AFTER_WP to { s.activePreset.autoHoldAfterWpSec != def.activePreset.autoHoldAfterWpSec },
+        SettingKey.ZOOM_IN_RATIO to { kotlin.math.abs(s.activePreset.autoZoomInDistRatio - def.activePreset.autoZoomInDistRatio) > 1e-9 },
         SettingKey.BASE_MAP to { s.baseMap != def.baseMap },
         SettingKey.WP_BUTTONS to { s.wpButtonsMax != def.wpButtonsMax },
         SettingKey.HUD_WP_COUNT to { s.hudWpCount != def.hudWpCount },
-        SettingKey.WP_RING to { s.wpRing != def.wpRing },
-        SettingKey.ARRIVAL_RADIUS to { s.reachRadiusM != def.reachRadiusM },
-        SettingKey.SIDE_PASS to { s.sidePass != def.sidePass },
-        SettingKey.SIDE_PASS_MAX to { s.sidePassMaxM != def.sidePassMaxM },
-        SettingKey.SIDE_PASS_DEPART to { s.sidePassDepartM != def.sidePassDepartM },
-        SettingKey.SIDE_PASS_MIN_SPEED to { s.sidePassMinKmh != def.sidePassMinKmh },
-        SettingKey.PASS_DETECTION to { s.passDetection != def.passDetection },
-        SettingKey.PASS_MAX to { s.passMaxApproachM != def.passMaxApproachM },
-        SettingKey.PASS_DEPART to { s.passDepartM != def.passDepartM },
-        SettingKey.PASS_HOLD to { s.passHoldSec != def.passHoldSec },
-        SettingKey.PREDICT_RINGS to { s.predictRings != def.predictRings },
-        SettingKey.PREDICT_RING_STYLE to { s.predictRingStyle != def.predictRingStyle },
-        SettingKey.PREDICT_TEXT_SIZE to { s.predictTextPct != def.predictTextPct },
-        SettingKey.PREDICT_KEEP_RING to { s.predictKeepRing != def.predictKeepRing },
-        SettingKey.PREDICT_LINE to { s.predictLine != def.predictLine },
-        SettingKey.PREDICT_RESPONSE to { s.predictResponse != def.predictResponse },
-        SettingKey.PREDICT_TURN_SMOOTH to { s.predictTurnSmoothSec != def.predictTurnSmoothSec },
-        SettingKey.PREDICT_TURN_DECAY to { s.predictTurnDecaySec != def.predictTurnDecaySec },
-        SettingKey.PREDICT_AHEAD to { s.predictAheadSec != def.predictAheadSec },
+        SettingKey.WP_RING to { s.activePreset.wpRing != def.activePreset.wpRing },
+        SettingKey.ARRIVAL_RADIUS to { s.activePreset.reachRadiusM != def.activePreset.reachRadiusM },
+        SettingKey.SIDE_PASS to { s.activePreset.sidePass != def.activePreset.sidePass },
+        SettingKey.SIDE_PASS_MAX to { s.activePreset.sidePassMaxM != def.activePreset.sidePassMaxM },
+        SettingKey.SIDE_PASS_DEPART to { s.activePreset.sidePassDepartM != def.activePreset.sidePassDepartM },
+        SettingKey.SIDE_PASS_MIN_SPEED to { s.activePreset.sidePassMinKmh != def.activePreset.sidePassMinKmh },
+        SettingKey.PASS_DETECTION to { s.activePreset.passDetection != def.activePreset.passDetection },
+        SettingKey.PASS_MAX to { s.activePreset.passMaxApproachM != def.activePreset.passMaxApproachM },
+        SettingKey.PASS_DEPART to { s.activePreset.passDepartM != def.activePreset.passDepartM },
+        SettingKey.PASS_HOLD to { s.activePreset.passHoldSec != def.activePreset.passHoldSec },
+        SettingKey.PREDICT_RINGS to { s.activePreset.predictRings != def.activePreset.predictRings },
+        SettingKey.PREDICT_RING_STYLE to { s.activePreset.predictRingStyle != def.activePreset.predictRingStyle },
+        SettingKey.PREDICT_TEXT_SIZE to { s.activePreset.predictTextPct != def.activePreset.predictTextPct },
+        SettingKey.PREDICT_KEEP_RING to { s.activePreset.predictKeepRing != def.activePreset.predictKeepRing },
+        SettingKey.PREDICT_LINE to { s.activePreset.predictLine != def.activePreset.predictLine },
+        SettingKey.PREDICT_RESPONSE to { s.activePreset.predictResponse != def.activePreset.predictResponse },
+        SettingKey.PREDICT_TURN_SMOOTH to { s.activePreset.predictTurnSmoothSec != def.activePreset.predictTurnSmoothSec },
+        SettingKey.PREDICT_TURN_DECAY to { s.activePreset.predictTurnDecaySec != def.activePreset.predictTurnDecaySec },
+        SettingKey.PREDICT_AHEAD to { s.activePreset.predictAheadSec != def.activePreset.predictAheadSec },
         SettingKey.AGL_NEGATIVE to { s.aglNegative != def.aglNegative },
         SettingKey.ALT_OFFSET to { s.altOffsetM != def.altOffsetM },
         SettingKey.ALT_FILL to { s.altFillPct != def.altFillPct },
         SettingKey.ALT_LABEL_SIZE to { s.altLabelPct != def.altLabelPct },
         SettingKey.ALT_MARK_SIZE to { s.altMarkPct != def.altMarkPct },
-        SettingKey.ALT_TAPE_SCALE to { s.altTape.auto != def.altTape.auto },
-        SettingKey.ALT_TAPE_MIN_SPAN to { s.altTape.minSpanM != def.altTape.minSpanM },
-        SettingKey.ALT_TAPE_AUTO_SEC to { s.altTape.autoSec != def.altTape.autoSec },
-        SettingKey.ALT_TAPE_SPAN to { s.altTape.spanM != def.altTape.spanM },
-        SettingKey.ALT_TAPE_ARROW_SEC to { s.altTape.arrowSec != def.altTape.arrowSec },
-        SettingKey.ALT_TAPE_VS_FULL to { s.altTape.vsFullMps != def.altTape.vsFullMps },
-        SettingKey.ALT_TAPE_WARN_M to { s.altTape.warnM != def.altTape.warnM },
-        SettingKey.TRACK_STEP to { s.trackStepM != def.trackStepM },
-        SettingKey.TRACK_SMOOTH to { s.trackSmoothM != def.trackSmoothM },
+        SettingKey.ALT_TAPE_SCALE to { s.activePreset.altTape.auto != def.activePreset.altTape.auto },
+        SettingKey.ALT_TAPE_MIN_SPAN to { s.activePreset.altTape.minSpanM != def.activePreset.altTape.minSpanM },
+        SettingKey.ALT_TAPE_AUTO_SEC to { s.activePreset.altTape.autoSec != def.activePreset.altTape.autoSec },
+        SettingKey.ALT_TAPE_SPAN to { s.activePreset.altTape.spanM != def.activePreset.altTape.spanM },
+        SettingKey.ALT_TAPE_ARROW_SEC to { s.activePreset.altTape.arrowSec != def.activePreset.altTape.arrowSec },
+        SettingKey.ALT_TAPE_VS_FULL to { s.activePreset.altTape.vsFullMps != def.activePreset.altTape.vsFullMps },
+        SettingKey.ALT_TAPE_WARN_M to { s.activePreset.altTape.warnM != def.activePreset.altTape.warnM },
+        SettingKey.TRACK_STEP to { s.activePreset.trackStepM != def.activePreset.trackStepM },
+        SettingKey.TRACK_SMOOTH to { s.activePreset.trackSmoothM != def.activePreset.trackSmoothM },
         SettingKey.UI_COLOR to { s.uiTheme != def.uiTheme },
         SettingKey.MAP_COLOR to { s.mapTheme != def.mapTheme },
         SettingKey.TRACK_COLOR to { s.trackColor != def.trackColor },
@@ -88,22 +81,22 @@ class SettingsChangedTest {
         SettingKey.RING_LABEL_SIZE to { s.ringLabelScalePct != def.ringLabelScalePct },
         SettingKey.MAX_GPS_ACC to { s.maxGpsAccM != def.maxGpsAccM },
         SettingKey.NO_FIX_TIMEOUT to { s.noFixTimeoutSec != def.noFixTimeoutSec },
-        SettingKey.HEADING_METHOD to { s.headingMethod != def.headingMethod },
-        SettingKey.MAX_GPS_BEARING_ACC to { s.maxGpsBearingAccDeg != def.maxGpsBearingAccDeg },
-        SettingKey.TRACK_DISTANCE to { s.trackDistanceM != def.trackDistanceM },
+        SettingKey.HEADING_METHOD to { s.activePreset.headingMethod != def.activePreset.headingMethod },
+        SettingKey.MAX_GPS_BEARING_ACC to { s.activePreset.maxBearingAccDeg != def.activePreset.maxBearingAccDeg },
+        SettingKey.TRACK_DISTANCE to { s.activePreset.trackDistanceM != def.activePreset.trackDistanceM },
         SettingKey.KEEP_SCREEN_ON to { s.keepScreenOn != def.keepScreenOn },
         SettingKey.APP_LANGUAGE to { lang != LanguageMode.SYSTEM },
         SettingKey.DEV_MODE to { dev },
-        SettingKey.ALT_TAPE to { s.altTape.on != def.altTape.on },
-        SettingKey.ALT_TAPE_TAPE to { s.altTape.tape != def.altTape.tape },
-        SettingKey.ALT_TAPE_VS_BAR to { s.altTape.vsBar != def.altTape.vsBar },
-        SettingKey.ALT_TAPE_ARROW to { s.altTape.arrow != def.altTape.arrow },
-        SettingKey.ALT_TAPE_WP to { s.altTape.wpMark != def.altTape.wpMark },
-        SettingKey.ALT_TAPE_GROUND to { s.altTape.ground != def.altTape.ground },
-        SettingKey.ALT_TAPE_SEA to { s.altTape.sea != def.altTape.sea },
-        SettingKey.ALT_TAPE_WARN to { s.altTape.warn != def.altTape.warn },
-        SettingKey.HOLD_ENTER to { NavSettings.holdSpeedKmh(s.holdEnterSpeedMps) != NavSettings.holdSpeedKmh(def.holdEnterSpeedMps) },
-        SettingKey.HOLD_EXIT to { NavSettings.holdSpeedKmh(s.holdExitSpeedMps) != NavSettings.holdSpeedKmh(def.holdExitSpeedMps) },
+        SettingKey.ALT_TAPE to { s.activePreset.altTape.on != def.activePreset.altTape.on },
+        SettingKey.ALT_TAPE_TAPE to { s.activePreset.altTape.tape != def.activePreset.altTape.tape },
+        SettingKey.ALT_TAPE_VS_BAR to { s.activePreset.altTape.vsBar != def.activePreset.altTape.vsBar },
+        SettingKey.ALT_TAPE_ARROW to { s.activePreset.altTape.arrow != def.activePreset.altTape.arrow },
+        SettingKey.ALT_TAPE_WP to { s.activePreset.altTape.wpMark != def.activePreset.altTape.wpMark },
+        SettingKey.ALT_TAPE_GROUND to { s.activePreset.altTape.ground != def.activePreset.altTape.ground },
+        SettingKey.ALT_TAPE_SEA to { s.activePreset.altTape.sea != def.activePreset.altTape.sea },
+        SettingKey.ALT_TAPE_WARN to { s.activePreset.altTape.warn != def.activePreset.altTape.warn },
+        SettingKey.HOLD_ENTER to { s.activePreset.holdEnterKmh != def.activePreset.holdEnterKmh },
+        SettingKey.HOLD_EXIT to { s.activePreset.holdExitKmh != def.activePreset.holdExitKmh },
     )
 
     /** data class の値を 1 つだけ変えたものを、変え方ごとに作る（変えられない型の値は飛ばす） */
@@ -136,7 +129,7 @@ class SettingsChangedTest {
 
     private fun variants(): List<NavSettings> {
         val bases = TravelMode.entries.map { NavSettings().selectTravelMode(it) }
-        val one = bases.flatMap { b -> listOf(b) + eachChange(b) + eachChange(b.reachProfile).map { p -> b.editReach { p } } }
+        val one = bases.flatMap { b -> listOf(b) + eachChange(b) + eachChange(b.activePreset).map { p -> b.editPreset { p } } }
         // いくつかを一緒に変えたもの
         val rnd = Random(20261213)
         val many = (0 until 300).map {
@@ -178,8 +171,8 @@ class SettingsChangedTest {
             val def = s.defaultsForDisplay()
             val changed = SettingsFilter.changedItems(s, LanguageMode.SYSTEM, false)
             SettingsOutline.PREDICT_RING_SLOT_ITEMS.forEachIndexed { i, k ->
-                val now = s.predictRingSlots[i]
-                val d0 = def.predictRingSlots[i]
+                val now = s.activePreset.predictRingSlots[i]
+                val d0 = def.activePreset.predictRingSlots[i]
                 assertEquals(k.name, now.on != d0.on || now.min != d0.min, k in changed)
             }
             assertEquals(SettingsOutline.MAP_TABLE_ROWS.any { s.mapRangeOf(it) != def.mapRangeOf(it) }, SettingKey.MAP_TABLE in changed)

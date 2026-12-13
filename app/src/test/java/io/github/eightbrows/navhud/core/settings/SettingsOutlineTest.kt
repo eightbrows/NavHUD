@@ -1,14 +1,11 @@
-package io.github.eightbrows.navhud.core.view
+package io.github.eightbrows.navhud.core.settings
 
-import io.github.eightbrows.navhud.core.nav.DisplayMode
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.RangeAuto
-import io.github.eightbrows.navhud.core.nav.SettingsCodec
-import io.github.eightbrows.navhud.core.nav.resetAll
 import io.github.eightbrows.navhud.core.presetItems
+import io.github.eightbrows.navhud.core.view.HudFormat
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -178,7 +175,7 @@ class SettingsOutlineTest {
             items,
         )
         // 数え方: 表の行（11 + 11）を 1 つずつ、ほかは 1 項目 1 つ（止める / 戻す速度は 2 つ、予測の距離環の枠は ON / OFF と分の 2 つ × 10 本）
-        assertEquals(items.size - 2 + 11 + 11 + 10, io.github.eightbrows.navhud.core.nav.PresetFields.ALL.size)
+        assertEquals(items.size - 2 + 11 + 11 + 10, io.github.eightbrows.navhud.core.settings.PresetFields.ALL.size)
         assertEquals(11, SettingsOutline.MAP_TABLE_ROWS.size)
         assertEquals(11, SettingsOutline.LANDMARK_TABLE_ROWS.size)
     }
@@ -241,8 +238,8 @@ class SettingsOutlineTest {
         assertEquals(listOf("2.5k", "5k", "10k", "25k", "50k", "100k"), slots.drop(6).map { HudFormat.ringLabel(it!! * 1000 / 2) })
         // 自動縮尺での広域の上限（初期値）: 詳細の下限 R1 50 から上なので、左上の R1 25 のマスだけ空く
         val d = NavSettings()
-        val (lo, _) = RangeAuto.limitsKm(d.rangeStepsKm, d.autoMinRangeKm, d.autoMaxRangeKm)
-        val wide = SettingsOutline.rangeGridSlots(d.rangeStepsKm.filter { it >= lo })
+        val (lo, _) = RangeAuto.limitsKm(d.activePreset.rangeStepsKm, d.activePreset.autoMinRangeKm, d.activePreset.autoMaxRangeKm)
+        val wide = SettingsOutline.rangeGridSlots(d.activePreset.rangeStepsKm.filter { it >= lo })
         assertEquals(12, wide.size)
         assertEquals(null, wide[0])
         assertEquals(all.drop(1), wide.drop(1))

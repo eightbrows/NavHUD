@@ -1,6 +1,6 @@
 package io.github.eightbrows.navhud.core.view
 
-import io.github.eightbrows.navhud.core.nav.DisplayMode
+import io.github.eightbrows.navhud.core.settings.DisplayMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

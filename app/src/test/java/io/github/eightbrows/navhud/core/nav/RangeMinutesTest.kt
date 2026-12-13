@@ -3,12 +3,20 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.PresetValues
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.changesFrom
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudScene
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
-
 import io.github.eightbrows.navhud.core.view.PredictRingKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -33,7 +41,7 @@ class RangeMinutesTest {
         display: DisplayMode = DisplayMode.ARC,
         style: PredictRingStyle = PredictRingStyle.ON_RANGE,
         textPct: Int = 100,
-    ) = NavSettings(displayMode = display).editReach { it.copy(predictRings = true, predictRingStyle = style, predictTextPct = textPct) }
+    ) = NavSettings(displayMode = display).editPreset { it.copy(predictRings = true, predictRingStyle = style, predictTextPct = textPct) }
 
     private fun scene(
         s: NavSettings,
@@ -249,7 +257,7 @@ class RangeMinutesTest {
         assertTrue(scene(settings(), rings = far).predictRings.isEmpty())
         // エンジン: 距離環に分で、設定した環（歩行 5・10・15 分）があっても、1 本残す環の時間を選ぶ（画面の端の手前 = 縮尺に収まる値）
         val e = NavEngine(
-            NavSettings().selectTravelMode(TravelMode.WALK).editReach { it.copy(predictRings = true, predictRingStyle = PredictRingStyle.ON_RANGE) },
+            NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(predictRings = true, predictRingStyle = PredictRingStyle.ON_RANGE) },
             java.time.ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY,
         )
         var st: NavState? = null
@@ -270,10 +278,10 @@ class RangeMinutesTest {
     @Test
     fun ringSlotsAreDimmedWithMinutesOnRange() {
         // 設定画面: 距離環に分のときは 1〜10 本目を薄く出す（押せる）。形・文字の大きさ・1 本残す・次の WP の環は全体の ON / OFF だけで決める
-        val slot = io.github.eightbrows.navhud.core.view.SettingKey.PREDICT_RING_3
-        val style = io.github.eightbrows.navhud.core.view.SettingKey.PREDICT_RING_STYLE
-        val keep = io.github.eightbrows.navhud.core.view.SettingKey.PREDICT_KEEP_RING
-        val dim = io.github.eightbrows.navhud.core.view.SettingsOutline::predictRingsDimmed
+        val slot = io.github.eightbrows.navhud.core.settings.SettingKey.PREDICT_RING_3
+        val style = io.github.eightbrows.navhud.core.settings.SettingKey.PREDICT_RING_STYLE
+        val keep = io.github.eightbrows.navhud.core.settings.SettingKey.PREDICT_KEEP_RING
+        val dim = io.github.eightbrows.navhud.core.settings.SettingsOutline::predictRingsDimmed
         assertTrue(!dim(slot, true, false))
         assertTrue(dim(slot, true, true))
         assertTrue(dim(slot, false, false))
@@ -286,28 +294,28 @@ class RangeMinutesTest {
     @Test
     fun textSizeChoicesDefaultAndSaving() {
         assertEquals(listOf(80, 90, 100, 110, 120, 130, 140, 150), NavSettings.PREDICT_TEXT_CHOICES_PCT)
-        assertEquals(100, ReachProfile.CAR.predictTextPct)
-        assertEquals(100, ReachProfile.WALK.predictTextPct)
-        assertEquals(PredictRingStyle.TIME, ReachProfile.CAR.predictRingStyle)
-        assertEquals(PredictRingStyle.TIME, ReachProfile.WALK.predictRingStyle)
+        assertEquals(100, PresetValues.CAR.predictTextPct)
+        assertEquals(100, PresetValues.WALK.predictTextPct)
+        assertEquals(PredictRingStyle.TIME, PresetValues.CAR.predictRingStyle)
+        assertEquals(PredictRingStyle.TIME, PresetValues.WALK.predictRingStyle)
         // 保存して読み戻す（初期値から変えた所だけを書く）
-        val s = NavSettings().editReach { it.copy(predictRingStyle = PredictRingStyle.ON_RANGE, predictTextPct = 130) }
+        val s = NavSettings().editPreset { it.copy(predictRingStyle = PredictRingStyle.ON_RANGE, predictTextPct = 130) }
         val enc = SettingsCodec.encode(s)
         assertEquals("ON_RANGE", enc["car.predictRingStyle"])
         assertEquals("130", enc["car.predictTextPct"])
         val back = SettingsCodec.decode(enc)
-        assertEquals(PredictRingStyle.ON_RANGE, back.predictRingStyle)
-        assertEquals(130, back.predictTextPct)
+        assertEquals(PredictRingStyle.ON_RANGE, back.activePreset.predictRingStyle)
+        assertEquals(130, back.activePreset.predictTextPct)
         // 初期値のままなら書かない（前の版の保存と同じ）
         val plain = SettingsCodec.encode(NavSettings())
         assertNull(plain["car.predictRingStyle"])
         assertNull(plain["car.predictTextPct"])
         // 選べない値・読めない値はそのプリセットの初期値
         val bad = SettingsCodec.decode(enc + mapOf("car.predictTextPct" to "125", "car.predictRingStyle" to "XYZ"))
-        assertEquals(100, bad.predictTextPct)
-        assertEquals(PredictRingStyle.TIME, bad.predictRingStyle)
+        assertEquals(100, bad.activePreset.predictTextPct)
+        assertEquals(PredictRingStyle.TIME, bad.activePreset.predictRingStyle)
         // プリセットの変えた所に数える
-        assertEquals(listOf("predictRingStyle", "predictTextPct"), s.reachProfile.changesFrom(ReachProfile.CAR))
+        assertEquals(listOf("predictRingStyle", "predictTextPct"), s.activePreset.changesFrom(PresetValues.CAR))
     }
 
     @Test

@@ -1,9 +1,5 @@
-package io.github.eightbrows.navhud.core.nav
+package io.github.eightbrows.navhud.core.settings
 
-import io.github.eightbrows.navhud.core.io.SettingsFileDir
-import io.github.eightbrows.navhud.core.io.SettingsFileDoc
-import io.github.eightbrows.navhud.core.io.SettingsFileJson
-import io.github.eightbrows.navhud.core.io.StoredSettingsFile
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

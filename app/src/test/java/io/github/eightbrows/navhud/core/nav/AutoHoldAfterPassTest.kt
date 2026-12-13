@@ -1,11 +1,15 @@
 package io.github.eightbrows.navhud.core.nav
 
-import io.github.eightbrows.navhud.core.TestSettings
 import io.github.eightbrows.navhud.core.MeasuredScreen
 import io.github.eightbrows.navhud.core.TestGeo
+import io.github.eightbrows.navhud.core.TestSettings
 import io.github.eightbrows.navhud.core.fixAt
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.ReachReason
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.core.wpAt
@@ -134,7 +138,7 @@ class AutoHoldAfterPassTest {
     fun passedUsesTheSideDepartDistanceOfTheTravelMode() {
         // 通り過ぎた判定の「離れる距離」は今の移動手段の値（カスタム1 で +50m）: 46 秒目（460m、WP から 55m）に通り過ぎ、56 秒目から広域にする。
         // 真横通過をオフにしていても、通り過ぎた判定は同じ条件で行う
-        val s = TestSettings.BEFORE_D03.selectTravelMode(TravelMode.CUSTOM1).editReach { it.copy(sidePass = false, sidePassDepartM = 50.0) }
+        val s = TestSettings.BEFORE_D03.selectTravelMode(TravelMode.CUSTOM1).editPreset { it.copy(sidePass = false, sidePassDepartM = 50.0) }
         val e = engine(s = s).apply { setWaypoints(wps()) }
         val r = drive(e, 70)
         assertEquals(38L, r.reachedAt)

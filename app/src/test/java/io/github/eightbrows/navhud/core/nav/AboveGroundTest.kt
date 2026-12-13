@@ -2,6 +2,8 @@ package io.github.eightbrows.navhud.core.nav
 
 import io.github.eightbrows.navhud.core.io.TerrainLookup
 import io.github.eightbrows.navhud.core.model.Fix
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.editPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -83,7 +85,7 @@ class AboveGroundTest {
         var lookups = 0
         val counted = TerrainLookup { lat, lon -> lookups++; terrain.maxElevationM(lat, lon) }
         val s0 = NavSettings(altOffsetM = 36.0)
-        val e = NavEngine(s0.editReach { it.copy(altTape = it.altTape.copy(on = true)) }, jst, SourceKind.REPLAY)
+        val e = NavEngine(s0.editPreset { it.copy(altTape = it.altTape.copy(on = true)) }, jst, SourceKind.REPLAY)
         e.setTerrain(counted)
         lookups = 0
         val s = e.onFix(fix(0, msl = 1_250.0), 0)

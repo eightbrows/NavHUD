@@ -1,18 +1,19 @@
 package io.github.eightbrows.navhud.core.view
 
-import io.github.eightbrows.navhud.core.TestSettings
 import io.github.eightbrows.navhud.core.MeasuredScreen
 import io.github.eightbrows.navhud.core.TestGeo
+import io.github.eightbrows.navhud.core.TestSettings
 import io.github.eightbrows.navhud.core.geo.EN
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
-import io.github.eightbrows.navhud.core.nav.DisplayMode
 import io.github.eightbrows.navhud.core.nav.NavEngine
-import io.github.eightbrows.navhud.core.nav.NavSettings
-import io.github.eightbrows.navhud.core.nav.OwnshipPosition
 import io.github.eightbrows.navhud.core.nav.RangeAuto
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.desired
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.OwnshipPosition
+import io.github.eightbrows.navhud.core.settings.editPreset
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -144,7 +145,7 @@ class HudViewportTest {
     private fun autoRange(seconds: Int, vararg wps: EN, initialKm: Double = 1.0): Double {
         val lat0 = TestGeo.LAT0
         val lon0 = TestGeo.LON0
-        val e = NavEngine(TestSettings.BEFORE_D03.copy(initialRangeKm = initialKm), sourceKind = SourceKind.LIVE)
+        val e = NavEngine(TestSettings.BEFORE_D03.editPreset { it.copy(initialRangeKm = initialKm) }, sourceKind = SourceKind.LIVE)
         e.setViewport(viewport)
         e.setWaypoints(wps.mapIndexed { i, p -> Waypoint("W$i", TestGeo.lat(p.n), TestGeo.lon(p.e)) })
         var r = e.onFix(Fix(timeMs = 0, lat = lat0, lon = lon0), 0).rangeM
@@ -183,7 +184,7 @@ class HudViewportTest {
     private fun passRun(holdSec: Int): List<Double> {
         val lat0 = TestGeo.LAT0
         val lon0 = TestGeo.LON0
-        val e = NavEngine(TestSettings.BEFORE_D03.copy(autoHoldAfterWpSec = holdSec, reachRadiusM = 100.0), sourceKind = SourceKind.LIVE)
+        val e = NavEngine(TestSettings.BEFORE_D03.editPreset { it.copy(autoHoldAfterWpSec = holdSec, reachRadiusM = 100.0) }, sourceKind = SourceKind.LIVE)
         e.setViewport(viewport)
         e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(405.0), lon0), Waypoint("B", TestGeo.lat(5_000.0), lon0)))
         return (0..60L).map { t ->
@@ -246,7 +247,7 @@ class HudViewportTest {
         val lon0 = TestGeo.LON0
         // AUTO の広域の限度は 20km の段（距離の判定と画面の判定の違いを見るため）
         // 表示・使う段などは 20261024-D09 までの初期値（ARC・R1 25 km までの段）
-        val e = NavEngine(TestSettings.BEFORE_1025_D01.copy(initialRangeKm = 1.0, autoMaxRangeKm = 20.0), sourceKind = SourceKind.LIVE)
+        val e = NavEngine(TestSettings.BEFORE_1025_D01.editPreset { it.copy(initialRangeKm = 1.0, autoMaxRangeKm = 20.0) }, sourceKind = SourceKind.LIVE)
         // 北へ 1.9km の WP。方位がないので北が上
         e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(1_900.0), lon0)))
         // 画面が分からないうちは距離で判定（1.9km は 2km の段の 0.9 倍を超える）: 1段ずつ広域にして 5km

@@ -1,13 +1,8 @@
-package io.github.eightbrows.navhud.core.nav
+package io.github.eightbrows.navhud.core.settings
 
 import io.github.eightbrows.navhud.core.io.MiniJson
-import io.github.eightbrows.navhud.core.io.SettingsFileDoc
-import io.github.eightbrows.navhud.core.io.SettingsFileError
-import io.github.eightbrows.navhud.core.io.SettingsFileJson
-import io.github.eightbrows.navhud.core.io.SettingsFileNames
-import io.github.eightbrows.navhud.core.io.SettingsFileRead
-import io.github.eightbrows.navhud.core.io.SettingsFileSource
-import io.github.eightbrows.navhud.core.io.StoredSettingsFile
+import io.github.eightbrows.navhud.core.nav.MapItem
+import io.github.eightbrows.navhud.core.nav.MapRange
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -42,11 +37,11 @@ class SettingsFilesTest {
 
     /** 自動車・歩行・カスタム 1・共通の値を初期値から変えた設定 */
     private fun changed(): NavSettings = NavSettings(displayMode = DisplayMode.NORTH_UP, keepScreenOn = false)
-        .editReach { it.copy(reachRadiusM = 200.0, predictRings = true, mapItems = it.mapItems + (MapItem.RAILWAY to MapRange.UPTO_50KM)) }
-        .selectTravelMode(TravelMode.WALK).editReach { it.copy(predictLine = true, etaFactor = 0.5) }
-        .selectTravelMode(TravelMode.CUSTOM1).editReach { it.copy(reachRadiusM = 50.0) }
+        .editPreset { it.copy(reachRadiusM = 200.0, predictRings = true, mapItems = it.mapItems + (MapItem.RAILWAY to MapRange.UPTO_50KM)) }
+        .selectTravelMode(TravelMode.WALK).editPreset { it.copy(predictLine = true, etaFactor = 0.5) }
+        .selectTravelMode(TravelMode.CUSTOM1).editPreset { it.copy(reachRadiusM = 50.0) }
         .selectTravelMode(TravelMode.CAR)
-        .storeActive()
+        
 
     private val source = SettingsFileSource("20261209-D04", "2026-12-09T13:05:00+09:00", "CAR", "Google", "Pixel 8", "15")
 
@@ -109,18 +104,18 @@ class SettingsFilesTest {
         assertNull(issues.getValue("brandNewCommon").used)
         assertNull(issues.getValue("custom9.reachRadiusM").used)
         assertNull(issues.getValue("car.mapItems.SPACEPORT").used)
-        assertEquals(ReachProfile.WALK.reachRadiusM.toString(), issues.getValue("walk.reachRadiusM").used)
+        assertEquals(PresetValues.WALK.reachRadiusM.toString(), issues.getValue("walk.reachRadiusM").used)
         assertEquals("FAR", issues.getValue("car.mapItems.MOTORWAY").value)
-        assertEquals((ReachProfile.CAR.mapItems[MapItem.MOTORWAY] ?: MapRange.OFF).name, issues.getValue("car.mapItems.MOTORWAY").used)
+        assertEquals((PresetValues.CAR.mapItems[MapItem.MOTORWAY] ?: MapRange.OFF).name, issues.getValue("car.mapItems.MOTORWAY").used)
         // 読める値は読めない項目に入らない
         assertFalse("car.mapItems.RAILWAY" in issues)
         assertFalse("car.reachRadiusM" in issues)
         assertEquals(issues.keys.toString(), 6, issues.size)
         // 読むと: 知らない項目は読み飛ばし、範囲の外は初期値。読めた値はそのまま
         val s = SettingsLibrary.settingsOf(values, TravelMode.CAR)
-        assertEquals(ReachProfile.WALK.reachRadiusM, s.walkProfile.reachRadiusM, 0.0)
-        assertEquals(200.0, s.carProfile.reachRadiusM, 0.0)
-        assertEquals(MapRange.UPTO_50KM, s.carProfile.mapItems[MapItem.RAILWAY])
+        assertEquals(PresetValues.WALK.reachRadiusM, s.walkPreset.reachRadiusM, 0.0)
+        assertEquals(200.0, s.carPreset.reachRadiusM, 0.0)
+        assertEquals(MapRange.UPTO_50KM, s.carPreset.mapItems[MapItem.RAILWAY])
         // 数は数として比べる（"200" と "200.0" は同じ）・縮尺の段は並びによらない
         assertTrue(SettingsCodec.importIssues(mapOf("car.reachRadiusM" to "200", "car.rangeStepsKm" to "5,0.5")).isEmpty())
         // 数・true / false の JSON の値も文字として読む
@@ -168,7 +163,7 @@ class SettingsFilesTest {
         assertNotNull(lib.activeId)
         assertMine("切り替え")
         // ほかの設定ファイルを使っている間に設定画面で変えた所は、その設定ファイルに書く
-        lib.save(walk.editReach { it.copy(reachRadiusM = 500.0) })
+        lib.save(walk.editPreset { it.copy(reachRadiusM = 500.0) })
         assertEquals("500.0", lib.file(added.id)!!.doc.values["walk.reachRadiusM"])
         assertMine("使用中の設定ファイルを変える")
         // 移動のプリセットの選択だけは自分の設定の所に書く（設定ファイルで切り替えない）
@@ -271,7 +266,7 @@ class SettingsFilesTest {
         val other = changed()
         val rows = SettingsCodec.diff(mine, other)
         val byKey = rows.associateBy { (it.group?.name ?: "") + "/" + it.field }
-        assertEquals(ReachProfile.CAR.reachRadiusM.toString(), byKey.getValue("CAR/reachRadiusM").mine)
+        assertEquals(PresetValues.CAR.reachRadiusM.toString(), byKey.getValue("CAR/reachRadiusM").mine)
         assertEquals("200.0", byKey.getValue("CAR/reachRadiusM").other)
         assertEquals("UPTO_50KM", byKey.getValue("CAR/mapItems.RAILWAY").other)
         assertEquals("true", byKey.getValue("WALK/predictLine").other)
@@ -299,7 +294,7 @@ class SettingsFilesTest {
         assertEquals("自端末", mineDoc.shortName)
         assertEquals("自端末のメモ", mineDoc.comment)
         assertEquals(SettingsLibrary.valuesOf(changed()), mineDoc.values)
-        val otherValues = SettingsLibrary.valuesOf(NavSettings().editReach { it.copy(reachRadiusM = 200.0) }.storeActive())
+        val otherValues = SettingsLibrary.valuesOf(NavSettings().editPreset { it.copy(reachRadiusM = 200.0) })
         val id = (lib.add(SettingsFileDoc("他", "識別", "他のメモ", otherValues), "自端末の設定") as SettingsLibrary.AddResult.Added).id
         // 自端末の設定を使ったまま、ほかの設定ファイルを書き出す
         assertNull(lib.activeId)

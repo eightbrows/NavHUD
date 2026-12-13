@@ -3,6 +3,14 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.fixSec
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.PresetValues
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.changedCount
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
@@ -24,8 +32,8 @@ class PredictKeepWpRingTest {
     private val zone = ZoneId.of("Asia/Tokyo")
     private val rect = HudRect(0f, 0f, 720f, 1280f)
 
-    private fun engine(mode: TravelMode = TravelMode.CAR, display: DisplayMode = DisplayMode.ARC, f: (ReachProfile) -> ReachProfile = { it }): NavEngine =
-        NavEngine(NavSettings(displayMode = display).selectTravelMode(mode).editReach { f(it.copy(predictRings = true)) }, zone, SourceKind.REPLAY)
+    private fun engine(mode: TravelMode = TravelMode.CAR, display: DisplayMode = DisplayMode.ARC, f: (PresetValues) -> PresetValues = { it }): NavEngine =
+        NavEngine(NavSettings(displayMode = display).selectTravelMode(mode).editPreset { f(it.copy(predictRings = true)) }, zone, SourceKind.REPLAY)
 
     /** 東へ v [m/s] で n 秒 */
     private fun goEast(e: NavEngine, n: Int, v: Double): NavState {
@@ -166,7 +174,7 @@ class PredictKeepWpRingTest {
     @Test
     fun wpRing() {
         // 次の WP（東 3 km）。歩行ではなく自動車 15 m/s
-        fun run(f: (ReachProfile) -> ReachProfile): NavState {
+        fun run(f: (PresetValues) -> PresetValues): NavState {
             val e = engine { f(it.copy(autoRange = false, initialRangeKm = 5.0)) }
             e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(3000.0))))
             return goEast(e, 30, 15.0)
@@ -209,7 +217,7 @@ class PredictKeepWpRingTest {
             SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT,
             "car.predictRings" to "true", "car.predictRing4On" to "true", "car.predictRing5Min" to "600",
         )
-        val car = SettingsCodec.decode(old).carProfile
+        val car = SettingsCodec.decode(old).carPreset
         assertEquals(10, car.predictRingSlots.size)
         assertEquals(PredictRing(true, 240), car.predictRingSlots[3])
         assertEquals(PredictRing(false, 600), car.predictRingSlots[4])
@@ -217,7 +225,7 @@ class PredictKeepWpRingTest {
         assertTrue(car.predictKeepRing)
         assertEquals(WpRingMode.OFF, car.wpRing)
         // 1 本残す（初期値 ON）・次の WP の環（初期値 OFF）・6〜10 本目を変えると保存する。変えた所は 1 つずつ
-        val c = NavSettings().editReach { p ->
+        val c = NavSettings().editPreset { p ->
             p.copy(predictKeepRing = false, wpRing = WpRingMode.OWN, predictRingSlots = p.predictRingSlots.mapIndexed { i, r -> if (i == 9) PredictRing(true, 180) else r })
         }
         assertEquals(3, c.changedCount(TravelMode.CAR))

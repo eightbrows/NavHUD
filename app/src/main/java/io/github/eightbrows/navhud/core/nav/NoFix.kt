@@ -1,5 +1,7 @@
 package io.github.eightbrows.navhud.core.nav
 
+import io.github.eightbrows.navhud.core.settings.NavSettings
+
 /** NO FIX とみなす時間の既定 [ms]。値は NavSettings の既定値（noFixTimeoutSec）から取る（二重に定義しない）。 */
 val DEFAULT_NO_FIX_TIMEOUT_MS: Long = NavSettings().noFixTimeoutSec * 1000L
 

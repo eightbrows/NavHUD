@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import io.github.eightbrows.navhud.R
-import io.github.eightbrows.navhud.core.nav.TravelMode
+import io.github.eightbrows.navhud.core.settings.TravelMode
 
 /**
  * 移動のプリセットの名前と色（20261121-D05 で設定画面から移した。設定画面の帯と、メイン画面の上部バーの左で同じものを使う）

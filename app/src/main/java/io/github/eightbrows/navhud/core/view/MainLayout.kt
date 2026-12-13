@@ -1,9 +1,9 @@
 package io.github.eightbrows.navhud.core.view
 
 import io.github.eightbrows.navhud.core.Tuning
-import io.github.eightbrows.navhud.core.nav.DisplayMode
 import io.github.eightbrows.navhud.core.nav.FixStatus
 import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.settings.DisplayMode
 
 /**
  * メイン画面のボタンの置き場所（20261108-D02）。Android に依存しない。

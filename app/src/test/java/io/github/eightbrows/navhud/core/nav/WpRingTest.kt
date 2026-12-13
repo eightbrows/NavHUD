@@ -3,14 +3,24 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.PresetValues
+import io.github.eightbrows.navhud.core.settings.SettingKey
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.SettingsOutline
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.changedCount
+import io.github.eightbrows.navhud.core.settings.changesFrom
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import io.github.eightbrows.navhud.core.view.CircleClip
 import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudScene
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
 import io.github.eightbrows.navhud.core.view.P
-import io.github.eightbrows.navhud.core.view.SettingKey
-import io.github.eightbrows.navhud.core.view.SettingsOutline
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -34,8 +44,8 @@ class WpRingTest {
     private val rect = HudRect(0f, 0f, 720f, 1280f)
     private val f = Fix(timeMs = t0, lat = TestGeo.lat(0.0), lon = TestGeo.lon(0.0), speedMps = 10f, bearingDeg = 90f, horizAccM = 4f, bearingAccDeg = 5f)
 
-    private fun settings(mode: WpRingMode = WpRingMode.WP, display: DisplayMode = DisplayMode.ARC, f: (ReachProfile) -> ReachProfile = { it }) =
-        NavSettings(displayMode = display).editReach { f(it.copy(wpRing = mode)) }
+    private fun settings(mode: WpRingMode = WpRingMode.WP, display: DisplayMode = DisplayMode.ARC, f: (PresetValues) -> PresetValues = { it }) =
+        NavSettings(displayMode = display).editPreset { f(it.copy(wpRing = mode)) }
 
     /** 次の WP は自機から東 east・北 north [m]（方位がないので、ARC も北が上） */
     private fun scene(
@@ -148,7 +158,7 @@ class WpRingTest {
     fun independentOfPredictRingsAndOfTheNextWpRing() {
         // 予測の距離環の全体が OFF（状態がない = 速さもない）でも、この設定だけで描く
         val ringsOff = settings { it.copy(predictRings = false) }
-        assertFalse(ringsOff.predictRings)
+        assertFalse(ringsOff.activePreset.predictRings)
         assertTrue(scene(ringsOff, rings = null).wpRing.isNotEmpty())
         // 形が「距離環に分」でも同じ
         val onRange = settings { it.copy(predictRings = true, predictRingStyle = PredictRingStyle.ON_RANGE) }
@@ -157,7 +167,7 @@ class WpRingTest {
         assertTrue(scene(settings(WpRingMode.OFF) { it.copy(predictRings = true) }, rings = PredictRingsState(10.0, emptyList())).wpRing.isEmpty())
         // エンジンから: 予測の距離環の全体が OFF のまま、どの形でも 1 つの環（1 本以上の弧）だけ。予測の距離環の中に WP の色の環はもうない
         fun engineScene(mode: WpRingMode): HudScene {
-            val s = NavSettings().selectTravelMode(TravelMode.WALK).editReach { it.copy(wpRing = mode) }
+            val s = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(wpRing = mode) }
             val e = NavEngine(s, zone, SourceKind.REPLAY)
             e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(400.0))))
             var st: NavState? = null
@@ -178,28 +188,28 @@ class WpRingTest {
     @Test
     fun defaultOffSavingAndSettingsScreen() {
         // 初期値はどのプリセットも OFF
-        assertEquals(WpRingMode.OFF, ReachProfile.CAR.wpRing)
-        assertEquals(WpRingMode.OFF, ReachProfile.WALK.wpRing)
-        assertEquals(WpRingMode.OFF, NavSettings().wpRing)
+        assertEquals(WpRingMode.OFF, PresetValues.CAR.wpRing)
+        assertEquals(WpRingMode.OFF, PresetValues.WALK.wpRing)
+        assertEquals(WpRingMode.OFF, NavSettings().activePreset.wpRing)
         assertTrue(scene(NavSettings()).wpRing.isEmpty())
         // 保存して読み戻す（初期値から変えた所だけを書く）。プリセットの変えた所に 1 つ数える
         for (m in listOf(WpRingMode.OWN, WpRingMode.WP, WpRingMode.MID)) {
-            val s = NavSettings().selectTravelMode(TravelMode.WALK).editReach { it.copy(wpRing = m) }
+            val s = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(wpRing = m) }
             val enc = SettingsCodec.encode(s)
             assertEquals(m.name, enc["walk.wpRing"])
-            assertEquals(m, SettingsCodec.decode(enc).wpRing)
-            assertEquals(listOf("wpRing"), s.reachProfile.changesFrom(ReachProfile.WALK))
+            assertEquals(m, SettingsCodec.decode(enc).activePreset.wpRing)
+            assertEquals(listOf("wpRing"), s.activePreset.changesFrom(PresetValues.WALK))
             assertEquals(1, s.changedCount(TravelMode.WALK))
             // 読めない値はそのプリセットの初期値（OFF）
-            assertEquals(WpRingMode.OFF, SettingsCodec.decode(enc + mapOf("walk.wpRing" to "maybe")).wpRing)
+            assertEquals(WpRingMode.OFF, SettingsCodec.decode(enc + mapOf("walk.wpRing" to "maybe")).activePreset.wpRing)
         }
         assertNull(SettingsCodec.encode(NavSettings())["car.wpRing"])
         // 前の 2 つの名前は書かない
-        val enc = SettingsCodec.encode(NavSettings().editReach { it.copy(wpRing = WpRingMode.OWN) })
+        val enc = SettingsCodec.encode(NavSettings().editPreset { it.copy(wpRing = WpRingMode.OWN) })
         assertTrue(enc.keys.none { it.endsWith("predictWpRing") || it.endsWith("predictWpCenterRing") })
         // 設定画面: 20261212-D06 から「WP」の欄のプリセットの値（前は予測の距離環の囲みのすぐ下）。予測の距離環の囲みの中ではない
         val wp = SettingsOutline.SECTIONS.single { SettingKey.WP_RING in it.preset }
-        assertEquals(io.github.eightbrows.navhud.core.view.SettingsSectionId.WP, wp.id)
+        assertEquals(io.github.eightbrows.navhud.core.settings.SettingsSectionId.WP, wp.id)
         assertFalse(SettingKey.WP_RING in SettingsOutline.PREDICT_RINGS_ITEMS)
     }
 
@@ -207,18 +217,18 @@ class WpRingTest {
     fun migrationFromTheTwoOldSettings() {
         fun read(vararg kv: Pair<String, String>) = SettingsCodec.decode(mapOf(SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT) + kv)
         // 次の WP の環が ON → 自機中心（WP 中心の環も ON でも自機中心）
-        assertEquals(WpRingMode.OWN, read("car.predictWpRing" to "true").carProfile.wpRing)
-        assertEquals(WpRingMode.OWN, read("car.predictWpRing" to "true", "car.predictWpCenterRing" to "true").carProfile.wpRing)
+        assertEquals(WpRingMode.OWN, read("car.predictWpRing" to "true").carPreset.wpRing)
+        assertEquals(WpRingMode.OWN, read("car.predictWpRing" to "true", "car.predictWpCenterRing" to "true").carPreset.wpRing)
         // そうでなく WP 中心の環が ON → WP 中心
-        assertEquals(WpRingMode.WP, read("walk.predictWpCenterRing" to "true").walkProfile.wpRing)
-        assertEquals(WpRingMode.WP, read("walk.predictWpRing" to "false", "walk.predictWpCenterRing" to "true").walkProfile.wpRing)
+        assertEquals(WpRingMode.WP, read("walk.predictWpCenterRing" to "true").walkPreset.wpRing)
+        assertEquals(WpRingMode.WP, read("walk.predictWpRing" to "false", "walk.predictWpCenterRing" to "true").walkPreset.wpRing)
         // 両方 OFF → OFF。保存がない → 初期値（OFF）
-        assertEquals(WpRingMode.OFF, read("car.predictWpRing" to "false", "car.predictWpCenterRing" to "false").carProfile.wpRing)
-        assertEquals(WpRingMode.OFF, read().carProfile.wpRing)
+        assertEquals(WpRingMode.OFF, read("car.predictWpRing" to "false", "car.predictWpCenterRing" to "false").carPreset.wpRing)
+        assertEquals(WpRingMode.OFF, read().carPreset.wpRing)
         // プリセットごと（カスタムも）
-        assertEquals(WpRingMode.WP, read("custom1.predictWpCenterRing" to "true").customReach[0].wpRing)
+        assertEquals(WpRingMode.WP, read("custom1.predictWpCenterRing" to "true").customPresets[0].wpRing)
         // 新しい名前があれば、それを使う
-        assertEquals(WpRingMode.MID, read("car.wpRing" to "MID", "car.predictWpRing" to "true").carProfile.wpRing)
+        assertEquals(WpRingMode.MID, read("car.wpRing" to "MID", "car.predictWpRing" to "true").carPreset.wpRing)
         // 前の 2 つの名前は読み込みのときに消す（SettingsStore.load）。設定ファイルにあっても読めない項目に数えない
         assertTrue(SettingsCodec.isObsoleteKey("car.predictWpRing"))
         assertTrue(SettingsCodec.isObsoleteKey("walk.predictWpCenterRing"))
@@ -295,7 +305,7 @@ class WpRingTest {
     fun displayOnly() {
         // WP の環のオン / オフで、HDG・GS・ETA・縮尺・AUTO・到達の判定は同じ
         fun run(on: Boolean): List<String> {
-            val e = NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editReach { it.copy(wpRing = if (on) WpRingMode.MID else WpRingMode.OFF) }, zone, SourceKind.REPLAY)
+            val e = NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(wpRing = if (on) WpRingMode.MID else WpRingMode.OFF) }, zone, SourceKind.REPLAY)
             e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(60.0)), Waypoint("B", TestGeo.lat(40.0), TestGeo.lon(80.0))))
             return (0..60).map { i ->
                 val fx = Fix(

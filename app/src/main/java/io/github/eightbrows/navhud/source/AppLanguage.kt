@@ -9,7 +9,7 @@ import android.os.LocaleList
 import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
 import androidx.core.content.edit
-import io.github.eightbrows.navhud.core.nav.LanguageMode
+import io.github.eightbrows.navhud.core.settings.LanguageMode
 
 /**
  * アプリの表示言語（§6.9・§6.11）。外部ライブラリ（AppCompat）は使わない。

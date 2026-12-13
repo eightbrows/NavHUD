@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -80,10 +81,13 @@ private fun RangeButton(state: NavState, onClick: () -> Unit, alpha: Float) {
     val density = LocalDensity.current
     val base = HudText.mono13.copy(fontWeight = FontWeight.Bold, fontSize = Tuning.RANGE_BUTTON_MAX_SP.sp)
     // ボタンの幅（左右の余白を除く）に収まる大きさ
-    val fontSize = with(density) {
-        val avail = (SideButtonSize - Tuning.RANGE_BUTTON_TEXT_PAD_DP.dp * 2).toPx()
-        val w = tm.measure(label, base).size.width.coerceAtLeast(1)
-        (Tuning.RANGE_BUTTON_MAX_SP * minOf(1f, avail / w)).sp
+    // 文字を測るのは、縮尺の文字が変わったときだけ
+    val fontSize = remember(label, density) {
+        with(density) {
+            val avail = (SideButtonSize - Tuning.RANGE_BUTTON_TEXT_PAD_DP.dp * 2).toPx()
+            val w = tm.measure(label, base).size.width.coerceAtLeast(1)
+            (Tuning.RANGE_BUTTON_MAX_SP * minOf(1f, avail / w)).sp
+        }
     }
     val shape = RoundedCornerShape(6.dp)
     Box(

@@ -1,4 +1,4 @@
-package io.github.eightbrows.navhud.core.io
+package io.github.eightbrows.navhud.core.settings
 
 /**
  * 版の名前（yyyyMMdd-Xnn）の比べ方（20261212-D09）。日付 → 番号の順で比べ、X（D・R など）の文字は比べない。

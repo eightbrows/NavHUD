@@ -3,6 +3,12 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.fixAt
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.Waypoint
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.PresetValues
+import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -40,16 +46,16 @@ class ReachJudgeTest {
     fun carPresetValues() {
         val s = NavSettings()
         assertEquals(TravelMode.CAR, s.travelMode)
-        assertEquals(30.0, s.reachRadiusM, 0.0)
-        assertTrue(s.sidePass)
-        assertEquals(150.0, s.sidePassMaxM, 0.0)
-        assertEquals(10.0, s.sidePassDepartM, 0.0)
-        assertTrue(s.passDetection)
-        assertEquals(300.0, s.passMaxApproachM, 0.0)
-        assertEquals(50.0, s.passDepartM, 0.0)
-        assertEquals(5, s.passHoldSec)
+        assertEquals(30.0, s.activePreset.reachRadiusM, 0.0)
+        assertTrue(s.activePreset.sidePass)
+        assertEquals(150.0, s.activePreset.sidePassMaxM, 0.0)
+        assertEquals(10.0, s.activePreset.sidePassDepartM, 0.0)
+        assertTrue(s.activePreset.passDetection)
+        assertEquals(300.0, s.activePreset.passMaxApproachM, 0.0)
+        assertEquals(50.0, s.activePreset.passDepartM, 0.0)
+        assertEquals(5, s.activePreset.passHoldSec)
         // 自動車を選ぶと推奨値が入る
-        assertEquals(NavSettings(), NavSettings(travelMode = TravelMode.CUSTOM1, reachRadiusM = 100.0, sidePass = false).selectTravelMode(TravelMode.CAR))
+        assertEquals(PresetValues.CAR, NavSettings(travelMode = TravelMode.CUSTOM1).editPreset { it.copy(reachRadiusM = 100.0, sidePass = false) }.selectTravelMode(TravelMode.CAR).activePreset)
     }
 
     @Test
@@ -60,7 +66,7 @@ class ReachJudgeTest {
         // 手前（真横より前）では到達しない
         assertNull(reachedAt(wp(500.0, 30.0), driveNorth(33)))
         // 前の版（到達半径 100m、真横通過なし）では、手前 95m（27 秒目）で到達していた
-        assertEquals(27L, reachedAt(wp(500.0, 30.0), driveNorth(), NavSettings(reachRadiusM = 100.0, sidePass = false)))
+        assertEquals(27L, reachedAt(wp(500.0, 30.0), driveNorth(), NavSettings().editPreset { it.copy(reachRadiusM = 100.0, sidePass = false) }))
     }
 
     @Test
@@ -131,8 +137,8 @@ class ReachJudgeTest {
         val w = wp(500.0, 80.0)
         fun drive(acc: Float?) = driveNorth().map { it.copy(bearingAccDeg = acc) }
         assertEquals(37L, sidePassAt(w, drive(null)))
-        assertEquals(37L, sidePassAt(w, drive(s.maxGpsBearingAccDeg)))
-        assertNull(sidePassAt(w, drive(s.maxGpsBearingAccDeg + 0.5f)))
+        assertEquals(37L, sidePassAt(w, drive(s.activePreset.maxBearingAccDeg)))
+        assertNull(sidePassAt(w, drive(s.activePreset.maxBearingAccDeg + 0.5f)))
     }
 
     @Test
@@ -141,7 +147,7 @@ class ReachJudgeTest {
         val s = NavSettings()
         val w = wp(500.0, 80.0)
         fun drive(v: Float) = driveNorth().map { it.copy(speedMps = v) }
-        val min = NavSettings.kmhToMps(s.sidePassMinKmh)
+        val min = NavSettings.kmhToMps(s.activePreset.sidePassMinKmh)
         assertEquals(11 / 3.6f, min, 1e-6f)
         assertEquals(37L, sidePassAt(w, drive(min)))
         assertNull(sidePassAt(w, drive(min - 0.1f)))
@@ -153,7 +159,7 @@ class ReachJudgeTest {
         val w = wp(500.0, 80.0)
         fun drive(v: Float) = driveNorth().map { it.copy(speedMps = v) }
         fun hold(enter: Int, exit: Int) =
-            NavSettings(holdEnterSpeedMps = NavSettings.kmhToMps(enter), holdExitSpeedMps = NavSettings.kmhToMps(exit))
+            NavSettings().editPreset { it.copy(holdEnterKmh = enter, holdExitKmh = exit) }
         val atMin = drive(NavSettings.kmhToMps(11))
         val below = drive(NavSettings.kmhToMps(11) - 0.1f)
         // 戻す速度が 6・11・30 km/h のどれでも、11 km/h ちょうどなら判定し、それ未満はしない
@@ -162,7 +168,7 @@ class ReachJudgeTest {
             assertNull("$enter / $exit", sidePassAt(w, below, hold(enter, exit)))
         }
         // 判定を始める速さを変えれば、それに従う（20 km/h なら 15 km/h では判定しない）
-        val s20 = NavSettings(sidePassMinKmh = 20)
+        val s20 = NavSettings().editPreset { it.copy(sidePassMinKmh = 20) }
         assertNull(sidePassAt(w, drive(NavSettings.kmhToMps(15)), s20))
         assertEquals(37L, sidePassAt(w, drive(NavSettings.kmhToMps(20)), s20))
     }
@@ -176,9 +182,9 @@ class ReachJudgeTest {
             return fixes.firstOrNull { d.updatePassed(it, w, "W", s) }?.let { it.timeMs / 1_000 }
         }
         fun drive(v: Float) = driveNorth().map { it.copy(speedMps = v) }
-        val s = NavSettings(holdEnterSpeedMps = NavSettings.kmhToMps(20), holdExitSpeedMps = NavSettings.kmhToMps(30))
+        val s = NavSettings().editPreset { it.copy(holdEnterKmh = 20, holdExitKmh = 30) }
         assertEquals(37L, passedAt(drive(NavSettings.kmhToMps(11)), s))
         assertNull(passedAt(drive(NavSettings.kmhToMps(11) - 0.1f), s))
-        assertNull(passedAt(drive(NavSettings.kmhToMps(11)), s.copy(sidePassMinKmh = 12)))
+        assertNull(passedAt(drive(NavSettings.kmhToMps(11)), s.editPreset { it.copy(sidePassMinKmh = 12) }))
     }
 }

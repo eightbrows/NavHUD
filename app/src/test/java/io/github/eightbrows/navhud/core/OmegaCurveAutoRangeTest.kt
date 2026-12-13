@@ -3,9 +3,10 @@ package io.github.eightbrows.navhud.core
 import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.nav.NavEngine
-import io.github.eightbrows.navhud.core.nav.NavSettings
 import io.github.eightbrows.navhud.core.nav.SourceKind
-import io.github.eightbrows.navhud.core.nav.editReach
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.activePreset
+import io.github.eightbrows.navhud.core.settings.editPreset
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudRect
@@ -52,7 +53,7 @@ class OmegaCurveAutoRangeTest {
         val e = NavEngine(settings, jst, SourceKind.LIVE)
         e.setWaypoints(wps)
         e.setViewport(vp)
-        val steps = settings.rangeStepsKm.map { it * 1000 }
+        val steps = settings.activePreset.rangeStepsKm.map { it * 1000 }
         return road.fixes().mapIndexed { i, f ->
             // 判定の前の段で、収まるかを見ておく
             val before = e.state.rangeM
@@ -149,7 +150,7 @@ class OmegaCurveAutoRangeTest {
         val wp = TestRoad.waypoint("寄らない", road.offset(rightM = 30.0, aheadM = 150.0))
         road.straight(110.0).left(20.0, 90.0).straight(1_500.0)
         // 20261121-D03: 自動車も値を変えられる（前はカスタム1 に切り替えて変えた。カスタム1 に切り替えると、縮尺もカスタム1 の値になる）
-        val noReach = TestSettings.BEFORE_D03.editReach { it.copy(sidePass = false, passDetection = false) }
+        val noReach = TestSettings.BEFORE_D03.editPreset { it.copy(sidePass = false, passDetection = false) }
         val rows = run(road, listOf(wp), emulator, noReach)
         write("omega_leave_route", rows)
         describe("omega_leave_route", rows)
