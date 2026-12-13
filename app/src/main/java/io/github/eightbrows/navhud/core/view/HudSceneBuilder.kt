@@ -57,7 +57,16 @@ object HudSceneBuilder {
          * 空なら見ない
          */
         sideButtons: List<HudRect> = emptyList(),
+        /** 前に作った背景地図と軌跡の覚え（同じ条件なら作り直さない）。null なら毎回作る */
+        cache: HudSceneCache? = null,
+        /**
+         * 予測の距離環の文字の形（%d に分を Locale.US で入れる）: 設定した環（「30分」「30 min」）・1 本残す環（「約30分」「≈30 min」）。
+         * 画面の文字の一覧から渡す。文字の幅の見積もりと描く文字は、この同じ文字
+         */
+        ringMinutesFormat: String = "%d min",
+        keepRingFormat: String = "≈%d min",
     ): HudScene {
+        RebuildCounts.scene.incrementAndGet()
         val avoid = avoidFrame(rect, reserved)
         // 高度の表示が ON: 画面の右端にはテープがある。画面外の矢印と文字の枠だけをそれに合わせる
         // （AUTO の判定の枠 targetFrame は reserved のまま。高度の表示は AUTO 縮尺を変えない）。操作列は ON でも右端
@@ -131,7 +140,15 @@ object HudSceneBuilder {
 
         // 背景地図: 今の R1（縮尺の 1/2）に合う、間引いた段を使う
         val map = if (baseMap != null && ref != null) {
-            BaseMapBuilder.build(baseMap, if (s.baseMap) s.mapItems else emptyMap(), s.landmarks, ref.first, ref.second, proj, rect, range / 2, s.mapLineWidth, s.mapLineBrightness, s.landmarkBrightness, m)
+            val items = if (s.baseMap) s.mapItems else emptyMap()
+            fun make(): BaseMapScene {
+                RebuildCounts.map.incrementAndGet()
+                return BaseMapBuilder.build(baseMap, items, s.landmarks, ref.first, ref.second, proj, rect, range / 2, s.mapLineWidth, s.mapLineBrightness, s.landmarkBrightness, m)
+            }
+            cache?.map?.get(
+                listOf(HudSceneCache.Same(baseMap), items, s.landmarks, ref, proj, rect, range, s.mapLineWidth, s.mapLineBrightness, s.landmarkBrightness, m),
+                ::make,
+            ) ?: make()
         } else null
         val scene0 = HudScene(
             rect = rect,
@@ -143,7 +160,7 @@ object HudSceneBuilder {
             arrows = arrows,
             pointers = pointers,
             ownShip = ownAt?.let { OwnShip(it, ownShipAngle, Ink.OWNSHIP) },
-            trails = buildTrails(state, proj, ref, ownAt),
+            trails = buildTrails(state, proj, ref, ownAt, cache),
             baseMap = map?.lines.orEmpty(),
             baseMapAreas = map?.areas.orEmpty(),
             baseMapRunways = map?.runways.orEmpty(),
@@ -155,7 +172,7 @@ object HudSceneBuilder {
         )
         // 予測の距離環と距離環に分（文字の大きさは 予測の距離環の文字の大きさ × 距離環の数字の大きさ）
         val (rings, rangeMin) = predictRings(
-            state, proj, ownAt, rect, m, predictSp(s), ringInterval,
+            state, proj, ownAt, rect, m, predictSp(s), ringInterval, ringMinutesFormat, keepRingFormat,
             // 距離環に分の文字を書ける上下: 数値の欄（TIME〜AGL）の下端から、
             // 下の重ねた表示（WP ボタン列など）の上まで
             top = numberBands.maxOfOrNull { it.endInclusive } ?: rect.top, bottom = rect.bottom - reserved.bottom,
@@ -191,7 +208,7 @@ object HudSceneBuilder {
      * 画面の外に出た環（画面の枠と交わらない・画面を全部囲む）は描かない。
      * 文字（「30分」）は、環のいちばん上の点（画面の上）の右上に置く（距離環の数字は左上・右上・左下・右下の 45° の所なので重ならない。
      * ラバーライン・予測の線は自機から上へ伸びるので、その右に寄せる）。いちばん上の点が画面の外なら、距離環の数字と同じく、環に沿って画面の中へ回す。
-     * 文字の大きさは距離環の数字と同じ（ringSp）。幅は英語の「30 min」で見積もる（日本語の「30分」より広い）。
+     * 文字の大きさは距離環の数字と同じ（ringSp）。幅は描く文字（画面の言語の「30分」「30 min」）で見積もる。
      *
      * - 画面に 1 本残す環（NavState の keep）は、設定した環が 1 本も画面に入らないとき（全部が画面の外）だけ描く（距離環に分のときはいつも）。
      * - 1 本残す環の文字は数値の欄の下端より下で環に沿って置き、置けなければ省く（環は描く）。
@@ -201,7 +218,7 @@ object HudSceneBuilder {
      */
     private fun predictRings(
         state: NavState, proj: HudProjection, ownAt: P?, rect: HudRect, m: HudMetrics, ringSp: Float,
-        ringIntervalM: Double, top: Float, bottom: Float, tape: List<Box> = emptyList(), trackColumn: HudRect? = null,
+        ringIntervalM: Double, ringFormat: String, keepFormat: String, top: Float, bottom: Float, tape: List<Box> = emptyList(), trackColumn: HudRect? = null,
     ): Pair<List<PredictRingDraw>, List<RangeMinuteDraw>> {
         val none = emptyList<PredictRingDraw>() to emptyList<RangeMinuteDraw>()
         val pr = state.predictRings ?: return none
@@ -242,11 +259,13 @@ object HudSceneBuilder {
         val set = if (onRange) emptyList() else pr.rings.map { it to px(it.radiusM) }.filter { onScreen(it.second) }
         pr.keep?.takeIf { set.isEmpty() }?.let { k ->
             val r = px(k.radiusM)
-            if (onScreen(r)) out += PredictRingDraw(c, r, k.minutes, label(r, "≈${k.minutes} min", left = false, belowNumbers = true), PredictRingKind.KEEP)
+            val text = String.format(java.util.Locale.US, keepFormat, k.minutes)
+            if (onScreen(r)) out += PredictRingDraw(c, r, k.minutes, label(r, text, left = false, belowNumbers = true), PredictRingKind.KEEP, text)
         }
         // 距離環に分のときは時間の環を描かない（set は空）
         for ((ring, r) in set.sortedByDescending { it.first.minutes }) {
-            out += PredictRingDraw(c, r, ring.minutes, label(r, "${ring.minutes} min", left = false))
+            val text = String.format(java.util.Locale.US, ringFormat, ring.minutes)
+            out += PredictRingDraw(c, r, ring.minutes, label(r, text, left = false), text = text)
         }
         val minutes = if (onRange) {
             rangeMinutes(c, pr.speedMps, s.etaFactor, ringIntervalM * proj.pxPerM, ringIntervalM, s.displayMode == DisplayMode.NORTH_UP, rect, top, bottom, m, ringSp, gap, placed, trackColumn)
@@ -613,20 +632,27 @@ object HudSceneBuilder {
      * 軌跡（§6.7）。REPLAY はトラック全体を暗い細線、再生済みの部分（今の Fix まで）をテーマの薄い色で重ねる。
      * LIVE は起動してからの軌跡を細線で。どちらも最後は自機の位置につなぐ。
      */
-    private fun buildTrails(state: NavState, proj: HudProjection, ref: Pair<Double, Double>?, ownAt: P?): List<Polyline> {
+    private fun buildTrails(state: NavState, proj: HudProjection, ref: Pair<Double, Double>?, ownAt: P?, cache: HudSceneCache?): List<Polyline> {
         val (refLat, refLon) = ref ?: return emptyList()
-        fun screen(p: TrackPoint) = proj.toScreen(Geo.toEN(refLat, refLon, p.lat, p.lon))
         val tail = listOfNotNull(ownAt.takeIf { state.fix != null })
-        return if (state.sourceKind == SourceKind.REPLAY) {
-            val track = state.replayTrack
-            if (track.size < 2) return emptyList()
-            val all = track.map(::screen)
-            val done = all.take(Trail.playedCount(track, state.fix?.timeMs)) + tail
-            listOfNotNull(Polyline(all, Ink.TRACK, Tuning.TRACK_LINE_DP), done.takeIf { it.size >= 2 }?.let { Polyline(it, Ink.TRACK_DONE, Tuning.TRACK_DONE_LINE_DP) })
-        } else {
-            val pts = state.liveTrail.map(::screen) + tail
-            listOfNotNull(pts.takeIf { it.size >= 2 }?.let { Polyline(it, Ink.TRACK_DONE, Tuning.LIVE_TRAIL_LINE_DP) })
+        val replay = state.sourceKind == SourceKind.REPLAY
+        val points = if (replay) state.replayTrack else state.liveTrail
+        // REPLAY は再生済みの点の数で変わる
+        val played = if (replay) Trail.playedCount(state.replayTrack, state.fix?.timeMs) else 0
+        fun make(): List<Polyline> {
+            RebuildCounts.trails.incrementAndGet()
+            fun screen(p: TrackPoint) = proj.toScreen(Geo.toEN(refLat, refLon, p.lat, p.lon))
+            return if (replay) {
+                if (points.size < 2) return emptyList()
+                val all = points.map(::screen)
+                val done = all.take(played) + tail
+                listOfNotNull(Polyline(all, Ink.TRACK, Tuning.TRACK_LINE_DP), done.takeIf { it.size >= 2 }?.let { Polyline(it, Ink.TRACK_DONE, Tuning.TRACK_DONE_LINE_DP) })
+            } else {
+                val pts = points.map(::screen) + tail
+                listOfNotNull(pts.takeIf { it.size >= 2 }?.let { Polyline(it, Ink.TRACK_DONE, Tuning.LIVE_TRAIL_LINE_DP) })
+            }
         }
+        return cache?.trails?.get(listOf(replay, HudSceneCache.Same(points), ref, proj, played, tail), ::make) ?: make()
     }
 
     /** WP の線・印・画面外の矢印と、自機から次の WP への線。labels（方位目盛り・距離環の文字）には文字を重ねない。 */

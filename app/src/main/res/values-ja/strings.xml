@@ -412,6 +412,7 @@
     <string name="notice_track_loaded">軌跡 %1$s 点・%2$s〜%3$s（%4$s）</string>
     <string name="notice_track_loaded_steps">軌跡 %1$s 点・%2$s〜%3$s・歩数 %5$s 歩（%4$s）</string>
     <string name="notice_steps_timebase">歩数は使いません（歩数の時刻の基準が合わない記録です）</string>
+    <string name="notice_settings_file_write_failed">設定ファイルを保存できませんでした。次に開くと前の内容に戻ります</string>
     <string name="notice_steps_no_elapsed">歩数は使いません（軌跡に経過時間がなく、時刻を合わせられません）</string>
     <string name="wp_editor">WP エディタ</string>
     <string name="sheet_cannot_open">開けません</string>

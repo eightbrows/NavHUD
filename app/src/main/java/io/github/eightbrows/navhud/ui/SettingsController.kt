@@ -107,6 +107,9 @@ class SettingsController(
 
     val developerMode: StateFlow<Boolean> = _developerMode.asStateFlow()
 
+    /** 今の設定（変えたときだけ変わる） */
+    val current: StateFlow<NavSettings> get() = core.settings
+
     fun setDeveloperMode(on: Boolean) {
         store.developerMode = on
         _developerMode.value = on
@@ -138,6 +141,8 @@ class SettingsController(
     val edit: StateFlow<SettingsFileEditUi?> = _edit.asStateFlow()
 
     init {
+        // ほかの設定ファイルを書けなかったら、短い知らせを 1 回だけ（同じ起動の中では、続けて失敗しても出さない）
+        fileStore.onWriteFailed = { core.scope.launch(Dispatchers.Main) { core.showNotice(uiText(R.string.notice_settings_file_write_failed)) } }
         // 自端末の設定の識別名: 前の初期値「自分」のままなら、今の初期値「自端末」にする
         library.migrateMineShortName()
         refreshFiles()

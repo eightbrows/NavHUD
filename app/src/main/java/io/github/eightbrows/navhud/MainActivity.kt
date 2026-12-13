@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.Settings
@@ -24,6 +25,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -74,6 +77,9 @@ import io.github.eightbrows.navhud.ui.WaypointSettingsScreen
 import io.github.eightbrows.navhud.ui.ZipSessionDialog
 import io.github.eightbrows.navhud.ui.theme.NavHUDTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
+import io.github.eightbrows.navhud.core.nav.NavState
+import io.github.eightbrows.navhud.core.view.RebuildCounts
 import kotlinx.coroutines.launch
 
 /** 画面の切り替え（ライブラリは使わない）。 */
@@ -81,6 +87,9 @@ private enum class Screen { MAIN, WAYPOINTS, SETTINGS, DEBUG }
 
 /** 設定ファイルを書き出すときのファイルの種類（Android のファイル保存の画面に渡す） */
 private const val SETTINGS_FILE_MIME = "application/json"
+
+/** 開発者モードの作り直しの回数のログの印（adb logcat -s NavHUD-rebuild） */
+private const val REBUILD_LOG = "NavHUD-rebuild"
 
 class MainActivity : ComponentActivity() {
 
@@ -119,7 +128,10 @@ class MainActivity : ComponentActivity() {
         vm = ViewModelProvider(this)[NavViewModel::class.java]
         setContent {
             NavHUDTheme {
-                val state by vm.state.collectAsState()
+                SideEffect { RebuildCounts.screen.incrementAndGet() }
+                // 計算した値（NavState）は 0.2 秒ごとに変わるので、ここでは読まない（読むと画面全体が組み直しになる）。
+                // ここで使うのは設定だけ（変えたときだけ組み直す）。NavState は画面ごとの部品（WithNavState）の中で読む
+                val settings by vm.settings.current.collectAsState()
                 val replay by vm.replay.state.collectAsState()
                 val wpUi by vm.waypoints.state.collectAsState()
                 val live by vm.live.collectAsState()
@@ -140,6 +152,16 @@ class MainActivity : ComponentActivity() {
                 // 書き出しは Android のファイル保存の画面（保存先とファイル名を選ぶ）
                 val filesUi by vm.settings.files.collectAsState()
                 val developerMode by vm.settings.developerMode.collectAsState()
+                // 開発者モード: 1 秒ごとに、作り直しの回数をログに出す（HudScene・背景地図・軌跡・画面のいちばん上）
+                LaunchedEffect(developerMode) {
+                    if (!developerMode) return@LaunchedEffect
+                    RebuildCounts.take()
+                    while (true) {
+                        delay(1000)
+                        val c = RebuildCounts.take()
+                        Log.d(REBUILD_LOG, "scene=${c.scene} map=${c.map} trails=${c.trails} screen=${c.screen}")
+                    }
+                }
                 val settingsDiff by vm.settings.diff.collectAsState()
                 val fileEdit by vm.settings.edit.collectAsState()
                 var showFilesList by rememberSaveable { mutableStateOf(false) }
@@ -198,13 +220,13 @@ class MainActivity : ComponentActivity() {
                 }
                 // LIVE で起動して、まだ許可されていなければ最初に1回だけ聞く
                 LaunchedEffect(Unit) {
-                    if (state.sourceKind == SourceKind.LIVE && live.permission == LocationPermission.UNKNOWN) onRequestPermission()
+                    if (vm.state.value.sourceKind == SourceKind.LIVE && live.permission == LocationPermission.UNKNOWN) onRequestPermission()
                 }
                 // 色（UI の色と地図の色。基本色だけ切り替える）と、読み込んだ軌跡の色・明るさ
-                val uiTheme = state.settings.uiTheme
-                val mapTheme = state.settings.mapTheme
-                val trackColor = state.settings.trackColor
-                val trackBrightness = state.settings.trackBrightnessPct
+                val uiTheme = settings.uiTheme
+                val mapTheme = settings.mapTheme
+                val trackColor = settings.trackColor
+                val trackBrightness = settings.trackBrightnessPct
                 LaunchedEffect(uiTheme, mapTheme, trackColor, trackBrightness) {
                     HudColors.uiPalette = HudPalette.of(uiTheme)
                     HudColors.mapPalette = HudPalette.of(mapTheme)
@@ -212,7 +234,7 @@ class MainActivity : ComponentActivity() {
                     HudColors.trackBrightnessPct = trackBrightness
                 }
                 // 画面常時点灯（§6.8）
-                val keepScreenOn = state.settings.keepScreenOn
+                val keepScreenOn = settings.keepScreenOn
                 DisposableEffect(keepScreenOn) {
                     if (keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -238,7 +260,7 @@ class MainActivity : ComponentActivity() {
                 Scaffold(containerColor = HudColors.Background) { innerPadding ->
                     val modifier = Modifier.padding(innerPadding)
                     when (screen) {
-                        Screen.MAIN -> MainScreen(
+                        Screen.MAIN -> WithNavState(vm.state) { state -> MainScreen(
                             state = state,
                             fixBlink = vm.fixBlink,
                             replay = replay,
@@ -275,8 +297,8 @@ class MainActivity : ComponentActivity() {
                             baseMap = baseMap,
                             // 地図はステータスバーの下から画面の下端まで（WP ボタン列・標高プロファイルはナビゲーションバーの上に置く）
                             modifier = Modifier.statusBarsPadding(),
-                        )
-                        Screen.WAYPOINTS -> WaypointSettingsScreen(
+                        ) }
+                        Screen.WAYPOINTS -> WithNavState(vm.state) { state -> WaypointSettingsScreen(
                             state = state,
                             wpUi = wpUi,
                             defaultName = vm.waypoints::defaultName,
@@ -292,7 +314,7 @@ class MainActivity : ComponentActivity() {
                             onAdjustTimes = vm.waypoints::adjustTimes,
                             onClear = { vm.waypoints.clear() },
                             modifier = modifier,
-                        )
+                        ) }
                         Screen.SETTINGS -> {
                         // 設定を変えた回数: 開いている間の操作を数え、閉じたときに今の設定ファイルに足す
                         DisposableEffect(Unit) {
@@ -300,7 +322,7 @@ class MainActivity : ComponentActivity() {
                             onDispose { vm.settings.endSession() }
                         }
                         SettingsScreen(
-                            settings = state.settings,
+                            settings = settings,
                             // 言語と権限は、画面に戻ってきたとき（端末の設定で変えたあとなど）に読み直す
                             language = remember(resumeCount) { AppLanguage.current(context) },
                             permissions = remember(resumeCount) { AppPermissions.statuses(context) },
@@ -328,7 +350,7 @@ class MainActivity : ComponentActivity() {
                             ),
                         )
                         }
-                        Screen.DEBUG -> DebugScreen(
+                        Screen.DEBUG -> WithNavState(vm.state) { state -> DebugScreen(
                             state = state,
                             replay = replay,
                             onPickTrack = onPickTrack,
@@ -338,7 +360,7 @@ class MainActivity : ComponentActivity() {
                             canLoadTemporaryWaypoints = state.waypoints.isEmpty() && replay.fileName != null,
                             onLoadTemporaryWaypoints = vm.waypoints::loadTemporary,
                             modifier = modifier,
-                        )
+                        ) }
                     }
                 }
 
@@ -385,7 +407,7 @@ class MainActivity : ComponentActivity() {
                     val zone = java.time.ZoneId.systemDefault()
                     TrackPickerSheet(
                         picker = p,
-                        dot = HudColors.trackFull(state.settings.trackColor),
+                        dot = HudColors.trackFull(settings.trackColor),
                         currentTrack = replay.file,
                         zone = zone,
                         actions = PickerActions(
@@ -496,4 +518,14 @@ private fun clipboardText(context: Context): String? {
     val clip = cm.primaryClip ?: return null
     if (clip.itemCount == 0) return null
     return clip.getItemAt(0).coerceToText(context)?.toString()
+}
+
+/**
+ * 計算した値（NavState。0.2 秒ごとに変わる）を読む所を、この部品の中だけにする。
+ * 値が変わったときに組み直すのはこの部品と content だけで、外の画面（ダイアログ・FILE の画面など）は組み直さない
+ */
+@Composable
+private fun WithNavState(state: StateFlow<NavState>, content: @Composable (NavState) -> Unit) {
+    val s by state.collectAsState()
+    content(s)
 }

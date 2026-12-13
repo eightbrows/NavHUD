@@ -12,11 +12,11 @@ import java.time.ZoneId
 
 /**
  * NavState を更新する純粋ロジック。Android に依存しない。
- * 入力は「Fix 到着」「時刻の tick」の2種類（20261121-D01 でコンパスを外した）。時刻は常に呼び出し側が渡す。
+ * 入力は「Fix 到着」「時刻の tick」の2種類（コンパスは使わない）。時刻は常に呼び出し側が渡す。
  * スレッドセーフではないので、1つのスレッドから呼ぶこと。
  *
- * @param zoneOf 目標/締切時刻（ローカル時刻）を解釈するタイムゾーン。計算のたびに読む（20261121-D06。
- *   前は作ったときに一度だけ取っていたので、途中で端末のタイムゾーンが変わると、TIME・ETA の表示とずれた）
+ * @param zoneOf 目標/締切時刻（ローカル時刻）を解釈するタイムゾーン。計算のたびに読む（途中で端末のタイムゾーンが
+ *   変わっても、TIME・ETA の表示がずれないように）
  */
 class NavEngine(
     settings: NavSettings = NavSettings(),
@@ -31,33 +31,32 @@ class NavEngine(
 
     private val headingSelector = HeadingSelector()
 
-    /** 位置から求める向き（TRK。20261121-D01。方位の出し方が「GPS ＋ 位置」のときだけ使う） */
+    /** 位置から求める向き（TRK。方位の出し方が「GPS ＋ 位置」のときだけ使う） */
     private val trackHeading = TrackHeading()
 
     /**
-     * 予測の線（試験の表示。20261208-D01。線を描くだけに使う）。設定がオフでも Fix ごとに推定を進める（オンにしたらすぐ描ける）。
-     * 20261122-D03 の平均した方位（AvgHeading）は外した
+     * 予測の線（試験の表示。線を描くだけに使う）。設定がオフでも Fix ごとに推定を進める（オンにしたらすぐ描ける）
      */
     private val predictLine = PredictLine()
 
-    /** 画面に 1 本残す環の時間（20261209-D03。ヒステリシスのために今の値を覚える） */
+    /** 画面に 1 本残す環の時間（ヒステリシスのために今の値を覚える） */
     private val keepRing = KeepRing()
-    /** 高度の表示の目盛りの自動の幅（20261210-D03） */
+    /** 高度の表示の目盛りの自動の幅 */
     private val altTapeSpan = AltTapeSpan()
 
-    /** 画面の GS の平均に使う、直前の Fix（20261121-D01。GS の平均の選べる値のいちばん長い秒数まで持つ） */
+    /** 画面の GS の平均に使う、直前の Fix（GS の平均の選べる値のいちばん長い秒数まで持つ） */
     private val gsHistory = ArrayDeque<Fix>()
     private val rangeSelector = RangeSelector(
         settings.rangeStepsKm, settings.initialRangeKm, settings.autoRange,
         autoMinKm = settings.autoMinRangeKm, autoMaxKm = settings.autoMaxRangeKm,
     )
     /**
-     * ETA の平均速度（20261104-D03 から RATE の表示はなく、ETA だけに使う）。秒数は移動のプリセットの値（20261121-D01。自動車 10 秒・歩行 60 秒）。
+     * ETA の平均速度（ETA だけに使う）。秒数は移動のプリセットの値（自動車 10 秒・歩行 60 秒）。
      * 履歴は選べる値のいちばん長い秒数まで持つ（短い秒数の値は、前の 10 秒だけ持っていたときと同じ）
      */
     private val rateTracker = RateTracker(maxWindowSec = NavSettings.ETA_AVERAGE_CHOICES_SEC.max())
 
-    /** V/S（20261104-D03。20261108-D01 から、点ごとの傾きを時定数 τ でなまらせる） */
+    /** V/S（点ごとの傾きを時定数 τ でなまらせる） */
     private val vsTracker = VerticalSpeedTracker()
 
     /** V/S に点を入れる。高さは ALT と同じ。点の間が「測位が途切れたとみなす時間」を超えたら測り直す */
@@ -95,31 +94,31 @@ class NavEngine(
     private val liveTrail = LiveTrail()
     private var replayTrack: List<TrackPoint> = emptyList()
 
-    /** 間引く前の REPLAY のトラック（20261122-D03。20261122-D04 からなめらかにする前の点でもある） */
+    /** 間引く前の REPLAY のトラック（なめらかにする前の点でもある） */
     private var replayRaw: List<TrackPoint> = emptyList()
 
-    /** 読み込んだ軌跡の歩数（20261124-D01。軌跡の時刻に置いたもの）。なければ null */
+    /** 読み込んだ軌跡の歩数（軌跡の時刻に置いたもの）。なければ null */
     private var replaySteps: StepsTimeline? = null
     /** PAN の表示（null なら通常の表示） */
     private var pan: PanView? = null
 
-    /** 最高標高の検索（地上高の計算。20261025-D07）。まだ読んでいなければ null */
+    /** 最高標高の検索（地上高の計算）。まだ読んでいなければ null */
     private var terrain: TerrainLookup? = null
 
-    /** 位置がないときの地図の中心（NavState.idleCenter。20261024-D04） */
+    /** 位置がないときの地図の中心（NavState.idleCenter） */
     private var idleCenter: Pair<Double, Double>? = null
 
     /**
-     * 位置がまだないあいだの縮尺（Tuning.IDLE_RANGE_KM。20261024-D05）にする前の段。null なら、位置がないあいだの縮尺ではない。
+     * 位置がまだないあいだの縮尺（Tuning.IDLE_RANGE_KM）にする前の段。null なら、位置がないあいだの縮尺ではない。
      * 最初の位置が来たら（PAN 中なら PAN が終わったら）、AUTO なら AUTO が待たずに決め、AUTO が OFF ならこの段に戻す
-     * （20261024-D08: AUTO が OFF で、位置がないあいだに段を変えていたら、戻さずに変えた段のまま）
+     * （AUTO が OFF で、位置がないあいだに段を変えていたら、戻さずに変えた段のまま）
      */
     private var rangeBeforeIdle: Double? = null
 
-    /** 位置がないあいだに ＋ / − ・ピンチ・ダブルタップで段を変えたか（20261024-D08） */
+    /** 位置がないあいだに ＋ / − ・ピンチ・ダブルタップで段を変えたか */
     private var idleRangeChanged = false
 
-    /** ＋ / − ・ピンチ・ダブルタップで AUTO をそのままにするか: PAN 中と、位置がまだないあいだ（20261024-D05） */
+    /** ＋ / − ・ピンチ・ダブルタップで AUTO をそのままにするか: PAN 中と、位置がまだないあいだ */
     private val keepAuto: Boolean get() = pan != null || rangeBeforeIdle != null
     /**
      * AUTO の待機を始める（次の recompute で、そこから設定の秒数のあいだ段を動かさない）。到達した WP を通り過ぎたとき、
@@ -186,7 +185,7 @@ class NavEngine(
     }
 
     /**
-     * 画面の GS [m/s]（20261121-D01）: 直前 gsAverageSec 秒（最後の Fix の時刻から数えて、その秒数より新しい点）の速さの平均。
+     * 画面の GS [m/s]: 直前 gsAverageSec 秒（最後の Fix の時刻から数えて、その秒数より新しい点）の速さの平均。
      * 1 秒なら今の点の速さ（前からの出し方）。速さのある点がなければ null。到達の判定・方位など、ほかの計算には使わない
      */
     private fun groundSpeed(fix: Fix?): Float? {
@@ -206,7 +205,7 @@ class NavEngine(
     fun updateSettings(s: NavSettings): NavState {
         // 表示モードが変わったら PAN をやめる（画面の上の向きの決め方が変わるため）
         if (s.displayMode != settings.displayMode) pan = null
-        // 標高オフセットが変わると高さが跳ぶ（楕円体高 − オフセットのとき）ので、V/S は測り直す（20261108-D01）
+        // 標高オフセットが変わると高さが跳ぶ（楕円体高 − オフセットのとき）ので、V/S は測り直す
         if (s.altOffsetM != settings.altOffsetM) vsTracker.clear()
         // 軌跡の点の間隔・なめらかさ（プリセットの値）が変わったら、読み込んだ軌跡を作り直す（LIVE の軌跡は、これから足す点から）
         val restep = s.trackStepM != settings.trackStepM || s.trackSmoothM != settings.trackSmoothM || s.noFixTimeoutSec != settings.noFixTimeoutSec
@@ -231,7 +230,7 @@ class NavEngine(
         rangeSelector.zoomInDistRatio = s.autoZoomInDistRatio
     }
 
-    /** 最高標高の検索を渡す（読み終わったとき。20261025-D07）。地上高（NavState.aglM）が出るようになる */
+    /** 最高標高の検索を渡す（読み終わったとき）。地上高（NavState.aglM）が出るようになる */
     fun setTerrain(lookup: TerrainLookup?): NavState {
         terrain = lookup
         return recompute()
@@ -239,7 +238,7 @@ class NavEngine(
 
     /**
      * 海抜高度 [m]（ALT・標高プロファイルの現在地・地上高に使う）: Fix.mslAltM（AltitudeConverter。Android 14 以上）があればそれ、
-     * なければ 楕円体高 − 標高オフセット（20261025-D08 から ALT もこの値。前は ALT だけいつも 楕円体高 − 標高オフセット）
+     * なければ 楕円体高 − 標高オフセット（ALT もこの値）
      */
     private fun seaLevelM(fix: Fix): Double? = fix.mslAltM ?: fix.altRawM?.let { it - settings.altOffsetM }
 
@@ -262,7 +261,7 @@ class NavEngine(
     /**
      * PAN: 指を (dxPx, dyPx) 動かした分、地図を動かす。PAN でなければ、今の表示枠の中心から始める
      * （ARC は今の機首方位で向きを固定）。PAN 中は縮尺の AUTO を止める。画面の大きさが分からないときは何もしない。
-     * Fix がないときは、位置がないときの地図の中心（idleCenter）から始める（20261024-D05。前は何もしなかった）
+     * Fix がないときは、位置がないときの地図の中心（idleCenter）から始める
      */
     fun panBy(dxPx: Float, dyPx: Float): NavState {
         val vp = viewport ?: return state
@@ -271,7 +270,7 @@ class NavEngine(
         return recompute()
     }
 
-    /** 今の表示で表示枠の中心にある地点から PAN を始める。基準は自機、位置がなければ idleCenter（20261024-D05）。どちらもなければ null */
+    /** 今の表示で表示枠の中心にある地点から PAN を始める。基準は自機、位置がなければ idleCenter。どちらもなければ null */
     private fun startPan(vp: MapViewport): PanView? {
         val (lat, lon) = lastFix?.let { it.lat to it.lon } ?: idleCenter ?: return null
         val offset = vp.frameCenterOffset(rangeSelector.rangeM, state.heading.deg?.toDouble(), settings)
@@ -279,8 +278,8 @@ class NavEngine(
     }
 
     /**
-     * 位置（Fix）がないときに地図の中心にする地点（前回の位置か皇居。20261024-D04）。位置が来れば自機の位置に移る。
-     * まだ位置が来ていなければ、縮尺を Tuning.IDLE_RANGE_KM（R1 10 km）にする（20261024-D05。AUTO はそのまま）
+     * 位置（Fix）がないときに地図の中心にする地点（前回の位置か皇居）。位置が来れば自機の位置に移る。
+     * まだ位置が来ていなければ、縮尺を Tuning.IDLE_RANGE_KM（R1 10 km）にする（AUTO はそのまま）
      */
     fun setIdleCenter(lat: Double, lon: Double): NavState {
         idleCenter = lat to lon
@@ -301,13 +300,13 @@ class NavEngine(
         idleRangeChanged = false
         when {
             rangeSelector.auto -> rangeSelector.decideNow()
-            // AUTO が OFF: 位置がないあいだに段を変えていたら、その段のまま。変えていなければ起動したときの段に戻す（20261024-D08）
+            // AUTO が OFF: 位置がないあいだに段を変えていたら、その段のまま。変えていなければ起動したときの段に戻す
             changed -> Unit
             else -> rangeSelector.setRange(before)
         }
     }
 
-    /** 縮尺を変える操作。位置がないあいだに段が変わったら覚えておく（20261024-D08） */
+    /** 縮尺を変える操作。位置がないあいだに段が変わったら覚えておく */
     private inline fun changeRange(action: () -> Unit) {
         val before = rangeSelector.rangeM
         action()
@@ -322,7 +321,7 @@ class NavEngine(
 
     /**
      * PAN をやめて現在地の表示に戻る。AUTO が ON なら、待たずに縮尺を決め直す。
-     * PAN 中に最初の位置が来ていたら、位置がないあいだの縮尺もここでやめる（20261024-D05）。位置がまだなければ、idleCenter の表示に戻る
+     * PAN 中に最初の位置が来ていたら、位置がないあいだの縮尺もここでやめる。位置がまだなければ、idleCenter の表示に戻る
      */
     fun endPan(): NavState {
         if (pan != null) rangeSelector.decideNow()
@@ -341,9 +340,9 @@ class NavEngine(
     }
 
     /**
-     * 地図のダブルタップ（20261023-D02）: 画面の (xPx, yPx) を基準に 1段詳細にする。タップした地点が指の下に残るよう、PAN にして中心を寄せる。
+     * 地図のダブルタップ: 画面の (xPx, yPx) を基準に 1段詳細にする。タップした地点が指の下に残るよう、PAN にして中心を寄せる。
      * AUTO の扱いは ＋ と同じ（PAN でなければ OFF、PAN 中はそのまま）。いちばん詳細な段なら何もしない（PAN にもしない）。
-     * PAN でなく、画面の大きさが分からないときも何もしない（panBy と同じ）。Fix がないときは idleCenter から PAN にする（20261024-D05）
+     * PAN でなく、画面の大きさが分からないときも何もしない（panBy と同じ）。Fix がないときは idleCenter から PAN にする
      */
     fun zoomInAt(xPx: Float, yPx: Float): NavState {
         if (!rangeSelector.canZoomIn) return state
@@ -365,7 +364,7 @@ class NavEngine(
     }
 
     /**
-     * 地図の 2 本指のタップ（20261024-D09）: − を 1 回押したのと同じ（PAN でないときは PAN にしない。AUTO の扱いも − と同じ。
+     * 地図の 2 本指のタップ: − を 1 回押したのと同じ（PAN でないときは PAN にしない。AUTO の扱いも − と同じ。
      * 位置がないあいだに段を変えたら、変えた段として数える）。いちばん広域の段なら何もしない（AUTO も変えない）
      */
     fun zoomOutByTwoFingerTap(): NavState {
@@ -375,7 +374,7 @@ class NavEngine(
 
     /**
      * ピンチ（§6.12）: steps 段だけ詳細（正）か広域（負）にする。AUTO の扱いは ＋ / − と同じ。
-     * 20261024-D04 から、使う段に入れていない段も含めた全段（R1 25 m〜100 km）を 1 段ずつ動く（＋ / − とダブルタップは使う段だけ）
+     * 使う段に入れていない段も含めた全段（R1 25 m〜100 km）を 1 段ずつ動く（＋ / − とダブルタップは使う段だけ）
      */
     fun zoomBy(steps: Int): NavState {
         changeRange { repeat(kotlin.math.abs(steps)) { rangeSelector.pinchStep(inward = steps > 0, keepAuto = keepAuto) } }
@@ -438,8 +437,8 @@ class NavEngine(
     }
 
     /**
-     * REPLAY のトラック全体。軌跡の表示に使う。軌跡の点の間隔（プリセットの値）に間引いて持つ（20261122-D03。
-     * 間隔を変えたら間引き直すので、間引く前の点も持つ）
+     * REPLAY のトラック全体。軌跡の表示に使う。軌跡の点の間隔（プリセットの値）に間引いて持つ（間隔を変えたら
+     * 間引き直すので、間引く前の点も持つ）
      */
     fun setReplayTrack(points: List<TrackPoint>): NavState {
         replayRaw = points
@@ -448,7 +447,7 @@ class NavEngine(
     }
 
     /**
-     * 読み込んだ軌跡の歩数（20261124-D01）。REPLAY では、軌跡と同じ時刻（トラックの時計）に流す（シーク・倍速も同じ。今の時刻までの数を数えるので）。
+     * 読み込んだ軌跡の歩数。REPLAY では、軌跡と同じ時刻（トラックの時計）に流す（シーク・倍速も同じ。今の時刻までの数を数えるので）。
      * 軌跡を読み直すときは、軌跡と一緒に入れ直す（歩数がなければ null）
      */
     fun setReplaySteps(steps: StepsTimeline?): NavState {
@@ -457,14 +456,14 @@ class NavEngine(
     }
 
     /**
-     * 描く REPLAY のトラック: 軌跡のなめらかさ（20261122-D04。プリセットの値。0 ならそのまま）でなめらかにしてから、軌跡の点の間隔に間引く。
+     * 描く REPLAY のトラック: 軌跡のなめらかさ（プリセットの値。0 ならそのまま）でなめらかにしてから、軌跡の点の間隔に間引く。
      * 画面に描く線だけで、到達の判定・向き・GS などの計算には使わない
      */
     private fun replayTrackOf(points: List<TrackPoint>): List<TrackPoint> =
         Trail.smoothThenThin(points, settings.trackSmoothM.toDouble(), settings.noFixTimeoutSec * 1000L, settings.trackStepM.toDouble())
 
     /**
-     * 読み込んでいるトラックをクリアする（20261102-D01）: トラックを読み込んでいないときと同じにする。
+     * 読み込んでいるトラックをクリアする: トラックを読み込んでいないときと同じにする。
      * REPLAY なら自機の位置・RATE の履歴・通過判定の記録・時刻も消す（NO FIX。地図は位置がないときの中心で、
      * 縮尺は起動したときと同じ、位置がないあいだの縮尺 R1 10 km。位置が来たときの決まりも起動したときと同じ）。
      * LIVE のときは LIVE の位置はそのまま。WP リストと到達の状態は変えない。
@@ -482,7 +481,7 @@ class NavEngine(
     }
 
     /**
-     * V/S に、シーク先の前の Fix（ReplayPlayer の SeekResult.before。τ の 10 倍の長さ）を入れて、V を作っておく（20261104-D03。20261108-D01 から一次遅れ）。
+     * V/S に、シーク先の前の Fix（ReplayPlayer の SeekResult.before。τ の 10 倍の長さ）を入れて、V を作っておく（一次遅れ）。
      * seekReset・REPLAY への切り替えのあと、シーク先の Fix を入れる前に呼ぶ。V/S だけで、到達の判定・方位などには使わない
      * （シークのすぐあとから、続けて再生したときとほぼ同じ値が出る）
      */
@@ -639,7 +638,7 @@ class NavEngine(
         val bearing = if (fix != null && wp != null) Geo.bearingDeg(fix.lat, fix.lon, wp.lat, wp.lon) else null
         // ETA: 直前 etaAverageSec 秒（移動のプリセットの値。自動車 10 秒）の平均速度。履歴が足りなければ、ある分（最低 10 秒）の平均速度
         val etaSpeed = rateTracker.etaSpeed(settings.etaAverageSec)
-        // 20261209-D02: 進み具合の係数（プリセットの値）を掛けた速さで残り時間を出す（出す / 出さないは掛ける前の速さで見る）
+        // 進み具合の係数（プリセットの値）を掛けた速さで残り時間を出す（出す / 出さないは掛ける前の速さで見る）
         val eta = if (now != null && dist != null) WaypointNav.etaMs(now, dist, etaSpeed, settings.etaFactor) else null
         // 到達した WP を通り過ぎたら（真横通過・手動は到達したら）、そこから設定の秒数のあいだ AUTO の段を動かさない（時刻はトラックの時刻）
         if (wpChanged && now != null) {
@@ -650,7 +649,7 @@ class NavEngine(
         val rangeM = when {
             // PAN 中は AUTO を止める（＋ / − は効く）
             pan != null -> rangeSelector.also { it.restartWait() }.rangeM
-            // 位置がまだないあいだ（前回の位置か皇居を中心にしている）: R1 10 km か、そこから ＋ / − ・ピンチで変えた段（20261024-D05）
+            // 位置がまだないあいだ（前回の位置か皇居を中心にしている）: R1 10 km か、そこから ＋ / − ・ピンチで変えた段
             rangeBeforeIdle != null -> rangeSelector.rangeM
             now == null -> rangeSelector.rangeM
             // 次の WP がない: 詳細の限度〜広域の限度の中央の段
@@ -660,21 +659,23 @@ class NavEngine(
             else -> rangeSelector.update(rangeProbe(fix, next, heading.deg?.toDouble()), now)
         }
 
+        // 地上高: 数値の欄と高度の表示で同じ値を使う（最高標高の検索は 1 回）
+        val agl = if (noFix || fix == null) null else aboveGroundM(fix)
         state = NavState(
             nowMs = now,
             fix = fix,
             noFix = noFix,
-            // 位置の状態（20261209-D06。見た目だけ）: LIVE は受け取った時刻から、REPLAY はトラックの時計で最後の点の時刻から
+            // 位置の状態（見た目だけ）: LIVE は受け取った時刻から、REPLAY はトラックの時計で最後の点の時刻から
             fixStatus = FixStatus.of(noFix, fix?.horizAccM, if (now != null && lastFixMs != null) now - lastFixMs else null),
             heading = heading,
             predict = predictPath(noFix, rangeM, heading),
-            // 予測の距離環（20261209-D01）: ETA と同じ平均の速さ × 進み具合の係数（20261209-D02）。NO FIX・位置がないときは出さない（PAN 中は出す）
+            // 予測の距離環: ETA と同じ平均の速さ × 進み具合の係数。NO FIX・位置がないときは出さない（PAN 中は出す）
             predictRings = predictRingsState(noFix, fix, etaSpeed, rangeM, now),
             groundSpeedMps = groundSpeed(fix),
             altM = fix?.let(::seaLevelM),
-            aglM = if (noFix || fix == null) null else aboveGroundM(fix),
+            aglM = agl,
             verticalSpeedMpm = vs,
-            altTape = altTapeState(noFix, fix, vs, wp, now),
+            altTape = altTapeState(fix, vs, wp, now, agl),
             waypoints = waypoints,
             nextWpIndex = next,
             nextWpBearingDeg = bearing,
@@ -697,9 +698,9 @@ class NavEngine(
     }
 
     /**
-     * 予測の線（試験の表示。20261208-D01）。設定がオフ・NO FIX・PAN 中・止まっている（推定した速さ 0.5 m/s 未満）・向きがまだないときは null。
-     * 20261209-D02 から、画面の HDG が止めた向き（HLD）を保っている間も null（判定は HDG の止め方と同じ。カルマンの計算は Fix ごとに続ける）。
-     * 曲がり方の上限は、プリセットの元（自動車 / 歩行）の値。線は ARC は 4 つ目（20261209-D02）、North Up は 3 つ目（20261209-D03）の距離環まで（PredictLine.reachM）
+     * 予測の線（試験の表示）。設定がオフ・NO FIX・PAN 中・止まっている（推定した速さ 0.5 m/s 未満）・向きがまだないときは null。
+     * 画面の HDG が止めた向き（HLD）を保っている間も null（判定は HDG の止め方と同じ。カルマンの計算は Fix ごとに続ける）。
+     * 曲がり方の上限は、プリセットの元（自動車 / 歩行）の値。線は ARC は 4 つ目、North Up は 3 つ目の距離環まで（PredictLine.reachM）
      */
     private fun predictPath(noFix: Boolean, rangeM: Double, heading: Heading): PredictPath? {
         if (!settings.predictLine || noFix || pan != null || lastFix == null || heading.held) return null
@@ -710,9 +711,9 @@ class NavEngine(
     }
 
     /**
-     * 予測の距離環（20261209-D01）: ETA と同じ平均の速さ × 進み具合の係数（20261209-D02）。NO FIX・位置がないときは出さない（PAN 中は出す）。
-     * 20261209-D03: 画面に 1 本残す環（設定が ON のとき時間を選ぶ。描くかは画面の側が、設定した環が画面にあるかで決める）。
-     * 次の WP の環は 20261211-D02 から WP の環（画面の側の HudSceneBuilder.wpRing。予測の距離環によらない）
+     * 予測の距離環: ETA と同じ平均の速さ × 進み具合の係数。NO FIX・位置がないときは出さない（PAN 中は出す）。
+     * 画面に 1 本残す環（設定が ON のとき時間を選ぶ。描くかは画面の側が、設定した環が画面にあるかで決める）。
+     * 次の WP の環は WP の環（画面の側の HudSceneBuilder.wpRing。予測の距離環によらない）
      */
     private fun predictRingsState(noFix: Boolean, fix: Fix?, etaSpeed: Double?, rangeM: Double, now: Long?): PredictRingsState? {
         val base = if (noFix || fix == null) null else PredictRings.rings(settings.predictRings, settings.predictRingSlots, etaSpeed, settings.etaFactor)
@@ -727,11 +728,11 @@ class NavEngine(
     }
 
     /**
-     * 高度の表示（20261210-D03）: 全体が OFF なら null。目盛りの幅は手動ならその幅、自動なら AltTapeSpan（要る幅は V/S から。
+     * 高度の表示: 全体が OFF なら null。目盛りの幅は手動ならその幅、自動なら AltTapeSpan（要る幅は V/S から。
      * NO FIX・V/S がまだないときは V/S 0 として数える。時刻は今の時刻（REPLAY はトラックの時計））。
      * 足元の地面の標高 = 高度 − AGL（数値の欄と同じ値。AGL がなければ null）。次の WP の標高は WP の値、なければ標高のデータ（最高標高のファイル）のその地点の値
      */
-    private fun altTapeState(noFix: Boolean, fix: Fix?, vsMpm: Double?, wp: Waypoint?, now: Long?): AltTapeState? {
+    private fun altTapeState(fix: Fix?, vsMpm: Double?, wp: Waypoint?, now: Long?, agl: Double?): AltTapeState? {
         val c = settings.altTape
         if (!c.on) {
             altTapeSpan.reset()
@@ -740,7 +741,6 @@ class NavEngine(
         val span = if (!c.auto) c.spanM
         else altTapeSpan.update(AltTape.neededSpanM(c.minSpanM, c.autoSec, vsMpm?.let { it / 60.0 }), now ?: fix?.timeMs ?: 0L)
         val alt = fix?.let(::seaLevelM)
-        val agl = if (noFix || fix == null) null else aboveGroundM(fix)
         val ground = if (alt != null && agl != null) alt - agl else null
         val wpElev = wp?.let { it.eleM ?: terrain?.maxElevationM(it.lat, it.lon)?.toDouble() }
         return AltTapeState(span, ground, wpElev)

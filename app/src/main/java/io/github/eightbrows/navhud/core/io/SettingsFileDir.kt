@@ -1,6 +1,7 @@
 package io.github.eightbrows.navhud.core.io
 
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** 端末の中に置いた設定ファイル 1 つ（id はファイルの名前に使う。作った順に並ぶ） */
 data class StoredSettingsFile(val id: String, val doc: SettingsFileDoc)
@@ -11,8 +12,26 @@ data class StoredSettingsFile(val id: String, val doc: SettingsFileDoc)
  * - 書く・消すのは io に渡す（アプリでは画面のスレッドでない 1 本のスレッドで、渡した順に。テストではその場で）
  * - 形式 1 のファイルは、読んだときに形式 2 で書き直す（識別名は readStored が設定ファイル名から作る）
  * - 新しい id は、フォルダにある名前（読めないファイルも）と書いた名前を覚えておいて、そのどれとも違うものにする（フォルダを見に行かない）
+ * - 書けなかったら（端末の空きがないなど）、書く所のスレッドで onWriteFailed を呼ぶ。この置き場所で初めて失敗したときの 1 回だけ
+ *   （覚えている一覧は書いた内容のままなので、次に開くと前の内容に戻ることを知らせる）
  */
 class SettingsFileDir(private val dir: File, private val io: (() -> Unit) -> Unit = { it() }) {
+
+    /** 書けなかったときに 1 回だけ呼ぶ（アプリでは知らせを出す）。呼ぶ前に失敗していたら、渡したときに呼ぶ */
+    var onWriteFailed: (() -> Unit)? = null
+        set(v) {
+            field = v
+            if (v != null && failed.get() && told.compareAndSet(false, true)) v()
+        }
+
+    private val failed = AtomicBoolean(false)
+    private val told = AtomicBoolean(false)
+
+    private fun failedToWrite() {
+        failed.set(true)
+        val f = onWriteFailed ?: return
+        if (told.compareAndSet(false, true)) f()
+    }
 
     /** フォルダにある・書いた id（読めないファイルも入る）。初めて要るときにフォルダの名前だけを見る */
     private var ids: MutableSet<String>? = null
@@ -46,7 +65,7 @@ class SettingsFileDir(private val dir: File, private val io: (() -> Unit) -> Uni
                     File(dir, f.id + EXT).writeText(text)
                     tmp.delete()
                 }
-            }
+            }.onFailure { failedToWrite() }
         }
     }
 

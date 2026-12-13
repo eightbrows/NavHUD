@@ -28,6 +28,10 @@ class NavCore(val app: Application, val scope: CoroutineScope, val engine: NavEn
     private val _state = MutableStateFlow(engine.state)
     val state: StateFlow<NavState> = _state.asStateFlow()
 
+    /** 今の設定だけ（変えたときだけ変わる。画面のいちばん上はこれを見て、0.2 秒ごとの NavState は見ない） */
+    private val _settings = MutableStateFlow(engine.state.settings)
+    val settings: StateFlow<NavSettings> = _settings.asStateFlow()
+
     /** 位置の状態の点滅: 状態が変わった時刻（端末の経過時間）を、状態を出すときに覚える。画面を離れても続く */
     val fixBlink = FixBlink().also { it.update(engine.state.fixStatus, SystemClock.elapsedRealtime()) }
 
@@ -35,6 +39,7 @@ class NavCore(val app: Application, val scope: CoroutineScope, val engine: NavEn
     fun publish(s: NavState) {
         fixBlink.update(s.fixStatus, SystemClock.elapsedRealtime())
         _state.value = s
+        _settings.value = s.settings
     }
 
     /** 今の INPUT（LIVE / REPLAY） */

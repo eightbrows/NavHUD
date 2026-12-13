@@ -52,6 +52,11 @@ class SettingsFileStore(context: Context, private val store: SettingsStore) : Se
 
     override fun newId(): String = dir.newId(System.currentTimeMillis())
 
+    /** ほかの設定ファイルを書けなかったとき（この起動で初めての 1 回だけ。書く所のスレッドから呼ぶ） */
+    var onWriteFailed: (() -> Unit)?
+        get() = dir.onWriteFailed
+        set(v) { dir.onWriteFailed = v }
+
     companion object {
         const val DIR = "settings_files"
 

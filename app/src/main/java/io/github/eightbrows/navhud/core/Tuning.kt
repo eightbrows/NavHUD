@@ -10,7 +10,7 @@ package io.github.eightbrows.navhud.core
 object Tuning {
 
     /**
-     * 位置がまだないときの地図の中心（20261024-D04）: 前回最後にいた位置を覚えていなければ、皇居（北緯 35.6852 度・東経 139.7528 度）。
+     * 位置がまだないときの地図の中心: 前回最後にいた位置を覚えていなければ、皇居（北緯 35.6852 度・東経 139.7528 度）。
      * 前回の位置は LIVE の Fix で、LAST_POSITION_SAVE_MIN_MS か LAST_POSITION_SAVE_MIN_M のどちらかを超えたら覚え直す（アプリを閉じるときも）
      */
     const val DEFAULT_MAP_CENTER_LAT = 35.6852
@@ -19,20 +19,20 @@ object Tuning {
     const val LAST_POSITION_SAVE_MIN_M = 100.0
 
     /**
-     * 位置がまだないとき（前回の位置か皇居を中心にしているあいだ）の縮尺 [km]（20261024-D05）: 20 km（R1 10 km）。
+     * 位置がまだないとき（前回の位置か皇居を中心にしているあいだ）の縮尺 [km]: 20 km（R1 10 km）。
      * 位置が来たら、今までどおりの縮尺（AUTO なら AUTO が決める。AUTO が OFF なら起動したときの段）に移る
      */
     const val IDLE_RANGE_KM = 20.0
 
-    // ---- 方位（§5.2）。20261121-D01 でコンパスの機能を外した（方位は GPS と、位置から求める向き） ----
+    // ---- 方位（§5.2）。方位は GPS と、位置から求める向き（コンパスは使わない） ----
 
     /**
-     * 位置から求める向き（TRK。20261121-D01。調べ 20261119-D03-WALK の「P 8 m」）: 直前にこの距離 [m] を歩いた所（速さの積分で測る）と
+     * 位置から求める向き（TRK。歩きの記録の調べで決めた 8 m）: 直前にこの距離 [m] を歩いた所（速さの積分で測る）と
      * 今の位置を結ぶ向き。点ごとに更新する
      */
     const val TRACK_HEADING_DISTANCE_M = 8.0
 
-    /** 位置から求める向きの距離 [m] の範囲（20261121-D03 から移動のプリセットの値。1 m 刻み） */
+    /** 位置から求める向きの距離 [m] の範囲（移動のプリセットの値。1 m 刻み） */
     const val TRACK_HEADING_DISTANCE_MIN_M = 3
     const val TRACK_HEADING_DISTANCE_MAX_M = 20
 
@@ -46,7 +46,7 @@ object Tuning {
     const val TRACK_HEADING_MAX_AGE_SEC = 90
 
     /**
-     * 位置から求める向きの距離を水平精度に合わせて伸ばす（20261122-D04。調べ 20261122-SMOOTH・20261122-WALK3 の「D = 水平精度 × 1.0（4〜15 m）」）:
+     * 位置から求める向きの距離を水平精度に合わせて伸ばす（歩きの記録の調べで決めた「D = 水平精度 × 1.0（4〜15 m）」）:
      * その点の距離 = max(設定の「向きを求める距離」, min(TRACK_HEADING_ACC_MAX_M, 水平精度 × TRACK_HEADING_ACC_FACTOR))。
      * 水平精度がない点は設定の距離。設定には出さない
      */
@@ -54,7 +54,7 @@ object Tuning {
     const val TRACK_HEADING_ACC_MAX_M = 15.0
 
     /**
-     * 位置から求める向きを変えてよい点（20261124-D01。TurnGate。調べ 20261122-STOPHOLD の案 A）: この秒数前の位置から、この速さ × 秒数
+     * 位置から求める向きを変えてよい点（TurnGate。止まっている間の向きの調べで決めた）: この秒数前の位置から、この速さ × 秒数
      * （3 km/h × 5 秒 = 4.2 m）以上離れているときだけ変える（止まっている間・止まりの前後のゆっくり動く所で、位置の揺れで向きが回らないように）。
      * 設定には出さない。どのプリセットにも同じ決まり
      */
@@ -69,22 +69,22 @@ object Tuning {
     // ---- V/S・ETA（§5.3・§5.4） ----
 
     /**
-     * ファイルの画面の「最近のファイル」の数（20261104-D03。WP リストと軌跡で別々に、新しい順にこの数まで。
-     * 20261209-D06 に 5 から 10 にした。軌跡と WP を選ぶ画面の上下の一覧も同じ数）
+     * ファイルの画面の「最近のファイル」の数（WP リストと軌跡で別々に、新しい順にこの数まで。
+     * 軌跡と WP を選ぶ画面の上下の一覧も同じ数）
      */
     const val RECENT_FILES_MAX = 10
 
     /**
-     * 位置の状態の表示（20261209-D06。上部バーのまん中の FIX / WEAK / NO FIX。見た目だけ）: 位置は取れているが、
+     * 位置の状態の表示（上部バーのまん中の FIX / WEAK / NO FIX。見た目だけ）: 位置は取れているが、
      * 水平の精度がこれより悪い [m]、または最後に位置を受け取ってからこれ以上たった [ms] ときは黄の「WEAK」
      */
     const val FIX_WEAK_ACC_M = 30f
     const val FIX_WEAK_AGE_MS = 3_000L
 
-    /** 次の WP の文字のいちばん上の行の残り時間の上限 [分]（20261209-D06。これより長くても「999 min」。「+」は付けない） */
+    /** 次の WP の文字のいちばん上の行の残り時間の上限 [分]（これより長くても「999 min」。「+」は付けない） */
     const val WP_ETA_MINUTES_MAX = 999
 
-    /** ナビ画面の「戻る」（20261209-D06）: 1 回目で「もう一度戻ると閉じます」を出し、この時間 [ms] のうちにもう一度で閉じる */
+    /** ナビ画面の「戻る」: 1 回目で「もう一度戻ると閉じます」を出し、この時間 [ms] のうちにもう一度で閉じる */
     const val BACK_EXIT_WINDOW_MS = 2_000L
 
     /** 軌跡と WP を選ぶ画面: 軌跡の行の 2 行目に出すコメントの長さ（文字。長い分は「…」） */
@@ -122,31 +122,31 @@ object Tuning {
     const val PICKER_WP_MAX_BYTES = 4 * 1024 * 1024
 
     /**
-     * V/S の時定数 τ [秒]（20261108-D01）。点ごとの傾き r を一次遅れ V ← V + (1 − e^(−間/τ))(r − V) でなまらせる（計器の針と同じ形）。
-     * 測り始めから τ 秒たつまでは出さない。20261105-R02-VS の比べのおすすめ（遅れ約 8 秒・ずれがいちばん小さい）
+     * V/S の時定数 τ [秒]。点ごとの傾き r を一次遅れ V ← V + (1 − e^(−間/τ))(r − V) でなまらせる（計器の針と同じ形）。
+     * 測り始めから τ 秒たつまでは出さない。記録で比べて、遅れ約 8 秒・ずれがいちばん小さい値
      */
     const val VS_TAU_SEC = 8.0
 
     /**
-     * REPLAY のシーク・REPLAY への切り替えのあと、V/S を作っておくために入れる、シーク先の前の記録の長さ [ms]（20261108-D01）。
+     * REPLAY のシーク・REPLAY への切り替えのあと、V/S を作っておくために入れる、シーク先の前の記録の長さ [ms]。
      * τ の 10 倍（測り始めの値の影響が e^(−10) ≈ 0.005% まで小さくなる。5 倍（0.7%）では、続けて再生したときと 0.2 m/min ほど違い、
      * 5 m/min の丸めの境目で表示が変わることがあった）
      */
     const val VS_PRIME_MS = (VS_TAU_SEC * 10 * 1000).toLong()
 
-    /** V/S の表示の丸め [m/min]（20261108-D01。5 m/min 単位。数字のちらつきを抑える） */
+    /** V/S の表示の丸め [m/min]（5 m/min 単位。数字のちらつきを抑える） */
     const val VS_DISPLAY_STEP_MPM = 5
 
     /** V/S の表示の上限 [m/min]（数値の欄の幅を「+999 m/min」で取るので、これを超える値はこの値で出す） */
     const val VS_DISPLAY_MAX_MPM = 999
 
     /**
-     * ETA の平均速度を測る時間の、自動車の値 [秒]（20261104-D03。前は RATE の窓（初期値 10 秒）と同じだった）。
-     * 20261121-D01 から移動のプリセットの値（歩行 60 秒。カスタムは NavSettings.ETA_AVERAGE_CHOICES_SEC から選ぶ）
+     * ETA の平均速度を測る時間の、自動車の値 [秒]。
+     * 移動のプリセットの値（歩行 60 秒。カスタムは NavSettings.ETA_AVERAGE_CHOICES_SEC から選ぶ）
      */
     const val CAR_ETA_AVERAGE_SEC = 10
 
-    /** GS の平均の、自動車の値 [秒]（20261121-D01。1 秒 = 今の点の速さ。前からの出し方） */
+    /** GS の平均の、自動車の値 [秒]（1 秒 = 今の点の速さ） */
     const val CAR_GS_AVERAGE_SEC = 1
 
     /** ETA: base が窓の起点よりこれを超えて古ければ欠損とみなす [ms] */
@@ -161,11 +161,11 @@ object Tuning {
     /** ETA: 窓に足りない履歴で ETA を出すときの最低の長さ [秒] */
     const val ETA_MIN_HISTORY_SEC = 10
 
-    /** ETA: これより遅い平均速度では ETA を出さない [m/s]（進み具合の係数を掛ける前の速さで見る。20261209-D02） */
+    /** ETA: これより遅い平均速度では ETA を出さない [m/s]（進み具合の係数を掛ける前の速さで見る） */
     const val ETA_MIN_SPEED_MPS = 0.5
 
     /**
-     * 進み具合の係数（20261209-D02。移動のプリセットの値）: WP の ETA（残り時間 = 直線距離 ÷（ETA の速さ × 係数））と、
+     * 進み具合の係数（移動のプリセットの値）: WP の ETA（残り時間 = 直線距離 ÷（ETA の速さ × 係数））と、
      * 予測の距離環（半径 = ETA の速さ × 時間 × 係数）に掛ける。道の曲がりや信号・渋滞の分。1.0 は直線（飛行機・船）。
      * 選べる値は 0.3〜1.0 の 0.05 刻み。自動車 0.6・歩行 0.8
      */
@@ -176,22 +176,21 @@ object Tuning {
     // ---- 縮尺（§6.1） ----
 
     /**
-     * 選べる縮尺の全段 [km]（使う段は設定で選ぶ）。値は縮尺の段（R1 = 1つ目の距離環の距離の 2 倍）で、R1 25m〜100km の 12 段。
-     * 20261017-D02 で R1 50 km・100 km（100.0・200.0）を足した
+     * 選べる縮尺の全段 [km]（使う段は設定で選ぶ）。値は縮尺の段（R1 = 1つ目の距離環の距離の 2 倍）で、R1 25m〜100km の 12 段
      */
     val RANGE_ALL_STEPS_KM = listOf(0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0)
 
-    /** 使う縮尺の段の初期値 [km]: 全部の 12 段（R1 25m〜100km。20261025-D01 で実機の設定に合わせた。前は R1 25m〜25km の 10 段） */
+    /** 使う縮尺の段の初期値 [km]: 全部の 12 段（R1 25m〜100km。開発者の実機の設定に合わせた） */
     val RANGE_DEFAULT_STEPS_KM = RANGE_ALL_STEPS_KM
 
     /** 画面の大きさがまだ分からないときの AUTO: 次の WP が「縮尺 × これ」以内 */
     const val RANGE_DISTANCE_FIT_RATIO = 0.9
 
     /** AUTO の詳細の限度・広域の限度の既定 [km]（段。R1 = 1つ目の距離環はこの半分: 50m / 250m） */
-    /** 起動時の縮尺 [km] の初期値（20261121-D03 から移動のプリセットの値） */
+    /** 起動時の縮尺 [km] の初期値（移動のプリセットの値） */
     const val INITIAL_RANGE_KM = 0.5
 
-    /** 自動縮尺で詳細に切り替える待機時間 [秒] の初期値（20261121-D03 から移動のプリセットの値） */
+    /** 自動縮尺で詳細に切り替える待機時間 [秒] の初期値（移動のプリセットの値） */
     const val AUTO_RANGE_ZOOM_IN_DELAY_SEC = 5
 
     const val AUTO_MIN_RANGE_KM = 0.1
@@ -224,10 +223,10 @@ object Tuning {
     const val PINCH_ZOOM_IN_RATIO = 1.25f
     const val PINCH_ZOOM_OUT_RATIO = 0.8f
 
-    /** 2 本指のタップ（20261024-D09）: 最初の指を置いてから全部の指を離すまでが、この時間 [ms] 以内なら 2 本指のタップ（指の動きは端末のタッチのずれの許し方まで） */
+    /** 2 本指のタップ: 最初の指を置いてから全部の指を離すまでが、この時間 [ms] 以内なら 2 本指のタップ（指の動きは端末のタッチのずれの許し方まで） */
     const val TWO_FINGER_TAP_MAX_MS = 300L
 
-    // ---- WP の到達判定（§5.4）。移動手段「自動車」の推奨値（自転車・徒歩はあとで足す） ----
+    // ---- WP の到達判定（§5.4）。移動のプリセット「自動車」の値 ----
 
     /** 到着半径 [m]（停車・目的地そのものへ行く場合）。入ったら到達 */
     const val CAR_ARRIVAL_RADIUS_M = 30.0
@@ -236,8 +235,8 @@ object Tuning {
     const val CAR_SIDE_PASS_MAX_M = 150.0
     const val CAR_SIDE_PASS_DEPART_M = 10.0
     /**
-     * 真横通過: 判定を始める速さ [km/h]（20261119-D01。これ以上の速さで、GPS 方位があるときだけ判定する）。
-     * 前は「方位を戻す速度」（既定 11 km/h）を使っていた。方位の値を変えても到達の判定が変わらないよう、到達判定の値に切り離した
+     * 真横通過: 判定を始める速さ [km/h]（これ以上の速さで、GPS 方位があるときだけ判定する）。
+     * 方位の値を変えても到達の判定が変わらないよう、方位の値とは別の到達判定の値にしている
      */
     const val CAR_SIDE_PASS_MIN_SPEED_KMH = 11
     /** 通過判定（予備。方位が取れない場面用）: ON / OFF、最接近距離の上限 [m]、離れたとみなす距離 [m]、離れた状態が続く時間 [秒] */
@@ -245,14 +244,14 @@ object Tuning {
     const val CAR_PASS_MAX_APPROACH_M = 300.0
     const val CAR_PASS_DEPART_M = 50.0
     const val CAR_PASS_HOLD_SEC = 5
-    /** 方位精度の上限 [°]（20261121-D01 から移動のプリセットの値。前は全体の値で、初期値 20°） */
+    /** 方位精度の上限 [°]（移動のプリセットの値） */
     const val CAR_MAX_BEARING_ACC_DEG = 20f
 
-    // ---- 移動のプリセット「歩行」（20261121-D01。調べ 20261119-D03-WALK の案）。値は決まっていて変えられない ----
+    // ---- 移動のプリセット「歩行」（歩きの記録の調べで決めた値）。値は決まっていて変えられない ----
 
     /**
-     * 位置から求める向きの距離 [m]（20261122-D01。調べ 20261122-HDGCORNER の案。曲がり角を一番にし、建物の多い所の揺れに余裕を見て
-     * 3 m ではなく 4 m。前は自動車と同じ 8 m）。自動車は TRACK_HEADING_DISTANCE_M（8 m）のまま
+     * 位置から求める向きの距離 [m]（曲がり角を一番にし、建物の多い所の揺れに余裕を見て 3 m ではなく 4 m）。
+     * 自動車は TRACK_HEADING_DISTANCE_M（8 m）
      */
     const val WALK_TRACK_DISTANCE_M = 4
     /** 方位を止める / 戻す速度 [km/h]（歩く速さ 4〜6 km/h より下に戻す速度を置く） */
@@ -276,8 +275,8 @@ object Tuning {
     const val WALK_GS_AVERAGE_SEC = 5
     const val WALK_ETA_AVERAGE_SEC = 60
 
-    // ---- 航空機の初期値（20261212-D08。ReachProfile.AIR。空を飛ぶ・地上を走る前提の案）----
-    /** 到着半径 [m]（選べる値のいちばん大きい値。20261212-D09 に 500 m から 1000 m にした） */
+    // ---- 航空機の初期値（ReachProfile.AIR。空を飛ぶ・地上を走る前提）----
+    /** 到着半径 [m]（選べる値のいちばん大きい値） */
     const val AIR_ARRIVAL_RADIUS_M = 1000.0
     /** 真横通過: WP までの距離の上限 [m]・離れたとみなす距離 [m]・判定を始める速さ [km/h]（地上を走る速さより上） */
     const val AIR_SIDE_PASS_MAX_M = 500.0
@@ -324,13 +323,13 @@ object Tuning {
     const val HUD_ARC_ORIGIN_HIGHER_DP = 144f
 
     /**
-     * GPS 方位の保持に入る / 解く速度の既定 [km/h]（設定画面では km/h の整数で選ぶ）。20261119-D01 から 4 / 6 km/h
-     * （止める / 戻す速度の調べ 20261108-R03-HOLD-SPEED。前は 7 / 11 km/h、D03 までは 2.0 / 3.0 m/s = 7.2 / 10.8 km/h）
+     * GPS 方位の保持に入る / 解く速度の既定 [km/h]（設定画面では km/h の整数で選ぶ）。
+     * 止める / 戻す速度を記録で調べて決めた値
      */
     const val HOLD_ENTER_SPEED_DEFAULT_KMH = 4
     const val HOLD_EXIT_SPEED_DEFAULT_KMH = 6
 
-    /** 保持を解く速度は、保持に入る速度よりこれ以上大きい [km/h]（20261119-D01。差が 1 km/h だと保持と GPS の行き来が増えたため。前は 1） */
+    /** 保持を解く速度は、保持に入る速度よりこれ以上大きい [km/h]（差が 1 km/h だと保持と GPS の行き来が増えるため） */
     const val HOLD_SPEED_MIN_GAP_KMH = 2
     /** North Up: 縮尺の距離環と画面の端・回避枠の上下の間の余白（方位サークルはその1つ外側の距離環で、画面からはみ出してよい） */
     const val HUD_NORTH_UP_EDGE_MARGIN_DP = 8f
@@ -346,7 +345,7 @@ object Tuning {
     const val HUD_FIT_MARGIN_DP = 16f
     /** 自機の記号の大きさの目安（半幅・半高） */
     const val HUD_OWN_SHIP_CLEAR_DP = 16f
-    /** WP の印の中心から、いちばん近い行（名前）の中心まで（WP の文字を大きくしたので 18 → 20） */
+    /** WP の印の中心から、いちばん近い行（名前）の中心まで（WP の文字の大きさに合わせる） */
     const val HUD_WP_NAME_OFFSET_DP = 20f
     /** 方位目盛りの文字の大きさの目安（半幅・半高） */
     const val HUD_COMPASS_LABEL_HALF_DP = 10f
@@ -375,16 +374,16 @@ object Tuning {
     // ---- 軌跡（§6.7・§6.8） ----
 
     /**
-     * REPLAY のトラック全体: この間隔未満の点を間引く [m]。20261122-D03 から移動のプリセットの値（軌跡の点の間隔）で、
+     * REPLAY のトラック全体: この間隔未満の点を間引く [m]。移動のプリセットの値（軌跡の点の間隔）で、
      * これは自動車の初期値。LIVE の軌跡はその半分（自動車 5 m = LIVE_TRAIL_MIN_STEP_M）
      */
     const val TRACK_DECIMATE_M = 10.0
 
-    /** 歩行の軌跡の点の間隔 [m]（20261122-D03。角や細い道の形が見える細かさ。LIVE の軌跡はその半分の 1.5 m） */
+    /** 歩行の軌跡の点の間隔 [m]（角や細い道の形が見える細かさ。LIVE の軌跡はその半分の 1.5 m） */
     const val WALK_TRACK_STEP_M = 3
 
     /**
-     * 軌跡のなめらかさ（20261122-D04。移動のプリセットの値。調べ 20261122-SMOOTH・20261122-WALK3）: 前後の点の位置を、歩いた距離（速さの積分）の
+     * 軌跡のなめらかさ（移動のプリセットの値。歩きの記録の調べで決めた）: 前後の点の位置を、歩いた距離（速さの積分）の
      * ガウスの重み（σ [m]）で平均する。選べる値 [m]（0 = なし）と歩行の初期値。自動車はなし。画面に描く線だけに使う
      */
     val TRACK_SMOOTH_CHOICES_M = listOf(0, 2, 3, 4)
@@ -396,8 +395,7 @@ object Tuning {
     /** 軌跡のなめらかさ: 水平精度がこれを超える点は平均に使わない [m]（その点自身の位置は、前後の点から作る） */
     const val TRACK_SMOOTH_MAX_ACC_M = 15.0
 
-    // ---- 予測の線（試験の表示。20261208-D01。調べ 20261122-SMOOTH の 4節の案。見た目だけで、HDG・地図の向き・到達の判定・GS・ETA には使わない） ----
-    // 平均した方位線（20261122-D03〜20261125-R03）は 20261208-D01 で外した（使ってみて不要と決まった）
+    // ---- 予測の線（試験の表示。見た目だけで、HDG・地図の向き・到達の判定・GS・ETA には使わない） ----
 
     /** 予測の線: 点の間隔 [秒]（0.5 秒ごとの点を結ぶ折れ線。向きは間の真ん中の時刻の向き） */
     const val PREDICT_STEP_SEC = 0.5
@@ -419,7 +417,7 @@ object Tuning {
     const val PREDICT_TURN_DECAY_DEFAULT_SEC = 2.0
 
     /**
-     * 予測の線: 予測する秒数 [秒]（線の先端が何秒後の向きか。20261209-D01 で「線の長さ」から替えた。保存のキーは前の predictLengthSec のまま）。
+     * 予測の線: 予測する秒数 [秒]（線の先端が何秒後の向きか。保存のキーは predictLengthSec）。
      * 5〜60 秒・5 秒刻み。初期値は自動車 30 秒・歩行 10 秒。線の長さは画面の上で決まった長さ（PredictLine.reachM）
      */
     const val PREDICT_AHEAD_MIN_SEC = 5
@@ -471,21 +469,21 @@ object Tuning {
     const val PREDICT_MARK_DP = 3f
 
     /**
-     * 予測の線（20261209-D01）: 線は、先端が環（PredictLine.reachM）に届くように形を大きさだけ合わせる。曲がりが大きく先端が自機の近くに戻る形
+     * 予測の線: 線は、先端が環（PredictLine.reachM）に届くように形を大きさだけ合わせる。曲がりが大きく先端が自機の近くに戻る形
      * （ぐるっと回る）では、合わせる倍率を「線の道のりで環の半径のこの倍」までにする（線が画面の外へ伸びすぎないように。そのときは環に届かない）
      */
     const val PREDICT_MAX_PATH_TO_REACH = 2.0
 
     /**
-     * 予測の線を届かせる距離環（20261209-D02）: ARC は自機から数えて 4 つ目の距離環（R4 = 距離環の間隔 × 4 = 縮尺の 2 倍）。
-     * North Up は 20261209-D03 から 3 つ目（R3 = 縮尺の 1.5 倍。方位サークル）。20261209-D02 は North Up も R4 だった
+     * 予測の線を届かせる距離環: ARC は自機から数えて 4 つ目の距離環（R4 = 距離環の間隔 × 4 = 縮尺の 2 倍）。
+     * North Up は 3 つ目（R3 = 縮尺の 1.5 倍。方位サークル）
      */
     const val PREDICT_REACH_RING = 4
     const val PREDICT_REACH_RING_NORTH_UP = 3
 
-    // ---- 予測の距離環（20261209-D01。見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定には使わない） ----
+    // ---- 予測の距離環（見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定には使わない） ----
 
-    /** 予測の距離環: 本数（枠の数。20261209-D03 に 5 から 10 にした） */
+    /** 予測の距離環: 本数（枠の数） */
     const val PREDICT_RING_SLOTS = 10
 
     /**
@@ -496,7 +494,7 @@ object Tuning {
 
     /**
      * 予測の距離環の初期値: 自動車 30・60・120 分（ON）、240・480 分（OFF）。歩行 5・10・15 分（ON）、20・30 分（OFF）。
-     * 20261209-D03 に足した 6〜10 本目（どれも OFF）: 自動車 5・10・15・90・180 分、歩行 1・2・3・40・60 分
+     * 6〜10 本目（どれも OFF）: 自動車 5・10・15・90・180 分、歩行 1・2・3・40・60 分
      * （1〜5 本目の間と外を埋める値。10 本を並べると 自動車 5〜480 分・歩行 1〜60 分）
      */
     val CAR_PREDICT_RING_MIN = listOf(30, 60, 120, 240, 480, 5, 10, 15, 90, 180)
@@ -509,18 +507,18 @@ object Tuning {
     const val PREDICT_RING_DASH_ON_DP = 3f
     const val PREDICT_RING_DASH_OFF_DP = 7f
 
-    /** 予測の距離環の文字の大きさ [%]（20261210-D01。プリセットの値。距離環の数字の大きさに掛ける）: 初期値と選べる値（80〜150 の 10 刻み） */
+    /** 予測の距離環の文字の大きさ [%]（プリセットの値。距離環の数字の大きさに掛ける）: 初期値と選べる値（80〜150 の 10 刻み） */
     const val PREDICT_TEXT_DEFAULT_PCT = 100
     val PREDICT_TEXT_CHOICES_PCT: List<Int> = (80..150 step 10).toList()
 
-    /** 距離環に分（20261210-D01）: 分の上限（これより長くても「999 min」） */
+    /** 距離環に分: 分の上限（これより長くても「999 min」） */
     const val PREDICT_RANGE_MIN_MAX = 999
 
     /** 予測の距離環の文字と環のすき間 [dp]（文字は環のいちばん上の点の右上に置く。HudSceneBuilder.predictRings） */
     const val PREDICT_RING_LABEL_GAP_DP = 3f
 
     /**
-     * 画面に 1 本残す環（20261209-D03）: 何分後かの切りのいい値 [分]。半径（速さ × 時間 × 進み具合の係数）が画面の端の手前
+     * 画面に 1 本残す環: 何分後かの切りのいい値 [分]。半径（速さ × 時間 × 進み具合の係数）が画面の端の手前
      * （ARC は基準の距離環、North Up は自機から地図の枠の左右の縁まで）に収まる、いちばん長い値を選ぶ。1 分でも収まらなければ描かない
      */
     val PREDICT_KEEP_RING_MIN = listOf(1, 2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 480, 600)
@@ -528,7 +526,7 @@ object Tuning {
     /**
      * 画面に 1 本残す環の切り替わりの幅（ヒステリシス）: 今の値が収まらなくなったらすぐ短い値にするが、長い値にするのは、
      * 長い値の半径が端の手前の (1 − この割合) 以内に収まる状態が PREDICT_KEEP_RING_UP_HOLD_SEC 秒続いたときだけ
-     * （速さの揺れで値が行ったり来たりしないように。10%・10 秒。車の記録 D05 で、幅も待ちもない形の 4.6〜8.1 回/分 が 2.1〜3.7 回/分（PredictSampleTest.keepRingSwitches）。
+     * （速さの揺れで値が行ったり来たりしないように。10%・10 秒。車の記録で、幅も待ちもない形の 4.6〜8.1 回/分 が 2.1〜3.7 回/分になる（PredictSampleTest.keepRingSwitches）。
      * 選んだ値は、いちばん長く収まる値より平均 0.2〜0.4 段短い）
      */
     const val PREDICT_KEEP_RING_UP_MARGIN = 0.10
@@ -539,13 +537,13 @@ object Tuning {
     const val PREDICT_KEEP_RING_DOT_GAP_DP = 5f
 
     /**
-     * WP の環（20261211-D02。前の WP 中心の環 20261210-D02 の線）の見た目: WP の色（マゼンタ）の細い破線（太さ 1dp。線 5・すき間 4 [dp]）。
-     * 自機中心・WP 中心・中点中心とも同じ（前の次の WP の環の一点鎖線はやめた）
+     * WP の環の見た目: WP の色（マゼンタ）の細い破線（太さ 1dp。線 5・すき間 4 [dp]）。
+     * 自機中心・WP 中心・中点中心とも同じ
      */
     const val WP_RING_LINE_DP = 1f
     val WP_RING_DASH_DP = floatArrayOf(5f, 4f)
 
-    // ---- 高度の表示（20261210-D03。AltTape・AltTapeBuilder）----
+    // ---- 高度の表示（AltTape・AltTapeBuilder）----
 
     /** テープ全体の幅の選べる値 [m]（手動の幅・自動の最小の幅・自動で選ぶ幅） */
     val ALT_TAPE_SPAN_CHOICES_M = listOf(20, 50, 100, 200, 500, 1000, 2000, 5000)
@@ -562,7 +560,7 @@ object Tuning {
     const val WALK_ALT_TAPE_SPAN_M = 50
     const val WALK_ALT_TAPE_VS_FULL_MPS = 0.5
 
-    /** 航空機の高度の表示（20261212-D08。20261210-D03 の航空機のおすすめの値） */
+    /** 航空機の高度の表示の初期値 */
     const val AIR_ALT_TAPE_MIN_SPAN_M = 200
     const val AIR_ALT_TAPE_AUTO_SEC = 30
     const val AIR_ALT_TAPE_SPAN_M = 1000
@@ -583,7 +581,7 @@ object Tuning {
     const val ALT_TAPE_SHRINK_HOLD_SEC = 10
 
     /**
-     * テープの寸法 [dp]（20261211-D01 から画面の右端。前は右の操作列のすぐ内側で幅 50dp。20261211-D02 に幅を 20 から 10dp にした）: 幅・画面の右端とのすき間・上下のすき間・
+     * テープの寸法 [dp]（画面の右端に置く）: 幅・画面の右端とのすき間・上下のすき間・
      * V/S のバー（テープのすぐ左）の幅とテープとのすき間・目盛りのラベルとテープのすき間（ラベルはテープの左に右寄せ）
      */
     const val ALT_TAPE_WIDTH_DP = 10f
@@ -593,11 +591,11 @@ object Tuning {
     const val ALT_TAPE_VS_BAR_GAP_DP = 2f
     const val ALT_TAPE_LABEL_GAP_DP = 2f
 
-    /** 目盛りの線の長さ [dp]（ラベルのある目盛り・ない目盛り）。テープの左の縁から右へ（20261211-D02 に 8 / 4 から 6 / 3。テープの幅 10dp に合わせた） */
+    /** 目盛りの線の長さ [dp]（ラベルのある目盛り・ない目盛り）。テープの左の縁から右へ（テープの幅 10dp に合わせる） */
     const val ALT_TAPE_TICK_MAJOR_DP = 6f
     const val ALT_TAPE_TICK_MINOR_DP = 3f
 
-    /** 文字の大きさ [sp]: 目盛りのラベル・中央の枠の高度・印（「80 AGL ▶」など）。ラベルと印は設定の % を掛ける（中央の枠には掛けない。20261212-D10） */
+    /** 文字の大きさ [sp]: 目盛りのラベル・中央の枠の高度・印（「80 AGL ▶」など）。ラベルと印は設定の % を掛ける（中央の枠には掛けない） */
     const val ALT_TAPE_LABEL_SP = 12f
     const val ALT_TAPE_VALUE_SP = 16f
     const val ALT_TAPE_EDGE_SP = 12f
@@ -610,22 +608,22 @@ object Tuning {
     const val ALT_TAPE_BOX_PAD_DP = 3f
     const val ALT_TAPE_BOX_TEXT_PAD_DP = 4f
 
-    /** 目盛りのラベル・印の文字の大きさ [%]（20261212-D10。共通の値。選べる値は予測の距離環の文字の大きさと同じ）: 初期値 */
+    /** 目盛りのラベル・印の文字の大きさ [%]（共通の値。選べる値は予測の距離環の文字の大きさと同じ）: 初期値 */
     const val ALT_LABEL_DEFAULT_PCT = 130
     const val ALT_MARK_DEFAULT_PCT = 100
 
     /**
-     * 矢印: テープの左の縁から左への位置 [dp]（矢印の中心。20261212-D10 からテープの外で、V/S のバーの左。前はテープの真ん中）・矢じりの大きさ [dp]。
+     * 矢印: テープの左の縁から左への位置 [dp]（矢印の中心。テープの外で、V/S のバーの左）・矢じりの大きさ [dp]。
      * これより短い矢印は描かない [dp]
      */
     const val ALT_TAPE_ARROW_X_DP = 11f
     const val ALT_TAPE_ARROW_HEAD_DP = 5f
     const val ALT_TAPE_ARROW_MIN_DP = 4f
 
-    /** WP の標高の印（マゼンタの三角）の大きさ [dp]（20261211-D02 に 8 から 6。テープの幅に収める） */
+    /** WP の標高の印（マゼンタの三角）の大きさ [dp]（テープの幅に収める） */
     const val ALT_TAPE_WP_MARK_DP = 6f
 
-    /** 地表面・海面の境目の線の太さ [dp]（地表面の斜線は 20261211-D02 から茶色の半透明の塗り。HudColors.AltGroundFill） */
+    /** 地表面・海面の境目の線の太さ [dp]（地表面は茶色の半透明の塗り。HudColors.AltGroundFill） */
     const val ALT_TAPE_EDGE_LINE_DP = 2f
 
     /** LIVE の軌跡: 前の点からこれ以上動いたら点を足す [m] */
@@ -662,29 +660,27 @@ object Tuning {
 
     /**
      * 背景地図の空港の記号の大きさ（翼の端から端まで。機首から尾までもほぼ同じ）[dp]。画面上の大きさは縮尺・線の太さの段によらず同じ。
-     * 民間（大）は塗りつぶしで 17dp、軍用（大）は白抜きで 16dp（20261024-D01。前は大 16dp。20261024-D05 で民間（大）を 20dp → 17dp。仮）
+     * 民間（大）は塗りつぶしで 17dp、軍用（大）は白抜きで 16dp（仮）
      */
     const val BASEMAP_AIRPORT_CIVIL_LARGE_MARK_DP = 17f
     const val BASEMAP_AIRPORT_MIL_LARGE_MARK_DP = 16f
 
-    /** 小さい空港（いちばん長い滑走路が 2,000 m 未満）の飛行機の記号の大きさ [dp]。民間・軍用とも（20261022-D01。仮） */
+    /** 小さい空港（いちばん長い滑走路が 2,000 m 未満）の飛行機の記号の大きさ [dp]。民間・軍用とも（仮） */
     const val BASEMAP_AIRPORT_SMALL_MARK_DP = 11f
 
     /**
-     * 民間（大）の空港の記号のまわりの丸い輪: 半径と線の太さ [dp]（20261024-D01。仮）。外側に黒のふち（BASEMAP_AIRPORT_OUTLINE_DP）。
-     * 20261024-D05 で記号に合わせて半径 14dp → 12dp（記号の幅との比はほぼ同じ）
+     * 民間（大）の空港の記号のまわりの丸い輪: 半径と線の太さ [dp]（仮。半径は記号の大きさに合わせる）。外側に黒のふち（BASEMAP_AIRPORT_OUTLINE_DP）
      */
     const val BASEMAP_AIRPORT_RING_RADIUS_DP = 12f
     const val BASEMAP_AIRPORT_RING_LINE_DP = 1.2f
 
-    /** 軍用の空港の白抜きの飛行機の輪郭の線の太さ [dp]（20261024-D01。仮）。内側は背景の黒で塗り、外側に黒のふち。形は胴体・翼を太くした飛行機（HudCanvas） */
+    /** 軍用の空港の白抜きの飛行機の輪郭の線の太さ [dp]（仮）。内側は背景の黒で塗り、外側に黒のふち。形は胴体・翼を太くした飛行機（HudDraw） */
     const val BASEMAP_AIRPORT_HOLLOW_LINE_DP = 1f
 
     /**
-     * 滑走路（20261024-D04。仮）: 線の太さは実際の幅（OurAirports の width_ft）を今の縮尺で直した太さ。ただし BASEMAP_RUNWAY_MIN_DP より細くしない
+     * 滑走路（仮）: 線の太さは実際の幅（OurAirports の width_ft）を今の縮尺で直した太さ。ただし BASEMAP_RUNWAY_MIN_DP より細くしない
      * （広域では細い実線になる。幅が分からない滑走路もこの太さ）。両端の先に、画面上の長さ BASEMAP_RUNWAY_EXT_DP の破線の延長線
-     * （太さ BASEMAP_RUNWAY_EXT_LINE_DP、BASEMAP_RUNWAY_EXT_DASH_DP 描いて同じだけ空ける）を描く（どの縮尺でも滑走路の向きが分かるように）。
-     * 20261024-D05 で延長線を 20dp → 40dp、太さを 1dp → 1.5dp にした
+     * （太さ BASEMAP_RUNWAY_EXT_LINE_DP、BASEMAP_RUNWAY_EXT_DASH_DP 描いて同じだけ空ける）を描く（どの縮尺でも滑走路の向きが分かるように）
      */
     const val BASEMAP_RUNWAY_MIN_DP = 1.5f
     const val BASEMAP_RUNWAY_EXT_DP = 40f
@@ -692,20 +688,18 @@ object Tuning {
     const val BASEMAP_RUNWAY_EXT_DASH_DP = 3f
 
     /**
-     * 設定画面（20261024-D04。仮）: 初期値のボタンの塗りの明るさ（テーマの色に掛ける）。スライダーの初期値の●は 20261103-D02 でスライダーをやめたのでなくした。
-     * 塗りは 20261024-D05 で 0.75 → 0.6（もう 1 段控えめに）
+     * 設定画面（仮）: 初期値のボタンの塗りの明るさ（テーマの色に掛ける。選んだボタンより控えめに）
      */
     const val SETTINGS_DEFAULT_FILL_FACTOR = 0.6f
 
-    /** 空港の ICAO の略号の文字の大きさ [sp]。画面上の大きさは縮尺によらず同じ（20261022-D01。仮） */
+    /** 空港の ICAO の略号の文字の大きさ [sp]。画面上の大きさは縮尺によらず同じ（仮） */
     const val BASEMAP_AIRPORT_CODE_SP = 10f
 
-    /** 空港の記号の黒のふちの幅（記号の外側）[dp]。背景の線の上でも形が分かるように（20261021-D01。仮） */
+    /** 空港の記号の黒のふちの幅（記号の外側）[dp]。背景の線の上でも形が分かるように（仮） */
     const val BASEMAP_AIRPORT_OUTLINE_DP = 1.5f
 
     /**
-     * 山頂の三角の記号の幅（底辺。高さは正三角形の高さ）[dp]。山頂（高）・（中）・（低）。縮尺・線の太さの段によらず同じ
-     * （20261022-D01 で 3 段とも三角にした。前は 10dp と丸。仮）
+     * 山頂の三角の記号の幅（底辺。高さは正三角形の高さ）[dp]。山頂（高）・（中）・（低）。縮尺・線の太さの段によらず同じ（仮）
      */
     const val BASEMAP_PEAK_HIGH_MARK_DP = 12f
     const val BASEMAP_PEAK_MID_MARK_DP = 10f
@@ -714,7 +708,7 @@ object Tuning {
     /** 山頂の三角の記号の黒のふちの幅（記号の外側）[dp]（仮） */
     const val BASEMAP_PEAK_OUTLINE_DP = 1f
 
-    /** 目印になる山の、山頂（高）と山頂（中）の境の標高 [m]: これ以上が高、未満が中（20261021-D04。仮） */
+    /** 目印になる山の、山頂（高）と山頂（中）の境の標高 [m]: これ以上が高、未満が中（仮） */
     const val BASEMAP_PEAK_HIGH_M = 1500
 
     /**
@@ -724,8 +718,8 @@ object Tuning {
     val BASEMAP_BRIGHTNESS_FACTORS = listOf(0.4f, 0.6f, 0.8f, 1f, 1.3f, 1.6f)
 
     /**
-     * 距離環の明るさ [%] の初期値（20261104-D01 から %。選べる値は PCT_CHOICES。80% は D02 の段 5 と同じ明るさ）。
-     * 前の段（D01: ringBrightnessLevel、D02: ringLineBrightnessLevel）の掛ける数は、前の保存を読み替えるときに使う
+     * 距離環の明るさ [%] の初期値（選べる値は PCT_CHOICES）。
+     * 下の 2 つは、前の保存の段（ringBrightnessLevel・ringLineBrightnessLevel）を % に読み替えるときに掛ける数
      */
     const val RING_BRIGHTNESS_DEFAULT_PCT = 80
     val RING_BRIGHTNESS_D01_FACTORS = listOf(0.4f, 0.6f, 0.8f, 1f, 1.3f, 1.6f)
@@ -754,7 +748,7 @@ object Tuning {
     // ---- 画面の配置（§6.1・§6.4・§6.7。dp） ----
 
     /**
-     * 右の操作列（− / 縮尺 / ＋。20261211-D02 から右下の WP ボタン列のすぐ上。前は回避枠の縦中央）: 幅、ボタンの大きさ、ボタンの間隔、上下の余白
+     * 右の操作列（− / 縮尺 / ＋。右下の WP ボタン列のすぐ上）: 幅、ボタンの大きさ、ボタンの間隔、上下の余白
      */
     const val SIDE_COLUMN_WIDTH_DP = 60f
     const val SIDE_BUTTON_DP = 52f
@@ -762,15 +756,15 @@ object Tuning {
     const val SIDE_COLUMN_PADDING_V_DP = 6f
 
     /**
-     * 右の操作列のボタンの地（20261211-D02）: 地の色（黒）の不透明度 = ボタンの不透明度 × これ。前は地を塗らず枠だけ（裏の地図の線がそのまま見えた）。
+     * 右の操作列のボタンの地: 地の色（黒）の不透明度 = ボタンの不透明度 × これ。
      * 地図の線を少し沈めて、ボタンの文字を読みやすくする（裏はまだ透けて見える）
      */
     const val SIDE_BUTTON_BG_ALPHA = 0.45f
 
     /**
-     * 左の列（軌跡の操作。20261108-D02 から。数値の欄の下。LIVE は ⇄ だけ、REPLAY は WP ボタン列の上まで）:
-     * 幅は右の操作列と同じ（SIDE_COLUMN_WIDTH_DP）。20261209-D06 から、ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の
-     * 左の大きい方からこれだけ内側に置く（「戻る」ジェスチャーの範囲は使わない。前は「戻る」ジェスチャーの範囲から）、
+     * 左の列（軌跡の操作。数値の欄の下。LIVE は ⇄ だけ、REPLAY は WP ボタン列の上まで）:
+     * 幅は右の操作列と同じ（SIDE_COLUMN_WIDTH_DP）。ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の
+     * 左の大きい方からこれだけ内側に置く（「戻る」ジェスチャーの範囲は使わない）、
      * 倍速の ＋ / − の高さ、⇄・FILE の高さ、縦のスライダーの線の太さ・つまみの直径
      */
     const val REPLAY_COLUMN_EDGE_MARGIN_DP = 8f
@@ -780,12 +774,12 @@ object Tuning {
     const val REPLAY_SEEK_THUMB_DP = 26f
 
     /**
-     * 左の列のスライダーで「戻る」ジェスチャーを止める範囲の上限 [dp]（20261209-D06。systemGestureExclusion）。Android が受け付けるのは
+     * 左の列のスライダーで「戻る」ジェスチャーを止める範囲の上限 [dp]（systemGestureExclusion）。Android が受け付けるのは
      * 片側の縦 200dp まで（超えた分は効かない）なので、スライダーがこれより長いときは、つまみを中心にこの長さだけ止める
      */
     const val SEEK_GESTURE_EXCLUSION_MAX_DP = 200f
 
-    /** 横並びの WP ボタン列（20261108-D02 からいつも出す）: 高さ、ボタンの間隔（左端の「WP」は 20261211-D02 でなくした） */
+    /** 横並びの WP ボタン列（いつも出す）: 高さ、ボタンの間隔 */
     const val WP_STRIP_HEIGHT_DP = 40f
     const val WP_BUTTON_GAP_DP = 6f
 
@@ -793,24 +787,24 @@ object Tuning {
     const val WP_STRIP_PADDING_V_DP = 3f
 
     /**
-     * 読み込んだ結果のひとこと（20261103-D01）: 出しておく時間 [ms]、WP ボタン列の上の余白 [dp]、左の列・画面の右端との間 [dp]、
-     * NO FIX のときの案内（20261108-D02 から同じ所）との間 [dp]
+     * 読み込んだ結果のひとこと: 出しておく時間 [ms]、WP ボタン列の上の余白 [dp]、左の列・画面の右端との間 [dp]、
+     * NO FIX のときの案内（同じ所に出す）との間 [dp]
      */
     const val NOTICE_MS = 4_000L
     const val NOTICE_MARGIN_BOTTOM_DP = 8f
     const val NOTICE_MARGIN_H_DP = 8f
     const val NOTICE_GAP_DP = 4f
 
-    /** 上部バー（20261025-D09）: 左右の余白 [dp]、ボタンの間 [dp]、ボタンの内側の左右の余白の倍率（ほかの画面のボタンに対して） */
+    /** 上部バー: 左右の余白 [dp]、ボタンの間 [dp]、ボタンの内側の左右の余白の倍率（ほかの画面のボタンに対して） */
     const val TOP_BAR_PADDING_H_DP = 8f
     const val TOP_BAR_GAP_DP = 4f
     const val TOP_BAR_BUTTON_PAD_SCALE = 0.6f
 
-    /** 上部バーのボタンと、まん中の NO FIX の枠の高さ [dp]（20261108-D02。全部そろえる）。NO FIX の枠の太さ [dp] */
+    /** 上部バーのボタンと、まん中の NO FIX の枠の高さ [dp]（全部そろえる）。NO FIX の枠の太さ [dp] */
     const val TOP_BAR_BUTTON_HEIGHT_DP = 30f
     const val TOP_BAR_NO_FIX_BORDER_DP = 2f
 
-    /** 上部バーの ⚙ の幅の倍率（20261209-D06。ほかのボタンと同じ決まりで出した幅に掛ける。高さはそのまま） */
+    /** 上部バーの ⚙ の幅の倍率（ほかのボタンと同じ決まりで出した幅に掛ける。高さはそのまま） */
     const val TOP_BAR_SETTINGS_WIDTH_SCALE = 1.5f
 
     /** 数値の表示（上部バーの下、4行）: 上下の余白と、行の間隔 */
@@ -822,14 +816,13 @@ object Tuning {
 
     /**
      * 地図に重ねるボタン（上部バー・操作列・WP ボタン列・再生の操作列）と数値の不透明度 [%]（設定で変える。既定値と選べる値）。
-     * 設定画面・WP 設定画面・案内の枠のボタンには使わない。20261103-D02 でスライダーから選ぶボタンに、20261104-D01 で 20% 刻みにした
-     * （ボタンの初期値は 70 → 80%）
+     * 設定画面・WP 設定画面・案内の枠のボタンには使わない。選べる値は PCT_CHOICES
      */
     const val BUTTON_OPACITY_DEFAULT_PCT = 80
     const val NUMBERS_OPACITY_DEFAULT_PCT = 100
 
     /**
-     * 不透明度・読み込んだ軌跡の明るさ・距離環の明るさ [%] の選べる値（20261104-D01。20% 刻み）。前の保存で選べる値にない値は、
+     * 不透明度・読み込んだ軌跡の明るさ・距離環の明るさ [%] の選べる値（20% 刻み）。保存に選べる値にない値があれば、
      * 20〜100 の中なら一番近い値（ちょうど真ん中なら大きい方）、外なら初期値（PCT_MIN・PCT_MAX）
      */
     val PCT_CHOICES = listOf(20, 40, 60, 80, 100)
@@ -838,12 +831,12 @@ object Tuning {
 
     /**
      * 読み込んだ軌跡（REPLAY のトラック全体の線）の明るさ [%] の既定と選べる値。色（設定。既定は白）の RGB に p / 100 を掛ける
-     * （白なら 25% = 0x40、50% = 0x80 のグレー）。D11 までの 0x3A は白の約 23%
+     * （白なら 25% = 0x40、50% = 0x80 のグレー）。初期値は開発者の実機の設定に合わせた。選べる値は PCT_CHOICES
      */
-    const val TRACK_BRIGHTNESS_DEFAULT_PCT = 100   // 20261025-D01 で実機の設定に合わせた（前は 75）。選べる値は PCT_CHOICES（20261104-D01。前は 25 / 50 / 75 / 100）
+    const val TRACK_BRIGHTNESS_DEFAULT_PCT = 100
 
     /**
-     * 地図上の到達済みの WP（印・名前・そこへの線）のグレーの明るさ（0〜255）。D11 までは 0x4A。
+     * 地図上の到達済みの WP（印・名前・そこへの線）のグレーの明るさ（0〜255）。
      * 次の WP（マゼンタ）・まだ到達していない WP（テーマの色）・無効の WP（0x7A の破線）より目立たないように
      */
     const val WP_REACHED_MAP_GRAY = 0x68
@@ -874,15 +867,15 @@ object Tuning {
     /** 数値の表示の文字の黒の縁取りの太さ [dp] */
     const val TEXT_OUTLINE_DP = 2.5f
 
-    /** 位置の状態の点滅（20261212-D04）: WEAK・NO FIX になってから点滅する時間 [ms]（そのあとは点灯のまま）と、点く・消えるそれぞれの時間 [ms] */
+    /** 位置の状態の点滅: WEAK・NO FIX になってから点滅する時間 [ms]（そのあとは点灯のまま）と、点く・消えるそれぞれの時間 [ms] */
     const val FIX_BLINK_DURATION_MS = 30_000L
     const val FIX_BLINK_HALF_MS = 500L
 
-    /** 位置の状態の点滅の「消えている」間の WEAK の文字の明るさ（20261212-D08。明るい黄色に対する割合。暗い黄色） */
+    /** 位置の状態の点滅の「消えている」間の WEAK の文字の明るさ（明るい黄色に対する割合。暗い黄色） */
     const val FIX_BLINK_WEAK_DIM = 0.4f
 
     /**
-     * PAN のときの地図の中心の十字（20261023-D01。仮）: 腕の外の端までの長さ（中心から）・中心のすき間（中心から）・線の太さ・黒のふちの幅 [dp]。
+     * PAN のときの地図の中心の十字（仮）: 腕の外の端までの長さ（中心から）・中心のすき間（中心から）・線の太さ・黒のふちの幅 [dp]。
      * 十字の全体の長さは 2 × CROSSHAIR_ARM_DP = 14dp
      */
     const val CROSSHAIR_ARM_DP = 7f
@@ -906,7 +899,7 @@ object Tuning {
     const val RING_LABEL_SCALE_DEFAULT_PCT = 125
     val RING_LABEL_SCALE_CHOICES_PCT = listOf(100, 125, 150, 175, 200)
 
-    /** WP の文字の大きさ [sp]: 地図上の名前・方位（前は 13）/ 画面外の矢印の距離・名前・方位（前は 11） */
+    /** WP の文字の大きさ [sp]: 地図上の名前・方位 / 画面外の矢印の距離・名前・方位 */
     const val WP_LABEL_SP = 15f
     const val WP_ARROW_LABEL_SP = 13f
 
@@ -937,4 +930,7 @@ object Tuning {
 
     /** 時刻だけを進める刻み（NO FIX・カウントダウンの更新）[ms] */
     const val TICK_MS = 200L
+
+    /** HUD の文字の形を覚えておく数（1 枚に描く文字の種類が入る数。Compose の初めは 8） */
+    const val HUD_TEXT_CACHE = 64
 }

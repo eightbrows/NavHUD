@@ -6,6 +6,7 @@ import io.github.eightbrows.navhud.core.geo.Screen
 import io.github.eightbrows.navhud.core.io.AirportKind
 import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.io.MapLayer
+import io.github.eightbrows.navhud.core.io.MapLevel
 import io.github.eightbrows.navhud.core.io.MapLine
 import io.github.eightbrows.navhud.core.io.RailKind
 import io.github.eightbrows.navhud.core.io.RoadKind
@@ -155,6 +156,7 @@ object BaseMapBuilder {
         if (shown.isEmpty() && shownMarks.isEmpty()) return BaseMapScene(emptyList(), emptyList())
         val layers = shown.flatMap { it.layers }.toSet()
         val box = visibleBox(refLat, refLon, proj, rect, marginPx)
+        val to = MapProjector(refLat, refLon, proj)
         val level = map.levelFor(r1M)
         val wk = factor(Tuning.BASEMAP_WIDTH_FACTORS, widthLevel)
         val k = factor(Tuning.BASEMAP_BRIGHTNESS_FACTORS, brightnessLevel)
@@ -167,11 +169,10 @@ object BaseMapBuilder {
                 // 道路: 項目（高速道路・その他の自動車専用道路・国道・県道）ごとに、その縮尺で描く種類だけ。種類ごとに色と太さを変える。
                 // 県道 → 国道 → その他の自動車専用道路 → 高速道路の順に並べる（太い線が上。同じ見た目が続くので、Canvas はまとめて描ける）
                 val byItem = ROAD_DRAW_ORDER.associateWith { ArrayList<Polyline>() }
-                for (line in level?.candidates(layer, box.minLat, box.minLon, box.maxLat, box.maxLon).orEmpty()) {
+                forVisible(level, layer, box) { line ->
                     val item = roadItem(line.kind)
-                    if (item !in shown) continue
-                    if (!box.intersects(line)) continue
-                    val pts = projectThin(line, refLat, refLon, proj, minStepPx)
+                    if (item !in shown) return@forVisible
+                    val pts = to.line(line, minStepPx)
                     if (pts.size >= 2) byItem.getValue(item) += Polyline(pts, roadInk(item), roadWidthDp(line.kind) * wk, style.dash, k)
                 }
                 for (item in ROAD_DRAW_ORDER) lines += byItem.getValue(item)
@@ -180,12 +181,11 @@ object BaseMapBuilder {
                 // 新幹線は実線、在来線は破線
                 val conventional = ArrayList<Polyline>()
                 val shinkansen = ArrayList<Polyline>()
-                for (line in level?.candidates(layer, box.minLat, box.minLon, box.maxLat, box.maxLon).orEmpty()) {
+                forVisible(level, layer, box) { line ->
                     val item = railItem(line.kind)
-                    if (item !in shown) continue
-                    if (!box.intersects(line)) continue
-                    val pts = projectThin(line, refLat, refLon, proj, minStepPx)
-                    if (pts.size < 2) continue
+                    if (item !in shown) return@forVisible
+                    val pts = to.line(line, minStepPx)
+                    if (pts.size < 2) return@forVisible
                     if (item == MapItem.SHINKANSEN) shinkansen += Polyline(pts, Ink.MAP_SHINKANSEN, Tuning.BASEMAP_SHINKANSEN_LINE_DP * wk, LineDash.SOLID, k)
                     else conventional += Polyline(pts, style.ink, style.widthDp * wk, style.dash, k)
                 }
@@ -194,11 +194,10 @@ object BaseMapBuilder {
             } else {
                 // 幅のある川: R1 10 km 以上は川の中心の線（河川の印付きの線）、未満は川の面の輪郭（湖沼などの印付きの線）
                 val wide = r1M >= Tuning.BASEMAP_WIDE_RIVER_R1_M
-                for (line in level?.candidates(layer, box.minLat, box.minLon, box.maxLat, box.maxLon).orEmpty()) {
-                    if (layer == MapLayer.RIVER && !wide && WaterKind.isWideRiver(line.kind)) continue
-                    if (layer == MapLayer.INLAND_WATER && wide && WaterKind.isWideRiver(line.kind)) continue
-                    if (!box.intersects(line)) continue
-                    val pts = projectThin(line, refLat, refLon, proj, minStepPx)
+                forVisible(level, layer, box) { line ->
+                    if (layer == MapLayer.RIVER && !wide && WaterKind.isWideRiver(line.kind)) return@forVisible
+                    if (layer == MapLayer.INLAND_WATER && wide && WaterKind.isWideRiver(line.kind)) return@forVisible
+                    val pts = to.line(line, minStepPx)
                     if (pts.size >= 2) lines += Polyline(pts, style.ink, style.widthDp * wk, style.dash, k)
                 }
             }
@@ -211,9 +210,8 @@ object BaseMapBuilder {
         if (shownMarks.isNotEmpty()) {
             val lk = factor(Tuning.BASEMAP_BRIGHTNESS_FACTORS, landmarkBrightnessLevel)
             if (LandmarkItem.AIRPORT_AREA in shownMarks) {
-                for (line in level?.candidates(MapLayer.AIRPORT_AREA, box.minLat, box.minLon, box.maxLat, box.maxLon).orEmpty()) {
-                    if (!box.intersects(line)) continue
-                    val pts = projectThin(line, refLat, refLon, proj, minStepPx)
+                forVisible(level, MapLayer.AIRPORT_AREA, box) { line ->
+                    val pts = to.line(line, minStepPx)
                     if (pts.size >= 3) areas += Polyline(pts, Ink.MAP_AIRPORT_AREA, 0f, LineDash.SOLID, lk)
                 }
             }
@@ -221,8 +219,9 @@ object BaseMapBuilder {
             val bar = LandmarkItem.RUNWAY in shownMarks
             val extension = LandmarkItem.RUNWAY_EXT in shownMarks
             if (bar || extension) {
-                val lines = level?.candidates(MapLayer.RUNWAY, box.minLat, box.minLon, box.maxLat, box.maxLon).orEmpty()
-                runways += runwayLines(lines, shownMarks, box, refLat, refLon, proj, m, lk, bar, extension)
+                val lines = ArrayList<MapLine>()
+                forVisible(level, MapLayer.RUNWAY, box) { lines += it }
+                runways += runwayLines(lines, shownMarks, box, to, proj.pxPerM, m, lk, bar, extension)
             }
             // 略号は、記号が出ている空港にだけ
             val showCode = LandmarkItem.AIRPORT_CODE in shownMarks
@@ -233,7 +232,7 @@ object BaseMapBuilder {
                 val mark = item in shownMarks
                 val code = showCode && mark && p.layer == MapLayer.AIRPORT && p.name.isNotEmpty()
                 if ((!mark && !code) || !box.contains(p.lat, p.lon)) continue
-                val at = project(p.lat, p.lon, refLat, refLon, proj)
+                val at = to.point(p.lat, p.lon)
                 if (mark) byItem.getValue(item) += landmarkMark(item, at, lk)
                 // 略号は記号の右上
                 if (code) codes += MapLabel(p.name, at, codeOffsetDp(item), Ink.MAP_AIRPORT_CODE, lk) to codePriority(p.kind)
@@ -255,9 +254,8 @@ object BaseMapBuilder {
         lines: List<MapLine>,
         shownMarks: Set<LandmarkItem>,
         box: LatLonBox,
-        refLat: Double,
-        refLon: Double,
-        proj: HudProjection,
+        to: MapProjector,
+        pxPerM: Double,
         m: HudMetrics,
         brightness: Float,
         bar: Boolean = true,
@@ -269,9 +267,9 @@ object BaseMapBuilder {
         for (line in lines) {
             if (line.size < 2 || !box.intersects(line)) continue
             if (LandmarkItem.airportMark(RunwayKind.airportKind(line.kind)) !in shownMarks) continue
-            val a = project(line.lat(0), line.lon(0), refLat, refLon, proj)
-            val b = project(line.lat(line.size - 1), line.lon(line.size - 1), refLat, refLon, proj)
-            val widthPx = maxOf(Tuning.BASEMAP_RUNWAY_MIN_DP * m.density, (RunwayKind.widthM(line.kind) * proj.pxPerM).toFloat())
+            val a = to.point(line.lat(0), line.lon(0))
+            val b = to.point(line.lat(line.size - 1), line.lon(line.size - 1))
+            val widthPx = maxOf(Tuning.BASEMAP_RUNWAY_MIN_DP * m.density, (RunwayKind.widthM(line.kind) * pxPerM).toFloat())
             if (bar) bars += Polyline(listOf(a, b), Ink.MAP_RUNWAY, widthPx / m.density, LineDash.SOLID, brightness)
             val len = HudGeometry.dist(a, b)
             if (!extension || len < 0.5f) continue
@@ -361,32 +359,61 @@ object BaseMapBuilder {
         return LatLonBox(corners.minOf { it.first }, corners.minOf { it.second }, corners.maxOf { it.first }, corners.maxOf { it.second })
     }
 
-    /** 1 点を画面の位置に直す（Geo.toEN → HudProjection.toScreen と同じ） */
-    private fun project(lat: Double, lon: Double, refLat: Double, refLon: Double, proj: HudProjection): P =
-        proj.toScreen(Geo.toEN(refLat, refLon, lat, lon))
+    /** 段の、レイヤの線のうち、範囲 box と重なるものを順に渡す（線の種類の選び方は呼ぶ側） */
+    private inline fun forVisible(level: MapLevel?, layer: MapLayer, box: LatLonBox, f: (MapLine) -> Unit) {
+        for (line in level?.candidates(layer, box.minLat, box.minLon, box.maxLat, box.maxLon).orEmpty()) {
+            if (box.intersects(line)) f(line)
+        }
+    }
+}
+
+/**
+ * 地図（緯度・経度）を画面の位置に直す。背景地図の点と線はどれもここを通る。
+ * 計算は Geo.toEN → HudProjection.toScreen と同じ（軌跡・WP と同じ位置になる）。点が多いので、画面の向きの三角関数は
+ * 1 回だけ求める（点ごとに求めるのは、緯度で変わる東西の縮みの cos だけ）
+ */
+internal class MapProjector(private val refLat: Double, private val refLon: Double, private val proj: HudProjection) {
+    private val ch: Double
+    private val sh: Double
+
+    init {
+        val h = Math.toRadians(proj.upDeg)
+        ch = cos(h)
+        sh = sin(h)
+    }
+
+    private fun x(e: Double, n: Double): Float = (proj.origin.x + (e * ch - n * sh) * proj.pxPerM).toFloat()
+
+    private fun y(e: Double, n: Double): Float = (proj.origin.y - (e * sh + n * ch) * proj.pxPerM).toFloat()
+
+    private fun east(lat: Double, lon: Double): Double = Math.toRadians(Geo.angleDiff(refLon, lon)) * Geo.EARTH_RADIUS_M * cos(Math.toRadians((refLat + lat) / 2))
+
+    private fun north(lat: Double): Double = Math.toRadians(lat - refLat) * Geo.EARTH_RADIUS_M
+
+    fun point(lat: Double, lon: Double): P {
+        val e = east(lat, lon)
+        val n = north(lat)
+        return P(x(e, n), y(e, n))
+    }
 
     /**
-     * 画面の位置に直しながら、点を減らす（いったん全部の点の一覧を作らないので速い）: 前に残した点から minStepPx より近い点を飛ばす。
-     * 最初と最後の点は残す（最後の点が前に残した点と同じ位置なら残さない）。
+     * 線を画面の位置に直しながら、点を減らす（いったん全部の点の一覧を作らないので速い）: 前に残した点から minStepPx より近い点を飛ばす。
+     * 最初と最後の点は残す（最後の点が前に残した点と同じ位置なら残さない）。点が 2 つ以下・minStepPx が 0 以下なら全部の点
      */
-    internal fun projectThin(line: MapLine, refLat: Double, refLon: Double, proj: HudProjection, minStepPx: Float): List<P> {
+    fun line(line: MapLine, minStepPx: Float): List<P> {
         val n = line.size
-        if (n <= 2 || minStepPx <= 0f) return project(line, refLat, refLon, proj)
-        val h = Math.toRadians(proj.upDeg)
-        val ch = cos(h)
-        val sh = sin(h)
-        val r = Geo.EARTH_RADIUS_M
+        val all = n <= 2 || minStepPx <= 0f
         val min2 = minStepPx * minStepPx
-        val out = ArrayList<P>()
+        val out = ArrayList<P>(if (all) n else 16)
         var lastX = 0f
         var lastY = 0f
         for (i in 0 until n) {
             val lat = line.lat(i)
-            val e = Math.toRadians(Geo.angleDiff(refLon, line.lon(i))) * r * cos(Math.toRadians((refLat + lat) / 2))
-            val nn = Math.toRadians(lat - refLat) * r
-            val x = (proj.origin.x + (e * ch - nn * sh) * proj.pxPerM).toFloat()
-            val y = (proj.origin.y - (e * sh + nn * ch) * proj.pxPerM).toFloat()
-            val keep = when (i) {
+            val e = east(lat, line.lon(i))
+            val nn = north(lat)
+            val x = x(e, nn)
+            val y = y(e, nn)
+            val keep = all || when (i) {
                 0 -> true
                 n - 1 -> x != lastX || y != lastY
                 else -> (x - lastX) * (x - lastX) + (y - lastY) * (y - lastY) >= min2
@@ -398,24 +425,5 @@ object BaseMapBuilder {
             }
         }
         return out
-    }
-
-    /**
-     * Geo.toEN → HudProjection.toScreen と同じ計算（軌跡・WP と同じ位置になる）。点が多いので、画面の向きの三角関数は
-     * 線ごとに1回だけ求める（点ごとに求めるのは、緯度で変わる東西の縮みの cos だけ）。
-     */
-    private fun project(line: MapLine, refLat: Double, refLon: Double, proj: HudProjection): List<P> {
-        val h = Math.toRadians(proj.upDeg)
-        val ch = cos(h)
-        val sh = sin(h)
-        val r = Geo.EARTH_RADIUS_M
-        return List(line.size) {
-            val lat = line.lat(it)
-            val e = Math.toRadians(Geo.angleDiff(refLon, line.lon(it))) * r * cos(Math.toRadians((refLat + lat) / 2))
-            val n = Math.toRadians(lat - refLat) * r
-            val right = e * ch - n * sh
-            val fwd = e * sh + n * ch
-            P((proj.origin.x + right * proj.pxPerM).toFloat(), (proj.origin.y - fwd * proj.pxPerM).toFloat())
-        }
     }
 }

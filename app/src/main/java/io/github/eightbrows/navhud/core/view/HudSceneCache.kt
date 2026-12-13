@@ -1,0 +1,52 @@
+package io.github.eightbrows.navhud.core.view
+
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * 前に作った背景地図と軌跡の覚え（HudSceneBuilder.build に渡す。画面ごとに 1 つ）。
+ * 作るのに使ったものが全部同じなら、前の結果をそのまま使う（LIVE は 0.2 秒ごとに時刻だけ進むので、位置・向き・縮尺・PAN・
+ * 画面の大きさ・地図の設定が変わらない回は作らない）。結果は作ったときと同じなので、描くものは変わらない
+ */
+class HudSceneCache {
+    internal val map = Memo<BaseMapScene>()
+    internal val trails = Memo<List<Polyline>>()
+
+    /** 鍵が前と同じなら前の値、違えば make で作って覚える */
+    internal class Memo<T> {
+        private var key: List<Any?>? = null
+        private var value: T? = null
+
+        @Suppress("UNCHECKED_CAST")
+        fun get(key: List<Any?>, make: () -> T): T {
+            if (key == this.key) return value as T
+            return make().also {
+                this.key = key
+                value = it
+            }
+        }
+    }
+
+    /** 鍵の中で、中身ではなく同じものかで比べる（大きな一覧・背景地図。中身は変えないので、同じものなら同じ） */
+    internal class Same(private val v: Any?) {
+        override fun equals(other: Any?) = other is Same && other.v === v
+
+        override fun hashCode() = System.identityHashCode(v)
+    }
+}
+
+/**
+ * 作り直しの回数（開発者モードのログ用）。HudScene・背景地図・軌跡を作るたびと、画面のいちばん上の部品を組み直すたびに 1 足す。
+ * 画面の側が 1 秒ごとに読んで 0 に戻す（take）
+ */
+object RebuildCounts {
+    val scene = AtomicInteger()
+    val map = AtomicInteger()
+    val trails = AtomicInteger()
+    val screen = AtomicInteger()
+
+    /** 1 秒の回数（HudScene・背景地図・軌跡・画面のいちばん上） */
+    data class Counts(val scene: Int, val map: Int, val trails: Int, val screen: Int)
+
+    /** 今までの回数を返して 0 に戻す */
+    fun take(): Counts = Counts(scene.getAndSet(0), map.getAndSet(0), trails.getAndSet(0), screen.getAndSet(0))
+}

@@ -8,7 +8,7 @@ import org.junit.Test
 import java.time.ZoneId
 
 /**
- * 地上高（20261025-D07）: 海抜高度 − その場所の最高標高。海抜高度は Fix.mslAltM（AltitudeConverter）、なければ 楕円体高 − 標高オフセット。
+ * 地上高: 海抜高度 − その場所の最高標高。海抜高度は Fix.mslAltM（AltitudeConverter）、なければ 楕円体高 − 標高オフセット。
  */
 class AboveGroundTest {
 
@@ -31,7 +31,7 @@ class AboveGroundTest {
 
     @Test
     fun usesTheConvertedAltitudeWhenThereIsOne() {
-        // AltitudeConverter の海抜高度 1,250 m: 地上高 50 m。ALT も海抜高度（20261025-D08。前は 楕円体高 − オフセット = 1,300 m）
+        // AltitudeConverter の海抜高度 1,250 m: 地上高 50 m。ALT も海抜高度（楕円体高 − オフセットの 1,300 m ではない）
         val s = engine().onFix(fix(0, msl = 1_250.0), 0)
         assertEquals(50.0, s.aglM!!, 1e-9)
         assertEquals(1_250.0, s.altM!!, 1e-9)
@@ -75,5 +75,26 @@ class AboveGroundTest {
         assertNull(s.aglM)
         // 位置が来れば、また出る
         assertEquals(100.0, e.onFix(fix(11_000), 11_000).aglM!!, 1e-9)
+    }
+
+    @Test
+    fun theAltitudeTapeUsesTheSameValueFromOneLookup() {
+        // 高度の表示が ON: 地上高は 1 回の計算で 1 度だけ求め、数値の欄（aglM）と高度の表示の足元の地面に同じ値を使う
+        var lookups = 0
+        val counted = TerrainLookup { lat, lon -> lookups++; terrain.maxElevationM(lat, lon) }
+        val s0 = NavSettings(altOffsetM = 36.0)
+        val e = NavEngine(s0.editReach { it.copy(altTape = it.altTape.copy(on = true)) }, jst, SourceKind.REPLAY)
+        e.setTerrain(counted)
+        lookups = 0
+        val s = e.onFix(fix(0, msl = 1_250.0), 0)
+        assertEquals(1, lookups)
+        assertEquals(50.0, s.aglM!!, 1e-9)
+        // 足元の地面 = 高度 − 地上高（前と同じ式）
+        assertEquals(s.altM!! - s.aglM!!, s.altTape!!.groundM!!, 0.0)
+        assertEquals(1_200.0, s.altTape!!.groundM!!, 1e-9)
+        // 時刻だけ進んでも 1 度ずつ
+        lookups = 0
+        e.onTick(500)
+        assertEquals(1, lookups)
     }
 }

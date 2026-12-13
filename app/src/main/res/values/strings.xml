@@ -414,6 +414,7 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="notice_track_loaded">Track: %1$s points, %2$s–%3$s (%4$s)</string>
     <string name="notice_track_loaded_steps">Track: %1$s points, %2$s–%3$s, %5$s steps (%4$s)</string>
     <string name="notice_steps_timebase">Steps not used (the step times use a different time base in this log)</string>
+    <string name="notice_settings_file_write_failed">Couldn\'t save the settings file. It will go back to its previous contents next time you open the app.</string>
     <string name="notice_steps_no_elapsed">Steps not used (the track has no elapsed time to align them)</string>
     <string name="wp_editor">WP editor</string>
     <string name="sheet_cannot_open">Can\'t open</string>

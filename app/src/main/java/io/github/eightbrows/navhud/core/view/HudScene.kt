@@ -70,16 +70,16 @@ enum class Ink {
     /** 背景地図の点: 空港（飛行機の記号） */
     MAP_AIRPORT,
 
-    /** 背景地図の空港の敷地（半透明で塗る面）と、空港の ICAO の略号の文字（20261022-D01） */
+    /** 背景地図の空港の敷地（半透明で塗る面）と、空港の ICAO の略号の文字 */
     MAP_AIRPORT_AREA,
     MAP_AIRPORT_CODE,
 
-    /** 背景地図の滑走路（空港より少し暗い黄緑の線）と、その延長線（さらに暗い黄緑の破線。20261024-D04） */
+    /** 背景地図の滑走路（空港より少し暗い黄緑の線）と、その延長線（さらに暗い黄緑の破線） */
     MAP_RUNWAY,
     MAP_RUNWAY_EXT,
 
     /**
-     * 背景地図の点: 山頂の三角の記号（20261022-D01 で 3 段とも三角）。高（目印になる山、1,500 m 以上）がいちばん明るく、
+     * 背景地図の点: 山頂の三角の記号（3 段とも三角）。高（目印になる山、1,500 m 以上）がいちばん明るく、
      * 中（目印になる山、1,500 m 未満）、低（目印になりにくい山）の順に暗い
      */
     MAP_PEAK_LOW,
@@ -91,7 +91,7 @@ enum class Ink {
 enum class LineDash { SOLID, DOT, FINE_DOT, DASH, LONG_DASH, SHORT_DASH }
 
 /**
- * 背景地図の点の記号の形: 飛行機（空港）・三角（山頂）。空港は 20261024-D01 で民間・軍用に分けた:
+ * 背景地図の点の記号の形: 飛行機（空港）・三角（山頂）。空港は民間・軍用に分ける:
  * PLANE は塗りつぶしの飛行機（民間（小））、PLANE_RING はそのまわりに丸い輪（民間（大））、PLANE_HOLLOW は白抜きの飛行機（軍用）
  */
 enum class MarkShape { PLANE, PLANE_RING, PLANE_HOLLOW, TRIANGLE }
@@ -99,14 +99,14 @@ enum class MarkShape { PLANE, PLANE_RING, PLANE_HOLLOW, TRIANGLE }
 /**
  * 背景地図の点（ランドマークの記号）。sizeDp は記号の幅 [dp]（飛行機は翼の端から端まで、三角は底辺）。
  * 画面上の大きさは縮尺・線の太さの段によらず同じ。色は線の明るさの段によらず、ランドマークの明るさの段（brightness。
- * Tuning.BASEMAP_BRIGHTNESS_FACTORS の値。HudColors.landmark で色に掛ける）だけで変わる（20261022-D01）。
+ * Tuning.BASEMAP_BRIGHTNESS_FACTORS の値。HudColors.landmark で色に掛ける）だけで変わる。
  * - 飛行機: 上から見た塗った記号（白抜きは輪郭だけ）に黒のふち。機首が上で、向きは変えない
  * - 三角: 頂点が上の塗った三角に黒のふち。at は三角の中心（高さの真ん中）
  */
 data class MapMark(val at: P, val ink: Ink, val sizeDp: Float, val shape: MarkShape = MarkShape.PLANE, val brightness: Float = 1f)
 
 /**
- * 背景地図の文字（空港の ICAO の略号。20261022-D01）。at は空港の位置、offsetDp だけ右上にずらして、文字の左下を置く。
+ * 背景地図の文字（空港の ICAO の略号）。at は空港の位置、offsetDp だけ右上にずらして、文字の左下を置く。
  * 黒のふちを付けて描く。大きさ（Tuning.BASEMAP_AIRPORT_CODE_SP）は縮尺によらず同じ。brightness はランドマークの明るさの段
  */
 data class MapLabel(val text: String, val at: P, val offsetDp: Float, val ink: Ink, val brightness: Float = 1f)
@@ -115,7 +115,7 @@ data class MapLabel(val text: String, val at: P, val offsetDp: Float, val ink: I
 data class Segment(val a: P, val b: P, val ink: Ink, val dashed: Boolean = false, val bold: Boolean = false, val longDash: Boolean = false)
 
 /** 円弧。角度は画面上の角度（上が 0、時計回り）。 */
-/** 距離環。brightness は色の RGB に掛ける数（設定「距離環の明るさ」。Tuning.BASEMAP_BRIGHTNESS_FACTORS。20261103-D01） */
+/** 距離環。brightness は色の RGB に掛ける数（設定「距離環の明るさ」。Tuning.BASEMAP_BRIGHTNESS_FACTORS） */
 data class Arc(val center: P, val radius: Float, val startDeg: Float, val sweepDeg: Float, val ink: Ink, val brightness: Float = 1f)
 
 /** 文字。at は文字の中心。 */
@@ -173,40 +173,40 @@ data class HudScene(
     val trails: List<Polyline> = emptyList(),
     /** 背景地図の線（いちばん下に描く。レイヤの描く順に並んでいる。§8） */
     val baseMap: List<Polyline> = emptyList(),
-    /** 背景地図の空港の敷地（線の上、記号の下に塗る。輪の折れ線。20261022-D01） */
+    /** 背景地図の空港の敷地（線の上、記号の下に塗る。輪の折れ線） */
     val baseMapAreas: List<Polyline> = emptyList(),
-    /** 背景地図の滑走路と延長線（敷地の上、記号の下に描く。延長線が先、滑走路があと。20261024-D04） */
+    /** 背景地図の滑走路と延長線（敷地の上、記号の下に描く。延長線が先、滑走路があと） */
     val baseMapRunways: List<Polyline> = emptyList(),
     /** 背景地図の点（ランドマークの記号。敷地の上、距離環より下に描く） */
     val baseMapMarks: List<MapMark> = emptyList(),
-    /** 背景地図の文字（空港の略号。記号の上、距離環より下に描く。20261022-D01） */
+    /** 背景地図の文字（空港の略号。記号の上、距離環より下に描く） */
     val baseMapLabels: List<MapLabel> = emptyList(),
-    /** PAN のときだけ、地図の中心（PAN の中心を描く点）に出す細い十字。PAN でなければ null（20261023-D01） */
+    /** PAN のときだけ、地図の中心（PAN の中心を描く点）に出す細い十字。PAN でなければ null */
     val crosshair: P? = null,
     /**
-     * 予測の線（試験の表示。20261208-D01）: 自機からの折れ線（0.5 秒ごとの点）と、何秒先かの目印の点。
-     * 設定がオフ・止まっている・PAN 中・NO FIX は null。方位線（ラバーライン）の上に描く。20261122-D03 の平均した方位線は外した
+     * 予測の線（試験の表示）: 自機からの折れ線（0.5 秒ごとの点）と、何秒先かの目印の点。
+     * 設定がオフ・止まっている・PAN 中・NO FIX は null。方位線（ラバーライン）の上に描く
      */
     val predict: PredictDraw? = null,
     /**
-     * 予測の距離環（20261209-D01）: 自機を中心にしたシアンの破線の円と、「何分後」の文字。全体が OFF・NO FIX・速さがないときは空。
+     * 予測の距離環: 自機を中心にしたシアンの破線の円と、「何分後」の文字。全体が OFF・NO FIX・速さがないときは空。
      * 画面の外に出た環（画面と交わらない・画面を全部囲む）は入れない。PAN 中も自機を中心に描く。距離環の上、予測の線と同じ所に描く。
-     * 20261209-D03 から、画面に 1 本残す環（設定した環が 1 本も入らないときだけ）と次の WP の環も入れる（PredictRingDraw.kind）
+     * 画面に 1 本残す環（設定した環が 1 本も入らないときだけ）も入れる（PredictRingDraw.kind。次の WP の環は wpRing）
      */
     val predictRings: List<PredictRingDraw> = emptyList(),
     /**
-     * 距離環に分（20261210-D01）: 距離環に書く「その環まで何分か」の文字（シアン）。形が「距離環に分」のときだけ。
+     * 距離環に分: 距離環に書く「その環まで何分か」の文字（シアン）。形が「距離環に分」のときだけ。
      * 予測の距離環と同じく、全体が OFF・NO FIX・速さがないときは空。予測の距離環の文字と同じ所に描く
      */
     val rangeMinutes: List<RangeMinuteDraw> = emptyList(),
     /**
-     * WP の環（20261211-D02。前の WP 中心の環 20261210-D02 を広げて、自機中心・WP 中心・中点中心のどれか 1 つ。見た目だけ）: 円の、画面にかかる弧の
+     * WP の環（自機中心・WP 中心・中点中心のどれか 1 つ。見た目だけ）: 円の、画面にかかる弧の
      * 折れ線（WP の色の細い破線。文字なし）。設定が OFF・次の WP がない・NO FIX・画面と交わらないときは空。予測の距離環の全体・形・速さによらない。
      * PAN 中も描く。予測の距離環のすぐ下に描く
      */
     val wpRing: List<List<P>> = emptyList(),
     /**
-     * 高度の表示（20261210-D03。AltTapeBuilder）: 画面の右の縦の高度テープ。全体が OFF・高度がないときは null。
+     * 高度の表示（AltTapeBuilder）: 画面の右の縦の高度テープ。全体が OFF・高度がないときは null。
      * 地図のものより上（いちばん上）に描く。見た目だけ
      */
     val altTape: AltTapeDraw? = null,
@@ -229,26 +229,32 @@ data class HudScene(
 }
 
 /**
- * 予測の線の画面の点（points は自機から先へ。marks は目印の点の位置）。20261208-D01。
- * tip: 先端の三角印（20261209-D02。ラバーラインの三角と同じ形・大きさ。向きは最後の区間の向き）。先端が画面の外なら null
+ * 予測の線の画面の点（points は自機から先へ。marks は目印の点の位置）。
+ * tip: 先端の三角印（ラバーラインの三角と同じ形・大きさ。向きは最後の区間の向き）。先端が画面の外なら null
  */
 data class PredictDraw(val points: List<P>, val marks: List<P>, val tip: Pointer? = null)
 
 /**
- * 予測の距離環の 1 本（20261209-D01）: 中心（自機）・半径 [px]・何分後か・文字の中心（文字は描く側で「30分」「30 min」にする）。
- * 20261209-D03: 種類（設定した環・画面に 1 本残す環・次の WP の環）。文字が他の環の文字と重なるときは labelAt が null（文字を省く）
+ * 予測の距離環の 1 本: 中心（自機）・半径 [px]・何分後か・文字の中心・種類（設定した環・画面に 1 本残す環）・文字（「30分」「約30分」。
+ * 置き場所を決めた文字をそのまま描く）。文字が他の環の文字と重なるときは labelAt が null（文字を省く）
  */
-data class PredictRingDraw(val center: P, val radiusPx: Float, val minutes: Int, val labelAt: P?, val kind: PredictRingKind = PredictRingKind.SET)
+data class PredictRingDraw(
+    val center: P,
+    val radiusPx: Float,
+    val minutes: Int,
+    val labelAt: P?,
+    val kind: PredictRingKind = PredictRingKind.SET,
+    val text: String = "$minutes min",
+)
 
 /**
- * 距離環に分の 1 つ（20261210-D01）: 文字（「<1 min」「2 min」。日本語も同じ）と文字の中心。
+ * 距離環に分の 1 つ: 文字（「<1 min」「2 min」。日本語も同じ）と文字の中心。
  * point は距離環と縦の線の交わりの点（文字はこの点のすぐ右）、ring は何本目の距離環か（1 = R1）
  */
 data class RangeMinuteDraw(val text: String, val at: P, val point: P, val ring: Int)
 
 /**
- * 予測の距離環の種類（20261209-D03）: SET 設定した環（シアンの短い破線・「30分」）、KEEP 画面に 1 本残す環（シアンの点線・「約30分」）、
- * WP 次の WP の環（WP の色の一点鎖線・「WP 42分」）
+ * 予測の距離環の種類: SET 設定した環（シアンの短い破線・「30分」）、KEEP 画面に 1 本残す環（シアンの点線・「約30分」）
  */
 enum class PredictRingKind { SET, KEEP }
 
@@ -282,7 +288,7 @@ data class HudMetrics(
     val compassLabelHalf: Float = Tuning.HUD_COMPASS_LABEL_HALF_DP,
     /** AUTO: 見えている隣り合う目標どうしの、画面上の最小の間隔 */
     val wpMinSep: Float = Tuning.AUTO_WP_MIN_SEP_DP,
-    /** 1dp の画面の長さ [px]（dp で決めた大きさを px に直す。20261023-D02 で空港の略号の重なりの判定に足した） */
+    /** 1dp の画面の長さ [px]（dp で決めた大きさを px に直す。空港の略号の重なりの判定に使う） */
     val density: Float = 1f,
 ) {
     fun scaled(k: Float) = HudMetrics(
