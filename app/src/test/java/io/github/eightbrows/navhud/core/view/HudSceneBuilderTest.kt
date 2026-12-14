@@ -144,6 +144,21 @@ class HudSceneBuilderTest {
         assertEquals(Ink.WP_DISABLED, inks["C"])
         assertEquals(Ink.WP, inks["D"])
         assertTrue(scene.wpMarks.single { it.name == "C" }.dashed)
+        // 到達済みへの区間は実線（細かい破線にしない）
+        assertFalse(route[0].dashed || route[0].fineDash)
+    }
+
+    /** 20261214-D01: まだ到達していない WP どうしの線は、WP の色の細かい破線（無効 WP の破線・次の WP への長い破線とは別） */
+    @Test
+    fun routeBetweenUnreachedWaypointsIsFineDashed() {
+        val wps = listOf(wpAt("A", 300.0), wpAt("B", 600.0), wpAt("C", 900.0))
+        val scene = build(state(wps = wps, next = 0))
+        val route = scene.segments.filter { it.ink == Ink.WP }
+        assertEquals(2, route.size)
+        assertTrue(route.all { it.fineDash && !it.dashed && !it.bold && !it.longDash })
+        // 自機から次の WP への線は前のまま（太い長い破線）
+        val toNext = scene.segments.single { it.ink == Ink.ACTIVE }
+        assertTrue(toNext.bold && toNext.longDash && !toNext.fineDash)
     }
 
     @Test

@@ -61,7 +61,7 @@
   - ReplayController（軌跡の読み込みと再生）、WaypointController（WP の読み書きと編集）、SettingsController（設定と設定ファイル）、PickerController・PickerFavorites（軌跡と WP を選ぶ画面とお気に入り）
 - メイン画面: MainScreen（重ね方）、TopBar、NumbersPanel、TrackColumn（左の列と再生のバー）、SideColumn（右の操作列）、WpStrip、MainNotices（知らせと案内）、ProfileView（標高プロファイル）、HudCanvas（HUD の部品。指の操作も）、HudDraw（HUD に描く中身。線の描き方と背景地図・軌跡の道筋の作り置きは HudDrawCache）、HudPainter（描く先の決まり。アプリは Compose の Canvas、テストは描いたものを書き出す HudDrawRecorder）
 - 設定画面: SettingsScreen（目次・絞り込み・欄の枠）、SettingsItems（欄ごとの項目）、SettingsParts（選ぶボタン・±・ON/OFF・表・囲み）、SettingsPresets（プリセットの帯と確かめ）、SettingsInfo（権限・情報・データの出典）、SettingsLabels（欄と値の文字）、SettingTitles（設定の値の項目の名前。設定画面と設定ファイルの違いの画面の両方が使う）、SettingsFilesUi（設定ファイル）、PresetLabels
-- 軌跡と WP を選ぶ画面（FILE）: TrackPickerSheet（上から プレビュー・中央のブロック（「読み込む」と、選んでいる軌跡と WP・☆）・タブと一覧）、PickerUi（画面の状態と行の型）、ZipSessionDialog
+- 軌跡と WP を選ぶ画面（FILE）: TrackPickerSheet（上から 見出しの行（「読み込む」「閉じる」）・プレビュー・中央のブロック（選んでいる軌跡と WP・☆）・タブと一覧）、PickerUi（画面の状態と行の型）、ZipSessionDialog
 - WP設定: WaypointSettingsScreen（FILE の WP タブのいちばん下から開く）
 - 開発用: DebugScreen（開発者モードのときだけ、⚙ の長押しで開く）
 - 共通の部品: HudText（文字の見た目）、HudButton、HudDialog（確かめのダイアログ）、HudSwitch、HudColors（HUD の色）、UiText（画面の言語で出す文字）、`theme`（配色）。新しい画面・ダイアログ・文字はこれを使い、直書きしない

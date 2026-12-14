@@ -543,6 +543,14 @@ object Tuning {
     const val WP_RING_LINE_DP = 1f
     val WP_RING_DASH_DP = floatArrayOf(5f, 4f)
 
+    /**
+     * 地図の WP どうしをつなぐ線（まだ到達していない WP の間。色はマゼンタ HudColors.WpMap）: 太さ [dp] と、細かい破線の 線 / すき間 [dp]
+     * （20261214-D01。前は細い線（LINE_THIN_DP）の実線）。自機から次の WP への長い破線（ACTIVE_DASH）・無効 WP の破線（DASH）より細かい
+     */
+    const val WP_LINE_DP = 1f
+    const val WP_LINE_DASH_ON_DP = 3f
+    const val WP_LINE_DASH_OFF_DP = 2f
+
     // ---- 高度の表示（AltTape・AltTapeBuilder）----
 
     /** テープ全体の幅の選べる値 [m]（手動の幅・自動の最小の幅・自動で選ぶ幅） */
@@ -584,16 +592,35 @@ object Tuning {
      * テープの寸法 [dp]（画面の右端に置く）: 幅・画面の右端とのすき間・上下のすき間・
      * V/S のバー（テープのすぐ左）の幅とテープとのすき間・目盛りのラベルとテープのすき間（ラベルはテープの左に右寄せ）
      */
-    const val ALT_TAPE_WIDTH_DP = 10f
+    const val ALT_TAPE_WIDTH_DP = 15f
     const val ALT_TAPE_EDGE_GAP_DP = 3f
     const val ALT_TAPE_END_GAP_DP = 6f
     const val ALT_TAPE_VS_BAR_DP = 4f
     const val ALT_TAPE_VS_BAR_GAP_DP = 2f
     const val ALT_TAPE_LABEL_GAP_DP = 2f
 
-    /** 目盛りの線の長さ [dp]（ラベルのある目盛り・ない目盛り）。テープの左の縁から右へ（テープの幅 10dp に合わせる） */
-    const val ALT_TAPE_TICK_MAJOR_DP = 6f
-    const val ALT_TAPE_TICK_MINOR_DP = 3f
+    /**
+     * 目盛りの線の長さ [dp]: 主な目盛り（数字のある所）・間の目盛り（主な目盛りの間隔の半分の所）・細かい目盛り。
+     * テープの左の縁から右へ（20261214-D01 からテープの幅 15dp に合わせる。前は 10dp の幅で 6・3）
+     */
+    const val ALT_TAPE_TICK_MAJOR_DP = 9f
+    const val ALT_TAPE_TICK_MID_DP = 6f
+    const val ALT_TAPE_TICK_FINE_DP = 3f
+
+    /**
+     * 細かい目盛りの分け方（主な目盛りの間隔をいくつに分けるか）: 詰まっていなければ最初の値（10 等分）、
+     * 線の間隔が ALT_TAPE_FINE_MIN_GAP_DP より詰まるなら次の値（2 = 間の目盛りだけ）、それも詰まるなら 1（細かい線なし）。core の AltTapeBuilder.tickPlan
+     */
+    val ALT_TAPE_FINE_DIVS = listOf(10, 2, 1)
+    const val ALT_TAPE_FINE_MIN_GAP_DP = 4f
+
+    /**
+     * 間の数字（主な目盛りの間隔の半分の所。40 と 30 の間の 35）: 主な数字に対する大きさ・不透明度。
+     * 隣の数字と ALT_TAPE_LABEL_MIN_GAP_DP 以上離れないとき（と細かい線を減らすとき）は出さない
+     */
+    const val ALT_TAPE_MID_LABEL_SCALE = 0.8f
+    const val ALT_TAPE_MID_LABEL_ALPHA = 0.7f
+    const val ALT_TAPE_LABEL_MIN_GAP_DP = 2f
 
     /** 文字の大きさ [sp]: 目盛りのラベル・中央の枠の高度・印（「80 AGL ▶」など）。ラベルと印は設定の % を掛ける（中央の枠には掛けない） */
     const val ALT_TAPE_LABEL_SP = 12f

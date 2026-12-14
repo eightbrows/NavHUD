@@ -10,6 +10,7 @@ import io.github.eightbrows.navhud.core.view.AltMarkKind
 import io.github.eightbrows.navhud.core.view.AltTapeBuilder
 import io.github.eightbrows.navhud.core.view.AltTapeDraw
 import io.github.eightbrows.navhud.core.view.AltTapeLayer
+import io.github.eightbrows.navhud.core.view.AltTickKind
 import io.github.eightbrows.navhud.core.view.HudScene
 import io.github.eightbrows.navhud.core.view.Ink
 import io.github.eightbrows.navhud.core.view.LineDash
@@ -61,6 +62,10 @@ class HudStyles(val density: Float) {
     /** 無効な WP の線と印の破線・次の WP への線の長い破線 */
     val dashed = dash(Tuning.DASH_ON_DP, Tuning.DASH_OFF_DP)
     val longDash = dash(Tuning.ACTIVE_DASH_ON_DP, Tuning.ACTIVE_DASH_OFF_DP)
+
+    /** 地図の WP どうしをつなぐ線（まだ到達していない WP の間）の細かい破線と太さ */
+    val wpLineDash = dash(Tuning.WP_LINE_DASH_ON_DP, Tuning.WP_LINE_DASH_OFF_DP)
+    val wpLine = Tuning.WP_LINE_DP * density
 
     /** 背景地図の線の種類（実線と、滑走路の延長線の短い破線は入れない） */
     val mapDashes: Map<LineDash, HudDash> = mapOf(
@@ -343,10 +348,15 @@ private fun HudPainter.drawScene(
     fun segment(s: Segment) = drawLine(
         s.a.x, s.a.y, s.b.x, s.b.y, HudColors.ofMap(s.ink),
         st.stroke(
-            if (s.bold) bold else thin,
+            when {
+                s.bold -> bold
+                s.fineDash -> st.wpLine
+                else -> thin
+            },
             dash = when {
                 s.longDash -> st.longDash
                 s.dashed -> st.dashed
+                s.fineDash -> st.wpLineDash
                 else -> null
             },
         ),
@@ -520,16 +530,23 @@ private fun HudPainter.drawAltTape(t: AltTapeDraw, st: HudStyles, fillPct: Int) 
                 // 目盛りの線: テープの左の縁から右へ（ラベルはテープの左）
                 if (t.tape) {
                     for (k in t.ticks) {
-                        val len = (if (k.major) Tuning.ALT_TAPE_TICK_MAJOR_DP else Tuning.ALT_TAPE_TICK_MINOR_DP) * density
+                        val len = when (k.kind) {
+                            AltTickKind.MAJOR -> Tuning.ALT_TAPE_TICK_MAJOR_DP
+                            AltTickKind.MID -> Tuning.ALT_TAPE_TICK_MID_DP
+                            AltTickKind.FINE -> Tuning.ALT_TAPE_TICK_FINE_DP
+                        } * density
                         drawLine(f.left, k.y, f.left + len, k.y, ink, line)
                     }
                 }
             }
             if (t.tape) drawRect(f.left, f.top, f.width, f.height, ink, line)
         }
-        // 目盛りのラベル: テープ（と V/S のバー・矢印）の左に右寄せ（文字の大きさは設定）
+        // 目盛りのラベル: テープ（と V/S のバー・矢印）の左に右寄せ（文字の大きさは設定）。間の数字は小さく薄く
         AltTapeLayer.LABELS -> if (t.tape) for (k in t.ticks) k.label?.let { text ->
-            val layout = measure(text, HudTextStyle(t.labelSp, color = ink))
+            val mid = k.kind == AltTickKind.MID
+            val style = if (mid) HudTextStyle(t.labelSp * Tuning.ALT_TAPE_MID_LABEL_SCALE, color = ink.copy(alpha = ink.alpha * Tuning.ALT_TAPE_MID_LABEL_ALPHA))
+            else HudTextStyle(t.labelSp, color = ink)
+            val layout = measure(text, style)
             drawText(layout, t.labelRight - layout.width, k.labelY - layout.height / 2f)
         }
         AltTapeLayer.WP_MARK ->

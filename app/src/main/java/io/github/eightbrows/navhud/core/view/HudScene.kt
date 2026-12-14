@@ -19,7 +19,7 @@ enum class Ink {
     /** 次の WP とそこへの線（マゼンタ） */
     ACTIVE,
 
-    /** 有効な WP（白） */
+    /** 有効な WP（まだ到達していない、次の WP より先の WP）。地図ではマゼンタ（20261214-D01）、標高プロファイルなど UI ではテーマの色 */
     WP,
 
     /** 無効な WP（グレーの破線） */
@@ -112,7 +112,11 @@ data class MapMark(val at: P, val ink: Ink, val sizeDp: Float, val shape: MarkSh
 data class MapLabel(val text: String, val at: P, val offsetDp: Float, val ink: Ink, val brightness: Float = 1f)
 
 /** 線。dashed は無効 WP の破線、longDash は次の WP への方位線の長い破線（Tuning.ACTIVE_DASH_*）。 */
-data class Segment(val a: P, val b: P, val ink: Ink, val dashed: Boolean = false, val bold: Boolean = false, val longDash: Boolean = false)
+/** 線。fineDash は WP どうしをつなぐ線（まだ到達していない WP の間。細い細かい破線。20261214-D01） */
+data class Segment(
+    val a: P, val b: P, val ink: Ink, val dashed: Boolean = false, val bold: Boolean = false, val longDash: Boolean = false,
+    val fineDash: Boolean = false,
+)
 
 /** 円弧。角度は画面上の角度（上が 0、時計回り）。 */
 /** 距離環。brightness は色の RGB に掛ける数（設定「距離環の明るさ」。Tuning.BASEMAP_BRIGHTNESS_FACTORS） */

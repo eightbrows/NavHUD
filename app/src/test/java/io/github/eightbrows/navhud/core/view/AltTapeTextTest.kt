@@ -158,11 +158,13 @@ class AltTapeTextTest {
                     for (i in d.marks.indices) for (j in i + 1 until d.marks.size) assertTrue(at, abs(d.marks[i].y - d.marks[j].y) >= h - 0.02f)
                     val box = d.box!!.rect
                     for (e in d.marks) assertTrue(at, e.y + h / 2 <= box.top + 0.02f || e.y - h / 2 >= box.bottom - 0.02f)
+                    // 間の数字（20261214-D01）は小さい文字の高さで見る
+                    fun hh(t: AltTick) = if (t.kind == AltTickKind.MID) lh(d.labelSp * Tuning.ALT_TAPE_MID_LABEL_SCALE) / 2 else lhh
                     val labels = d.ticks.filter { it.label != null }
                     for (t in labels) {
-                        assertTrue(at, d.marks.none { abs(it.y - t.labelY) < h / 2 + lhh - 0.02f })
-                        assertTrue(at, t.labelY + lhh <= box.top + 0.02f || t.labelY - lhh >= box.bottom - 0.02f)
-                        assertTrue(at, labels.none { it !== t && abs(it.labelY - t.labelY) < 2 * lhh - 0.02f })
+                        assertTrue(at, d.marks.none { abs(it.y - t.labelY) < h / 2 + hh(t) - 0.02f })
+                        assertTrue(at, t.labelY + hh(t) <= box.top + 0.02f || t.labelY - hh(t) >= box.bottom - 0.02f)
+                        assertTrue(at, labels.none { it !== t && abs(it.labelY - t.labelY) < hh(it) + hh(t) - 0.02f })
                     }
                 }
             }

@@ -22,6 +22,9 @@ import io.github.eightbrows.navhud.core.view.AltMarkArrow
 import io.github.eightbrows.navhud.core.view.AltMarkKind
 import io.github.eightbrows.navhud.core.view.AltTapeBuilder
 import io.github.eightbrows.navhud.core.view.AltTapeDraw
+import io.github.eightbrows.navhud.core.view.AltTick
+import io.github.eightbrows.navhud.core.view.AltTickKind
+import io.github.eightbrows.navhud.core.view.AltTickPlan
 import io.github.eightbrows.navhud.core.view.HudFormat
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudMetrics
@@ -150,9 +153,6 @@ class AltTapeTest {
         // ラベルの刻み = 幅 ÷ 3 以上の 1・2・5 の値。テープの中のラベルは 2〜3 個
         val steps = AltTape.SPAN_CHOICES_M.associateWith { AltTapeBuilder.labelStepM(it) }
         assertEquals(mapOf(20 to 10, 50 to 20, 100 to 50, 200 to 100, 500 to 200, 1000 to 500, 2000 to 1000, 5000 to 2000), steps)
-        assertEquals(2, AltTapeBuilder.minorStepM(10))
-        assertEquals(5, AltTapeBuilder.minorStepM(20))
-        assertEquals(10, AltTapeBuilder.minorStepM(50))
         for (span in AltTape.SPAN_CHOICES_M) {
             for (alt in listOf(0.0, 3.0, 123.4, 777.0, 1999.0)) {
                 val d = draw(alt = alt, span = span)!!
@@ -364,7 +364,7 @@ class AltTapeTest {
         // 20261211-D01: 画面の右端（すき間 3dp）、幅 20dp（20261211-D02 から 10dp）。数値の欄の下端から下の重ねた表示の上まで（右の操作列の幅 reserved.right には寄らない）
         val d = draw(reserved = HudInsets(top = 300f, right = 96f, bottom = 200f), bands = listOf(120f..300f), vsMps = 1.0)!!
         assertEquals(720f - Tuning.ALT_TAPE_EDGE_GAP_DP, d.frame.right, 0.01f)
-        assertEquals(10f, d.frame.width, 0.01f)
+        assertEquals(15f, d.frame.width, 0.01f)
         assertEquals(300f + Tuning.ALT_TAPE_END_GAP_DP, d.frame.top, 0.01f)
         assertEquals(1280f - 200f - Tuning.ALT_TAPE_END_GAP_DP, d.frame.bottom, 0.01f)
         // 中央の枠はテープの右の縁から左へ 60dp（左は地図の上に張り出す）
@@ -577,13 +577,17 @@ class AltTapeTest {
         assertFalse(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE_WARN_M, manual))
     }
 
-    /** 20261211-D02: テープの幅 10dp。目盛り・WP の印はテープの中に収まる。V/S のバーとラベルは前と同じくテープの左（矢印は 20261212-D10 からテープの左の外側）。中央の枠の幅は 60dp のまま */
+    /**
+     * 20261211-D02: テープの幅 10dp → 20261214-D01 から 15dp（1.5 倍）。目盛り・WP の印はテープの中に収まる。V/S のバーとラベルは前と同じくテープの左
+     * （矢印は 20261212-D10 からテープの左の外側）。中央の枠の幅は 60dp のまま
+     */
     @Test
     fun thinTapeKeepsItsPartsInside() {
-        assertEquals(10f, Tuning.ALT_TAPE_WIDTH_DP, 0f)
+        assertEquals(15f, Tuning.ALT_TAPE_WIDTH_DP, 0f)
         assertEquals(60f, Tuning.ALT_TAPE_BOX_WIDTH_DP, 0f)
         assertTrue(Tuning.ALT_TAPE_TICK_MAJOR_DP < Tuning.ALT_TAPE_WIDTH_DP)
-        assertTrue(Tuning.ALT_TAPE_TICK_MINOR_DP < Tuning.ALT_TAPE_TICK_MAJOR_DP)
+        assertTrue(Tuning.ALT_TAPE_TICK_MID_DP < Tuning.ALT_TAPE_TICK_MAJOR_DP)
+        assertTrue(Tuning.ALT_TAPE_TICK_FINE_DP < Tuning.ALT_TAPE_TICK_MID_DP)
         assertTrue(Tuning.ALT_TAPE_WP_MARK_DP <= Tuning.ALT_TAPE_WIDTH_DP)
         val d = draw(vsMps = 2.0, wpElev = 520.0)!!
         val a = d.arrow!!
@@ -815,6 +819,83 @@ class AltTapeTest {
         assertEquals(cy, draw(alt = 500.0, agl = -29.0, aglNeg = AglNegative.SHOW)!!.ground!!.lineY!!, 0.01f)
         // 正の AGL は設定によらず同じ
         assertEquals(marks(draw(alt = 500.0, agl = 20.0)!!), marks(draw(alt = 500.0, agl = 20.0, aglNeg = AglNegative.SHOW)!!))
+    }
+
+    /**
+     * 20261214-D01: 細かい目盛り（主な目盛りの間隔の 10 等分）と間の数字（半分の所。40 と 30 の間の 35）。
+     * 高度 500・幅 100（主な目盛り 50 m ごと）: 細かい目盛りは 5 m ごと、間の目盛りは 475・525、主な目盛りは 450・500・550
+     */
+    @Test
+    fun fineTicksAndMidLabels() {
+        val d = draw(c = cfg { it.copy(sea = false) })!!
+        // 値: y から戻す（px/m = h / 100）
+        fun valueOf(t: AltTick) = Math.round(500.0 + (cy - t.y) / (h / 100.0)).toInt()
+        val byKind = d.ticks.groupBy({ it.kind }, ::valueOf)
+        assertEquals(listOf(450, 500, 550), byKind[AltTickKind.MAJOR]!!.sorted())
+        assertEquals(listOf(475, 525), byKind[AltTickKind.MID]!!.sorted())
+        assertEquals((450..550 step 5).filter { it % 25 != 0 }, byKind[AltTickKind.FINE]!!.sorted())
+        // 間の数字は書く（中央の枠・端のラベルと重ならない）
+        assertEquals(setOf("475", "525"), d.ticks.filter { it.kind == AltTickKind.MID }.mapNotNull { it.label }.toSet())
+        // 細かい目盛りに数字はない
+        assertTrue(d.ticks.filter { it.kind == AltTickKind.FINE }.all { it.label == null })
+        // 幅 20（主な目盛り 10 m）: 40 と 30 の間に 35
+        val d20 = draw(alt = 37.0, span = 20, c = cfg { it.copy(sea = false) })!!
+        assertTrue("35" in d20.ticks.filter { it.kind == AltTickKind.MID }.mapNotNull { it.label })
+    }
+
+    /** 詰まるときの減らし方: まず間の数字を消し、まだ詰まるなら細かい線を減らす（10 等分 → 間の目盛りだけ → なし） */
+    @Test
+    fun tickPlanDropsMidLabelsFirstThenFineTicks() {
+        val label = 22f
+        val mid = 18f
+        // 余裕があれば 10 等分と間の数字
+        assertEquals(AltTickPlan(10, true), AltTapeBuilder.tickPlan(300f, label, mid, 1f))
+        // 間の数字が収まらない（半分 20 < 20 + 2）: 間の数字だけ消す（細かい線は 4 px ごとなのでそのまま）
+        assertEquals(AltTickPlan(10, false), AltTapeBuilder.tickPlan(40f, label, mid, 1f))
+        // 細かい線が 4 px より詰まる: 間の目盛りだけ（間の数字は出さない）
+        assertEquals(AltTickPlan(2, false), AltTapeBuilder.tickPlan(39f, 1f, 1f, 1f))
+        // 間の目盛りも詰まる: 主な目盛りだけ
+        assertEquals(AltTickPlan(1, false), AltTapeBuilder.tickPlan(7f, 1f, 1f, 1f))
+        // 間の数字は、細かい線を減らすときには必ず出さない
+        for (px in (1..400).map { it.toFloat() }) {
+            val p = AltTapeBuilder.tickPlan(px, 1f, 1f, 1f)
+            if (p.fineDiv != Tuning.ALT_TAPE_FINE_DIVS.first()) assertFalse("px $px", p.midLabels)
+        }
+    }
+
+    /**
+     * どの幅・文字の大きさ・テープの高さでも、目盛りの数字（主な数字・間の数字）どうしが重ならない。
+     * 細かい目盛りの間隔は ALT_TAPE_FINE_MIN_GAP_DP 以上
+     */
+    @Test
+    fun tickLabelsNeverOverlap() {
+        var midShown = 0
+        var midDropped = 0
+        for (span in AltTape.SPAN_CHOICES_M) for (pct in NavSettings.ALT_TEXT_CHOICES_PCT) for (bandBottom in listOf(0f, 700f, 1000f, 1120f, 1170f)) {
+            for (alt in listOf(0.0, 7.0, 123.4, 500.0, 1999.0)) {
+                val st0 = settings(cfg { it.copy(sea = false) }).copy(altLabelPct = pct)
+                val st = NavState(
+                    fix = f, noFix = false, settings = st0, rangeM = 1000.0, altM = alt, verticalSpeedMpm = 0.0, altTape = AltTapeState(span, null, null),
+                )
+                val d = HudSceneBuilder.build(st, rect, m, HudInsets(), listOf(0f..bandBottom)).altTape ?: continue
+                val labelSp = Tuning.ALT_TAPE_LABEL_SP * pct / 100f
+                fun hh(t: AltTick) = HudSceneBuilder.lineHeight(if (t.kind == AltTickKind.MID) labelSp * Tuning.ALT_TAPE_MID_LABEL_SCALE else labelSp, m) / 2
+                val labeled = d.ticks.filter { it.label != null }.sortedBy { it.labelY }
+                for ((a, b) in labeled.zipWithNext()) {
+                    assertTrue("span $span pct $pct band $bandBottom alt $alt: ${a.label} ${b.label}", b.labelY - a.labelY >= hh(a) + hh(b) - 0.01f)
+                }
+                // 数字はテープの上下の端の中
+                for (t in labeled) assertTrue(t.labelY - hh(t) >= d.frame.top - 0.01f && t.labelY + hh(t) <= d.frame.bottom + 0.01f)
+                // 細かい目盛りを含めた線の間隔
+                val ys = d.ticks.map { it.y }.sorted()
+                val inner = ys.filter { it > d.frame.top + 0.5f && it < d.frame.bottom - 0.5f }
+                for ((a, b) in inner.zipWithNext()) assertTrue("span $span pct $pct band $bandBottom", b - a >= Tuning.ALT_TAPE_FINE_MIN_GAP_DP - 0.01f)
+                if (d.ticks.any { it.kind == AltTickKind.MID && it.label != null }) midShown++
+                if (d.ticks.none { it.kind == AltTickKind.MID && it.label != null }) midDropped++
+            }
+        }
+        // 両方の場合を通っている（低いテープ・大きな文字では間の数字を出さない）
+        assertTrue("shown $midShown dropped $midDropped", midShown > 0 && midDropped > 0)
     }
 }
 

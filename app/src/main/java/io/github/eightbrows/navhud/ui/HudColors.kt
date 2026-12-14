@@ -34,7 +34,7 @@ data class HudPalette(
 
 /**
  * HUD の色（航空機の ND の慣習に合わせる）。色はここ1か所で決める。
- * 基本色は「UI の色」と「地図の色」の2組（それぞれ 白 / 緑 / 琥珀）。マゼンタ（次の WP）・黄と赤（警告）・グレー（無効・NO FIX）は固定。
+ * 基本色は「UI の色」と「地図の色」の2組（それぞれ 白 / 緑 / 琥珀）。マゼンタ（次の WP。地図の WP も）・黄と赤（警告）・グレー（無効・NO FIX）は固定。
  * - UI の色: 上部バー・数値・操作列・WP ボタン列・標高プロファイル・再生の操作列（下の Scale・Caption などの値）
  * - 地図の色: 地図の Canvas に描くもの（ofMap）
  */
@@ -166,8 +166,14 @@ object HudColors {
     /** 次の WP とそこへの線 */
     val Active = Color(0xFFFF4FD8)
 
-    /** 有効な WP（テーマ） */
+    /** 有効な WP（テーマ）: UI の色（WP ボタン列・標高プロファイル） */
     val Wp: Color get() = palette.wp
+
+    /**
+     * 地図の有効な WP（印・名前・WP どうしをつなぐ線）と、軌跡と WP を選ぶ画面のプレビューの WP（点・番号・点線）: マゼンタ
+     * （20261214-D01。前は地図はテーマの色）。次の WP（Active）と同じ色で、HUD の緑・航空機のプリセットの橙・WEAK の黄と見分ける
+     */
+    val WpMap = Color(0xFFFF4FD8)
 
     /** 無効な WP（破線） */
     val WpDisabled = Color(0xFF7A7A7A)
@@ -235,7 +241,7 @@ object HudColors {
     val PreviewTrack = Color(0xFFFFFFFF)
     val PreviewStart = Color(0xFF3DDC84)
     val PreviewEnd = Color(0xFFFF5252)
-    val PreviewWp = Color(0xFFFF4FD8)
+    val PreviewWp = WpMap
 
     /** 描く要素の色（UI の色。標高プロファイルなど） */
     fun of(ink: Ink): Color = of(ink, uiPalette, map = false)
@@ -271,7 +277,7 @@ object HudColors {
         Ink.RING_LABEL -> uiPalette.scale
         Ink.BEARING_LINE -> BearingLine
         Ink.ACTIVE -> Active
-        Ink.WP -> p.wp
+        Ink.WP -> if (map) WpMap else p.wp
         Ink.WP_DISABLED -> WpDisabled
         Ink.WP_REACHED -> if (map) WpReachedMap else WpReached
         Ink.OWNSHIP -> p.ownShip

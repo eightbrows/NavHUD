@@ -280,8 +280,8 @@ class MainLayoutTest {
             assertTrue(b.plus.bottom < strip.top)
             if (tapeOn) {
                 val frame = AltTapeBuilder.frame(rect, reserved, bands, 1f)!!
-                // テープは右端で幅 10dp、操作列の上の端の END_GAP 上まで
-                assertEquals(10f, frame.width, 0.01f)
+                // テープは右端で幅 15dp（20261214-D01 から。前は 10dp）、操作列の上の端の END_GAP 上まで
+                assertEquals(15f, frame.width, 0.01f)
                 assertEquals(w - Tuning.ALT_TAPE_EDGE_GAP_DP, frame.right, 0.01f)
                 assertEquals(span.start - Tuning.ALT_TAPE_END_GAP_DP, frame.bottom, 0.01f)
                 val box = HudRect(frame.right - Tuning.ALT_TAPE_BOX_WIDTH_DP, frame.centerY - 15f, frame.right, frame.centerY + 15f)

@@ -138,10 +138,11 @@ fun TrackPickerSheet(
             Modifier.fillMaxWidth().fillMaxHeight(0.96f).padding(horizontal = 16.dp).padding(bottom = 12.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            // 見出し
+            // 見出し: 右に「読み込む」と「閉じる」（20261214-D01 から「読み込む」はここ。前は中央のブロックの上の行）
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(14.dp).background(dot, CircleShape))
                 Text(stringResource(R.string.picker_title), style = HudText.title, modifier = Modifier.weight(1f))
+                LoadButton(stringResource(R.string.picker_load), enabled = PickLoad.canLoad(picker.selection, picker.now), onClick = actions.onLoad)
                 HudButton(stringResource(R.string.close), actions.onDismiss, small = true)
             }
             // 読み込み中の軌跡（外すのは中央のブロックの ✕ で「なし」にして読み込む）
@@ -297,22 +298,20 @@ private fun PreviewCanvas(pv: PreviewUi, show: PreviewShow) {
 }
 
 /**
- * 中央のブロック: 上の行は右の端に「読み込む」だけ（シアンの地の塗りのボタン。今読み込んでいるものと何も変わっていなければ押せない）。
- * 下の行に今の選択の 2 行（左に ✕、軌跡：… ／ WP：…。ファイル名だけを折り返して全部。
- * 「なし」なら ✕ を出さず「（なし）」）と、右に ☆ / ★
+ * 中央のブロック: 今の選択の 2 行（左に ✕、軌跡：… ／ WP：…。ファイル名だけを折り返して全部。
+ * 「なし」なら ✕ を出さず「（なし）」）と、右に ☆ / ★。「読み込む」は見出しの行（20261214-D01 から。前はこのブロックの上の行）
  */
 @Composable
 private fun SelectionBox(p: TrackPickerUi, actions: PickerActions) {
     Column(Modifier.fillMaxWidth().border(1.dp, HudColors.WpDisabled, RoundedCornerShape(6.dp))) {
-        Row(Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f))
-            LoadButton(stringResource(R.string.picker_load), enabled = PickLoad.canLoad(p.selection, p.now), onClick = actions.onLoad)
-        }
         SelectionLines(p, actions)
     }
 }
 
-/** 「読み込む」（シアンの地の塗りのボタン。押せないときはグレーの枠だけ） */
+/**
+ * 「読み込む」（シアンの地の塗りのボタン。今読み込んでいるものと何も変わっていなければ押せない。押せないときはグレーの枠だけ）。
+ * 見出しの行の「閉じる」の左隣
+ */
 @Composable
 private fun LoadButton(text: String, enabled: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(4.dp)

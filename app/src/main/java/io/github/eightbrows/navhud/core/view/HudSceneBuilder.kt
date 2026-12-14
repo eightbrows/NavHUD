@@ -685,16 +685,16 @@ object HudSceneBuilder {
         // 描く WP: 次の WP から先の hudWpCount 個と、直前に到達した WP を1つ（薄く）
         val shown = visibleWaypoints(wps, next, state.settings.hudWpCount)
 
-        // 描く WP どうしを登録順に結ぶ。無効 WP に触れる区間はグレーの破線、到達済みへの区間は暗め
+        // 描く WP どうしを登録順に結ぶ。無効 WP に触れる区間はグレーの破線、到達済みへの区間は暗めの実線、
+        // ほかは WP の色（地図ではマゼンタ）の細い細かい破線（20261214-D01。前は実線）
         for ((i, j) in shown.zipWithNext()) {
             val a = wps[i]
             val b = wps[j]
-            val (ink, dashed) = when {
-                !a.enabled || !b.enabled -> Ink.WP_DISABLED to true
-                a.reached || b.reached -> Ink.WP_REACHED to false
-                else -> Ink.WP to false
+            segments += when {
+                !a.enabled || !b.enabled -> Segment(pts[i], pts[j], Ink.WP_DISABLED, dashed = true)
+                a.reached || b.reached -> Segment(pts[i], pts[j], Ink.WP_REACHED)
+                else -> Segment(pts[i], pts[j], Ink.WP, fineDash = true)
             }
-            segments += Segment(pts[i], pts[j], ink, dashed)
         }
         // 自機から次の WP への方位線（マゼンタの長い破線。ラバーラインと重なっても、すき間から自機の線が見える）
         if (next != null && ownAt != null && fix != null) segments += Segment(ownAt, pts[next], Ink.ACTIVE, bold = true, longDash = true)
