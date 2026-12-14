@@ -8,7 +8,13 @@ import io.github.eightbrows.navhud.core.io.baseMap
 import io.github.eightbrows.navhud.core.io.mapLine
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.TrackPoint
+import io.github.eightbrows.navhud.core.nav.AltTapeConfig
+import io.github.eightbrows.navhud.core.nav.AltTapeState
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.editPreset
 import io.github.eightbrows.navhud.core.stateAt
+import io.github.eightbrows.navhud.core.wpAt
+import io.github.eightbrows.navhud.core.view.AltTapeBuilder
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudScene
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
@@ -98,5 +104,33 @@ class HudDrawTest {
         // 密度が変わったら作り直す
         val c = draw(s, cache, d = 3f)
         assertNotSame(a.strokes.first { it != null }, c.strokes.first { it != null })
+    }
+
+    /**
+     * 20261214-D02: 前から 高度の印 → 目盛りのラベル → そのほか（地図・WP の印と名前・次の WP の文字・距離環の数字・矢印など）の順に描く。
+     * 描いたものの順（あとのものが前）で、地図の文字 < 目盛りのラベル < 印 になる
+     */
+    @Test
+    fun altitudeMarksAndTickLabelsAreDrawnLast() {
+        val settings = NavSettings().editPreset { it.copy(altTape = AltTapeConfig.CAR.copy(on = true)) }
+        val st = stateAt(listOf(wpAt("道の駅", 400.0, 300.0, ele = 520.0), wpAt("先", 900.0, -200.0)), next = 0, settings = settings)
+            .copy(altM = 500.0, aglM = 80.0, verticalSpeedMpm = -120.0, altTape = AltTapeState(500, 420.0, 520.0))
+        val s = HudSceneBuilder.build(st, rect, baseMap = map)
+        val t = s.altTape!!
+        val lines = draw(s, HudDrawCache()).lines
+        fun textIdx(pred: (String) -> Boolean) = lines.indices.filter { lines[it].startsWith("TEXT ") && pred(lines[it].substringAfter("TEXT \"").substringBefore("\"")) }
+        val labels = t.ticks.mapNotNull { it.label }.toSet()
+        val labelIdx = textIdx { it in labels }
+        // 印の部品（数字・名前・三角）
+        val markParts = t.marks.flatMap { e -> AltTapeBuilder.markParts(e).let { listOfNotNull(it.number, it.name, it.arrow) } }.toSet()
+        val markIdx = textIdx { it in markParts }.filter { "bold=true" in lines[it] }
+        val mapIdx = textIdx { it == "道の駅" || it == "先" }
+        val arrowIdx = lines.indices.filter { lines[it].startsWith("LINE ") && HudColors.Predict.value.toString(16) in lines[it] }
+        assertTrue(labelIdx.isNotEmpty() && markIdx.isNotEmpty() && mapIdx.isNotEmpty() && arrowIdx.isNotEmpty())
+        assertTrue(mapIdx.max() < labelIdx.min())
+        assertTrue(arrowIdx.max() < labelIdx.min())
+        assertTrue(labelIdx.max() < markIdx.min())
+        // 印のあとに描くものはない（印がいちばん前）
+        assertEquals(lines.indices.last { lines[it].startsWith("TEXT ") }, markIdx.max())
     }
 }

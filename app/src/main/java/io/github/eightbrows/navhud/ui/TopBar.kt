@@ -194,22 +194,24 @@ private fun TopBadge(text: String, color: Color, textScale: Float, height: Dp, p
     }
 }
 
-/** 上部バーの一覧の見出し（押せない） */
+/** 上部バーの一覧の見出し（押せない）。設定画面のプリセットの一覧も同じ */
 @Composable
-private fun MenuTitle(text: String) {
+internal fun MenuTitle(text: String) {
     Text(text, style = HudText.mono13.copy(fontSize = 12.sp, color = HudColors.ScaleDim), modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
 }
 
 /**
- * 上部バーの一覧の 1 行: 今のものに「✓」（current が null の行は印の欄なし）。文字はその色（プリセットの色・設定ファイルの色）
+ * 上部バーの一覧の 1 行: 今のものに「✓」（current が null の行は印の欄なし）。文字はその色（プリセットの色・設定ファイルの色）。
+ * 設定画面のプリセットの一覧も同じ（changed なら名前の右に変えた所がある印「•」。20261214-D02）
  */
 @Composable
-private fun MenuRow(text: String, color: Color, current: Boolean?, onClick: () -> Unit) {
+internal fun MenuRow(text: String, color: Color, current: Boolean?, changed: Boolean = false, onClick: () -> Unit) {
     DropdownMenuItem(
         text = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (current != null) Text(if (current) "✓ " else "   ", style = HudText.mono13.copy(fontSize = 15.sp, color = color, fontWeight = FontWeight.Bold))
                 Text(text, style = TextStyle(fontSize = 15.sp, color = color, fontWeight = if (current == true) FontWeight.Bold else FontWeight.Normal))
+                if (changed) Text(" •", style = TextStyle(fontSize = 15.sp, color = HudColors.Changed, fontWeight = FontWeight.Bold))
             }
         },
         onClick = onClick,

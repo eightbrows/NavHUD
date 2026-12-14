@@ -113,6 +113,8 @@ object HudSceneBuilder {
         // テープ（と V/S のバー）と中央の枠は別の箱（テープは細く画面の右端、中央の枠は左へ張り出す）。目盛りのラベルは操作列のボタンにかけない
         val altTape = AltTapeBuilder.build(state, rect, reserved, numberBands, m, avoid = buttonBoxes)
         val tapeBoxes = altTape?.let { t -> AltTapeBuilder.keepOut(t, m.density).map(::boxOf) }.orEmpty()
+        // 高度の印の箱: 次の WP の文字だけが避ける（20261214-D02）
+        val altMarkBoxes = altTape?.let { t -> AltTapeBuilder.markBoxes(t, m).map(::boxOf) }.orEmpty()
         // 数値の表示・ボタン類の範囲（WP の名前・矢印の文字も重ねない）
         val keepOut = numberBands.map { Box(P(rect.centerX, (it.start + it.endInclusive) / 2), rect.width / 2, (it.endInclusive - it.start) / 2) } +
             buttonBoxes.map(::boxOf) + tapeBoxes
@@ -136,7 +138,7 @@ object HudSceneBuilder {
         val pointerBoxes = pointers.map { Box(P(it.tip.x, it.tip.y + it.sizePx / 2), it.sizePx * 0.7f, it.sizePx * 0.7f) }
         val (wpMarks, arrows) = buildWaypoints(
             state, proj, ref, ownAt, arrowFrame, targetFrame(rect, reserved), rect, m, segments, labels, pointerBoxes,
-            keepOut, tapeAware(textFrame(rect, reserved), tapeOn, m), wpMinutesFormat,
+            keepOut, tapeAware(textFrame(rect, reserved), tapeOn, m), wpMinutesFormat, altMarkBoxes,
         )
 
         // 背景地図: 今の R1（縮尺の 1/2）に合う、間引いた段を使う
@@ -672,6 +674,8 @@ object HudSceneBuilder {
         numberBoxes: List<Box> = emptyList(),
         visibleFrame: TargetFrame = TargetFrame(drawFrame, null),
         wpMinutesFormat: String = "%d min",
+        /** 高度の印の箱（次の WP の文字はここを避ける。20261214-D02） */
+        altMarks: List<Box> = emptyList(),
     ): Pair<List<WpMark>, List<EdgeArrow>> {
         // ref: 地図の基準の地点（通常は自機、PAN は PAN の中心、位置がまだないときは前回の位置か皇居）。矢印の距離は自機から。
         // 位置がまだないとき（NO FIX・起動直後）も WP の印・線・名前は描く。自機から次の WP への線と、
@@ -722,6 +726,7 @@ object HudSceneBuilder {
         // 文字: 次の WP は 距離・名前・方位 の3行（画面内でも矢印でも同じ）、ほかは名前だけ。重ねた数値の表示・ボタン類と重なるなら出さない。
         // ただし次の WP の文字は消さない: 置ける所がなければ基準の位置（印の上）に重ねて出し、見える範囲（visibleFrame）に寄せる。
         // 矢印を出す次の WP（重ねた表示の下・描画の枠の外）は、矢印の文字で出す
+        // 次の WP の文字は、高度の印がある高さの範囲も避ける（avoidAltMarks。置ける所がなければ印と重なる。20261214-D02）
         // 文字どうしが重なるなら、次の WP の文字を残し、ほかはルートの順に先に置いた文字を残す（もう一方は印と線だけ）。
         // 重なりは行数分の高さの箱で判定する
         fun linesOf(i: Int) = if (i == next) listOfNotNull(nextMinutes, nextDistance, wps[i].name, nextBearing) else listOf(wps[i].name)
@@ -733,7 +738,11 @@ object HudSceneBuilder {
             val placed = placeWpLines(lines, pts[i], ownShipBox, m, allowBelow = !wp.reached)
                 ?.takeIf { p -> (numberBoxes + nameBoxes).none { it.overlaps(wpTextBox(lines, p, m)) } }
             val nameAt = when {
-                i == next && seen.contains(pts[i]) -> keepVisible(wpTextBox(lines, placed ?: wpLinesAbove(lines, pts[i], m), m), visibleFrame)
+                i == next && seen.contains(pts[i]) -> {
+                    val at = keepVisible(wpTextBox(lines, placed ?: wpLinesAbove(lines, pts[i], m), m), visibleFrame)
+                    // ずらすときは、自分の印（ひし形）にもかけない
+                    avoidAltMarks(wpTextBox(lines, at, m), altMarks, visibleFrame, numberBoxes + ownShipBox + Box(pts[i], m.pointerSize * 0.6f, m.pointerSize * 0.6f), m)
+                }
                 // 矢印を出す次の WP: 文字は矢印の文字だけ（印の文字と2つ出さない）
                 i == next -> null
                 else -> placed
@@ -776,6 +785,7 @@ object HudSceneBuilder {
                     a, inner.outer, obstacles, m,
                 )
                 val textAt = keepVisible(arrowTextBox(lines, placed ?: at, m), visibleFrame)
+                    .let { p -> avoidAltMarks(arrowTextBox(lines, p, m), altMarks, visibleFrame, numberBoxes + ownShipBox, m) }
                 obstacles += arrowTextBox(lines, textAt, m)
                 arrows += EdgeArrow(
                     at = at, lines = lines, textAt = textAt, ink = ink,
@@ -830,6 +840,28 @@ object HudSceneBuilder {
             if (x + b.hw > n.left && y + b.hh > n.top && y - b.hh < n.bottom) x = maxOf(o.left + b.hw, n.left - b.hw)
         }
         return P(x, y)
+    }
+
+    /**
+     * 次の WP の文字の塊 b が高度の印の箱（marks）にかかるなら、かからない所へずらした中心（20261214-D02）。かからなければ b の中心のまま。
+     * 候補は、印ごとの 印の左・印の上・印の下（すき間 ALT_MARK_TEXT_GAP_DP。印がある高さの範囲だけを避ける）と、左と上・下を合わせた所。
+     * 見える範囲 frame に入り、どの印にも、ほかの避ける箱（others: 数値の欄・ボタン類・テープ・自機・その WP の印）にもかからない候補のうち、いちばん近いもの。
+     * 置ける所がなければ動かさない（文字は印と重なる。印が前に描かれる）
+     */
+    internal fun avoidAltMarks(b: Box, marks: List<Box>, frame: TargetFrame, others: List<Box>, m: HudMetrics): P {
+        if (marks.none { it.overlaps(b) }) return b.c
+        val gap = Tuning.ALT_MARK_TEXT_GAP_DP * m.density
+        val at = b.c
+        fun ok(p: P): Boolean {
+            val bb = b.copy(c = p)
+            val v = keepVisible(bb, frame)
+            return kotlin.math.abs(v.x - p.x) < 0.5f && kotlin.math.abs(v.y - p.y) < 0.5f &&
+                marks.none { it.overlaps(bb) } && others.none { it.overlaps(bb) }
+        }
+        val xs = listOf(at.x) + marks.map { k -> k.c.x - k.hw - gap - b.hw }
+        val ys = listOf(at.y) + marks.flatMap { k -> listOf(k.c.y - k.hh - gap - b.hh, k.c.y + k.hh + gap + b.hh) }
+        return xs.flatMap { x -> ys.map { y -> P(x, y) } }
+            .filter(::ok).minByOrNull { (it.x - at.x) * (it.x - at.x) + (it.y - at.y) * (it.y - at.y) } ?: at
     }
 
     /**

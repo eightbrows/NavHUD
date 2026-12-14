@@ -299,16 +299,13 @@ class SettingsOutlineTest {
         for (item in SettingsOutline.MAP_TABLE_ROWS) assertEquals(1, SettingsOutline.tableRow(d.mapRangeOf(item), d.mapRangeOf(item)).count { it.isDefault })
     }
 
-    /** 20261212-D08: 見出しの行の右の「凡例」のダイアログに出す印の説明の 4 行 */
+    /** 20261212-D08: 「凡例」のダイアログに出す印の説明の 4 行（20261214-D02 から「凡例」は上の固定の部分の 2 行目。並びは SettingsTopLayoutTest） */
     @Test
     fun legendHasFourMarks() {
         assertEquals(
             listOf(SettingsOutline.LegendMark.DEFAULT, SettingsOutline.LegendMark.SELECTED, SettingsOutline.LegendMark.CHANGED_PRESET, SettingsOutline.LegendMark.CHANGED_COMMON),
             SettingsOutline.LEGEND,
         )
-        // 「凡例」は見出しの行のいちばん右
-        assertEquals(SettingsOutline.HeaderPart.LEGEND, SettingsOutline.HEADER.last())
-        assertEquals(listOf(SettingsOutline.HeaderPart.BACK, SettingsOutline.HeaderPart.TITLE), SettingsOutline.HEADER.dropLast(1))
         val strings = io.github.eightbrows.navhud.R.string::class.java.fields.map { it.name }.toSet()
         assertTrue("settings_legend" in strings && "settings_note" in strings)
         fun legend(dir: String) = Regex("""<string name="settings_legend">([^<]*)</string>""").find(java.io.File("src/main/res/$dir/strings.xml").readText())!!.groupValues[1]

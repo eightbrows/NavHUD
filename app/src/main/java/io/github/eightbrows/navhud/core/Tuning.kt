@@ -545,11 +545,12 @@ object Tuning {
 
     /**
      * 地図の WP どうしをつなぐ線（まだ到達していない WP の間。色はマゼンタ HudColors.WpMap）: 太さ [dp] と、細かい破線の 線 / すき間 [dp]
-     * （20261214-D01。前は細い線（LINE_THIN_DP）の実線）。自機から次の WP への長い破線（ACTIVE_DASH）・無効 WP の破線（DASH）より細かい
+     * （20261214-D01。前は細い線（LINE_THIN_DP）の実線）。自機から次の WP への長い破線（ACTIVE_DASH）・無効 WP の破線（DASH）と見分けられる細かさ。
+     * 20261214-D02 から線 2・すき間 4（D01 は 3 / 2）
      */
     const val WP_LINE_DP = 1f
-    const val WP_LINE_DASH_ON_DP = 3f
-    const val WP_LINE_DASH_OFF_DP = 2f
+    const val WP_LINE_DASH_ON_DP = 2f
+    const val WP_LINE_DASH_OFF_DP = 4f
 
     // ---- 高度の表示（AltTape・AltTapeBuilder）----
 
@@ -598,6 +599,12 @@ object Tuning {
     const val ALT_TAPE_VS_BAR_DP = 4f
     const val ALT_TAPE_VS_BAR_GAP_DP = 2f
     const val ALT_TAPE_LABEL_GAP_DP = 2f
+
+    /**
+     * 次の WP の文字（分・距離・名前・方位）と高度の印（「80 AGL ▶」など）のすき間 [dp]（20261214-D02）。次の WP の文字は、印がある高さの範囲を
+     * このすき間をあけて避けて置く。印の幅の目安は 1 文字の幅の目安（HUD_LABEL_CHAR_WIDTH_DP。等幅の文字なので三角も 1 文字）
+     */
+    const val ALT_MARK_TEXT_GAP_DP = 2f
 
     /**
      * 目盛りの線の長さ [dp]: 主な目盛り（数字のある所）・間の目盛り（主な目盛りの間隔の半分の所）・細かい目盛り。

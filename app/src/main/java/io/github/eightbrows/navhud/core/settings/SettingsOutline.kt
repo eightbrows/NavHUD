@@ -289,15 +289,14 @@ object SettingsOutline {
     /** 初めて設定画面を開いたときの欄 */
     val DEFAULT_SECTION = SettingsSectionId.NUMBERS
 
-    /** 印の説明（凡例）の行（20261212-D08 から、設定の見出しの行の右の「凡例」で出すダイアログの中だけ。画面には出さない） */
+    /**
+     * 印の説明（凡例）の行（20261212-D08 から、「凡例」で出すダイアログの中だけ。画面には出さない）。
+     * 20261214-D02 から「凡例」は上の固定の部分の 2 行目の右の端（並びは core/view の SettingsTopLayout）。
+     * ダイアログには「変更はすぐ画面に反映され、保存されます。」の文も出す（前は画面の上）
+     */
     enum class LegendMark { DEFAULT, SELECTED, CHANGED_PRESET, CHANGED_COMMON }
 
     val LEGEND: List<LegendMark> = LegendMark.entries
-
-    /** 設定の見出しの行の並び（20261212-D08）: ← 戻る・題・右の端に「凡例」 */
-    enum class HeaderPart { BACK, TITLE, LEGEND }
-
-    val HEADER: List<HeaderPart> = HeaderPart.entries
 
     /** 設定画面に出す欄（目次で選んだ欄だけ。20261212-D08 から、選んでもスクロールしない・短い欄の下を空けない） */
     fun shown(selected: SettingsSectionId): List<SettingsSectionDef> = SECTIONS.filter { it.id == selected }

@@ -6,23 +6,31 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.eightbrows.navhud.R
@@ -38,85 +46,190 @@ import io.github.eightbrows.navhud.core.settings.copyToCustom
 import io.github.eightbrows.navhud.core.settings.customIndex
 import io.github.eightbrows.navhud.core.settings.resetCustom
 import io.github.eightbrows.navhud.core.settings.resetPreset
+import io.github.eightbrows.navhud.core.view.SettingsTopLayout
+import kotlin.math.roundToInt
 
-// ---- 移動のプリセットの帯と確かめの枠----
+// ---- 設定画面の上の固定の部分（移動のプリセット）と確かめの枠 ----
 
 /**
- * 移動のプリセットの帯（設定画面のいちばん上。スクロールしても見える）。
- * 1 行目: プリセットのボタン（変えた所があれば小さな「•」。選んでいるボタンの枠はプリセットの色）。
- * 2 行目: 色の点・「今：自動車」・カスタムなら元・「変えた所 3」（黄色の反転）か「初期値のまま」。
- * 3 行目: 自動車・歩行は「初期値に戻す」（変えた所がないときは押せない）、カスタムは「コピーする…」「初期値に戻す…」
+ * 設定画面の上の固定の部分（スクロールしても見える。20261214-D02 から 3 行。並びは core/view の SettingsTopLayout）。
+ * 1 行目: 題「設定」・中央に選んでいるプリセットのボタン「自動車 ▼」（押すとプリセットの一覧。選ぶとすぐ切り替わって一覧は閉じる）・右に「閉じる」。
+ *   詰まるときは中央のボタンを左へ寄せる（SettingsTopLayout.presetButton）。
+ * 2 行目: 「自動車：初期値のまま」か「自動車：変えた所 3」（黄色の反転）。カスタムなら元（「（元：自動車の初期値）」）。右の端に「凡例」。
+ * 3 行目: 「共通：初期値のまま」か「共通：変えた所 2」（黄色の枠）。右の端に、自動車・歩行・航空機は「初期値に戻す」（変えた所がないときは押せない）、
+ *   カスタムは「コピーする…」「初期値に戻す…」。2 行目と 3 行目の「：」の位置はそろえる（名前の欄は 2 つの名前の長い方の幅）。
+ * 前の「← 戻る」・プリセットのボタンの 2 行・「● 今：自動車」の行はなくした
  */
 @Composable
-internal fun PresetBand(s: NavSettings, language: LanguageMode, onSelect: (TravelMode) -> Unit, onReset: () -> Unit, onResetCustom: () -> Unit, onCopy: () -> Unit) {
+internal fun SettingsTop(
+    s: NavSettings,
+    language: LanguageMode,
+    onSelect: (TravelMode) -> Unit,
+    onReset: () -> Unit,
+    onResetCustom: () -> Unit,
+    onCopy: () -> Unit,
+    onLegend: () -> Unit,
+    onClose: () -> Unit,
+) {
     val mode = s.travelMode
-    val count = s.changedCount(mode)
     val custom = mode.customIndex != null
     Column(
         Modifier
             .fillMaxWidth()
             .background(HudColors.Background)
             .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        // 幅 360dp でも 1 行に入るように、ボタンは小さめ（入らなければ折り返す）
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (m in TravelMode.entries) PresetButton(presetName(m), m == mode, presetColor(m), s.changedCount(m) > 0) { onSelect(m) }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Box(Modifier.align(Alignment.CenterVertically).size(10.dp).background(presetColor(mode), CircleShape))
-            Text(stringResource(R.string.band_now, presetName(mode)), style = HudText.label, modifier = Modifier.align(Alignment.CenterVertically))
-            if (custom) {
-                val base = presetName(s.baseOf(mode))
-                val copied = s.customCopied.getOrNull(mode.customIndex!!) == true
-                Text(
-                    stringResource(if (copied) R.string.band_origin_copied else R.string.band_origin_default, base),
-                    style = HudText.noteSmall.copy(fontSize = 12.sp), modifier = Modifier.align(Alignment.CenterVertically),
-                )
+        HeadRow(s, onSelect, onClose)
+        val names = SettingsTopLayout.STATUS_ROWS.map {
+            when (it) {
+                SettingsTopLayout.StatusRow.PRESET -> presetName(mode)
+                SettingsTopLayout.StatusRow.COMMON -> stringResource(R.string.band_common)
             }
         }
-        // 変えた所の数: 「歩行 変えた所 2 ｜ 共通 変えた所 3」。プリセットは黄色の反転、共通は黄色の枠。0 なら「初期値のまま」
-        val common = s.commonChangedCount(language)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(presetName(mode), style = HudText.noteSmall.copy(fontSize = 12.sp, color = HudColors.Scale), modifier = Modifier.align(Alignment.CenterVertically))
-            if (count > 0) {
-                ChangedText(stringResource(R.string.band_changed, count), Modifier.align(Alignment.CenterVertically))
-            } else {
-                Text(stringResource(R.string.band_unchanged), style = HudText.noteSmall.copy(fontSize = 12.sp), modifier = Modifier.align(Alignment.CenterVertically))
-            }
-            Text("｜", style = HudText.noteSmall.copy(fontSize = 12.sp), modifier = Modifier.align(Alignment.CenterVertically))
-            Text(stringResource(R.string.band_common), style = HudText.noteSmall.copy(fontSize = 12.sp, color = HudColors.Scale), modifier = Modifier.align(Alignment.CenterVertically))
-            if (common > 0) {
-                ChangedText(stringResource(R.string.band_changed, common), Modifier.align(Alignment.CenterVertically), outline = true)
-            } else {
-                Text(stringResource(R.string.band_unchanged), style = HudText.noteSmall.copy(fontSize = 12.sp), modifier = Modifier.align(Alignment.CenterVertically))
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (custom) {
-                HudButton(stringResource(R.string.band_copy), onCopy, small = true)
-                HudButton(stringResource(R.string.band_reset_custom), onResetCustom, small = true)
-            } else {
-                HudButton(stringResource(R.string.band_reset), onReset, enabled = count > 0, small = true)
+        // 名前の欄の幅（「：」をそろえる）
+        val measurer = rememberTextMeasurer()
+        val nameW = with(LocalDensity.current) { names.maxOf { measurer.measure(it, StatusNameStyle).size.width }.toDp() }
+        SettingsTopLayout.STATUS_ROWS.forEachIndexed { i, row ->
+            when (row) {
+                SettingsTopLayout.StatusRow.PRESET -> StatusLine(
+                    names[i], presetColor(mode), nameW, s.changedCount(mode), outline = false,
+                    note = if (custom) {
+                        val copied = s.customCopied.getOrNull(mode.customIndex!!) == true
+                        stringResource(if (copied) R.string.band_origin_copied else R.string.band_origin_default, presetName(s.baseOf(mode)))
+                    } else null,
+                ) { HudButton(stringResource(R.string.settings_legend), onLegend, small = true) }
+                SettingsTopLayout.StatusRow.COMMON -> StatusLine(names[i], HudColors.Scale, nameW, s.commonChangedCount(language), outline = true, note = null) {
+                    if (custom) {
+                        HudButton(stringResource(R.string.band_copy), onCopy, small = true)
+                        HudButton(stringResource(R.string.band_reset_custom), onResetCustom, small = true)
+                    } else {
+                        HudButton(stringResource(R.string.band_reset), onReset, enabled = s.changedCount(mode) > 0, small = true)
+                    }
+                }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(HudColors.Frame))
     }
 }
 
-/** 帯のプリセットのボタン: 選んでいるときはプリセットの色の太い枠。変えた所があれば名前の右に小さな「•」 */
+/** 2 行目・3 行目の名前（「自動車」「共通」）と状態の文字 */
+private val StatusNameStyle get() = HudText.label.copy(fontSize = 13.sp)
+
+/**
+ * 1 行目: 題・中央のプリセットのボタン（一覧）・「閉じる」（FILE の画面と同じ形）。並びは SettingsTopLayout.HEAD、
+ * 中央のボタンの置き場所は SettingsTopLayout.presetButton（行の中央。詰まるときは左へ寄せ、入らなければ名前を … で省く）
+ */
 @Composable
-private fun PresetButton(text: String, on: Boolean, color: Color, changed: Boolean, onClick: () -> Unit) {
+private fun HeadRow(s: NavSettings, onSelect: (TravelMode) -> Unit, onClose: () -> Unit) {
+    val mode = s.travelMode
+    var open by remember { mutableStateOf(false) }
+    val head = SettingsTopLayout.HEAD
+    Layout(
+        content = {
+            for (part in head) when (part) {
+                SettingsTopLayout.HeadPart.TITLE -> Text(stringResource(R.string.settings_title), style = HudText.mono15.copy(fontSize = 18.sp), maxLines = 1)
+                SettingsTopLayout.HeadPart.PRESET -> Box {
+                    PresetMenuButton(presetName(mode), presetColor(mode)) { open = true }
+                    DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                        MenuTitle(stringResource(R.string.topbar_preset_title))
+                        for (m in TravelMode.entries) {
+                            MenuRow(presetName(m), presetColor(m), current = m == mode, changed = s.changedCount(m) > 0) {
+                                open = false
+                                if (m != mode) onSelect(m)
+                            }
+                        }
+                    }
+                }
+                SettingsTopLayout.HeadPart.CLOSE -> HudButton(stringResource(R.string.close), onClose, small = true)
+            }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { ms, c ->
+        val loose = c.copy(minWidth = 0, minHeight = 0)
+        val gap = 8.dp.toPx()
+        val w = c.maxWidth
+        val titleM = ms[head.indexOf(SettingsTopLayout.HeadPart.TITLE)]
+        val presetM = ms[head.indexOf(SettingsTopLayout.HeadPart.PRESET)]
+        val closeM = ms[head.indexOf(SettingsTopLayout.HeadPart.CLOSE)]
+        val close = closeM.measure(loose)
+        val title = titleM.measure(loose.copy(maxWidth = (w - close.width).coerceAtLeast(0)))
+        val closeLeft = (w - close.width).toFloat()
+        val place = SettingsTopLayout.presetButton(w.toFloat(), title.width.toFloat(), presetM.maxIntrinsicWidth(loose.maxHeight).toFloat(), closeLeft, gap)
+        val preset = presetM.measure(loose.copy(maxWidth = place.width.roundToInt()))
+        val h = maxOf(title.height, preset.height, close.height)
+        layout(w, h) {
+            title.place(0, (h - title.height) / 2)
+            preset.place(place.left.roundToInt(), (h - preset.height) / 2)
+            close.place(w - close.width, (h - close.height) / 2)
+        }
+    }
+}
+
+/** 1 行目の中央のボタン: プリセットの色の太い枠と文字、名前の右に「▼」（名前が入らなければ … で省く。▼ は残す） */
+@Composable
+private fun PresetMenuButton(text: String, color: Color, onClick: () -> Unit) {
     val shape = RoundedCornerShape(4.dp)
+    val style = HudText.mono14.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = color)
     Row(
         Modifier
-            .border(if (on) SelectedFrame else 1.dp, if (on) color else HudColors.WpDisabled, shape)
+            .border(SelectedFrame, color, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = HudText.mono14.copy(fontSize = 12.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Normal))
-        if (changed) Text("•", style = HudText.mono14.copy(fontSize = 12.sp, color = HudColors.Changed, fontWeight = FontWeight.Bold))
+        Text(text, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+        Text(" ▼", style = style, maxLines = 1)
+    }
+}
+
+/**
+ * 2 行目・3 行目: 名前（幅 nameW の欄）・「：」・状態（「初期値のまま」か「変えた所 N」。プリセットは黄色の反転、共通は黄色の枠）・
+ * note（カスタムの元）と、右の端のボタン。1 行に入らなければボタンを次の行の右の端へ（SettingsTopLayout.statusWraps）
+ */
+@Composable
+private fun StatusLine(name: String, nameColor: Color, nameW: Dp, changed: Int, outline: Boolean, note: String?, buttons: @Composable () -> Unit) {
+    Layout(
+        content = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(name, style = StatusNameStyle.copy(color = nameColor), maxLines = 1, modifier = Modifier.width(nameW))
+                Text(stringResource(R.string.band_sep), style = StatusNameStyle, maxLines = 1)
+                if (changed > 0) {
+                    ChangedText(stringResource(R.string.band_changed, changed), outline = outline)
+                } else {
+                    Text(stringResource(R.string.band_unchanged), style = StatusNameStyle, maxLines = 1)
+                }
+                note?.let {
+                    Text(
+                        it, style = HudText.noteSmall.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 4.dp).weight(1f, fill = false),
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { buttons() }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    ) { ms, c ->
+        val loose = c.copy(minWidth = 0, minHeight = 0)
+        val w = c.maxWidth
+        val gap = 8.dp.toPx()
+        val right = ms[1].measure(loose)
+        val wraps = SettingsTopLayout.statusWraps(w.toFloat(), ms[0].maxIntrinsicWidth(loose.maxHeight).toFloat(), right.width.toFloat(), gap)
+        if (wraps) {
+            val left = ms[0].measure(loose)
+            val lineGap = 4.dp.roundToPx()
+            layout(w, left.height + lineGap + right.height) {
+                left.place(0, 0)
+                right.place(w - right.width, left.height + lineGap)
+            }
+        } else {
+            val left = ms[0].measure(loose.copy(maxWidth = (w - gap.roundToInt() - right.width).coerceAtLeast(0)))
+            val h = maxOf(left.height, right.height)
+            layout(w, h) {
+                left.place(0, (h - left.height) / 2)
+                right.place(w - right.width, (h - right.height) / 2)
+            }
+        }
     }
 }
 

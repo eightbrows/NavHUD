@@ -168,7 +168,7 @@
     <string name="group_size">大きさと太さ</string>
     <string name="settings_mark_changed">黄色の反転 ＝ 初期値から変えたプリセットの値</string>
     <string name="settings_mark_changed_common">黄色の枠 ＝ 初期値から変えた共通の値</string>
-    <string name="band_now">今：%1$s</string>
+    <string name="band_sep">：</string>
     <string name="band_origin_default">（元：%1$sの初期値）</string>
     <string name="band_origin_copied">（元：今の%1$s）</string>
     <string name="band_changed">変えた所 %1$d</string>

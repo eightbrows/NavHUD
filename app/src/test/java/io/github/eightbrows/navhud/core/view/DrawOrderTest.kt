@@ -85,4 +85,16 @@ class DrawOrderTest {
         assertEquals(s.ownShip!!.at.x, tip.x, 1e-3f)
         assertFalse(s.pointers.isEmpty())
     }
+
+    /**
+     * 20261214-D02: 高度のあたりは、前から 高度の印 → 目盛りのラベル（主な数字と間の数字）→ そのほか の順に描く。
+     * テープの地・塗り・枠・目盛りの線（TAPE）・WP の三角・V/S のバー・矢印・中央の枠の順は前のまま（HUD に描くときの順は HudDrawTest）
+     */
+    @Test
+    fun altitudeMarksThenTickLabelsInFront() {
+        val order = AltTapeLayer.entries
+        assertEquals(AltTapeLayer.MARKS, order.last())
+        assertEquals(AltTapeLayer.LABELS, order[order.size - 2])
+        assertEquals(listOf(AltTapeLayer.TAPE, AltTapeLayer.WP_MARK, AltTapeLayer.VS_BAR, AltTapeLayer.ARROW, AltTapeLayer.BOX), order.dropLast(2))
+    }
 }

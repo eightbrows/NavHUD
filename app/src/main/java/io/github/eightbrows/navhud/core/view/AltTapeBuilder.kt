@@ -22,7 +22,7 @@ import kotlin.math.roundToLong
  * 地表面・次の WP の標高・海面は「80 AGL ▶」「410 WP ▶」「SEA ▶」の印でテープの左から指し、中央の枠の近くなら枠の外へ押し出す
  * （端に止めた印は ▲（上の端）・▼（下の端））。
  * 目盛りの数字と印の文字の大きさは設定（altLabelPct・altMarkPct。中央の枠の数字には効かない）で、重ならないための高さもそれに合わせる。
- * 予測の矢印はテープの左の外側（V/S のバーの左）。描く順は AltTapeLayer（矢印 → 印）。
+ * 予測の矢印はテープの左の外側（V/S のバーの左）。描く順は AltTapeLayer（矢印 → 目盛りのラベル → 印）。
  */
 object AltTapeBuilder {
 
@@ -207,12 +207,33 @@ object AltTapeBuilder {
 
     /**
      * WP の名前・矢印の文字・予測の距離環の文字を置かない所: テープと V/S のバー（上から下まで）、中央の枠。
-     * 目盛りのラベル・高さの印は入れない（地図の上の文字と重なってよい）
+     * 目盛りのラベル・高さの印は入れない（地図の上の文字と重なってよい。印の前に描く。次の WP の文字だけは印を避ける: markBoxes）
      */
     fun keepOut(t: AltTapeDraw, density: Float): List<HudRect> = listOfNotNull(
         HudRect(t.frame.left - (Tuning.ALT_TAPE_VS_BAR_GAP_DP + Tuning.ALT_TAPE_VS_BAR_DP) * density, t.frame.top, t.frame.right, t.frame.bottom),
         t.box?.rect,
     )
+
+    /**
+     * 高度の印（「80 AGL ▶」「1060 WP ▼」「SEA ▶」）の占める箱の目安 [px]（20261214-D02）。右は印の右の端（テープの左の縁）、
+     * 左は印の文字（数字・名前の列・三角）の幅の目安、上下は印の 1 行の高さ。次の WP の文字は、この箱を避けて置く（HudSceneBuilder）。
+     * 名前の列は AGL・SEA・WP のいちばん長い幅、三角は 1 文字（画面の側の markColumns と同じ並び。HUD の文字は等幅。
+     * 1 文字の幅の目安は実際の幅（0.6 字）より少し広い: 「1060 WP ▼」は目安 153px・画面 144px（密度 2）
+     */
+    fun markBoxes(t: AltTapeDraw, m: HudMetrics): List<HudRect> {
+        if (t.marks.isEmpty()) return emptyList()
+        val k = t.markSp / Tuning.HUD_TEXT_METRICS_SP
+        val lh = HudSceneBuilder.lineHeight(t.markSp, m)
+        fun w(s: String) = HudSceneBuilder.textHalfWidth(s, m) * 2
+        val space = w(" ")
+        val name = AltMarkKind.entries.maxOf { w(it.name) }
+        val glyph = m.labelCharWidth
+        return t.marks.map { e ->
+            val number = e.value?.let { w(it.toString()) + space } ?: 0f
+            val left = e.right - (number + name + space + glyph) * k
+            HudRect(e.minLeft?.let { maxOf(left, it) } ?: left, e.y - lh / 2, e.right, e.y + lh / 2)
+        }
+    }
 
     /**
      * テープの枠: 画面の右端（すき間 EDGE_GAP）、数値の欄の下端から、右の操作列の上の端（reserved.rightSpan の上）の
@@ -356,10 +377,11 @@ data class AltTapeDraw(
 )
 
 /**
- * 描く順（先のものが奥）: テープ（地・塗り・目盛りの線・枠）→ 目盛りのラベル → WP の三角 → V/S のバー → 矢印 → 中央の枠 → 印。
- * 画面の側はこの並びのとおりに描く。印は矢印より前
+ * 描く順（先のものが奥）: テープ（地・塗り・目盛りの線・枠）→ WP の三角 → V/S のバー → 矢印 → 中央の枠 → 目盛りのラベル（主な数字と間の数字）→ 印。
+ * 画面の側はこの並びのとおりに描く。高度の表示は HUD のほかのもの（地図・軌跡・WP の印と文字・距離環や方位の数字など）より上に描くので、
+ * 前から 印 → 目盛りのラベル → そのほか の順になる（20261214-D02。前はラベルが WP の三角・V/S のバー・矢印・中央の枠より奥）
  */
-enum class AltTapeLayer { TAPE, LABELS, WP_MARK, VS_BAR, ARROW, BOX, MARKS }
+enum class AltTapeLayer { TAPE, WP_MARK, VS_BAR, ARROW, BOX, LABELS, MARKS }
 
 /** 印の部品: 数字（海面は null）・名前・三角 */
 data class AltMarkParts(val number: String?, val name: String, val arrow: String)

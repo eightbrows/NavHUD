@@ -61,7 +61,8 @@ import kotlinx.coroutines.launch
 /**
  * 設定画面。NavSettings のすべての値を変えられる。変えたらすぐ画面に反映し、保存する。
  *
- * 上に止まるのは設定ファイルの帯と移動のプリセットの帯（PresetBand）。その下はスクロールし、見出し・注意・目次・絞り込みのボタンと、
+ * 上に止まるのは設定ファイルの帯と、上の固定の部分（SettingsTop: 題・プリセットの一覧のボタン・「閉じる」、プリセットと共通の状態、
+ * 「凡例」「初期値に戻す」の 3 行。20261214-D02）。その下はスクロールし、目次・絞り込みのボタンと、
  * 選んだ欄（か、絞り込みに合う項目）だけを出す。並びと中身の項目は core の SettingsOutline・SettingsFilter、1 つの項目の描き方は SettingsItems。
  * どの項目にも「（初期値：…）」を出し、初期値から変えた値は強調する（印の説明は「凡例」のダイアログ）。
  * 「設定を初期値に戻す」はいちばん下（全部のプリセットと共通の値を初期値にする）
@@ -138,15 +139,18 @@ fun SettingsScreen(
     val toToc: () -> Unit = { scope.launch { scroll.animateScrollTo(0) } }
     Box(modifier.fillMaxSize().background(HudColors.Background)) {
         Column(Modifier.fillMaxSize()) {
-            // ほかの設定ファイルを使っているときの帯と、移動のプリセットの帯（スクロールしても見える）
+            // ほかの設定ファイルを使っているときの帯と、上の固定の部分（スクロールしても見える）。
+            // 「閉じる」は前の「← 戻る」と同じ（端末の戻る操作でも閉じる）
             files.activeName?.let { SettingsFileUsingBand(it) }
-            PresetBand(
+            SettingsTop(
                 s,
                 language,
                 onSelect = { m -> onChange { it.selectTravelMode(m) } },
                 onReset = { if (s.bandResetConfirm() != null) dialog = PresetDialog.ResetFixed(s.travelMode, s.changedCount(s.travelMode)) },
                 onResetCustom = { dialog = PresetDialog.ResetCustom(s.travelMode) },
                 onCopy = { dialog = PresetDialog.Copy(s.travelMode) },
+                onLegend = { legend = true },
+                onClose = onBack,
             )
             Column(
                 Modifier
@@ -156,14 +160,6 @@ fun SettingsScreen(
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for (part in SettingsOutline.HEADER) when (part) {
-                        SettingsOutline.HeaderPart.BACK -> HudButton(stringResource(R.string.back), onBack)
-                        SettingsOutline.HeaderPart.TITLE -> Text(stringResource(R.string.settings_title), style = HudText.mono15.copy(fontSize = 18.sp), modifier = Modifier.weight(1f))
-                        SettingsOutline.HeaderPart.LEGEND -> HudButton(stringResource(R.string.settings_legend), { legend = true }, small = true)
-                    }
-                }
-                Text(stringResource(R.string.settings_note), style = HudText.noteSmall)
                 // 目次の欄のボタンと、その下の絞り込みのボタン。どれか 1 つだけを選ぶ
                 val select: (SettingsView) -> Unit = { v ->
                     if (v != view) onView(v)
@@ -345,18 +341,16 @@ private fun Toc(titles: List<String>, selected: Int, marks: List<Boolean>, onJum
 }
 
 /**
- * 絞り込みのボタン（目次の下。目次と同じくスクロールの中）: 1 行目がタグ（#見え方・#WP・#高度・#予測）、
- * 2 行目が状態（変えた項目・試験・廃止予定・新しい項目）。目次の欄のボタンと合わせて、どれか 1 つだけを選ぶ
+ * 絞り込みのボタン（目次の下。目次と同じくスクロールの中）: 「絞り込み」の見出しの下に、タグ（#見え方・#WP・#高度・#予測）・
+ * 状態（変えた項目・試験・廃止予定・新しい項目）の順に全部並べる（折り返しは画面の幅に任せる。20261214-D02。前はタグと状態で行を分けた）。
+ * 目次の欄のボタンと合わせて、どれか 1 つだけを選ぶ
  */
 @Composable
 private fun FilterButtons(view: SettingsView, onSelect: (SettingsView) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.settings_filter), style = HudText.noteSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (b in SettingsFilter.TAG_BUTTONS) Chip(filterTitle(b), on = view == b, cjkHeight = true) { onSelect(b) }
-        }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (b in SettingsFilter.STATE_BUTTONS) Chip(filterTitle(b), on = view == b, cjkHeight = true) { onSelect(b) }
+            for (b in SettingsFilter.TAG_BUTTONS + SettingsFilter.STATE_BUTTONS) Chip(filterTitle(b), on = view == b, cjkHeight = true) { onSelect(b) }
         }
     }
 }
@@ -403,13 +397,14 @@ private fun Section(
 
 /**
  * 印の説明（凡例。「塗り・灰色のマス ＝ 初期値」「水色の枠・水色の丸 ＝ 選んでいる値」など 4 行）。「凡例」のダイアログの中だけ。
- * 見本はボタン・表のマスと同じ描き方の小さな形
+ * 見本はボタン・表のマスと同じ描き方の小さな形。いちばん上に「変更はすぐ画面に反映され、保存されます。」（20261214-D02 から。前は画面の上）
  */
 @Composable
 private fun MarkLegend() {
     val shape = RoundedCornerShape(3.dp)
     val note = HudText.noteSmall.copy(fontSize = 14.sp, lineHeight = 18.sp)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(R.string.settings_note), style = note.copy(color = HudColors.Scale))
         for (m in SettingsOutline.LEGEND) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             when (m) {
                 SettingsOutline.LegendMark.DEFAULT -> {
