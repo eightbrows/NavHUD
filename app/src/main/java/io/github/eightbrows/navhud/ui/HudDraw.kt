@@ -501,7 +501,7 @@ private fun HudPainter.drawLabel(text: String, at: P, color: Color, style: HudTe
 
 /**
  * 高度の表示: 地（半分透ける黒）→ 地表面の塗り → 海面（青の塗りと線）→ 地表面の線 → 目盛り → 枠 →
- * WP の標高の印 → V/S のバー → 矢印 → 中央の枠 → 目盛りのラベル（と上下の記号 ▲▼）→ 印（core の AltTapeLayer）。NO FIX はテープを灰色で（目盛りの線と「---」だけ）
+ * WP の標高の印 → V/S のバー → 矢印 → 中央の枠 → 目盛りのラベル → 印（core の AltTapeLayer）。NO FIX はテープを灰色で（目盛りの線と「---」だけ）
  */
 private fun HudPainter.drawAltTape(t: AltTapeDraw, st: HudStyles, fillPct: Int) {
     val density = st.density
@@ -527,15 +527,14 @@ private fun HudPainter.drawAltTape(t: AltTapeDraw, st: HudStyles, fillPct: Int) 
                     sea.lineY?.let { drawLine(f.left, it, f.right, it, HudColors.AltSea, edgeLine) }
                 }
                 t.ground?.let { g -> g.lineY?.let { drawLine(f.left, it, f.right, it, groundColor(g.ink), edgeLine) } }
-                // 目盛りの線: テープの左の縁から右へ（ラベルはテープの左）
+                // 目盛りの線: テープの左の縁から右へ（ラベルはテープの左）。主な目盛りはテープの幅いっぱいの少し太い線、
+                // 間の目盛りは幅の 6 割、細かい目盛りは短い線（20261215-D01）
                 if (t.tape) {
-                    for (k in t.ticks) {
-                        val len = when (k.kind) {
-                            AltTickKind.MAJOR -> Tuning.ALT_TAPE_TICK_MAJOR_DP
-                            AltTickKind.MID -> Tuning.ALT_TAPE_TICK_MID_DP
-                            AltTickKind.FINE -> Tuning.ALT_TAPE_TICK_FINE_DP
-                        } * density
-                        drawLine(f.left, k.y, f.left + len, k.y, ink, line)
+                    val majorLine = st.stroke(Tuning.ALT_TAPE_TICK_MAJOR_LINE_DP * density)
+                    for (k in t.ticks) when (k.kind) {
+                        AltTickKind.MAJOR -> drawLine(f.left, k.y, f.right, k.y, ink, majorLine)
+                        AltTickKind.MID -> drawLine(f.left, k.y, f.left + f.width * Tuning.ALT_TAPE_TICK_MID_RATIO, k.y, ink, line)
+                        AltTickKind.FINE -> drawLine(f.left, k.y, f.left + Tuning.ALT_TAPE_TICK_FINE_DP * density, k.y, ink, line)
                     }
                 }
             }
@@ -550,8 +549,6 @@ private fun HudPainter.drawAltTape(t: AltTapeDraw, st: HudStyles, fillPct: Int) 
                 val layout = measure(text, style)
                 drawText(layout, t.labelRight - layout.width, k.labelY - layout.height / 2f)
             }
-            // 目盛りの数字の上下の記号（上昇中 ▲・下降中 ▼。20261214-D03）: 印の記号と同じ大きさ（t.markSp の太字）、色は目盛りの数字と同じ
-            for (g in t.trends) drawLabel(g.glyph.glyph, P(g.x, g.y), ink, HudTextStyle(t.markSp, bold = true))
         }
         AltTapeLayer.WP_MARK ->
             t.wpMark?.let { y ->

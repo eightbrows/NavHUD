@@ -150,28 +150,28 @@ class AltTapeTest {
 
     @Test
     fun scaleTicksAndLabelSteps() {
-        // ラベルの刻み = 幅 ÷ 3 以上の 1・2・5 の値。テープの中のラベルは 2〜3 個
-        val steps = AltTape.SPAN_CHOICES_M.associateWith { AltTapeBuilder.labelStepM(it) }
-        assertEquals(mapOf(20 to 10, 50 to 20, 100 to 50, 200 to 100, 500 to 200, 1000 to 500, 2000 to 1000, 5000 to 2000), steps)
-        for (span in AltTape.SPAN_CHOICES_M) {
+        // 刻みの元 = 幅 ÷ 3 以上の 1・2・5 の値（20261215-D01 から手動の 10 m も）
+        val steps = AltTape.MANUAL_SPAN_CHOICES_M.associateWith { AltTapeBuilder.baseStepM(it) }
+        assertEquals(mapOf(10 to 5, 20 to 10, 50 to 20, 100 to 50, 200 to 100, 500 to 200, 1000 to 500, 2000 to 1000, 5000 to 2000), steps)
+        for (span in AltTape.MANUAL_SPAN_CHOICES_M) {
             for (alt in listOf(0.0, 3.0, 123.4, 777.0, 1999.0)) {
-                val d = draw(alt = alt, span = span)!!
-                val majors = d.ticks.filter { it.major }
-                assertTrue("span $span alt $alt", majors.size in 2..3)
+                val d = draw(alt = alt, span = span, c = cfg { it.copy(sea = false) })!!
+                // 主な数字（中央の枠に隠れるものを除く）は 2 つ以上（20261215-D01。海面の印と同じ高さの数字は書かないので、海面は OFF）
+                assertTrue("span $span alt $alt", d.ticks.count { it.major && it.label != null } >= 2)
                 // 目盛りは高度の位置（上が高い）
                 for (t in d.ticks) assertTrue(t.y >= d.frame.top && t.y <= d.frame.bottom)
             }
         }
-        // 高度 500・幅 100: 450・500・550 のラベル（500 は中央の枠に重なるので文字なし。450・550 はテープの端なので中へずらす）。
+        // 高度 500・幅 100: 刻み 50 では 450・550 がテープの端（数字を書けない）、500 が中央の枠で、数字が 1 つも見えないので、刻み 20。
+        // 数字は目盛りの高さに書く（端の数字をテープの中へずらすのは 20261215-D01 でやめた）。
         // 海面の印（20261212-D01。テープの下の外なので下の端）と同じ高さのラベルは書かないので、ここでは海面を OFF にして見る
         val d = draw(c = cfg { it.copy(sea = false) })!!
         val majors = d.ticks.filter { it.major }.sortedBy { it.y }
-        assertEquals(listOf("550", null, "450"), majors.map { it.label })
-        assertEquals(frameTop, majors[0].y, 0.01f)
-        assertTrue(majors[0].labelY > frameTop)
-        assertTrue(majors[2].labelY < frameBottom)
-        // 高度 523: 500・550 のラベル（どちらも書く）
-        assertEquals(listOf("550", "500"), draw(alt = 523.0)!!.ticks.filter { it.major }.sortedBy { it.y }.map { it.label })
+        assertEquals(listOf("540", "520", null, "480", "460"), majors.map { it.label })
+        for (t in majors) assertEquals(t.y, t.labelY, 0.01f)
+        assertEquals(cy - 40 * h / 100, majors[0].y, 0.01f)
+        // 高度 523: 480〜560（どれも書く）
+        assertEquals(listOf("560", "540", "520", "500", "480"), draw(alt = 523.0)!!.ticks.filter { it.major }.sortedBy { it.y }.map { it.label })
         assertEquals("500", d.box!!.text)
         // 中央の枠は四捨五入した整数 m
         assertEquals("1235", draw(alt = 1234.5)!!.box!!.text)
@@ -528,8 +528,11 @@ class AltTapeTest {
         assertEquals(listOf(20, 60, 50), listOf(walk.minSpanM, walk.autoSec, walk.spanM))
         assertEquals(0.5, walk.vsFullMps, 1e-9)
         assertEquals(walk, NavSettings().selectTravelMode(TravelMode.WALK).activePreset.altTape)
-        // 範囲: 最小の幅は手動の幅と同じ選べる値、自動の秒数 10〜120、矢印 5〜30、振れ幅 0.2〜20、警告 10〜500
+        // 範囲: 最小の幅 20〜5000、手動の幅 10〜5000（20261215-D01 から 10 m を足した。小さい順）、自動の秒数 10〜120、矢印 5〜30、
+        // 振れ幅 0.2〜20、警告 10〜500
         assertEquals(listOf(20, 50, 100, 200, 500, 1000, 2000, 5000), AltTape.SPAN_CHOICES_M)
+        assertEquals(listOf(10, 20, 50, 100, 200, 500, 1000, 2000, 5000), AltTape.MANUAL_SPAN_CHOICES_M)
+        assertEquals(AltTape.MANUAL_SPAN_CHOICES_M.sorted(), AltTape.MANUAL_SPAN_CHOICES_M)
         assertEquals(10, AltTape.AUTO_SEC_CHOICES.first()); assertEquals(120, AltTape.AUTO_SEC_CHOICES.last())
         assertEquals(5, AltTape.ARROW_SEC_CHOICES.first()); assertEquals(30, AltTape.ARROW_SEC_CHOICES.last())
         assertEquals(0.2, AltTape.VS_FULL_CHOICES_MPS.first(), 1e-9); assertEquals(20.0, AltTape.VS_FULL_CHOICES_MPS.last(), 1e-9)
@@ -549,6 +552,15 @@ class AltTapeTest {
         assertEquals(50, bad.activePreset.altTape.minSpanM)
         assertEquals(2.0, bad.activePreset.altTape.vsFullMps, 1e-9)
         assertEquals(30, bad.activePreset.altTape.warnM)
+        // 手動の幅: 10 m を選べて保存・読み込みで戻る。10 m より小さい値は 10 m として読む。選べない値（30 m）は初期値（20261215-D01）
+        val ten = NavSettings().editPreset { it.copy(altTape = it.altTape.copy(on = true, auto = false, spanM = 10)) }
+        assertEquals("10", SettingsCodec.encode(ten)["car.altTapeSpanM"])
+        assertEquals(10, SettingsCodec.decode(SettingsCodec.encode(ten)).activePreset.altTape.spanM)
+        for ((v, want) in listOf("5" to 10, "1" to 10, "0" to 10, "-20" to 10, "30" to 100, "20" to 20, "x" to 100)) {
+            assertEquals(v, want, SettingsCodec.decode(enc + mapOf("car.altTapeSpanM" to v)).activePreset.altTape.spanM)
+        }
+        // 自動の最小の幅には 10 m を足さない
+        assertEquals(50, SettingsCodec.decode(enc + mapOf("car.altTapeMinSpanM" to "10")).activePreset.altTape.minSpanM)
     }
 
     @Test
@@ -585,9 +597,10 @@ class AltTapeTest {
     fun thinTapeKeepsItsPartsInside() {
         assertEquals(15f, Tuning.ALT_TAPE_WIDTH_DP, 0f)
         assertEquals(60f, Tuning.ALT_TAPE_BOX_WIDTH_DP, 0f)
-        assertTrue(Tuning.ALT_TAPE_TICK_MAJOR_DP < Tuning.ALT_TAPE_WIDTH_DP)
-        assertTrue(Tuning.ALT_TAPE_TICK_MID_DP < Tuning.ALT_TAPE_TICK_MAJOR_DP)
-        assertTrue(Tuning.ALT_TAPE_TICK_FINE_DP < Tuning.ALT_TAPE_TICK_MID_DP)
+        // 主な目盛りはテープの幅いっぱい（2dp の線）、間の目盛りは幅の 6 割、細かい目盛りはそれより短い（20261215-D01）
+        assertEquals(2f, Tuning.ALT_TAPE_TICK_MAJOR_LINE_DP, 0f)
+        assertEquals(0.6f, Tuning.ALT_TAPE_TICK_MID_RATIO, 0f)
+        assertTrue(Tuning.ALT_TAPE_TICK_FINE_DP < Tuning.ALT_TAPE_TICK_MID_RATIO * Tuning.ALT_TAPE_WIDTH_DP)
         assertTrue(Tuning.ALT_TAPE_WP_MARK_DP <= Tuning.ALT_TAPE_WIDTH_DP)
         val d = draw(vsMps = 2.0, wpElev = 520.0)!!
         val a = d.arrow!!
@@ -823,7 +836,8 @@ class AltTapeTest {
 
     /**
      * 20261214-D01: 細かい目盛り（主な目盛りの間隔の 10 等分）と間の数字（半分の所。40 と 30 の間の 35）。
-     * 高度 500・幅 100（主な目盛り 50 m ごと）: 細かい目盛りは 5 m ごと、間の目盛りは 475・525、主な目盛りは 450・500・550
+     * 高度 500・幅 100（20261215-D01 から主な目盛り 20 m ごと）: 細かい目盛りは 2 m ごと、間の目盛りは 450〜550 の 10 の位が奇数の所、
+     * 主な目盛りは 460〜540。テープの端の 450・550 には数字を書かない
      */
     @Test
     fun fineTicksAndMidLabels() {
@@ -831,16 +845,20 @@ class AltTapeTest {
         // 値: y から戻す（px/m = h / 100）
         fun valueOf(t: AltTick) = Math.round(500.0 + (cy - t.y) / (h / 100.0)).toInt()
         val byKind = d.ticks.groupBy({ it.kind }, ::valueOf)
-        assertEquals(listOf(450, 500, 550), byKind[AltTickKind.MAJOR]!!.sorted())
-        assertEquals(listOf(475, 525), byKind[AltTickKind.MID]!!.sorted())
-        assertEquals((450..550 step 5).filter { it % 25 != 0 }, byKind[AltTickKind.FINE]!!.sorted())
-        // 間の数字は書く（中央の枠・端のラベルと重ならない）
-        assertEquals(setOf("475", "525"), d.ticks.filter { it.kind == AltTickKind.MID }.mapNotNull { it.label }.toSet())
+        assertEquals(listOf(460, 480, 500, 520, 540), byKind[AltTickKind.MAJOR]!!.sorted())
+        assertEquals(listOf(450, 470, 490, 510, 530, 550), byKind[AltTickKind.MID]!!.sorted())
+        assertEquals((450..550 step 2).filter { it % 10 != 0 }, byKind[AltTickKind.FINE]!!.sorted())
+        // 間の数字は書く（中央の枠と重ならない。テープの端の 450・550 は書かない）
+        assertEquals(setOf("470", "490", "510", "530"), d.ticks.filter { it.kind == AltTickKind.MID }.mapNotNull { it.label }.toSet())
         // 細かい目盛りに数字はない
         assertTrue(d.ticks.filter { it.kind == AltTickKind.FINE }.all { it.label == null })
-        // 幅 20（主な目盛り 10 m）: 40 と 30 の間に 35
+        // 幅 50（主な目盛り 20 m）: 40 と 20 の間に 30
+        val d50 = draw(alt = 37.0, span = 50, c = cfg { it.copy(sea = false) })!!
+        assertTrue("30" in d50.ticks.filter { it.kind == AltTickKind.MID }.mapNotNull { it.label })
+        // 幅 20（主な目盛り 5 m）: 間の目盛り 32.5・37.5 などに数字は書かない（整数でない）。35 は主な数字
         val d20 = draw(alt = 37.0, span = 20, c = cfg { it.copy(sea = false) })!!
-        assertTrue("35" in d20.ticks.filter { it.kind == AltTickKind.MID }.mapNotNull { it.label })
+        assertTrue(d20.ticks.filter { it.kind == AltTickKind.MID }.all { it.label == null })
+        assertTrue("35" in d20.ticks.filter { it.major }.mapNotNull { it.label })
     }
 
     /** 詰まるときの減らし方: まず間の数字を消し、まだ詰まるなら細かい線を減らす（10 等分 → 間の目盛りだけ → なし） */

@@ -169,11 +169,9 @@
     <string name="group_size">大きさと太さ</string>
     <string name="settings_mark_changed">黄色の反転 ＝ 初期値から変えたプリセットの値</string>
     <string name="settings_mark_changed_common">黄色の枠 ＝ 初期値から変えた共通の値</string>
-    <string name="band_sep">：</string>
-    <string name="band_origin_default">（元：%1$sの初期値）</string>
-    <string name="band_origin_copied">（元：今の%1$s）</string>
+    <string name="band_origin">（%1$s）</string>
     <string name="band_changed">変えた所 %1$d</string>
-    <string name="band_unchanged">初期値のまま</string>
+    <string name="band_unchanged">初期値</string>
     <string name="band_common">共通</string>
     <string name="dialog_reset_common">共通の値の変えた所 %1$d か所を消して、初期値にします。プリセットの値は変わりません。</string>
     <string name="dialog_reset_common_language">表示言語も「端末に合わせる」になります。</string>

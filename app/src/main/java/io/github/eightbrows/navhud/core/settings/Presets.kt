@@ -8,7 +8,7 @@ import io.github.eightbrows.navhud.core.nav.MapRange
  * 移動のプリセットの決まり（20261121-D03）。Android に依存しない。
  *
  * - どのプリセットも値を変えられる。変えたかどうかは、自動車は自動車の初期値、歩行は歩行の初期値、
- *   カスタムは元（自動車か歩行）の初期値と比べる。共通の値はアプリの初期値（NavSettings()）と比べる。
+ *   カスタムは元（自動車・歩行・航空機のどれか）の初期値と比べる（コピーで今の値を写したときも、写した値を元の初期値と比べる。20261215-D01 に確かめた）。共通の値はアプリの初期値（NavSettings()）と比べる。
  * - 端末には初期値から変えた所だけを保存する（SettingsCodec）。変えていない項目は、アプリの初期値が変わったら新しい値に付いていく。
  * - 初期値と同じ値に戻せば、変えた所ではなくなる（いつも初期値と比べるので、別に覚えない）。
  */
@@ -87,15 +87,15 @@ fun NavSettings.commonChangedCount(language: LanguageMode = LanguageMode.SYSTEM,
 
 /**
  * 確かめの枠の種類（20261121-D04 で、設定画面の決まりを core に移した）。
- * RESET_PRESET: 自動車・歩行・航空機を初期値に戻す、RESET_CUSTOM: カスタムを自動車 / 歩行の初期値に、
+ * RESET_PRESET: 自動車・歩行・航空機を初期値に戻す、RESET_CUSTOM: カスタムを自動車・歩行・航空機のどれかの初期値に、
  * RESET_COMMON: 共通の値（と表示言語）を初期値に戻す（20261214-D03）、COPY_OVERWRITE: コピーで変えた所を消すときの確かめ。
  * 前の RESET_ALL（設定画面のいちばん下の「設定を初期値に戻す」）は 20261214-D03 でなくした
  */
 enum class ConfirmKind { RESET_PRESET, RESET_CUSTOM, RESET_COMMON, COPY_OVERWRITE }
 
 /**
- * 設定画面の上の 2 行目（選んでいるプリセットの「変えた所 N」）を長押ししたときの確かめ（20261214-D03。前は帯の「初期値に戻す」）。
- * 変えた所がなければ null（「初期値のまま」は長押ししても何もしない）。カスタムは元を選ぶ確かめ
+ * 設定画面の上の左の札（選んでいるプリセットの「変えた所 N」）を長押ししたときの確かめ（20261214-D03。前は帯の「初期値に戻す」）。
+ * 変えた所がなければ null（「初期値」の札は長押ししても何もしない）。カスタムは元を選ぶ確かめ
  */
 fun NavSettings.presetResetConfirm(): ConfirmKind? = when {
     changedCount(travelMode) == 0 -> null
@@ -103,7 +103,7 @@ fun NavSettings.presetResetConfirm(): ConfirmKind? = when {
     else -> ConfirmKind.RESET_PRESET
 }
 
-/** 3 行目（共通の「変えた所 N」）を長押ししたときの確かめ（20261214-D03）。変えた所（表示言語も数える）がなければ null */
+/** 右の札（共通の「変えた所 N」）を長押ししたときの確かめ（20261214-D03）。変えた所（表示言語も数える）がなければ null */
 fun NavSettings.commonResetConfirm(language: LanguageMode = LanguageMode.SYSTEM): ConfirmKind? =
     if (commonChangedCount(language) > 0) ConfirmKind.RESET_COMMON else null
 
@@ -130,7 +130,7 @@ fun NavSettings.resetPreset(m: TravelMode, d: SettingsDefaults = SettingsDefault
     return withPreset(m, d.of(m))
 }
 
-/** カスタムを、元 base（自動車か歩行）の初期値にする（変えた所は消える。元も base になる） */
+/** カスタムを、元 base（自動車・歩行・航空機）の初期値にする（変えた所は消える。元も base になる） */
 fun NavSettings.resetCustom(m: TravelMode, base: TravelMode, d: SettingsDefaults = SettingsDefaults.CURRENT): NavSettings {
     val i = m.customIndex!!
     require(base in TravelMode.FIXED)
@@ -140,7 +140,10 @@ fun NavSettings.resetCustom(m: TravelMode, base: TravelMode, d: SettingsDefaults
     ).withPreset(m, d.of(base))
 }
 
-/** カスタムに、今の自動車・今の歩行の値（変えた所も含めて）を入れる。元はそのプリセットになる */
+/**
+ * カスタムに、今の自動車・歩行・航空機の値（変えた所も含めて）を入れる。元はそのプリセットになり、写した値の変えた所は
+ * 元の初期値と比べて数える（画面の元の名前は「（航空機）」。20261215-D01 から「今の」は付けない）
+ */
 fun NavSettings.copyToCustom(m: TravelMode, src: TravelMode): NavSettings {
     val i = m.customIndex!!
     require(src in TravelMode.FIXED)

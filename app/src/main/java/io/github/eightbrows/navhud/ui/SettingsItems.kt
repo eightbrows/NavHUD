@@ -544,7 +544,7 @@ private fun ItemScope.AltItems() {
         SettingKey.ALT_TAPE_SPAN -> Stepper(
             title(), "${s.activePreset.altTape.spanM} m", note = stringResource(R.string.alt_tape_span_note),
             defaultText = "${def.activePreset.altTape.spanM} m", changed = changed,
-        ) { d -> onPreset { it.copy(altTape = it.altTape.copy(spanM = stepChoice(AltTape.SPAN_CHOICES_M, it.altTape.spanM, d))) } }
+        ) { d -> onPreset { it.copy(altTape = it.altTape.copy(spanM = stepChoice(AltTape.MANUAL_SPAN_CHOICES_M, it.altTape.spanM, d))) } }
         // 矢印の秒数: 5〜30 秒、5 秒刻み
         SettingKey.ALT_TAPE_ARROW_SEC -> Stepper(
             title(), seconds(s.activePreset.altTape.arrowSec), note = stringResource(R.string.alt_tape_arrow_sec_note),

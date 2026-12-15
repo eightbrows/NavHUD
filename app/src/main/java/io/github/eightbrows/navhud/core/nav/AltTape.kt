@@ -7,7 +7,8 @@ import kotlin.math.abs
  * 高度の表示（20261210-D03）の設定（移動のプリセットの値）。Android に依存しない。見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定には使わない。
  * - on: 全体の ON / OFF（初期値はどのプリセットも OFF）
  * - 部品の ON / OFF: テープ（目盛りと中央の枠）・V/S のバー・矢印・WP の標高の印・地表面・海面・地面に近づいたときの色（これだけ初期値 OFF）
- * - 目盛り: 自動（auto）/ 手動。手動の幅 spanM、自動の最小の幅 minSpanM と秒数 autoSec（テープ全体の幅 [m]。AltTape.SPAN_CHOICES_M から選ぶ）
+ * - 目盛り: 自動（auto）/ 手動。手動の幅 spanM（AltTape.MANUAL_SPAN_CHOICES_M から選ぶ。下限 10 m）、自動の最小の幅 minSpanM と秒数 autoSec
+ *   （テープ全体の幅 [m]。最小の幅は AltTape.SPAN_CHOICES_M から選ぶ）
  * - 矢印の秒数 arrowSec、V/S のバーの振れ幅 vsFullMps（バーが端まで伸びる V/S [m/s]）、警告の高さ warnM（AGL がこれ未満で地表面の線を赤）
  */
 data class AltTapeConfig(
@@ -70,8 +71,14 @@ object AltFill {
 
 /** 高度の表示の決まり（20261210-D03）。Android に依存しない */
 object AltTape {
-    /** テープ全体の幅の選べる値 [m]（手動の幅・自動の最小の幅） */
+    /** テープ全体の幅の選べる値 [m]（自動の最小の幅・自動で選ぶ幅） */
     val SPAN_CHOICES_M: List<Int> = Tuning.ALT_TAPE_SPAN_CHOICES_M
+
+    /** 手動の幅の選べる値 [m]（20261215-D01 から 10 m からで、自動の幅の選べる値に 10 m を足したもの） */
+    val MANUAL_SPAN_CHOICES_M: List<Int> = Tuning.ALT_TAPE_MANUAL_SPAN_CHOICES_M
+
+    /** 手動の幅の保存の値を読む: 下限 10 m より小さい値は 10 m、ほかは選べる値ならそのまま・選べない値なら def（20261215-D01） */
+    fun readManualSpanM(v: Int, def: Int): Int = if (v < MANUAL_SPAN_CHOICES_M.first()) MANUAL_SPAN_CHOICES_M.first() else if (v in MANUAL_SPAN_CHOICES_M) v else def
 
     /** 自動の秒数の選べる値 [秒]（10〜120・10 秒刻み） */
     val AUTO_SEC_CHOICES: List<Int> = (10..120 step 10).toList()

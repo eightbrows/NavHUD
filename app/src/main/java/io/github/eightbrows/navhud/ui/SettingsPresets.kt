@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -24,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
@@ -39,9 +39,7 @@ import io.github.eightbrows.navhud.core.settings.ConfirmKind
 import io.github.eightbrows.navhud.core.settings.LanguageMode
 import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.settings.TravelMode
-import io.github.eightbrows.navhud.core.settings.baseOf
 import io.github.eightbrows.navhud.core.settings.changedCount
-import io.github.eightbrows.navhud.core.settings.commonChangedCount
 import io.github.eightbrows.navhud.core.settings.copyConfirm
 import io.github.eightbrows.navhud.core.settings.copyToCustom
 import io.github.eightbrows.navhud.core.settings.customIndex
@@ -53,28 +51,26 @@ import kotlin.math.roundToInt
 // ---- 設定画面の上の固定の部分（移動のプリセット）と確かめの枠 ----
 
 /**
- * 設定画面の上の固定の部分（スクロールしても見える。20261214-D02 から 3 行。並びは core/view の SettingsTopLayout）。
- * 1 行目: 行を 4 等分した升目に、題「設定」・選んでいるプリセットのボタン「自動車 ▼」（押すとプリセットの一覧。選ぶとすぐ切り替わって一覧は閉じる。
- *   カスタムのときは一覧のいちばん下に「コピーする…」）・「凡例」・「閉じる」（20261214-D03）。
- * 2 行目: 「自動車：初期値のまま」か「自動車：変えた所 3」（黄色の反転）。カスタムなら元（「（元：自動車の初期値）」）。
- * 3 行目: 「共通：初期値のまま」か「共通：変えた所 2」（黄色の枠）。2 行目と 3 行目の「：」の位置はそろえる（名前の欄は 2 つの名前の長い方の幅）。
- * 「変えた所 N」を長押しすると、初期値に戻す確かめ（2 行目はそのプリセット、3 行目は共通の値。20261214-D03 から。前は右の端のボタン）
+ * 設定画面の上の固定の部分（スクロールしても見える。並びは core/view の SettingsTopLayout）。
+ * 1 行目: 題「設定」（左の端）・選んでいるプリセットのボタン「自動車 ▼」（行の中央。押すとプリセットの一覧。選ぶとすぐ切り替わって一覧は閉じる。
+ *   カスタムのときは一覧のいちばん下に「コピーする…」）・「閉じる」（右の端）。20261215-D01 から「凡例」は目次の見出しの行。
+ * その下: 2 つの列。左はプリセットの名前（プリセットの色）と札、右は「共通」と札。札は「初期値」か「変えた所 N」（黄色の枠）で、
+ *   カスタムなら 2 行目に元のプリセットの名前（「（航空機）」）。「変えた所 N」の札は全体の長押しで初期値に戻す確かめ
+ *   （左はそのプリセット、右は共通の値。20261214-D03 から）
  */
 @Composable
 internal fun SettingsTop(
     s: NavSettings,
     language: LanguageMode,
     onSelect: (TravelMode) -> Unit,
-    /** 2 行目の「変えた所 N」の長押し */
+    /** 左の札（プリセット）の長押し */
     onResetPreset: () -> Unit,
-    /** 3 行目の「変えた所 N」の長押し */
+    /** 右の札（共通）の長押し */
     onResetCommon: () -> Unit,
     onCopy: () -> Unit,
-    onLegend: () -> Unit,
     onClose: () -> Unit,
 ) {
     val mode = s.travelMode
-    val custom = mode.customIndex != null
     Column(
         Modifier
             .fillMaxWidth()
@@ -82,53 +78,54 @@ internal fun SettingsTop(
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        HeadRow(s, onSelect, onCopy, onLegend, onClose)
-        val names = SettingsTopLayout.STATUS_ROWS.map {
-            when (it) {
-                SettingsTopLayout.StatusRow.PRESET -> presetName(mode)
-                SettingsTopLayout.StatusRow.COMMON -> stringResource(R.string.band_common)
-            }
-        }
-        // 名前の欄の幅（「：」をそろえる）
+        HeadRow(s, onSelect, onCopy, onClose)
+        // 札の高さ: 2 行の文字が入る高さ（どの札も同じ。長押ししやすいように 44dp 以上）
         val measurer = rememberTextMeasurer()
-        val nameW = with(LocalDensity.current) { names.maxOf { measurer.measure(it, StatusNameStyle).size.width }.toDp() }
-        SettingsTopLayout.STATUS_ROWS.forEachIndexed { i, row ->
-            when (row) {
-                SettingsTopLayout.StatusRow.PRESET -> StatusLine(
-                    names[i], presetColor(mode), nameW, s.changedCount(mode), outline = false,
-                    note = if (custom) {
-                        val copied = s.customCopied.getOrNull(mode.customIndex!!) == true
-                        stringResource(if (copied) R.string.band_origin_copied else R.string.band_origin_default, presetName(s.baseOf(mode)))
-                    } else null,
-                    onLongPress = onResetPreset,
-                )
-                SettingsTopLayout.StatusRow.COMMON -> StatusLine(
-                    names[i], HudColors.Scale, nameW, s.commonChangedCount(language), outline = true, note = null, onLongPress = onResetCommon,
-                )
+        val density = LocalDensity.current
+        val chipH = with(density) {
+            SettingsTopLayout.chipHeight(
+                measurer.measure("0", ChipStyle).size.height.toFloat(), measurer.measure("0", ChipNoteStyle).size.height.toFloat(),
+                ChipPadV.toPx(), SettingsTopLayout.CHIP_MIN_HEIGHT_DP.dp.toPx(),
+            ).toDp()
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            for (col in SettingsTopLayout.STATUS_COLUMNS) {
+                val chip = SettingsTopLayout.statusChip(s, col, language)
+                when (col) {
+                    SettingsTopLayout.StatusColumn.PRESET ->
+                        StatusColumn(presetName(mode), presetColor(mode), chip, chipH, onResetPreset, Modifier.weight(1f))
+                    SettingsTopLayout.StatusColumn.COMMON ->
+                        StatusColumn(stringResource(R.string.band_common), HudColors.Scale, chip, chipH, onResetCommon, Modifier.weight(1f))
+                }
             }
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(HudColors.Frame))
     }
 }
 
-/** 2 行目・3 行目の名前（「自動車」「共通」）と状態の文字 */
+/** 札の列の上の名前（「自動車」「共通」） */
 private val StatusNameStyle get() = HudText.label.copy(fontSize = 13.sp)
 
+/** 札の 1 行目（「初期値」「変えた所 N」）と 2 行目（カスタムの元「（航空機）」。小さく灰色） */
+private val ChipStyle get() = HudText.mono14.copy(fontSize = 13.sp, fontWeight = FontWeight.Bold)
+private val ChipNoteStyle get() = HudText.noteSmall.copy(fontSize = 11.sp, lineHeight = 13.sp)
+
+/** 札の上下の余白 */
+private val ChipPadV = 4.dp
+
 /**
- * 1 行目: 4 等分の升目に 題・プリセットのボタン（一覧）・「凡例」・「閉じる」（FILE の画面と同じ形）。並びは SettingsTopLayout.HEAD、
- * 置き場所は SettingsTopLayout.headPlace（題は升目の左、ほかは升目の中央。升目に入らなければ縮め、プリセットの名前は … で省く）
+ * 1 行目: 題（左の端）・プリセットのボタン（中央。一覧）・「閉じる」（右の端）（FILE の画面と同じ形）。置き場所は SettingsTopLayout.headPlaces
+ * （プリセットのボタンは名前が切れずに入る幅。題・「閉じる」とすき間 8dp をあけて入らないときだけ縮め、名前を … で省く）
  */
 @Composable
-private fun HeadRow(s: NavSettings, onSelect: (TravelMode) -> Unit, onCopy: () -> Unit, onLegend: () -> Unit, onClose: () -> Unit) {
+private fun HeadRow(s: NavSettings, onSelect: (TravelMode) -> Unit, onCopy: () -> Unit, onClose: () -> Unit) {
     val mode = s.travelMode
     var open by remember { mutableStateOf(false) }
     val head = SettingsTopLayout.HEAD
     Layout(
         content = {
             for (part in head) when (part) {
-                SettingsTopLayout.HeadPart.TITLE -> Text(
-                    stringResource(R.string.settings_title), style = HudText.mono15.copy(fontSize = 18.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                SettingsTopLayout.HeadPart.TITLE -> Text(stringResource(R.string.settings_title), style = HudText.mono15.copy(fontSize = 18.sp), maxLines = 1)
                 SettingsTopLayout.HeadPart.PRESET -> Box {
                     PresetMenuButton(presetName(mode), presetColor(mode)) { open = true }
                     DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -149,19 +146,19 @@ private fun HeadRow(s: NavSettings, onSelect: (TravelMode) -> Unit, onCopy: () -
                         }
                     }
                 }
-                SettingsTopLayout.HeadPart.LEGEND -> HudButton(stringResource(R.string.settings_legend), onLegend, small = true)
                 SettingsTopLayout.HeadPart.CLOSE -> HudButton(stringResource(R.string.close), onClose, small = true)
             }
         },
         modifier = Modifier.fillMaxWidth(),
     ) { ms, c ->
         val loose = c.copy(minWidth = 0, minHeight = 0)
-        val gap = 8.dp.toPx()
         val w = c.maxWidth
-        val placed = head.mapIndexed { i, part ->
-            val place = SettingsTopLayout.headPlace(w.toFloat(), part, ms[i].maxIntrinsicWidth(loose.maxHeight).toFloat(), gap)
-            place to ms[i].measure(loose.copy(maxWidth = place.width.roundToInt()))
-        }
+        val wanted = head.mapIndexed { i, _ -> ms[i].maxIntrinsicWidth(loose.maxHeight).toFloat() }
+        val places = SettingsTopLayout.headPlaces(
+            w.toFloat(), wanted[head.indexOf(SettingsTopLayout.HeadPart.TITLE)], wanted[head.indexOf(SettingsTopLayout.HeadPart.PRESET)],
+            wanted[head.indexOf(SettingsTopLayout.HeadPart.CLOSE)], 8.dp.toPx(),
+        )
+        val placed = head.indices.map { i -> places[i] to ms[i].measure(loose.copy(maxWidth = places[i].width.roundToInt())) }
         val h = placed.maxOf { it.second.height }
         layout(w, h) {
             for ((place, p) in placed) p.place(place.left.roundToInt(), (h - p.height) / 2)
@@ -178,7 +175,7 @@ private fun PresetMenuButton(text: String, color: Color, onClick: () -> Unit) {
         Modifier
             .border(SelectedFrame, color, shape)
             .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 4.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(text, style = style, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -187,28 +184,38 @@ private fun PresetMenuButton(text: String, color: Color, onClick: () -> Unit) {
 }
 
 /**
- * 2 行目・3 行目: 名前（幅 nameW の欄）・「：」・状態（「初期値のまま」か「変えた所 N」。プリセットは黄色の反転、共通は黄色の枠）・
- * note（カスタムの元。入らなければ … で省く）。「変えた所 N」は Android のふつうの長押しで onLongPress（初期値に戻す確かめ）。
- * 「初期値のまま」は長押ししても何もしない
+ * 札の列: 上に名前（name。nameColor）、その下に札（高さ chipH）。札は「初期値」（灰色の枠）か「変えた所 N」（黄色の枠）で、
+ * カスタムなら 2 行目に元（「（航空機）」。小さく灰色）。「変えた所 N」の札は全体が Android のふつうの長押しで onLongPress
+ * （初期値に戻す確かめ）。「初期値」の札は長押ししても何もしない
  */
 @Composable
-private fun StatusLine(name: String, nameColor: Color, nameW: Dp, changed: Int, outline: Boolean, note: String?, onLongPress: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(name, style = StatusNameStyle.copy(color = nameColor), maxLines = 1, modifier = Modifier.width(nameW))
-        Text(stringResource(R.string.band_sep), style = StatusNameStyle, maxLines = 1)
-        if (changed > 0) {
-            ChangedText(
-                stringResource(R.string.band_changed, changed), outline = outline,
-                modifier = Modifier.combinedClickable(onClick = {}, onLongClick = onLongPress, onLongClickLabel = stringResource(R.string.band_reset)),
-            )
-        } else {
-            Text(stringResource(R.string.band_unchanged), style = StatusNameStyle, maxLines = 1)
+private fun StatusColumn(name: String, nameColor: Color, chip: SettingsTopLayout.StatusChip, chipH: Dp, onLongPress: () -> Unit, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(name, style = StatusNameStyle.copy(color = nameColor), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        val shape = RoundedCornerShape(4.dp)
+        val frame = if (chip.resettable) HudColors.Changed else HudColors.ScaleDim
+        val press = if (!chip.resettable) Modifier else {
+            Modifier.combinedClickable(onClick = {}, onLongClick = onLongPress, onLongClickLabel = stringResource(R.string.band_reset))
         }
-        note?.let {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .height(chipH)
+                .clip(shape)
+                .border(if (chip.resettable) 1.5.dp else 1.dp, frame, shape)
+                .then(press)
+                .padding(horizontal = 8.dp, vertical = ChipPadV),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(
-                it, style = HudText.noteSmall.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 4.dp).weight(1f, fill = false),
+                if (chip.resettable) stringResource(R.string.band_changed, chip.changed) else stringResource(R.string.band_unchanged),
+                style = ChipStyle.copy(color = if (chip.resettable) HudColors.Changed else HudColors.Scale),
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
+            chip.origin?.let {
+                Text(stringResource(R.string.band_origin, presetName(it)), style = ChipNoteStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

@@ -554,8 +554,14 @@ object Tuning {
 
     // ---- 高度の表示（AltTape・AltTapeBuilder）----
 
-    /** テープ全体の幅の選べる値 [m]（手動の幅・自動の最小の幅・自動で選ぶ幅） */
+    /** テープ全体の幅の選べる値 [m]（自動の最小の幅・自動で選ぶ幅） */
     val ALT_TAPE_SPAN_CHOICES_M = listOf(20, 50, 100, 200, 500, 1000, 2000, 5000)
+
+    /**
+     * 手動の幅の選べる値 [m]（20261215-D01 から いちばん小さい値は 10 m。自動の幅の選べる値に 10 m を足したもの）。
+     * 前の保存・設定ファイルに 10 m より小さい値があれば、読むときに 10 m にする
+     */
+    val ALT_TAPE_MANUAL_SPAN_CHOICES_M = listOf(10) + ALT_TAPE_SPAN_CHOICES_M
 
     /** 自動車の初期値: 最小の幅 50 m・自動の秒数 30 秒・手動の幅 100 m・V/S の振れ幅 2 m/s */
     const val CAR_ALT_TAPE_MIN_SPAN_M = 50
@@ -606,13 +612,20 @@ object Tuning {
      */
     const val ALT_MARK_TEXT_GAP_DP = 2f
 
-    /**
-     * 目盛りの線の長さ [dp]: 主な目盛り（数字のある所）・間の目盛り（主な目盛りの間隔の半分の所）・細かい目盛り。
-     * テープの左の縁から右へ（20261214-D01 からテープの幅 15dp に合わせる。前は 10dp の幅で 6・3）
-     */
-    const val ALT_TAPE_TICK_MAJOR_DP = 9f
-    const val ALT_TAPE_TICK_MID_DP = 6f
+    /** 細かい目盛りの線の長さ [dp]（テープの左の縁から右へ） */
     const val ALT_TAPE_TICK_FINE_DP = 3f
+
+    /** 主な目盛りの線の太さ [dp]（20261215-D01 から テープの幅いっぱいに引く。前は 9dp の長さで細い線） */
+    const val ALT_TAPE_TICK_MAJOR_LINE_DP = 2f
+
+    /** 間の目盛りの線の長さ（テープの幅に対する割合。20261215-D01。前は 6dp） */
+    const val ALT_TAPE_TICK_MID_RATIO = 0.6f
+
+    /**
+     * 目盛りの数字とテープの上下の端の余裕 [dp] の下限（20261215-D01）: いちばん上の数字の上・いちばん下の数字の下に、細かい目盛り 1 つ分
+     * （主な目盛りの間隔 ÷ 10）の余裕を取る。それがこれより小さいときはこの値
+     */
+    const val ALT_TAPE_LABEL_END_MIN_DP = 2f
 
     /**
      * 細かい目盛りの分け方（主な目盛りの間隔をいくつに分けるか）: 詰まっていなければ最初の値（10 等分）、
@@ -653,12 +666,6 @@ object Tuning {
     const val ALT_TAPE_ARROW_X_DP = 11f
     const val ALT_TAPE_ARROW_HEAD_DP = 5f
     const val ALT_TAPE_ARROW_MIN_DP = 4f
-
-    /**
-     * 目盛りの数字の上下の記号（▲ 上昇・▼ 下降。20261214-D03）を出す V/S の大きさの下限 [m/min]。これより小さい（ほぼ 0）なら出さない。
-     * 矢印には V/S の下限がない（短すぎる矢印を描かないだけ: ALT_TAPE_ARROW_MIN_DP）ので、別に決めた
-     */
-    const val ALT_TAPE_TREND_MIN_MPM = 10.0
 
     /** WP の標高の印（マゼンタの三角）の大きさ [dp]（テープの幅に収める） */
     const val ALT_TAPE_WP_MARK_DP = 6f

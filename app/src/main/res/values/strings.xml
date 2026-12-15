@@ -171,9 +171,7 @@
     <string name="group_size">Size &amp; width</string>
     <string name="settings_mark_changed">Yellow fill = preset value changed from the default</string>
     <string name="settings_mark_changed_common">Yellow frame = common value changed from the default</string>
-    <string name="band_sep">: </string>
-    <string name="band_origin_default">(from: %1$s defaults)</string>
-    <string name="band_origin_copied">(from: current %1$s)</string>
+    <string name="band_origin">(%1$s)</string>
     <string name="band_changed">Changed: %1$d</string>
     <string name="band_unchanged">Defaults</string>
     <string name="band_common">Common</string>

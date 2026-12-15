@@ -63,11 +63,11 @@ import kotlinx.coroutines.launch
 /**
  * 設定画面。NavSettings のすべての値を変えられる。変えたらすぐ画面に反映し、保存する。
  *
- * 上に止まるのは設定ファイルの帯と、上の固定の部分（SettingsTop: 題・プリセットの一覧のボタン・「凡例」・「閉じる」、プリセットの状態、
- * 共通の状態の 3 行。20261214-D02。20261214-D03 から 1 行目は 4 等分）。その下はスクロールし、目次・絞り込みのボタンと、
+ * 上に止まるのは設定ファイルの帯と、上の固定の部分（SettingsTop: 題・プリセットの一覧のボタン・「閉じる」の 1 行と、プリセットと
+ * 共通の状態の 2 つの札。20261215-D01）。その下はスクロールし、目次（見出しの行の右の端に「凡例」）・絞り込みのボタンと、
  * 選んだ欄（か、絞り込みに合う項目）だけを出す。並びと中身の項目は core の SettingsOutline・SettingsFilter、1 つの項目の描き方は SettingsItems。
  * どの項目にも「（初期値：…）」を出し、初期値から変えた値は強調する（印の説明は「凡例」のダイアログ）。
- * 初期値に戻すのは、上の「変えた所 N」の長押し（プリセット・共通の値。20261214-D03 から。いちばん下の「設定を初期値に戻す」はなくした）
+ * 初期値に戻すのは、上の「変えた所 N」の札の長押し（プリセット・共通の値。20261214-D03 から。いちばん下の「設定を初期値に戻す」はなくした）
  */
 @Composable
 fun SettingsScreen(
@@ -160,7 +160,6 @@ fun SettingsScreen(
                     }
                 },
                 onCopy = { dialog = PresetDialog.Copy(s.travelMode) },
-                onLegend = { legend = true },
                 onClose = onBack,
             )
             Column(
@@ -186,6 +185,7 @@ fun SettingsScreen(
                     selected = sections.indexOfFirst { (view as? SettingsView.Section)?.id == it.id },
                     marks = sections.map { it.id in newSections },
                     onJump = { i -> select(SettingsView.Section(sections[i].id)) },
+                    onLegend = { legend = true },
                 )
                 FilterButtons(view, onSelect = select)
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -338,12 +338,15 @@ private class SettingsBody(private val env: SettingsEnv, private val newItems: S
 
 /**
  * 目次: セクションの見出しを、選択肢と同じ形のボタンで並べる（折り返す）。押すと、その欄だけを出して見出しまでスクロールする。
- * 選んでいる欄のボタンは選択肢と同じく水色の枠
+ * 選んでいる欄のボタンは選択肢と同じく水色の枠。見出し「目次」の行の右の端に「凡例」（20261215-D01。前は上の固定の部分の 1 行目）
  */
 @Composable
-private fun Toc(titles: List<String>, selected: Int, marks: List<Boolean>, onJump: (Int) -> Unit) {
+private fun Toc(titles: List<String>, selected: Int, marks: List<Boolean>, onJump: (Int) -> Unit, onLegend: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(stringResource(R.string.settings_toc), style = HudText.noteSmall)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.settings_toc), style = HudText.noteSmall, modifier = Modifier.weight(1f))
+            HudButton(stringResource(R.string.settings_legend), onLegend, small = true)
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val mixed = mixedScripts(titles)
             // NEW の項目がある欄は、ボタンの中に小さな「NEW」

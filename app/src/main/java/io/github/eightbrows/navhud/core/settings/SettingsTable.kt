@@ -336,7 +336,11 @@ object SettingsTable {
         altBool("altTapeAuto", SettingKey.ALT_TAPE_SCALE, { it.auto }, { c, v -> c.copy(auto = v) }),
         altInt("altTapeMinSpanM", SettingKey.ALT_TAPE_MIN_SPAN, AltTape.SPAN_CHOICES_M, { it.minSpanM }, { c, v -> c.copy(minSpanM = v) }),
         altInt("altTapeAutoSec", SettingKey.ALT_TAPE_AUTO_SEC, AltTape.AUTO_SEC_CHOICES, { it.autoSec }, { c, v -> c.copy(autoSec = v) }),
-        altInt("altTapeSpanM", SettingKey.ALT_TAPE_SPAN, AltTape.SPAN_CHOICES_M, { it.spanM }, { c, v -> c.copy(spanM = v) }),
+        // 手動の幅は 10 m から（20261215-D01。10 m より小さい値は 10 m として読む）
+        SettingField<PresetValues, Int>(
+            "altTapeSpanM", SettingKey.ALT_TAPE_SPAN, { it.altTape.spanM }, { p, v -> p.copy(altTape = p.altTape.copy(spanM = v)) },
+            read = { k, d -> AltTape.readManualSpanM(int(k, d), d) }, tags = ALT,
+        ),
         altInt("altTapeArrowSec", SettingKey.ALT_TAPE_ARROW_SEC, AltTape.ARROW_SEC_CHOICES, { it.arrowSec }, { c, v -> c.copy(arrowSec = v) }),
         SettingField<PresetValues, Double>(
             "altTapeVsFullMps", SettingKey.ALT_TAPE_VS_FULL, { it.altTape.vsFullMps }, { p, v -> p.copy(altTape = p.altTape.copy(vsFullMps = v)) },

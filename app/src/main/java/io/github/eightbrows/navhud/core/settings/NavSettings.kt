@@ -265,9 +265,12 @@ data class NavSettings(
     val walkPreset: PresetValues = PresetValues.WALK,
     /** 航空機の値（20261212-D08。保存は初期値 PresetValues.AIR と違う所だけ。前の版の保存・設定ファイルにないときは初期値） */
     val airPreset: PresetValues = PresetValues.AIR,
-    /** カスタム1〜3 の元（自動車か歩行。20261121-D03）。変えたかどうかは元の初期値と比べる */
+    /** カスタム1〜3 の元（自動車・歩行・航空機のどれか。20261121-D03）。変えたかどうかは元の初期値と比べる（コピーしたときも） */
     val customBase: List<TravelMode> = List(3) { TravelMode.CAR },
-    /** カスタム1〜3 を「今の自動車 / 今の歩行」からコピーしたか（帯の「（元：今の歩行）」の出し分け。20261121-D03） */
+    /**
+     * カスタム1〜3 を「今の自動車 / 今の歩行」からコピーしたか（20261121-D03）。保存の形を変えないために残す。
+     * 20261215-D01 から画面では使わない（前は「（元：今の歩行）」の出し分け。今はコピーしても元のプリセットの名前だけ）
+     */
     val customCopied: List<Boolean> = List(3) { false },
     /** NO FIX とみなす秒数（§5.5）。3 / 5 / 10 / 15 / 20 / 30 / 60 / 120 から選ぶ */
     val noFixTimeoutSec: Int = 10,

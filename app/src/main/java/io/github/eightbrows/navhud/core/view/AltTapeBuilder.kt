@@ -18,12 +18,14 @@ import kotlin.math.roundToLong
  * テープは画面の右端（幅 15dp。20261214-D01 から。前は 10dp）。高さは数値の欄の下端から右の操作列の上の端の少し上まで（操作列はテープのすぐ下の右端）。
  * 中央の高さが今の高度で、上が高い（px/m = テープの高さ ÷ 目盛りの幅）。
  * 目盛りのラベルはテープ（と V/S のバー）の左に右寄せで書き、操作列のボタン（avoid）にかかるラベルは書かない。
- * 目盛りは主な目盛り（数字）・間の目盛り（半分の所。小さく薄い数字）・細かい目盛り（10 等分）。詰まるときの減らし方は tickPlan。
+ * 目盛りは主な目盛り（数字。線はテープの幅いっぱい）・間の目盛り（半分の所。小さく薄い数字。線はテープの幅の 6 割）・細かい目盛り（10 等分）。
+ * 詰まるときの減らし方は tickPlan。主な目盛りの刻みは labelStepM（中央の枠に隠れる数字を除いて、主な数字がいつも 2 つ以上見える刻み）。
+ * 数字はテープの上下の端に寄せず、端から細かい目盛り 1 つ分ほど離れた数字だけを書く（20261215-D01）。
  * 地表面・次の WP の標高・海面は「80 AGL ▶」「410 WP ▶」「SEA ▶」の印でテープの左から指し、中央の枠の近くなら枠の外へ押し出す
  * （端に止めた印は ▲（上の端）・▼（下の端））。
  * 目盛りの数字と印の文字の大きさは設定（altLabelPct・altMarkPct。中央の枠の数字には効かない）で、重ならないための高さもそれに合わせる。
  * 予測の矢印はテープの左の外側（V/S のバーの左）。描く順は AltTapeLayer（矢印 → 目盛りのラベル → 印）。
- * 上昇・下降中は主な目盛りの数字の上・下に ▲・▼（trends。20261214-D03）。
+ * （20261214-D03 の目盛りの数字の上下の ▲・▼ は 20261215-D01 でやめた）
  */
 object AltTapeBuilder {
 
@@ -57,7 +59,7 @@ object AltTapeBuilder {
         val labelSp = Tuning.ALT_TAPE_LABEL_SP * state.settings.altLabelPct / 100f
         val markSp = Tuning.ALT_TAPE_MARK_SP * state.settings.altMarkPct / 100f
         val labelRight = labelRight(frame, d, c.arrow)
-        val ticks0 = if (!c.tape) emptyList() else ticks(alt, ts.spanM, frame, ::y, if (stale) null else box, labelRight, avoid, labelSp, m)
+        val ticks0 = if (!c.tape) emptyList() else ticks(alt, ts.spanM, frame, ::y, if (stale) null else box, valueHh, labelRight, avoid, labelSp, m)
 
         // V/S のバー: テープのすぐ左（目盛りのラベルとの間）。0 の線（中央の高さ）から、上りは上・下りは下へ（振れ幅で端まで）
         val vsBar = if (!c.vsBar || vsMps == null) null else {
@@ -97,7 +99,7 @@ object AltTapeBuilder {
         // （下の端では下から SEA・AGL・WP）。三角は、指す高さがテープの範囲の中なら ▶、上の端を越えたら ▲、下の端を越えたら ▼
         // （端に止めた印。押し出した印は範囲の中なので ▶）。
         // 1 行の高さ lh は印の文字の大きさに合わせる。100% より大きいときは、大きくなった分（上下の半分ずつ）だけ印の置ける範囲の端を
-        // テープの中へ寄せて、端の印が数値の欄・右の操作列へ 100% のときより張り出さないようにする（目盛りのラベルの端と同じ考え方）
+        // テープの中へ寄せて、端の印が数値の欄・右の操作列へ 100% のときより張り出さないようにする
         val lh = HudSceneBuilder.lineHeight(markSp, m)
         val endPad = ((lh - HudSceneBuilder.lineHeight(Tuning.ALT_TAPE_MARK_SP, m)) / 2).coerceAtLeast(0f)
         val endTop = frame.top + endPad
@@ -188,43 +190,7 @@ object AltTapeBuilder {
             val hh = if (k.kind == AltTickKind.MID) midHh else labelHh
             if (k.label != null && placedMarks.any { abs(it.y - k.labelY) < lh / 2 + hh }) k.copy(label = null) else k
         }
-        val draw = AltTapeDraw(frame, stale, c.tape, ticks, box, vsBar, arrow, wpMark, ground, sea, marks, labelRight, labelSp, markSp)
-        return draw.copy(trends = trends(draw, if (stale) null else state.verticalSpeedMpm, avoid, m))
-    }
-
-    /**
-     * 目盛りの数字の上下の記号（20261214-D03）: 上昇中は主な目盛りの数字の上に「▲」、下降中は数字の下に「▼」を 1 つずつ。
-     * 間の数字には付けない。V/S がほぼ 0（|V/S| が Tuning.ALT_TAPE_TREND_MIN_MPM 未満）・V/S がない・NO FIX・テープが OFF なら出さない。
-     * 記号の大きさは高度の印の記号と同じ（印の文字の大きさの設定 markSp）、色は目盛りの数字と同じ（描く側）。
-     * 記号は数字の中央の真上・真下（行の高さで並べる）。記号が テープの上下の端の外・中央の枠・印・ほかの目盛りの数字・ボタン（avoid）に
-     * かかるときは、その数字の記号だけ出さない
-     */
-    fun trends(t: AltTapeDraw, vsMpm: Double?, avoid: List<HudRect>, m: HudMetrics): List<AltTrend> {
-        if (!t.tape || t.stale || vsMpm == null || abs(vsMpm) < Tuning.ALT_TAPE_TREND_MIN_MPM) return emptyList()
-        val up = vsMpm > 0
-        val glyph = if (up) AltMarkArrow.UP else AltMarkArrow.DOWN
-        val gh = HudSceneBuilder.lineHeight(t.markSp, m) / 2
-        val ghw = HudSceneBuilder.textBlockBox(listOf(glyph.glyph), P(0f, 0f), t.markSp, m).hw
-        val midSp = t.labelSp * Tuning.ALT_TAPE_MID_LABEL_SCALE
-        fun labelBox(k: AltTick): HudRect {
-            val sp = if (k.kind == AltTickKind.MID) midSp else t.labelSp
-            val b = HudSceneBuilder.textBlockBox(listOf(k.label!!), P(0f, 0f), sp, m)
-            return HudRect(t.labelRight - 2 * b.hw, k.labelY - b.hh, t.labelRight, k.labelY + b.hh)
-        }
-        val labelled = t.ticks.filter { it.label != null }
-        val labels = labelled.map(::labelBox)
-        val marks = markBoxes(t, m)
-        return labelled.mapIndexedNotNull { i, k ->
-            if (k.kind != AltTickKind.MAJOR) return@mapIndexedNotNull null
-            val lb = labels[i]
-            val x = (lb.left + lb.right) / 2
-            val y = if (up) lb.top - gh else lb.bottom + gh
-            val r = HudRect(x - ghw, y - gh, x + ghw, y + gh)
-            val blocked = r.top < t.frame.top - 0.5f || r.bottom > t.frame.bottom + 0.5f ||
-                t.box?.rect?.overlaps(r) == true || marks.any(r::overlaps) ||
-                labels.withIndex().any { (j, o) -> j != i && o.overlaps(r) } || avoid.any(r::overlaps)
-            if (blocked) null else AltTrend(x, y, glyph)
-        }
+        return AltTapeDraw(frame, stale, c.tape, ticks, box, vsBar, arrow, wpMark, ground, sea, marks, labelRight, labelSp, markSp)
     }
 
     /**
@@ -287,17 +253,67 @@ object AltTapeBuilder {
     }
 
     /**
-     * ラベルの刻み [m]: 目盛りの幅 ÷ 3 以上の、いちばん小さい切りのいい値（1・2・5 × 10 の累乗）。テープの中のラベルのある目盛りは 2〜3 本になる
-     * （中央の枠に重なるラベルは書かないので、ラベルの文字は中央の枠と合わせて 2〜3 個）
-     * （幅 20 m → 10 m、50 → 20、100 → 50、200 → 100、500 → 200、1000 → 500、2000 → 1000、5000 → 2000）
+     * 刻みの元 [m]: 目盛りの幅 ÷ 3 以上の、いちばん小さい切りのいい値（1・2・5 × 10 の累乗）
+     * （幅 10 m → 5 m、20 → 10、50 → 20、100 → 50、200 → 100、500 → 200、1000 → 500、2000 → 1000、5000 → 2000）。
+     * 主な数字が 2 つ以上見えないときは labelStepM がこれより小さくする
      */
-    fun labelStepM(spanM: Int): Int {
+    fun baseStepM(spanM: Int): Int {
         val want = spanM / 3.0
         var p = 10.0.pow(floor(log10(want)))
         while (true) {
             for (f in intArrayOf(1, 2, 5)) if (f * p >= want - 1e-9) return (f * p).roundToLong().toInt().coerceAtLeast(1)
             p *= 10
         }
+    }
+
+    /** 切りのいい値（1・2・5 × 10 の累乗の整数）で step より小さい、いちばん大きい値。1 m より小さければ null */
+    private fun niceBelow(step: Int): Int? {
+        if (step <= 1) return null
+        var p = 1
+        while (p * 10 <= step) p *= 10
+        return when (step / p) {
+            1 -> p / 2
+            5 -> 2 * p
+            else -> p
+        }
+    }
+
+    /**
+     * 目盛りの数字とテープの上下の端の余裕 [px]（20261215-D01）: 細かい目盛り 1 つ分（主な目盛りの間隔 stepPx ÷ 10）。
+     * Tuning.ALT_TAPE_LABEL_END_MIN_DP より小さくしない。数字の文字の上（下）の端とテープの端の間をこれだけ空ける
+     */
+    fun endMargin(stepPx: Float, density: Float): Float =
+        maxOf(stepPx / Tuning.ALT_TAPE_FINE_DIVS.first(), Tuning.ALT_TAPE_LABEL_END_MIN_DP * density)
+
+    /**
+     * 中央の枠の上（下）の側で、主な数字の中心を置ける範囲の長さ [px]: テープの半分の高さから、端の余裕・数字の半分の高さ（端の側）・
+     * 枠の半分の高さ boxHh と数字の半分の高さ（枠の側）を引いたもの。主な目盛りの間隔がこれ以下なら、上の側と下の側に
+     * 主な数字が 1 つずつはいつも入る（間隔より長い範囲には、刻みの倍数がかならず 1 つある）
+     */
+    fun labelReach(heightPx: Float, stepPx: Float, labelHh: Float, boxHh: Float, density: Float): Float =
+        heightPx / 2 - endMargin(stepPx, density) - labelHh - (boxHh + labelHh)
+
+    /**
+     * 主な目盛りの刻み [m]（20261215-D01。前は baseStepM だけ）: baseStepM から始めて、主な目盛りの間隔 [px] が labelReach 以下になる
+     * （中央の枠に隠れる数字を除いて、主な数字がいつも 2 つ以上見える）まで、切りのいい値で 1 段ずつ小さくする。
+     * 数字どうしが重なる間隔（数字の高さより詰まる）の刻みにはしない。
+     * どこまで小さくしても満たせないとき（テープが低い・文字が大きい）は、重ならない中でいちばん小さい刻み（見える数字の数がいちばん多い。
+     * それも詰まるなら baseStepM）。
+     * 自動の幅・手動の幅とも同じ決まり。heightPx はテープの高さ、labelHh は主な数字の半分の高さ、boxHh は中央の枠の半分の高さ [px]
+     */
+    fun labelStepM(spanM: Int, heightPx: Float, labelHh: Float, boxHh: Float, density: Float): Int {
+        val k = heightPx / spanM
+        val minPx = 2 * labelHh
+        var step: Int? = baseStepM(spanM)
+        var best = step!!
+        while (step != null) {
+            val px = step * k
+            if (px < minPx - 0.01f) break
+            best = step
+            if (px <= labelReach(heightPx, px, labelHh, boxHh, density)) return step
+            step = niceBelow(step)
+        }
+        return best
     }
 
     /**
@@ -315,45 +331,51 @@ object AltTapeBuilder {
     }
 
     private fun ticks(
-        alt: Double, span: Int, frame: HudRect, y: (Double) -> Float, box: AltBox?, labelRight: Float, avoid: List<HudRect>,
+        alt: Double, span: Int, frame: HudRect, y: (Double) -> Float, box: AltBox?, boxHh: Float, labelRight: Float, avoid: List<HudRect>,
         labelSp: Float, m: HudMetrics,
     ): List<AltTick> {
-        val step = labelStepM(span)
         val midSp = labelSp * Tuning.ALT_TAPE_MID_LABEL_SCALE
         val labelHh = HudSceneBuilder.lineHeight(labelSp, m) / 2
         val midHh = HudSceneBuilder.lineHeight(midSp, m) / 2
-        // 詰まり具合: 細かい目盛りの分け方と、間の数字を出すか（主な目盛りの間隔 = step × px/m）
-        val plan = tickPlan((y(0.0) - y(step.toDouble())), 2 * labelHh, 2 * midHh, m.density)
-        val unit = (step / plan.fineDiv).coerceAtLeast(1)
-        val lo = ceil((alt - span / 2.0) / unit).toLong()
-        val hi = floor((alt + span / 2.0) / unit).toLong()
+        val step = labelStepM(span, frame.height, labelHh, boxHh, m.density)
+        val stepPx = y(0.0) - y(step.toDouble())
+        // 詰まり具合: 細かい目盛りの分け方と、間の数字を出すか
+        val plan = tickPlan(stepPx, 2 * labelHh, 2 * midHh, m.density)
+        val margin = endMargin(stepPx, m.density)
+        // 目盛りの値は 0.1 m を 1 とした整数で数える（刻み 5 m の間の目盛り 2.5 m・刻み 1 m の細かい目盛り 0.1 m も数えられる）
+        val step10 = step * 10L
+        val unit10 = step10 / plan.fineDiv
+        val lo = ceil((alt - span / 2.0) * 10 / unit10).toLong()
+        val hi = floor((alt + span / 2.0) * 10 / unit10).toLong()
         val out = mutableListOf<AltTick>()
         for (i in lo..hi) {
-            val v = i * unit
-            val yy = y(v.toDouble())
+            val v10 = i * unit10
+            val yy = y(v10 / 10.0)
             if (yy < frame.top - 0.5f || yy > frame.bottom + 0.5f) continue
             val kind = when {
-                v % step == 0L -> AltTickKind.MAJOR
-                (2 * v) % step == 0L -> AltTickKind.MID
+                v10 % step10 == 0L -> AltTickKind.MAJOR
+                (2 * v10) % step10 == 0L -> AltTickKind.MID
                 else -> AltTickKind.FINE
             }
-            // ラベルは中央の枠（NO FIX は出さない = box が null）と重ならない所だけ。テープの上下の端の目盛りのラベルは、テープの中へずらして書く。
-            // ラベルはテープの左に右寄せ。操作列のボタン（avoid）にかかるラベルは書かない。間の数字は小さい文字の高さで同じように見る
-            val withLabel = kind == AltTickKind.MAJOR || (kind == AltTickKind.MID && plan.midLabels)
+            // ラベルは中央の枠（NO FIX は出さない = box が null）と重ならない所だけ。目盛りの高さに書き、テープの上下の端から
+            // 余裕 margin より端に寄る数字は書かない（20261215-D01。前は端の数字をテープの中へずらして書いた）。
+            // ラベルはテープの左に右寄せ。操作列のボタン（avoid）にかかるラベルは書かない。間の数字は小さい文字の高さで同じように見て、
+            // 整数でない間の数字（刻み 5 m の 2.5 m など）は書かない
+            val withLabel = kind == AltTickKind.MAJOR || (kind == AltTickKind.MID && plan.midLabels && v10 % 10 == 0L)
             val sp = if (kind == AltTickKind.MID) midSp else labelSp
             val hh = if (kind == AltTickKind.MID) midHh else labelHh
-            val ly = yy.coerceIn(frame.top + hh, frame.bottom - hh)
-            val text = v.toString()
+            val text = (v10 / 10).toString()
             val hw = HudSceneBuilder.textBlockBox(listOf(text), P(0f, 0f), sp, m).hw
-            val lr = HudRect(labelRight - 2 * hw, ly - hh, labelRight, ly + hh)
+            val lr = HudRect(labelRight - 2 * hw, yy - hh, labelRight, yy + hh)
             val label = if (!withLabel || box == null) null
             else text.takeIf {
-                abs(ly - (box.rect.top + box.rect.bottom) / 2) > (box.rect.bottom - box.rect.top) / 2 + hh &&
+                yy - hh >= frame.top + margin - 0.01f && yy + hh <= frame.bottom - margin + 0.01f &&
+                    abs(yy - (box.rect.top + box.rect.bottom) / 2) > (box.rect.bottom - box.rect.top) / 2 + hh &&
                     avoid.none(lr::overlaps)
             }
-            out += AltTick(yy.coerceIn(frame.top, frame.bottom), kind, label, ly)
+            out += AltTick(yy.coerceIn(frame.top, frame.bottom), kind, label, yy)
         }
-        // 文字を大きくして、端でテープの中へずらしたラベルが隣のラベルにかかるときは、中央から遠い方を書かない。
+        // 数字が隣の数字にかかるとき（文字を大きくしたとき）は、中央から遠い方を書かない。
         // 主な数字を先に残し、間の数字は主な数字とほかの間の数字にかからないものだけ残す
         val cy = (frame.top + frame.bottom) / 2
         fun hhOf(t: AltTick) = if (t.kind == AltTickKind.MID) midHh else labelHh
@@ -411,16 +433,10 @@ data class AltTapeDraw(
     /** 目盛りのラベル・印の文字の大きさ [sp]（設定の % を掛けたあと） */
     val labelSp: Float = Tuning.ALT_TAPE_LABEL_SP,
     val markSp: Float = Tuning.ALT_TAPE_MARK_SP,
-    /** 目盛りの数字の上下の記号（20261214-D03。trends） */
-    val trends: List<AltTrend> = emptyList(),
 )
 
-/** 目盛りの数字の上下の記号 1 つ: 記号の中心 [px] と記号（▲ 上昇・▼ 下降） */
-data class AltTrend(val x: Float, val y: Float, val glyph: AltMarkArrow)
-
 /**
- * 描く順（先のものが奥）: テープ（地・塗り・目盛りの線・枠）→ WP の三角 → V/S のバー → 矢印 → 中央の枠 → 目盛りのラベル（主な数字と間の数字。
- * 数字の上下の記号 ▲▼ もここ。20261214-D03）→ 印。
+ * 描く順（先のものが奥）: テープ（地・塗り・目盛りの線・枠）→ WP の三角 → V/S のバー → 矢印 → 中央の枠 → 目盛りのラベル（主な数字と間の数字）→ 印。
  * 画面の側はこの並びのとおりに描く。高度の表示は HUD のほかのもの（地図・軌跡・WP の印と文字・距離環や方位の数字など）より上に描くので、
  * 前から 印 → 目盛りのラベル → そのほか の順になる（20261214-D02。前はラベルが WP の三角・V/S のバー・矢印・中央の枠より奥）
  */
@@ -433,7 +449,8 @@ data class AltMarkParts(val number: String?, val name: String, val arrow: String
 data class AltMarkColumns(val numberRight: Float, val nameLeft: Float, val arrowRight: Float)
 
 /**
- * 目盛り 1 本: 高さ・種類・ラベル（中央の枠に重なる・NO FIX・詰まって出さない間の数字は null）・ラベルの中心の高さ（テープの端ではテープの中へずらす）。
+ * 目盛り 1 本: 高さ・種類・ラベル（中央の枠に重なる・テープの端に近い・NO FIX・詰まって出さない間の数字は null）・ラベルの中心の高さ
+ * （20261215-D01 から目盛りの高さと同じ。前はテープの端の数字をテープの中へずらした）。
  * 間の目盛りのラベル（間の数字）は、主な数字より小さく薄く描く（Tuning.ALT_TAPE_MID_LABEL_SCALE・ALT_TAPE_MID_LABEL_ALPHA）
  */
 data class AltTick(val y: Float, val kind: AltTickKind, val label: String?, val labelY: Float = y) {

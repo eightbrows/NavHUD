@@ -123,14 +123,7 @@ class HudDrawTest {
         val labelIdx = textIdx { it in labels }
         // 印の部品（数字・名前・三角）
         val markParts = t.marks.flatMap { e -> AltTapeBuilder.markParts(e).let { listOfNotNull(it.number, it.name, it.arrow) } }.toSet()
-        val names = t.marks.map { it.kind.name }.toSet()
-        val firstName = textIdx { it in names }.min()
-        // 目盛りの数字の上下の記号（下降中なので ▼。20261214-D03）: 数字のすぐあと、印の前（同じ LABELS の所）
-        val trendIdx = textIdx { it == "▼" || it == "▲" }.filter { it < firstName }
-        assertTrue(t.trends.isNotEmpty())
-        assertEquals(t.trends.size, trendIdx.size)
-        assertTrue(labelIdx.max() < trendIdx.min())
-        val markIdx = textIdx { it in markParts }.filter { "bold=true" in lines[it] && it !in trendIdx }
+        val markIdx = textIdx { it in markParts }.filter { "bold=true" in lines[it] }
         val mapIdx = textIdx { it == "道の駅" || it == "先" }
         val arrowIdx = lines.indices.filter { lines[it].startsWith("LINE ") && HudColors.Predict.value.toString(16) in lines[it] }
         assertTrue(labelIdx.isNotEmpty() && markIdx.isNotEmpty() && mapIdx.isNotEmpty() && arrowIdx.isNotEmpty())
