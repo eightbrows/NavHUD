@@ -50,10 +50,12 @@ import io.github.eightbrows.navhud.core.settings.SettingsSectionId
 import io.github.eightbrows.navhud.core.settings.SettingsSelection
 import io.github.eightbrows.navhud.core.settings.SettingsView
 import io.github.eightbrows.navhud.core.settings.activePreset
-import io.github.eightbrows.navhud.core.settings.bandResetConfirm
 import io.github.eightbrows.navhud.core.settings.changedCount
+import io.github.eightbrows.navhud.core.settings.commonChangedCount
+import io.github.eightbrows.navhud.core.settings.commonResetConfirm
 import io.github.eightbrows.navhud.core.settings.defaultsForDisplay
-import io.github.eightbrows.navhud.core.settings.resetAllConfirm
+import io.github.eightbrows.navhud.core.settings.presetResetConfirm
+import io.github.eightbrows.navhud.core.settings.resetCommon
 import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import io.github.eightbrows.navhud.source.PermissionStatus
 import kotlinx.coroutines.launch
@@ -61,11 +63,11 @@ import kotlinx.coroutines.launch
 /**
  * 設定画面。NavSettings のすべての値を変えられる。変えたらすぐ画面に反映し、保存する。
  *
- * 上に止まるのは設定ファイルの帯と、上の固定の部分（SettingsTop: 題・プリセットの一覧のボタン・「閉じる」、プリセットと共通の状態、
- * 「凡例」「初期値に戻す」の 3 行。20261214-D02）。その下はスクロールし、目次・絞り込みのボタンと、
+ * 上に止まるのは設定ファイルの帯と、上の固定の部分（SettingsTop: 題・プリセットの一覧のボタン・「凡例」・「閉じる」、プリセットの状態、
+ * 共通の状態の 3 行。20261214-D02。20261214-D03 から 1 行目は 4 等分）。その下はスクロールし、目次・絞り込みのボタンと、
  * 選んだ欄（か、絞り込みに合う項目）だけを出す。並びと中身の項目は core の SettingsOutline・SettingsFilter、1 つの項目の描き方は SettingsItems。
  * どの項目にも「（初期値：…）」を出し、初期値から変えた値は強調する（印の説明は「凡例」のダイアログ）。
- * 「設定を初期値に戻す」はいちばん下（全部のプリセットと共通の値を初期値にする）
+ * 初期値に戻すのは、上の「変えた所 N」の長押し（プリセット・共通の値。20261214-D03 から。いちばん下の「設定を初期値に戻す」はなくした）
  */
 @Composable
 fun SettingsScreen(
@@ -78,7 +80,6 @@ fun SettingsScreen(
     versionName: String,
     /** 項目の操作でない変更（プリセットの帯・確かめ。設定を変えた回数に数えない） */
     onChange: ((NavSettings) -> NavSettings) -> Unit,
-    onReset: () -> Unit,
     onLanguage: (LanguageMode) -> Unit,
     /** 端末の、このアプリの設定画面を開く */
     onOpenAppSettings: () -> Unit,
@@ -146,8 +147,18 @@ fun SettingsScreen(
                 s,
                 language,
                 onSelect = { m -> onChange { it.selectTravelMode(m) } },
-                onReset = { if (s.bandResetConfirm() != null) dialog = PresetDialog.ResetFixed(s.travelMode, s.changedCount(s.travelMode)) },
-                onResetCustom = { dialog = PresetDialog.ResetCustom(s.travelMode) },
+                onResetPreset = {
+                    when (s.presetResetConfirm()) {
+                        ConfirmKind.RESET_PRESET -> dialog = PresetDialog.ResetFixed(s.travelMode, s.changedCount(s.travelMode))
+                        ConfirmKind.RESET_CUSTOM -> dialog = PresetDialog.ResetCustom(s.travelMode)
+                        else -> {}
+                    }
+                },
+                onResetCommon = {
+                    if (s.commonResetConfirm(language) == ConfirmKind.RESET_COMMON) {
+                        dialog = PresetDialog.ResetCommon(s.commonChangedCount(language), language != LanguageMode.SYSTEM)
+                    }
+                },
                 onCopy = { dialog = PresetDialog.Copy(s.travelMode) },
                 onLegend = { legend = true },
                 onClose = onBack,
@@ -204,9 +215,6 @@ fun SettingsScreen(
                             }
                         }
                     }
-                    Row(Modifier.padding(top = 4.dp, bottom = 8.dp)) {
-                        HudButton(stringResource(R.string.reset_settings), { if (s.resetAllConfirm() == ConfirmKind.RESET_ALL) dialog = PresetDialog.ResetAll })
-                    }
                 }
             }
         }
@@ -226,7 +234,11 @@ fun SettingsScreen(
         PresetDialogBox(d, s, onDismiss = { dialog = null }) { next ->
             when (next) {
                 is PresetAction.Apply -> { onChange(next.f); dialog = null }
-                is PresetAction.ResetAll -> { onReset(); dialog = null }
+                is PresetAction.ResetCommon -> {
+                    onChange { it.resetCommon() }
+                    if (language != LanguageMode.SYSTEM) onLanguage(LanguageMode.SYSTEM)
+                    dialog = null
+                }
                 is PresetAction.Ask -> dialog = next.dialog
             }
         }
@@ -397,7 +409,8 @@ private fun Section(
 
 /**
  * 印の説明（凡例。「塗り・灰色のマス ＝ 初期値」「水色の枠・水色の丸 ＝ 選んでいる値」など 4 行）。「凡例」のダイアログの中だけ。
- * 見本はボタン・表のマスと同じ描き方の小さな形。いちばん上に「変更はすぐ画面に反映され、保存されます。」（20261214-D02 から。前は画面の上）
+ * 見本はボタン・表のマスと同じ描き方の小さな形。いちばん上に「変更はすぐ画面に反映され、保存されます。」（20261214-D02 から。前は画面の上）と、
+ * その下に「変えた所を長押しすると、初期値に戻せます。」（20261214-D03）
  */
 @Composable
 private fun MarkLegend() {
@@ -405,6 +418,7 @@ private fun MarkLegend() {
     val note = HudText.noteSmall.copy(fontSize = 14.sp, lineHeight = 18.sp)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.settings_note), style = note.copy(color = HudColors.Scale))
+        Text(stringResource(R.string.settings_reset_hint), style = note.copy(color = HudColors.Scale))
         for (m in SettingsOutline.LEGEND) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             when (m) {
                 SettingsOutline.LegendMark.DEFAULT -> {

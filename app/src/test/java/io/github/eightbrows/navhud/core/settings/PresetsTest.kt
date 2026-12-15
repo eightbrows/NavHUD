@@ -279,8 +279,8 @@ class PresetsTest {
         assertEquals(2, s.copy(keepScreenOn = true).commonChangedCount())
         // プリセットの「初期値に戻す」は共通の値を変えない
         assertEquals(3, s.resetPreset(TravelMode.CAR).commonChangedCount())
-        // 設定を初期値に戻すと 0
-        assertEquals(0, s.resetAll().commonChangedCount())
+        // 共通の値を初期値に戻すと 0
+        assertEquals(0, s.resetCommon().commonChangedCount())
         // 初期値を差し替えると、その初期値と比べる
         val d = SettingsDefaults(NavSettings(uiTheme = ColorTheme.GREEN), PresetValues.CAR, PresetValues.WALK)
         assertEquals(2, s.commonChangedCount(d = d))
@@ -290,22 +290,57 @@ class PresetsTest {
         assertEquals(0, NavSettings().commonChangedCount(LanguageMode.SYSTEM))
     }
 
-    /** 20261121-D04: 確かめの枠を出す決まり（設定画面はこのとおりに出す） */
+    /** 20261121-D04: 確かめの枠を出す決まり（設定画面はこのとおりに出す）。20261214-D03 から「変えた所 N」の長押し */
     @Test
     fun confirmations() {
         val s = NavSettings()
-        // 帯の「初期値に戻す」: 変えた所がない自動車・歩行は押せない（確かめなし）、あれば確かめ。カスタムはいつも（初期値の選択）
-        assertEquals(null, s.bandResetConfirm())
-        assertEquals(ConfirmKind.RESET_PRESET, s.editPreset { it.copy(reachRadiusM = 50.0) }.bandResetConfirm())
-        assertEquals(null, s.selectTravelMode(TravelMode.WALK).bandResetConfirm())
-        assertEquals(ConfirmKind.RESET_CUSTOM, s.selectTravelMode(TravelMode.CUSTOM2).bandResetConfirm())
+        // 2 行目の「変えた所 N」の長押し: 変えた所がなければ何もしない（確かめなし）、あれば確かめ。カスタムは元を選ぶ確かめ
+        assertEquals(null, s.presetResetConfirm())
+        assertEquals(ConfirmKind.RESET_PRESET, s.editPreset { it.copy(reachRadiusM = 50.0) }.presetResetConfirm())
+        assertEquals(null, s.selectTravelMode(TravelMode.WALK).presetResetConfirm())
+        assertEquals(ConfirmKind.RESET_PRESET, s.selectTravelMode(TravelMode.AIR).editPreset { it.copy(reachRadiusM = 50.0) }.presetResetConfirm())
+        assertEquals(null, s.selectTravelMode(TravelMode.CUSTOM2).presetResetConfirm())
+        assertEquals(ConfirmKind.RESET_CUSTOM, s.selectTravelMode(TravelMode.CUSTOM2).editPreset { it.copy(passHoldSec = 9) }.presetResetConfirm())
+        // 3 行目（共通）の長押し: 共通の値か表示言語を変えていれば確かめ、なければ何もしない
+        assertEquals(null, s.commonResetConfirm())
+        assertEquals(null, s.editPreset { it.copy(reachRadiusM = 50.0) }.commonResetConfirm())
+        assertEquals(ConfirmKind.RESET_COMMON, s.copy(uiTheme = ColorTheme.AMBER).commonResetConfirm())
+        assertEquals(ConfirmKind.RESET_COMMON, s.commonResetConfirm(LanguageMode.ENGLISH))
         // コピー: そのカスタムに変えた所があれば上書きの確かめ、なければそのまま
         assertEquals(null, s.copyConfirm(TravelMode.CUSTOM1))
         val c = s.selectTravelMode(TravelMode.CUSTOM1).editPreset { it.copy(passHoldSec = 9) }
         assertEquals(ConfirmKind.COPY_OVERWRITE, c.copyConfirm(TravelMode.CUSTOM1))
-        // 設定を初期値に戻す: 全部のプリセットと共通の値を消すので、いつも確かめ
-        assertEquals(ConfirmKind.RESET_ALL, s.resetAllConfirm())
-        assertEquals(ConfirmKind.RESET_ALL, c.copy(uiTheme = ColorTheme.AMBER).resetAllConfirm())
+    }
+
+    /**
+     * 20261214-D03: 共通の値を初期値に戻す（3 行目の長押し）。プリセットの値（カスタムとその元も）と選んでいるプリセットは変えない。
+     * 前の「設定を初期値に戻す」（resetAll）が戻していたものは、プリセットごとの戻し方と合わせて全部戻せる（選んでいるプリセットは一覧で選ぶ）
+     */
+    @Test
+    fun resetCommonKeepsPresets() {
+        val s = NavSettings(uiTheme = ColorTheme.AMBER, noFixTimeoutSec = 30, keepScreenOn = false, displayMode = DisplayMode.NORTH_UP)
+            .selectTravelMode(TravelMode.WALK).editPreset { it.copy(reachRadiusM = 50.0) }
+            .copyToCustom(TravelMode.CUSTOM2, TravelMode.WALK)
+            .selectTravelMode(TravelMode.CUSTOM2).editPreset { it.copy(passHoldSec = 9) }
+        assertEquals(4, s.commonChangedCount())
+        val r = s.resetCommon()
+        assertEquals(0, r.commonChangedCount())
+        assertEquals(emptyList<String>(), SettingsCodec.commonChanges(r))
+        assertEquals(TravelMode.CUSTOM2, r.travelMode)
+        assertEquals(s.walkPreset, r.walkPreset)
+        assertEquals(s.customPresets, r.customPresets)
+        assertEquals(s.customBase, r.customBase)
+        assertEquals(s.customCopied, r.customCopied)
+        for (m in TravelMode.entries) assertEquals(m.name, s.changedCount(m), r.changedCount(m))
+        // プリセットを 1 つずつ戻し、共通を戻し、自動車を選ぶと、前の「設定を初期値に戻す」と同じ
+        var all = s.resetCommon()
+        for (m in TravelMode.FIXED) all = all.resetPreset(m)
+        for (m in TravelMode.entries.filter { it.customIndex != null }) all = all.resetCustom(m, TravelMode.CAR)
+        assertEquals(s.resetAll(), all.selectTravelMode(TravelMode.CAR))
+        // 初期値を差し替えると、その初期値に戻す
+        val d = SettingsDefaults(NavSettings(uiTheme = ColorTheme.GREEN), PresetValues.CAR, PresetValues.WALK)
+        assertEquals(ColorTheme.GREEN, s.resetCommon(d).uiTheme)
+        assertEquals(0, s.resetCommon(d).commonChangedCount(d = d))
     }
 
     /**

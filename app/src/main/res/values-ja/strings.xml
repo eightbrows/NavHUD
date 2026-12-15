@@ -76,6 +76,7 @@
     <string name="settings_title">設定</string>
     <string name="settings_legend">凡例</string>
     <string name="settings_note">変更はすぐ画面に反映され、保存されます。</string>
+    <string name="settings_reset_hint">変えた所を長押しすると、初期値に戻せます。</string>
     <string name="settings_toc">目次</string>
     <string name="settings_fine">細かい調整</string>
     <string name="settings_mark_default">塗り・灰色のマス ＝ 初期値</string>
@@ -174,9 +175,9 @@
     <string name="band_changed">変えた所 %1$d</string>
     <string name="band_unchanged">初期値のまま</string>
     <string name="band_common">共通</string>
-    <string name="dialog_reset_all">全部のプリセット（カスタムも）と共通の値を初期値にします。表示言語はそのままです。</string>
+    <string name="dialog_reset_common">共通の値の変えた所 %1$d か所を消して、初期値にします。プリセットの値は変わりません。</string>
+    <string name="dialog_reset_common_language">表示言語も「端末に合わせる」になります。</string>
     <string name="band_reset">初期値に戻す</string>
-    <string name="band_reset_custom">初期値に戻す…</string>
     <string name="band_copy">コピーする…</string>
     <string name="dialog_reset_fixed">%1$sの変えた所 %2$d か所を消して、%1$sの初期値にします。共通の値は変わりません。</string>
     <string name="dialog_reset_custom">%1$sを、どのプリセットの初期値にしますか。%1$sの変えた所は消えます。共通の値は変わりません。</string>
@@ -341,7 +342,6 @@
     <string name="alt_label_size_note">高度のテープの目盛りの数字。中央の枠（今の高度）には効きません</string>
     <string name="alt_mark_size">印の文字の大きさ</string>
     <string name="alt_mark_size_note">高度のテープの左の「80 AGL ▶」「410 WP ▶」「SEA ▶」の印。中央の枠（今の高度）には効きません</string>
-    <string name="reset_settings">設定を初期値に戻す</string>
     <string name="app_language">アプリの言語</string>
     <string name="language_system">端末に合わせる</string>
     <string name="language_japanese">日本語</string>

@@ -329,7 +329,6 @@ class MainActivity : ComponentActivity() {
                             versionName = remember { AppVersion.name(this) },
                             onChange = vm.settings::update,
                             onItemChange = { item, f -> vm.settings.updateItem(item, f) },
-                            onReset = vm.settings::resetAll,
                             onLanguage = { AppLanguage.set(this@MainActivity, it) },
                             onOpenAppSettings = ::openAppSettings,
                             onBack = { screen = Screen.MAIN },

@@ -23,6 +23,7 @@ import kotlin.math.roundToLong
  * （端に止めた印は ▲（上の端）・▼（下の端））。
  * 目盛りの数字と印の文字の大きさは設定（altLabelPct・altMarkPct。中央の枠の数字には効かない）で、重ならないための高さもそれに合わせる。
  * 予測の矢印はテープの左の外側（V/S のバーの左）。描く順は AltTapeLayer（矢印 → 目盛りのラベル → 印）。
+ * 上昇・下降中は主な目盛りの数字の上・下に ▲・▼（trends。20261214-D03）。
  */
 object AltTapeBuilder {
 
@@ -187,7 +188,43 @@ object AltTapeBuilder {
             val hh = if (k.kind == AltTickKind.MID) midHh else labelHh
             if (k.label != null && placedMarks.any { abs(it.y - k.labelY) < lh / 2 + hh }) k.copy(label = null) else k
         }
-        return AltTapeDraw(frame, stale, c.tape, ticks, box, vsBar, arrow, wpMark, ground, sea, marks, labelRight, labelSp, markSp)
+        val draw = AltTapeDraw(frame, stale, c.tape, ticks, box, vsBar, arrow, wpMark, ground, sea, marks, labelRight, labelSp, markSp)
+        return draw.copy(trends = trends(draw, if (stale) null else state.verticalSpeedMpm, avoid, m))
+    }
+
+    /**
+     * 目盛りの数字の上下の記号（20261214-D03）: 上昇中は主な目盛りの数字の上に「▲」、下降中は数字の下に「▼」を 1 つずつ。
+     * 間の数字には付けない。V/S がほぼ 0（|V/S| が Tuning.ALT_TAPE_TREND_MIN_MPM 未満）・V/S がない・NO FIX・テープが OFF なら出さない。
+     * 記号の大きさは高度の印の記号と同じ（印の文字の大きさの設定 markSp）、色は目盛りの数字と同じ（描く側）。
+     * 記号は数字の中央の真上・真下（行の高さで並べる）。記号が テープの上下の端の外・中央の枠・印・ほかの目盛りの数字・ボタン（avoid）に
+     * かかるときは、その数字の記号だけ出さない
+     */
+    fun trends(t: AltTapeDraw, vsMpm: Double?, avoid: List<HudRect>, m: HudMetrics): List<AltTrend> {
+        if (!t.tape || t.stale || vsMpm == null || abs(vsMpm) < Tuning.ALT_TAPE_TREND_MIN_MPM) return emptyList()
+        val up = vsMpm > 0
+        val glyph = if (up) AltMarkArrow.UP else AltMarkArrow.DOWN
+        val gh = HudSceneBuilder.lineHeight(t.markSp, m) / 2
+        val ghw = HudSceneBuilder.textBlockBox(listOf(glyph.glyph), P(0f, 0f), t.markSp, m).hw
+        val midSp = t.labelSp * Tuning.ALT_TAPE_MID_LABEL_SCALE
+        fun labelBox(k: AltTick): HudRect {
+            val sp = if (k.kind == AltTickKind.MID) midSp else t.labelSp
+            val b = HudSceneBuilder.textBlockBox(listOf(k.label!!), P(0f, 0f), sp, m)
+            return HudRect(t.labelRight - 2 * b.hw, k.labelY - b.hh, t.labelRight, k.labelY + b.hh)
+        }
+        val labelled = t.ticks.filter { it.label != null }
+        val labels = labelled.map(::labelBox)
+        val marks = markBoxes(t, m)
+        return labelled.mapIndexedNotNull { i, k ->
+            if (k.kind != AltTickKind.MAJOR) return@mapIndexedNotNull null
+            val lb = labels[i]
+            val x = (lb.left + lb.right) / 2
+            val y = if (up) lb.top - gh else lb.bottom + gh
+            val r = HudRect(x - ghw, y - gh, x + ghw, y + gh)
+            val blocked = r.top < t.frame.top - 0.5f || r.bottom > t.frame.bottom + 0.5f ||
+                t.box?.rect?.overlaps(r) == true || marks.any(r::overlaps) ||
+                labels.withIndex().any { (j, o) -> j != i && o.overlaps(r) } || avoid.any(r::overlaps)
+            if (blocked) null else AltTrend(x, y, glyph)
+        }
     }
 
     /**
@@ -374,10 +411,16 @@ data class AltTapeDraw(
     /** 目盛りのラベル・印の文字の大きさ [sp]（設定の % を掛けたあと） */
     val labelSp: Float = Tuning.ALT_TAPE_LABEL_SP,
     val markSp: Float = Tuning.ALT_TAPE_MARK_SP,
+    /** 目盛りの数字の上下の記号（20261214-D03。trends） */
+    val trends: List<AltTrend> = emptyList(),
 )
 
+/** 目盛りの数字の上下の記号 1 つ: 記号の中心 [px] と記号（▲ 上昇・▼ 下降） */
+data class AltTrend(val x: Float, val y: Float, val glyph: AltMarkArrow)
+
 /**
- * 描く順（先のものが奥）: テープ（地・塗り・目盛りの線・枠）→ WP の三角 → V/S のバー → 矢印 → 中央の枠 → 目盛りのラベル（主な数字と間の数字）→ 印。
+ * 描く順（先のものが奥）: テープ（地・塗り・目盛りの線・枠）→ WP の三角 → V/S のバー → 矢印 → 中央の枠 → 目盛りのラベル（主な数字と間の数字。
+ * 数字の上下の記号 ▲▼ もここ。20261214-D03）→ 印。
  * 画面の側はこの並びのとおりに描く。高度の表示は HUD のほかのもの（地図・軌跡・WP の印と文字・距離環や方位の数字など）より上に描くので、
  * 前から 印 → 目盛りのラベル → そのほか の順になる（20261214-D02。前はラベルが WP の三角・V/S のバー・矢印・中央の枠より奥）
  */

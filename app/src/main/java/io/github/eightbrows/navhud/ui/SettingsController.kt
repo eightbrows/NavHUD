@@ -17,7 +17,6 @@ import io.github.eightbrows.navhud.core.settings.SettingsLibrary
 import io.github.eightbrows.navhud.core.settings.SettingsSession
 import io.github.eightbrows.navhud.core.settings.SettingsView
 import io.github.eightbrows.navhud.core.settings.TravelMode
-import io.github.eightbrows.navhud.core.settings.resetAll
 import io.github.eightbrows.navhud.core.settings.selectTravelMode
 import io.github.eightbrows.navhud.source.FileAccess
 import io.github.eightbrows.navhud.source.SettingsFileStore
@@ -51,9 +50,6 @@ class SettingsController(
         core.applySettings(next)
         library.save(next)
     }
-
-    /** 設定を初期値に戻す（全部のプリセットと共通の値）。 */
-    fun resetAll() = update { it.resetAll() }
 
     /** 移動のプリセットを選ぶ（上部バーの一覧から。設定画面の帯のボタンと同じ） */
     fun selectTravelMode(m: TravelMode) = update { it.selectTravelMode(m) }

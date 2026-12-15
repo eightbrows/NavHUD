@@ -654,6 +654,12 @@ object Tuning {
     const val ALT_TAPE_ARROW_HEAD_DP = 5f
     const val ALT_TAPE_ARROW_MIN_DP = 4f
 
+    /**
+     * 目盛りの数字の上下の記号（▲ 上昇・▼ 下降。20261214-D03）を出す V/S の大きさの下限 [m/min]。これより小さい（ほぼ 0）なら出さない。
+     * 矢印には V/S の下限がない（短すぎる矢印を描かないだけ: ALT_TAPE_ARROW_MIN_DP）ので、別に決めた
+     */
+    const val ALT_TAPE_TREND_MIN_MPM = 10.0
+
     /** WP の標高の印（マゼンタの三角）の大きさ [dp]（テープの幅に収める） */
     const val ALT_TAPE_WP_MARK_DP = 6f
 

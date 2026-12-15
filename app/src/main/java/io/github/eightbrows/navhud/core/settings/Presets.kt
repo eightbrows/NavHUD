@@ -87,23 +87,42 @@ fun NavSettings.commonChangedCount(language: LanguageMode = LanguageMode.SYSTEM,
 
 /**
  * 確かめの枠の種類（20261121-D04 で、設定画面の決まりを core に移した）。
- * RESET_PRESET: 自動車・歩行を初期値に戻す、RESET_CUSTOM: カスタムを自動車 / 歩行の初期値に、COPY: カスタムにコピー、
- * COPY_OVERWRITE: コピーで変えた所を消すときの確かめ、RESET_ALL: 設定を初期値に戻す（全部のプリセットと共通の値）
+ * RESET_PRESET: 自動車・歩行・航空機を初期値に戻す、RESET_CUSTOM: カスタムを自動車 / 歩行の初期値に、
+ * RESET_COMMON: 共通の値（と表示言語）を初期値に戻す（20261214-D03）、COPY_OVERWRITE: コピーで変えた所を消すときの確かめ。
+ * 前の RESET_ALL（設定画面のいちばん下の「設定を初期値に戻す」）は 20261214-D03 でなくした
  */
-enum class ConfirmKind { RESET_PRESET, RESET_CUSTOM, COPY_OVERWRITE, RESET_ALL }
+enum class ConfirmKind { RESET_PRESET, RESET_CUSTOM, RESET_COMMON, COPY_OVERWRITE }
 
-/** 帯の「初期値に戻す」を押したときの確かめ。自動車・歩行で変えた所がなければ null（押せない） */
-fun NavSettings.bandResetConfirm(): ConfirmKind? = when {
+/**
+ * 設定画面の上の 2 行目（選んでいるプリセットの「変えた所 N」）を長押ししたときの確かめ（20261214-D03。前は帯の「初期値に戻す」）。
+ * 変えた所がなければ null（「初期値のまま」は長押ししても何もしない）。カスタムは元を選ぶ確かめ
+ */
+fun NavSettings.presetResetConfirm(): ConfirmKind? = when {
+    changedCount(travelMode) == 0 -> null
     travelMode.customIndex != null -> ConfirmKind.RESET_CUSTOM
-    changedCount(travelMode) > 0 -> ConfirmKind.RESET_PRESET
-    else -> null
+    else -> ConfirmKind.RESET_PRESET
 }
+
+/** 3 行目（共通の「変えた所 N」）を長押ししたときの確かめ（20261214-D03）。変えた所（表示言語も数える）がなければ null */
+fun NavSettings.commonResetConfirm(language: LanguageMode = LanguageMode.SYSTEM): ConfirmKind? =
+    if (commonChangedCount(language) > 0) ConfirmKind.RESET_COMMON else null
 
 /** コピーで今の値を入れるときの確かめ。そのカスタムに変えた所があれば上書きの確かめ、なければ null（そのまま入れる） */
 fun NavSettings.copyConfirm(m: TravelMode): ConfirmKind? = if (changedCount(m) > 0) ConfirmKind.COPY_OVERWRITE else null
 
-/** 「設定を初期値に戻す」の確かめ（全部のプリセットと共通の値を消すので、いつも出す。20261121-D04） */
-fun NavSettings.resetAllConfirm(): ConfirmKind = ConfirmKind.RESET_ALL
+/**
+ * 共通の値を初期値に戻す（20261214-D03）。プリセットの値（自動車・歩行・航空機・カスタムとその元）と選んでいるプリセットは変えない。
+ * 表示言語は NavSettings の外なので、呼ぶ側が「端末に合わせる」に戻す
+ */
+fun NavSettings.resetCommon(d: SettingsDefaults = SettingsDefaults.CURRENT): NavSettings = d.common.copy(
+    travelMode = travelMode,
+    customPresets = customPresets,
+    carPreset = carPreset,
+    walkPreset = walkPreset,
+    airPreset = airPreset,
+    customBase = customBase,
+    customCopied = customCopied,
+)
 
 /** 自動車・歩行を初期値に戻す（共通の値・ほかのプリセットは変えない）。カスタムは resetCustom を使う */
 fun NavSettings.resetPreset(m: TravelMode, d: SettingsDefaults = SettingsDefaults.CURRENT): NavSettings {
@@ -131,5 +150,9 @@ fun NavSettings.copyToCustom(m: TravelMode, src: TravelMode): NavSettings {
     ).withPreset(m, presetOf(src))
 }
 
-/** 「設定を初期値に戻す」（§6.9。20261121-D03 から全部のプリセットと共通の値を初期値にする。前はカスタムの値を残した） */
+/**
+ * 全部のプリセットと共通の値を初期値にする（§6.9。20261121-D03 から。前はカスタムの値を残した）。
+ * 設定画面の「設定を初期値に戻す」のボタンは 20261214-D03 でなくした（プリセットごとの・共通の「変えた所」の長押しで同じことができる）。
+ * 今はテストで「初期値のままの設定」を作るのに使う
+ */
 fun NavSettings.resetAll(d: SettingsDefaults = SettingsDefaults.CURRENT): NavSettings = d.initialSettings()
