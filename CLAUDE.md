@@ -22,7 +22,7 @@
 - `geo` 距離・方位・角度の差、緯度・経度と東m・北m の変換
 - `model` データ型（Fix、Waypoint、到達の理由）
 - `sensor` 端末の位置から Fix を作る
-- `replay` 再生の時間の進め方（LIVE / REPLAY の時計、Fix の送出、シーク、倍速）
+- `replay` 再生の時間の進め方（LIVE / REPLAY の時計、Fix の送出、シーク、倍速）と、時計の tick を画面が前にある間だけ動かす決まり（TickLoop）
 - `io` ファイルの読み書きと覚え
   - 軌跡・WP のファイル: TrackCsv・StepsCsv（見出しと行の読み方は共通の CsvTable）、WaypointCsv・WaypointGpx、CoordinateText（座標の貼り付け）、SessionZip・ZipIndex（GpsLogger の zip）、FileKind・FileKindException（種類の見分け）
   - assets のファイル: BaseMapFile（背景地図）、MaxElevFile（最高標高。地上高に使う）
@@ -54,9 +54,9 @@
 - 保存と端末: SettingsStore（設定の保存）、SettingsFileStore（設定ファイルの置き場所）、PrefsKeyValueStore、AppLanguage（表示言語）、AppPermissions、AppVersion（版の名前を読む）
 
 ### ui（画面）
-- `MainActivity`（パッケージの直下） 入口。画面の切り替え、ファイルを選ぶ画面の呼び出し、権限のお願い、戻るの扱い。0.2 秒ごとに変わる NavState は画面ごとの部品（WithNavState）の中だけで読み、いちばん上は設定だけを見る。開発者モードのときは作り直しの回数を 1 秒ごとにログ（NavHUD-rebuild）に出す
+- `MainActivity`（パッケージの直下） 入口。画面の切り替え、ファイルを選ぶ画面の呼び出し、権限のお願い、戻るの扱い。0.2 秒ごとに変わる NavState は画面ごとの部品（WithNavState）の中だけで読み（画面が見えていない間は読まない）、いちばん上は設定だけを見る。開発者モードのときは作り直しの回数を 1 秒ごとにログ（NavHUD-rebuild）に出す
 - `AppStartup` 起動のときの読み込み（保存の設定・設定ファイル）を画面のスレッドの外でする。済むまで最初の画面を出さない
-- `NavViewModel` LIVE と INPUT の切り替え・時計の tick・縮尺と PAN。ほかは次の係に分ける
+- `NavViewModel` LIVE と INPUT の切り替え・時計の tick（画面が前にある間だけ）・縮尺と PAN。ほかは次の係に分ける
   - NavCore（係が共有するもの: NavEngine・NavState・知らせ・背景地図）、OpenedFiles（前回・最近のファイルと許可を返す決まり）
   - ReplayController（軌跡の読み込みと再生）、WaypointController（WP の読み書きと編集）、SettingsController（設定と設定ファイル）、PickerController・PickerFavorites（軌跡と WP を選ぶ画面とお気に入り）
 - メイン画面: MainScreen（重ね方）、TopBar、NumbersPanel、TrackColumn（左の列と再生のバー）、SideColumn（右の操作列）、WpStrip、MainNotices（知らせと案内）、ProfileView（標高プロファイル）、HudCanvas（HUD の部品。指の操作も）、HudDraw（HUD に描く中身。線の描き方と背景地図・軌跡の道筋の作り置きは HudDrawCache）、HudPainter（描く先の決まり。アプリは Compose の Canvas、テストは描いたものを書き出す HudDrawRecorder）

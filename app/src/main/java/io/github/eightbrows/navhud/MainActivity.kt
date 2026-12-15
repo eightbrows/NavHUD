@@ -98,6 +98,9 @@ class MainActivity : ComponentActivity() {
     /** 画面が前に来た回数（設定画面の言語・権限の表示を読み直す合図） */
     private var resumeCount by mutableIntStateOf(0)
 
+    /** 画面が見えているか（onStart〜onStop）。見えていない間は NavState を読まない（WithNavState） */
+    private var onScreen by mutableStateOf(false)
+
     /** 選んだ表示言語にする（§6.11。Android 12 以前。13 以降は端末がする） */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
@@ -260,7 +263,7 @@ class MainActivity : ComponentActivity() {
                 Scaffold(containerColor = HudColors.Background) { innerPadding ->
                     val modifier = Modifier.padding(innerPadding)
                     when (screen) {
-                        Screen.MAIN -> WithNavState(vm.state) { state -> MainScreen(
+                        Screen.MAIN -> WithNavState(vm.state, onScreen) { state -> MainScreen(
                             state = state,
                             fixBlink = vm.fixBlink,
                             replay = replay,
@@ -298,7 +301,7 @@ class MainActivity : ComponentActivity() {
                             // 地図はステータスバーの下から画面の下端まで（WP ボタン列・標高プロファイルはナビゲーションバーの上に置く）
                             modifier = Modifier.statusBarsPadding(),
                         ) }
-                        Screen.WAYPOINTS -> WithNavState(vm.state) { state -> WaypointSettingsScreen(
+                        Screen.WAYPOINTS -> WithNavState(vm.state, onScreen) { state -> WaypointSettingsScreen(
                             state = state,
                             wpUi = wpUi,
                             defaultName = vm.waypoints::defaultName,
@@ -349,7 +352,7 @@ class MainActivity : ComponentActivity() {
                             ),
                         )
                         }
-                        Screen.DEBUG -> WithNavState(vm.state) { state -> DebugScreen(
+                        Screen.DEBUG -> WithNavState(vm.state, onScreen) { state -> DebugScreen(
                             state = state,
                             replay = replay,
                             onPickTrack = onPickTrack,
@@ -476,6 +479,7 @@ class MainActivity : ComponentActivity() {
     // フォアグラウンドのみで動作する（§6.8）。前面に来たら GPS を開始し、裏に回ったら止める
     override fun onStart() {
         super.onStart()
+        onScreen = true
         if (::vm.isInitialized) onForegroundReady()
     }
 
@@ -495,6 +499,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        onScreen = false
         // 言語の切り替えなどで画面を作り直すだけのときは、止めない（すぐ onStart に戻る。再生も続ける）
         if (!isChangingConfigurations && ::vm.isInitialized) vm.onBackground()
     }
@@ -521,10 +526,14 @@ private fun clipboardText(context: Context): String? {
 
 /**
  * 計算した値（NavState。0.2 秒ごとに変わる）を読む所を、この部品の中だけにする。
- * 値が変わったときに組み直すのはこの部品と content だけで、外の画面（ダイアログ・FILE の画面など）は組み直さない
+ * 値が変わったときに組み直すのはこの部品と content だけで、外の画面（ダイアログ・FILE の画面など）は組み直さない。
+ * 画面が見えていない間（active が false。裏に回した・画面を消した間）は値を読まず、組み直さない。見えたらすぐ今の値で組み直す
  */
 @Composable
-private fun WithNavState(state: StateFlow<NavState>, content: @Composable (NavState) -> Unit) {
-    val s by state.collectAsState()
+private fun WithNavState(state: StateFlow<NavState>, active: Boolean, content: @Composable (NavState) -> Unit) {
+    var s by remember(state) { mutableStateOf(state.value) }
+    LaunchedEffect(state, active) {
+        if (active) state.collect { s = it }
+    }
     content(s)
 }

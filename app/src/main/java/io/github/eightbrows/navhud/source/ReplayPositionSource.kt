@@ -8,6 +8,7 @@ import io.github.eightbrows.navhud.core.replay.ReplayPlayer
 import io.github.eightbrows.navhud.core.replay.SeekResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 
 /**
@@ -46,12 +47,14 @@ class ReplayPositionSource(
     /**
      * 刻み（pollMs）ごとに、出すべき Fix をまとめて流す（倍速でも画面の更新は刻みごとに1回）。
      * 出し終わっても終わらずに待つ（シークで戻せるように）。1回だけ collect すること。
+     * 再生していない間（一時停止・LIVE・裏に回した間）は、出すべき Fix を出したあと、刻みを止めて再生を始めるまで待つ
+     * （止まっている時計では新しく出す Fix がないので、出すものと順は同じ。読み込んだ直後の最初の点・一時停止した時刻までの点は、待つ前に出す）
      */
     val batches: Flow<List<Fix>> = flow {
         while (true) {
             val due = player.due(clock.nowMs())
             if (due.isNotEmpty()) emit(due)
-            delay(pollMs)
+            if (clock.playing) delay(pollMs) else clock.playingFlow.first { it }
         }
     }
 

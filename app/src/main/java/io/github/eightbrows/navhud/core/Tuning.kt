@@ -972,12 +972,15 @@ object Tuning {
     /** 倍速の選択肢（タップで順に切り替える） */
     val REPLAY_SPEEDS = listOf(1, 2, 5, 10, 30)
 
-    /** リプレイの刻み（この間に来た Fix をまとめて入れ、画面を1回更新する）[ms] */
+    /** リプレイの刻み（この間に来た Fix をまとめて入れ、画面を1回更新する）[ms]。再生していない間は刻まない */
     const val REPLAY_POLL_MS = 50L
 
-    /** 時刻だけを進める刻み（NO FIX・カウントダウンの更新）[ms] */
+    /** 時刻だけを進める刻み（NO FIX・カウントダウンの更新）[ms]。画面が前にある間だけ刻む（core の TickLoop） */
     const val TICK_MS = 200L
 
-    /** HUD の文字の形を覚えておく数（1 枚に描く文字の種類が入る数。Compose の初めは 8） */
-    const val HUD_TEXT_CACHE = 64
+    /**
+     * HUD の文字の形を覚えておく数（1 枚に描く文字の種類が入る数。Compose の初めは 8）。
+     * 初期値の地図では 1 枚に 21〜36 種類、R1 100 km・地図の項目を全部 ON では 75 種類あるので、それが入る数
+     */
+    const val HUD_TEXT_CACHE = 128
 }

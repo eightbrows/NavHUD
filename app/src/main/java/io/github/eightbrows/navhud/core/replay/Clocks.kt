@@ -1,5 +1,9 @@
 package io.github.eightbrows.navhud.core.replay
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
 /** NavState の「現在時刻」を出す時計（epoch ms）。 */
 fun interface NavClock {
     fun nowMs(): Long
@@ -21,7 +25,15 @@ class ReplayClock(private val realtimeMs: () -> Long) : NavClock {
     private var anchorRealMs = 0L
 
     var playing: Boolean = false
-        private set
+        private set(v) {
+            field = v
+            _playingFlow.value = v
+        }
+
+    private val _playingFlow = MutableStateFlow(false)
+
+    /** 再生しているか（再生を始めるまで待つため。値は playing と同じ） */
+    val playingFlow: StateFlow<Boolean> = _playingFlow.asStateFlow()
 
     /** 倍速（1 / 2 / 5 / 10 / 30）。 */
     var speed: Int = 1

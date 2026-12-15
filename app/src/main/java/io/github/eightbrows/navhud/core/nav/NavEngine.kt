@@ -200,6 +200,20 @@ class NavEngine(
         return if (v.isEmpty()) null else (v.sumOf { it.toDouble() } / v.size).toFloat()
     }
 
+    /**
+     * 今の位置の状態（state.fixStatus）が、位置を受け取らないまま時間がたったことで始まったなら、その時刻 [ms]
+     * （NO FIX は最後に位置を受け取ってから noFixTimeoutSec、精度ではない WEAK は Tuning.FIX_WEAK_AGE_MS たった時刻。時刻の決まりは recompute と同じ）。
+     * それ以外（FIX・精度の WEAK・位置がまだない）は null。見た目だけ: 画面が裏から戻ったとき、点滅を状態が変わった時刻から数えるのに使う
+     */
+    fun fixStatusSinceMs(): Long? {
+        val lastFixMs = (if (sourceKind == SourceKind.LIVE) lastFixAtMs else lastFix?.timeMs) ?: return null
+        return when (state.fixStatus) {
+            FixStatus.NO_FIX -> lastFixMs + settings.noFixTimeoutSec * 1000L
+            FixStatus.WEAK -> if ((lastFix?.horizAccM ?: 0f) > Tuning.FIX_WEAK_ACC_M) null else lastFixMs + Tuning.FIX_WEAK_AGE_MS
+            FixStatus.FIX -> null
+        }
+    }
+
     /** 時刻だけを進める。Fix が来なくても NO FIX とカウントダウンが更新される。 */
     fun onTick(nowMs: Long): NavState {
         this.nowMs = nowMs

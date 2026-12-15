@@ -36,6 +36,17 @@ class NavCore(val app: Application, val scope: CoroutineScope, val engine: NavEn
     val fixBlink = FixBlink().also { it.update(engine.state.fixStatus, SystemClock.elapsedRealtime()) }
 
     /** 計算した結果を画面に出す */
+    /**
+     * 画面が裏から戻った最初の計算を出す。裏の間に位置の状態が変わっていたら（sinceMs: 変わった時刻。NavEngine.fixStatusSinceMs）、
+     * 点滅はその時刻から数える（裏でも計算し続けていたときと同じ見た目）
+     */
+    fun publishResumed(s: NavState, sinceMs: Long?) {
+        val now = SystemClock.elapsedRealtime()
+        val ago = if (sinceMs != null && s.nowMs != null) (s.nowMs - sinceMs).coerceAtLeast(0L) else 0L
+        fixBlink.update(s.fixStatus, now - ago)
+        publish(s)
+    }
+
     fun publish(s: NavState) {
         fixBlink.update(s.fixStatus, SystemClock.elapsedRealtime())
         _state.value = s

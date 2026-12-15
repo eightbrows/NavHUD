@@ -12,6 +12,7 @@ import io.github.eightbrows.navhud.core.nav.NavEngine
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.replay.LiveClock
+import io.github.eightbrows.navhud.core.replay.TickLoop
 import io.github.eightbrows.navhud.core.settings.LaunchVersions
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.source.AppVersion
@@ -26,7 +27,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.ZoneId
@@ -70,6 +70,9 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     private var panJob: Job? = null
     private var foreground = false
 
+    /** 時計の tick（画面が前にある間だけ。core の TickLoop） */
+    private val ticks = TickLoop(TICK_MS)
+
     /** 前回最後にいた位置を覚え直すか */
     private val lastPositionSaver = LastPositionSaver()
     private var lastLiveFix: Fix? = null
@@ -83,13 +86,6 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         }
         replay.openPrevious()
         waypoints.openPrevious()
-        // 時計の tick。Fix が来ない欠損区間でも NO FIX とカウントダウンを進める
-        core.scope.launch {
-            while (isActive) {
-                delay(TICK_MS)
-                nowMs()?.let { core.publish(core.engine.onTick(it)) }
-            }
-        }
         // LIVE: サービスが受け取った GPS の Fix
         core.scope.launch {
             LiveLocationBus.fixes.collect {
@@ -130,15 +126,26 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     /** 今の「現在時刻」。LIVE は端末の時刻、REPLAY は軌跡の時刻（軌跡がなければ null）。 */
     private fun nowMs(): Long? = if (core.kind == SourceKind.LIVE) LiveClock.nowMs() else replay.nowMs()
 
-    /** 画面が前面に来た（onStart）。LIVE なら位置のサービスを開始する。 */
+    /**
+     * 画面が前面に来た（onStart）。時計の tick を始め（すぐ 1 回計算して出す）、LIVE なら位置のサービスを開始する。
+     * tick は Fix が来ない欠損区間でも NO FIX とカウントダウンを進める
+     */
     fun onForeground() {
         foreground = true
+        ticks.start(core.scope) { first ->
+            nowMs()?.let {
+                val st = core.engine.onTick(it)
+                // 裏から戻った最初の 1 回: 裏の間に位置の状態が変わっていたら、点滅は変わった時刻から数える
+                if (first) core.publishResumed(st, core.engine.fixStatusSinceMs()) else core.publish(st)
+            }
+        }
         updateService()
     }
 
-    /** 画面が裏に回った（onStop）。フォアグラウンドのみで動作する（§6.8）。 */
+    /** 画面が裏に回った（onStop。画面を消したときも）。フォアグラウンドのみで動作する（§6.8）。裏の間は tick も止める */
     fun onBackground() {
         foreground = false
+        ticks.stop()
         replay.pause()
         updateService()
     }
