@@ -9,6 +9,7 @@ import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.nav.AltFill
 import io.github.eightbrows.navhud.core.settings.ColorTheme
 import io.github.eightbrows.navhud.core.settings.TrackColor
+import io.github.eightbrows.navhud.core.settings.TrailColor
 import io.github.eightbrows.navhud.core.view.Ink
 
 /** テーマで変わる基本色（目盛り・距離環・文字・自機・有効な WP・見出し）。 */
@@ -163,6 +164,23 @@ object HudColors {
         TrackColor.BLUE -> Color(0xFF6E9BFF)
     }
 
+    /** 通った跡（LIVE の軌跡・REPLAY の再生済みの部分）の色（設定 trailColor。20261216-D03）。Compose の状態 */
+    var trailColor: TrailColor by mutableStateOf(TrailColor.CURRENT)
+
+    /**
+     * 通った跡の色。CURRENT は null（今までどおり地図の色の薄い色 scaleDim）。どれも HUD の緑・WP のマゼンタ・地図の線・地面と海の色と
+     * 見分けられる色（OKLab の差 10 以上）。白・黄は読み込んだ軌跡の白・黄と同じ値
+     */
+    fun trailFull(c: TrailColor): Color? = when (c) {
+        TrailColor.CURRENT -> null
+        TrailColor.WHITE -> Color(0xFFFFFFFF)
+        TrailColor.YELLOW -> Color(0xFFFFF04A)
+        // ラベンダー: 色相 260°（予測の距離環のシアン・水の水色・新幹線の紫・山頂の桃色から離す）
+        TrailColor.LAVENDER -> Color(0xFFC3A6FF)
+        // オレンジ: 色相 30°（琥珀 40°・警告の赤 0° の間。地面の茶色より明るい）
+        TrailColor.ORANGE -> Color(0xFFFF8C1A)
+    }
+
     /** 次の WP とそこへの線 */
     val Active = Color(0xFFFF4FD8)
 
@@ -283,7 +301,7 @@ object HudColors {
         Ink.OWNSHIP -> p.ownShip
         Ink.STALE -> Stale
         Ink.TRACK -> Track
-        Ink.TRACK_DONE -> p.scaleDim
+        Ink.TRACK_DONE -> trailFull(trailColor) ?: p.scaleDim
         Ink.COASTLINE -> Coastline
         Ink.PREF_BOUNDARY -> PrefBoundary
         Ink.MUNI_BOUNDARY -> MuniBoundary

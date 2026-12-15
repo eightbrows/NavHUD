@@ -33,7 +33,7 @@
             </intent-filter>
         </activity>
 
-        <!-- 位置の取得をするフォアグラウンドサービス。画面が前面にある間だけ動く -->
+        <!-- 位置の取得をするフォアグラウンドサービス。画面が前面にあるときに始め、裏に回ったら設定の時間だけ続けてから止める（20261216-D03） -->
         <service
             android:name=".source.NavLocationService"
             android:exported="false"

@@ -118,6 +118,8 @@ internal fun SideButton(
     alpha: Float = 1f,
     /** 地を少し透ける黒で塗る（右の操作列） */
     backdrop: Boolean = false,
+    /** 光っている（REPLAY の自動停止の知らせ。20261216-D03）: 地を文字の色で薄く塗る（ON の反転より薄い） */
+    flash: Boolean = false,
 ) {
     val c = if (enabled) color else HudColors.WpReached
     val shape = RoundedCornerShape(6.dp)
@@ -126,6 +128,7 @@ internal fun SideButton(
             .width(width)
             .height(height)
             .then(if (backdrop) Modifier.sideBackdrop(alpha, shape) else Modifier)
+            .then(if (flash) Modifier.background(c.copy(alpha = alpha * Tuning.REPLAY_AUTO_PAUSE_FLASH_ALPHA), shape) else Modifier)
             .overlayButton(c, inverted, alpha, shape)
             .clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,

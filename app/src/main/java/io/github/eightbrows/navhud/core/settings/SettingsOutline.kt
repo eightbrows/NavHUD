@@ -55,6 +55,8 @@ enum class SettingKey {
     // （PREDICT_AHEAD は 20261209-D01 で「線の長さ」から「予測する秒数」に替えた。前は PREDICT_LENGTH）
     // 測位と方位: 共通の値（20261212-D06 から AGL_NEGATIVE・ALT_OFFSET は高度の表示の欄）
     AGL_NEGATIVE, MAX_GPS_ACC, NO_FIX_TIMEOUT, ALT_OFFSET,
+    // 測位と方位: 共通の値（20261216-D03）。裏に回ったあとも位置を取る時間
+    BACKGROUND_GPS,
 
     // 到達の判定（プリセットの値）
     ARRIVAL_RADIUS, SIDE_PASS, SIDE_PASS_MAX, SIDE_PASS_DEPART, SIDE_PASS_MIN_SPEED, PASS_DETECTION, PASS_MAX, PASS_DEPART, PASS_HOLD,
@@ -89,6 +91,8 @@ enum class SettingKey {
     PREDICT_RING_6, PREDICT_RING_7, PREDICT_RING_8, PREDICT_RING_9, PREDICT_RING_10,
     // 軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）。プリセットの値
     TRACK_STEP, TRACK_SMOOTH,
+    // 軌跡の共通の値（20261216-D03）: 通った跡の色・軌跡の線の太さ
+    TRAIL_COLOR, TRACK_WIDTH,
 
     // その他（20261212-D07 から開発者モードと、ON のときの「回数を 0 に戻す」。端末の設定で、設定ファイルには入れない）
     // 20261212-D09 から、開発者モードが ON のときの版の表示（前に使っていた版・最後に起動した版。見るだけ）
@@ -254,8 +258,13 @@ object SettingsOutline {
             common = listOf(SettingKey.AGL_NEGATIVE, SettingKey.ALT_OFFSET, SettingKey.ALT_FILL, SettingKey.ALT_LABEL_SIZE, SettingKey.ALT_MARK_SIZE),
             preset = listOf(SettingKey.ALT_TAPE_GROUP),
         ),
-        // J 軌跡（前の距離環と軌跡）: 軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）
-        SettingsSectionDef(SettingsSectionId.TRACK, preset = listOf(SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH)),
+        // J 軌跡（前の距離環と軌跡）: 共通は通った跡の色・軌跡の線の太さ（20261216-D03）、
+        // プリセットは軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）
+        SettingsSectionDef(
+            SettingsSectionId.TRACK,
+            common = listOf(SettingKey.TRAIL_COLOR, SettingKey.TRACK_WIDTH),
+            preset = listOf(SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH),
+        ),
         // K 見え方（20261212-D06）: 共通の値を 色・不透明度・明るさ・大きさと太さ の小さな見出しで分ける
         SettingsSectionDef(
             SettingsSectionId.LOOK,
@@ -269,9 +278,10 @@ object SettingsOutline {
                 SettingsGroup(SettingsGroupId.SIZE, listOf(SettingKey.MAP_LINE_WIDTH, SettingKey.RING_LABEL_SIZE)),
             ),
         ),
-        // L 測位と方位: 共通は細かい調整の 2 つだけ。プリセットは方位の出し方と 2 つの囲み
+        // L 測位と方位: 共通は裏に回ったあとも位置を取る時間（20261216-D03）と、細かい調整の 2 つ。プリセットは方位の出し方と 2 つの囲み
         SettingsSectionDef(
             SettingsSectionId.POSITION_HEADING,
+            common = listOf(SettingKey.BACKGROUND_GPS),
             commonFine = listOf(SettingKey.MAX_GPS_ACC, SettingKey.NO_FIX_TIMEOUT),
             preset = listOf(SettingKey.HEADING_METHOD, SettingKey.GPS_BOX, SettingKey.TRK_BOX),
         ),

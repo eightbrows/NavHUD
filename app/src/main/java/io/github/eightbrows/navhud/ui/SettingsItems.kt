@@ -32,6 +32,7 @@ import io.github.eightbrows.navhud.core.settings.SettingKey
 import io.github.eightbrows.navhud.core.settings.SettingsFilter
 import io.github.eightbrows.navhud.core.settings.SettingsOutline
 import io.github.eightbrows.navhud.core.settings.TrackColor
+import io.github.eightbrows.navhud.core.settings.TrailColor
 import io.github.eightbrows.navhud.core.settings.VersionMemory
 import io.github.eightbrows.navhud.core.settings.activePreset
 import io.github.eightbrows.navhud.core.settings.editPreset
@@ -128,11 +129,11 @@ internal fun ItemScope.SettingItem() {
         SettingKey.ALT_TAPE_GROUND, SettingKey.ALT_TAPE_SEA, SettingKey.ALT_TAPE_WARN, SettingKey.ALT_TAPE_SCALE,
         SettingKey.ALT_TAPE_MIN_SPAN, SettingKey.ALT_TAPE_AUTO_SEC, SettingKey.ALT_TAPE_SPAN, SettingKey.ALT_TAPE_ARROW_SEC,
         SettingKey.ALT_TAPE_VS_FULL, SettingKey.ALT_TAPE_WARN_M -> AltItems()
-        SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH -> TrackItems()
+        SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH, SettingKey.TRAIL_COLOR, SettingKey.TRACK_WIDTH -> TrackItems()
         SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.TRACK_COLOR, SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY,
         SettingKey.MAP_LINE_BRIGHTNESS, SettingKey.LANDMARK_BRIGHTNESS, SettingKey.RING_BRIGHTNESS, SettingKey.TRACK_BRIGHTNESS,
         SettingKey.MAP_LINE_WIDTH, SettingKey.RING_LABEL_SIZE -> LookItems()
-        SettingKey.MAX_GPS_ACC, SettingKey.NO_FIX_TIMEOUT, SettingKey.HEADING_METHOD, SettingKey.HOLD_ENTER, SettingKey.HOLD_EXIT,
+        SettingKey.MAX_GPS_ACC, SettingKey.NO_FIX_TIMEOUT, SettingKey.BACKGROUND_GPS, SettingKey.HEADING_METHOD, SettingKey.HOLD_ENTER, SettingKey.HOLD_EXIT,
         SettingKey.MAX_GPS_BEARING_ACC, SettingKey.TRACK_DISTANCE -> PositionItems()
         SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS,
         SettingKey.DEV_VERSIONS -> OtherItems()
@@ -586,6 +587,32 @@ private fun ItemScope.TrackItems() {
             default = def.activePreset.trackSmoothM,
             changed = changed,
         ) { v -> onPreset { it.copy(trackSmoothM = v) } }
+        // 通った跡の色（20261216-D03）: 今の色 / 白 / 黄 / ラベンダー / オレンジ
+        SettingKey.TRAIL_COLOR -> Choice(
+            title(),
+            listOf(
+                stringResource(R.string.trail_color_current) to TrailColor.CURRENT,
+                stringResource(R.string.color_white) to TrailColor.WHITE,
+                stringResource(R.string.color_yellow) to TrailColor.YELLOW,
+                stringResource(R.string.color_lavender) to TrailColor.LAVENDER,
+                stringResource(R.string.color_orange) to TrailColor.ORANGE,
+            ),
+            s.trailColor,
+            note = stringResource(R.string.trail_color_note),
+            default = def.trailColor,
+            changed = changed,
+        ) { v -> onChange { it.copy(trailColor = v) } }
+        // 軌跡の線の太さ（20261216-D03）: 細い / ふつう / 太い / とても太い（70 / 100 / 150 / 200 %）
+        SettingKey.TRACK_WIDTH -> Choice(
+            title(),
+            NavSettings.TRACK_WIDTH_CHOICES_PCT.zip(
+                listOf(R.string.track_width_thin, R.string.track_width_normal, R.string.track_width_thick, R.string.track_width_thicker),
+            ).map { (pct, label) -> stringResource(label) to pct },
+            s.trackWidthPct,
+            note = stringResource(R.string.track_width_note),
+            default = def.trackWidthPct,
+            changed = changed,
+        ) { v -> onChange { it.copy(trackWidthPct = v) } }
         else -> Unit
     }
 }
@@ -661,6 +688,17 @@ private fun ItemScope.PositionItems() {
             note = stringResource(R.string.max_gps_acc_note), defaultText = meters(def.maxGpsAccM), changed = changed,
         ) { d -> onChange { it.copy(maxGpsAccM = stepChoice(NavSettings.MAX_GPS_ACC_CHOICES_M, it.maxGpsAccM, d)) } }
         // 決まった値から選ぶ: 3 / 5 / 10 / 15 / 20 / 30 / 60 / 120 秒
+        // 裏に回ったあとも位置を取る時間（20261216-D03）: しない / 1 分 / 2 分 / 5 分 / 10 分
+        SettingKey.BACKGROUND_GPS -> Choice(
+            title(),
+            NavSettings.BACKGROUND_GPS_CHOICES_SEC.map {
+                (if (it == 0) stringResource(R.string.background_gps_off) else minutes(it / 60)) to it
+            },
+            s.backgroundGpsSec,
+            note = stringResource(R.string.background_gps_note),
+            default = def.backgroundGpsSec,
+            changed = changed,
+        ) { v -> onChange { it.copy(backgroundGpsSec = v) } }
         SettingKey.NO_FIX_TIMEOUT -> Stepper(
             title(), seconds(s.noFixTimeoutSec),
             note = stringResource(R.string.no_fix_timeout_note), defaultText = seconds(def.noFixTimeoutSec), changed = changed,

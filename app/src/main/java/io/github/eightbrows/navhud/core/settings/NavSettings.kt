@@ -35,6 +35,13 @@ enum class OwnshipPosition { STANDARD, HIGH, HIGHER, NEAR_CENTER, CENTER }
 enum class TrackColor { WHITE, GREEN, AMBER, CYAN, YELLOW, BLUE }
 
 /**
+ * 通った跡（LIVE の軌跡・REPLAY の再生済みの部分）の色（20261216-D03）。実際の色は ui/HudColors で決める。
+ * CURRENT は今までの色（地図の色の薄い色）。保存値は名前。指示の案のシアンは、予測の距離環のシアンとほとんど同じ色（OKLab の差 2）なので、
+ * ラベンダーに替えた（いちばん近い山頂・水の色とも差 12）
+ */
+enum class TrailColor { CURRENT, WHITE, YELLOW, LAVENDER, ORANGE }
+
+/**
  * 地上高（AGL）が負（その場所の最高標高より低い）のときの出し方（20261025-D08）。保存値は名前。
  * ZERO = 「0 m」と出す（初期値）、SHOW = 負の値のまま警告の色で出す
  */
@@ -274,6 +281,11 @@ data class NavSettings(
     val customCopied: List<Boolean> = List(3) { false },
     /** NO FIX とみなす秒数（§5.5）。3 / 5 / 10 / 15 / 20 / 30 / 60 / 120 から選ぶ */
     val noFixTimeoutSec: Int = 10,
+    /**
+     * LIVE で画面が裏に回ったあとも位置を取る秒数（20261216-D03。core/sensor の BackgroundGps）。0（しない）/ 60 / 120 / 300 / 600。
+     * 初期値は 2 分（メールの確認などで少し裏に回しても、戻ってすぐ位置が使える）
+     */
+    val backgroundGpsSec: Int = BACKGROUND_GPS_DEFAULT_SEC,
     /** 標高オフセット [m]。標高 = 楕円体高 − これ（§6.8） */
     val altOffsetM: Double = 36.0,
     /** 地上高の負の値の出し方（20261025-D08）。初期値は 0 にする */
@@ -319,6 +331,16 @@ data class NavSettings(
     val trackColor: TrackColor = TrackColor.YELLOW,
     /** 読み込んだ軌跡の明るさ [%]。25 / 50 / 75 / 100（100 がいちばん明るい）。どの色にも掛ける */
     val trackBrightnessPct: Int = Tuning.TRACK_BRIGHTNESS_DEFAULT_PCT,
+    /**
+     * 通った跡の色（20261216-D03）: LIVE の軌跡と、REPLAY の再生済みの部分の線。初期値は「今の色」（地図の色の薄い色のまま）。
+     * 読み込んだ軌跡の全体の線は trackColor のまま
+     */
+    val trailColor: TrailColor = TrailColor.CURRENT,
+    /**
+     * 軌跡の線の太さ [%]（20261216-D03）: 読み込んだ軌跡の全体・再生済みの部分・LIVE の軌跡の 3 本に、それぞれの今の太さを元に同じ倍率で掛ける。
+     * 70 / 100 / 150 / 200（細い・ふつう・太い・とても太い）
+     */
+    val trackWidthPct: Int = TRACK_WIDTH_DEFAULT_PCT,
     /** 距離環の数字の大きさ [%]。Tuning.RING_LABEL_SP（10sp）を 100% として 100 / 125 / 150 / 175 / 200 */
     val ringLabelScalePct: Int = Tuning.RING_LABEL_SCALE_DEFAULT_PCT,
     /**
@@ -453,6 +475,14 @@ data class NavSettings(
 
         /** NO FIX とみなす時間 [秒] の選べる値 */
         val NO_FIX_TIMEOUT_CHOICES_SEC = listOf(3, 5, 10, 15, 20, 30, 60, 120)
+
+        /** 裏に回ったあとも位置を取る秒数の選べる値と初期値（20261216-D03。0 は「しない」） */
+        val BACKGROUND_GPS_CHOICES_SEC = listOf(0, 60, 120, 300, 600)
+        const val BACKGROUND_GPS_DEFAULT_SEC = 120
+
+        /** 軌跡の線の太さ [%] の選べる値と初期値（20261216-D03。細い・ふつう・太い・とても太い） */
+        val TRACK_WIDTH_CHOICES_PCT = listOf(70, 100, 150, 200)
+        const val TRACK_WIDTH_DEFAULT_PCT = 100
 
         /** WP を通り過ぎてから縮尺を変えるまで [秒] の選べる値 */
         val AUTO_HOLD_AFTER_WP_CHOICES_SEC = listOf(0, 5, 10, 15, 20, 30, 60)

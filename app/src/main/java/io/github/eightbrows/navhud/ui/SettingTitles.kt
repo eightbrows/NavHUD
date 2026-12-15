@@ -11,6 +11,7 @@ import io.github.eightbrows.navhud.core.settings.SettingKey
 internal val SETTING_TITLES: Map<SettingKey, Int> = mapOf(
     SettingKey.MAX_GPS_ACC to R.string.max_gps_acc,
     SettingKey.NO_FIX_TIMEOUT to R.string.no_fix_timeout,
+    SettingKey.BACKGROUND_GPS to R.string.background_gps,
     SettingKey.ALT_OFFSET to R.string.alt_offset,
     SettingKey.AGL_NEGATIVE to R.string.agl_negative,
     SettingKey.WP_BUTTONS to R.string.wp_buttons,
@@ -31,6 +32,8 @@ internal val SETTING_TITLES: Map<SettingKey, Int> = mapOf(
     SettingKey.ALT_MARK_SIZE to R.string.alt_mark_size,
     SettingKey.TRACK_COLOR to R.string.track_color,
     SettingKey.TRACK_BRIGHTNESS to R.string.track_brightness,
+    SettingKey.TRAIL_COLOR to R.string.trail_color,
+    SettingKey.TRACK_WIDTH to R.string.track_width,
     SettingKey.RING_LABEL_SIZE to R.string.ring_label_size,
     SettingKey.RING_BRIGHTNESS to R.string.ring_brightness,
     SettingKey.ARRIVAL_RADIUS to R.string.arrival_radius,

@@ -1,0 +1,63 @@
+package io.github.eightbrows.navhud.core.view
+
+import io.github.eightbrows.navhud.core.TestGeo
+import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.fixAt
+import io.github.eightbrows.navhud.core.model.HeadingSrc
+import io.github.eightbrows.navhud.core.nav.FixStatus
+import io.github.eightbrows.navhud.core.nav.Heading
+import io.github.eightbrows.navhud.core.nav.NavState
+import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.nav.TrackPoint
+import io.github.eightbrows.navhud.core.settings.NavSettings
+import io.github.eightbrows.navhud.core.settings.TrailColor
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/**
+ * 軌跡の線の太さ（trackWidthPct。20261216-D03）: 読み込んだ軌跡の全体・再生済みの部分・LIVE の軌跡の 3 本に、それぞれの今の太さを元に
+ * 同じ倍率で効く。初期値（100%）は今までの太さ。線の形（実線）・色の種類（Ink）は変えない。通った跡の色（trailColor）は描く色だけで、HudScene は同じ
+ */
+class TrackLineWidthTest {
+
+    private val rect = HudRect(0f, 0f, 720f, 1200f)
+    private val pts = (0..10).map { TrackPoint(TestGeo.lat(it * 50.0 - 250.0), TestGeo.lon(0.0), 1_000L * it) }
+
+    private fun state(kind: SourceKind, s: NavSettings) = NavState(
+        nowMs = 5_000, fix = fixAt(5_000), noFix = false, fixStatus = FixStatus.FIX, heading = Heading(0f, HeadingSrc.GPS),
+        sourceKind = kind, settings = s, rangeM = 2_000.0,
+        liveTrail = if (kind == SourceKind.LIVE) pts else emptyList(), replayTrack = if (kind == SourceKind.REPLAY) pts else emptyList(),
+    )
+
+    private fun trails(kind: SourceKind, s: NavSettings) = HudSceneBuilder.build(state(kind, s), rect, HudMetrics()).trails
+
+    @Test
+    fun widthFactorOnAllThreeLines() {
+        for (pct in NavSettings.TRACK_WIDTH_CHOICES_PCT) {
+            val s = NavSettings(trackWidthPct = pct)
+            val k = pct / 100f
+            val replay = trails(SourceKind.REPLAY, s)
+            assertEquals(listOf(Ink.TRACK, Ink.TRACK_DONE), replay.map { it.ink })
+            assertEquals(Tuning.TRACK_LINE_DP * k, replay[0].widthDp, 1e-6f)
+            assertEquals(Tuning.TRACK_DONE_LINE_DP * k, replay[1].widthDp, 1e-6f)
+            val live = trails(SourceKind.LIVE, s)
+            assertEquals(listOf(Ink.TRACK_DONE), live.map { it.ink })
+            assertEquals(Tuning.LIVE_TRAIL_LINE_DP * k, live[0].widthDp, 1e-6f)
+            // 形は実線のまま
+            assertEquals(setOf(LineDash.SOLID), (replay + live).map { it.dash }.toSet())
+        }
+        // 初期値はちょうど今までの太さ（1・2・1.5 dp）
+        assertEquals(listOf(1f, 2f), trails(SourceKind.REPLAY, NavSettings()).map { it.widthDp })
+        assertEquals(listOf(1.5f), trails(SourceKind.LIVE, NavSettings()).map { it.widthDp })
+    }
+
+    @Test
+    fun colorDoesNotChangeTheScene() {
+        for (kind in SourceKind.entries) {
+            val before = HudSceneBuilder.build(state(kind, NavSettings()), rect, HudMetrics())
+            for (c in TrailColor.entries) {
+                assertEquals("$kind $c", before, HudSceneBuilder.build(state(kind, NavSettings(trailColor = c)), rect, HudMetrics()))
+            }
+        }
+    }
+}

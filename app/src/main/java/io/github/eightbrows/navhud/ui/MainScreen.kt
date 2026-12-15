@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.nav.FixBlink
+import io.github.eightbrows.navhud.core.replay.AutoPauseNotice
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.settings.ProfileSize
@@ -57,6 +58,9 @@ fun MainScreen(
     /** 位置の状態の点滅（NavViewModel が状態の変わった時刻を覚える。設定画面などから戻っても数え直さない） */
     fixBlink: FixBlink,
     replay: ReplayUiState,
+    /** REPLAY の自動停止の知らせ（20261216-D03）: 決まりと、知らせ始めた時刻（知らせていなければ null）。再生ボタンが点滅する */
+    autoPause: AutoPauseNotice?,
+    autoPauseSince: Long?,
     onPickTrack: () -> Unit,
     onTogglePlay: () -> Unit,
     onToggleDisplay: () -> Unit,
@@ -182,6 +186,7 @@ fun MainScreen(
         // 左の列（軌跡の操作）: 数値の下から。REPLAY は WP ボタン列の上まで
         TrackColumn(
             state, replay, onToggleSourceKind, onPickTrack, onTogglePlay, onSlower, onFaster, onSeek,
+            autoPause, autoPauseSince,
             Modifier
                 .align(Alignment.TopStart)
                 .offset { IntOffset(trackLeftPx.roundToInt(), topPx) }

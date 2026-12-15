@@ -972,6 +972,17 @@ object Tuning {
     /** 倍速の選択肢（タップで順に切り替える） */
     val REPLAY_SPEEDS = listOf(1, 2, 5, 10, 30)
 
+    /**
+     * REPLAY を再生中に画面が裏に回って一時停止になったとき、前に戻ったあと再生ボタンを点滅させる時間 [ms]（20261216-D03。core の AutoPauseNotice）。
+     * 点滅は REPLAY_AUTO_PAUSE_FLASH_PERIOD_MS ごとに REPLAY_AUTO_PAUSE_FLASH_MS だけ光る（控えめに、数秒に 1 回短く）
+     */
+    const val REPLAY_AUTO_PAUSE_NOTICE_MS = 120_000L
+    const val REPLAY_AUTO_PAUSE_FLASH_PERIOD_MS = 3_000L
+    const val REPLAY_AUTO_PAUSE_FLASH_MS = 400L
+
+    /** 再生ボタンが光っている間の塗りの不透明度（ボタンの不透明度に掛ける。ON のボタンの塗りより薄い） */
+    const val REPLAY_AUTO_PAUSE_FLASH_ALPHA = 0.35f
+
     /** リプレイの刻み（この間に来た Fix をまとめて入れ、画面を1回更新する）[ms]。再生していない間は刻まない */
     const val REPLAY_POLL_MS = 50L
 

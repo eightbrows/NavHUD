@@ -56,8 +56,10 @@ class SettingsFilterTest {
     fun tagShowsMatchingItemsUnderTheirSections() {
         val shown = snap(tag(SettingsTag.LOOK))
         val secs = SettingsFilter.sections(shown)
-        // 欄の並びは目次と同じ。見え方のほか、予測（文字の大きさ）・高度の表示（塗りの濃さ・目盛りと印の文字の大きさ）
-        assertEquals(listOf(SettingsSectionId.PREDICT, SettingsSectionId.ALT, SettingsSectionId.LOOK), secs.map { it.id })
+        // 欄の並びは目次と同じ。見え方のほか、予測（文字の大きさ）・高度の表示（塗りの濃さ・目盛りと印の文字の大きさ）・
+        // 軌跡（通った跡の色・軌跡の線の太さ。20261216-D03）
+        assertEquals(listOf(SettingsSectionId.PREDICT, SettingsSectionId.ALT, SettingsSectionId.TRACK, SettingsSectionId.LOOK), secs.map { it.id })
+        assertEquals(listOf(SettingKey.TRAIL_COLOR, SettingKey.TRACK_WIDTH), secs.first { it.id == SettingsSectionId.TRACK }.common)
         // 見え方の欄の分け（色・不透明度・明るさ・大きさと太さ）は今と同じ
         val look = secs.first { it.id == SettingsSectionId.LOOK }
         assertEquals(sec(SettingsSectionId.LOOK).commonGroups, look.commonGroups)
@@ -119,8 +121,10 @@ class SettingsFilterTest {
         // 新しい項目: NEW の項目だけ（開発者モードが OFF なら、開発者モードだけの項目は出さない）
         val new = SettingsFilter.newItems("20261212-R05")
         val alt3 = setOf(SettingKey.ALT_FILL, SettingKey.ALT_LABEL_SIZE, SettingKey.ALT_MARK_SIZE)
-        assertEquals(alt3 + SettingKey.DEV_MODE, snap(state(SettingsState.NEW), new = new))
-        assertEquals(alt3 + setOf(SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS), snap(state(SettingsState.NEW), new = new, dev = true))
+        // 20261216-D03 の 3 つ（通った跡の色・軌跡の線の太さ・裏に回ったあとも位置を取る時間）
+        val d1216 = setOf(SettingKey.TRAIL_COLOR, SettingKey.TRACK_WIDTH, SettingKey.BACKGROUND_GPS)
+        assertEquals(alt3 + d1216 + SettingKey.DEV_MODE, snap(state(SettingsState.NEW), new = new))
+        assertEquals(alt3 + d1216 + setOf(SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS), snap(state(SettingsState.NEW), new = new, dev = true))
     }
 
     @Test

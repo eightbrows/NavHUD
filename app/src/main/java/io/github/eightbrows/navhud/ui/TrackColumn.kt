@@ -1,5 +1,6 @@
 package io.github.eightbrows.navhud.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,8 +31,10 @@ import androidx.compose.ui.unit.sp
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.replay.AutoPauseNotice
 import io.github.eightbrows.navhud.core.replay.ReplaySpeed
 import io.github.eightbrows.navhud.core.view.MainLayout
+import kotlinx.coroutines.delay
 
 /**
  * 左の列（軌跡の操作。数値の欄の下。縮尺の操作列とは逆の左側）。並びは core の MainLayout.trackControls:
@@ -49,6 +53,9 @@ internal fun TrackColumn(
     onSlower: () -> Unit,
     onFaster: () -> Unit,
     onSeek: (Long) -> Unit,
+    /** REPLAY の自動停止の知らせ（20261216-D03）。知らせている間、再生ボタンが控えめに点滅する */
+    autoPause: AutoPauseNotice?,
+    autoPauseSince: Long?,
     modifier: Modifier = Modifier,
 ) {
     val start = replay.startMs
@@ -93,7 +100,7 @@ internal fun TrackColumn(
                     state.playing -> "❚❚"
                     else -> "▶"
                 }
-                SideButton(play, onTogglePlay, enabled = replay.ready && !replay.finished, fontSize = 16.sp, alpha = a)
+                PlayButton(play, onTogglePlay, enabled = replay.ready && !replay.finished, alpha = a, autoPause, autoPauseSince)
             }
             // 倍速（一番下）: ＋ で1段速く、− で1段遅く。×N は表示だけ
             MainLayout.TrackControl.FASTER ->
@@ -165,4 +172,24 @@ private fun VerticalSeekBar(
         drawLine(on.copy(alpha = on.alpha * alpha), Offset(x, y), Offset(x, bottom), strokeWidth = track, cap = StrokeCap.Round)
         drawCircle(on.copy(alpha = on.alpha * alpha), radius = thumbR, center = Offset(x, y))
     }
+}
+
+/**
+ * 再生ボタン（20261216-D03）。再生中に画面が裏に回って一時停止になったとき、前に戻ってから一定の時間、控えめに点滅する
+ * （core の AutoPauseNotice。数秒に 1 回、短く塗る）。光る・消えるの時計はこのボタンの中だけで数え、ここだけを描き直す（HUD は描き直さない）
+ */
+@Composable
+private fun PlayButton(text: String, onClick: () -> Unit, enabled: Boolean, alpha: Float, notice: AutoPauseNotice?, since: Long?) {
+    var lit by remember { mutableStateOf(false) }
+    LaunchedEffect(notice, since) {
+        lit = false
+        if (notice == null || since == null) return@LaunchedEffect
+        while (true) {
+            val now = SystemClock.elapsedRealtime()
+            lit = notice.lit(now)
+            delay(notice.nextChangeInMs(now) ?: break)
+        }
+        lit = false
+    }
+    SideButton(text, onClick, enabled = enabled, fontSize = 16.sp, alpha = alpha, flash = lit)
 }

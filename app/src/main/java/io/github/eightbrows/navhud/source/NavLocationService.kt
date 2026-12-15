@@ -53,7 +53,9 @@ object LiveLocationBus {
 
 /**
  * 位置の取得をするフォアグラウンドサービス（§6.8）。通知は固定の「NavHUD 動作中」のみ。
- * 画面が前面にある間だけ動かす（MainActivity の onStart で開始、onStop で停止）。
+ * 画面が前面にあるときに始める（MainActivity の onStart。裏からは始めない）。画面が裏に回ったら、設定の「裏に回ったあとも位置を取る時間」
+ * だけ続けてから止める（20261216-D03。NavViewModel と core の BackgroundGps）。最近のアプリの一覧から消したときは、すぐ止める（onTaskRemoved）。
+ * 裏で続けるのは、前にあるときに始めたフォアグラウンドサービス（位置の種類）なので、バックグラウンドの位置の権限は要らない
  */
 class NavLocationService : Service() {
 
@@ -81,8 +83,14 @@ class NavLocationService : Service() {
                     .collect(LiveLocationBus::emit)
             }
         }
-        // 画面が裏に回ったら止めるので、勝手に再起動しない
+        // 画面が裏に回ったら（設定の時間のあと）止めるので、勝手に再起動しない
         return START_NOT_STICKY
+    }
+
+    /** 最近のアプリの一覧からアプリを消した: 裏で位置を取る時間を待たずに止める */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {

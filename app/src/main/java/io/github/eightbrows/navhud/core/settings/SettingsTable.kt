@@ -86,6 +86,9 @@ object SettingsTable {
     private val ALT = setOf(SettingsTag.ALT)
     private val PREDICT = setOf(SettingsTag.PREDICT)
 
+    /** 20261216-D03 に入った設定（裏に回ったあとも位置を取る時間・通った跡の色・軌跡の線の太さ） */
+    private const val SINCE_D03 = "20261216-D03"
+
     // ---- 行を作る道具（値の形ごと）----
 
     private fun <S, E : Enum<E>> enumRow(
@@ -143,6 +146,11 @@ object SettingsTable {
             "noFixTimeoutSec", SettingKey.NO_FIX_TIMEOUT, { it.noFixTimeoutSec }, { s, v -> s.copy(noFixTimeoutSec = v) },
             read = { k, d -> NavSettings.nearestInt(NavSettings.NO_FIX_TIMEOUT_CHOICES_SEC, int(k, d)) },
         ),
+        // 裏に回ったあとも位置を取る秒数（20261216-D03）: 選べる値（0 / 60 / 120 / 300 / 600）でなければ初期値
+        SettingField<NavSettings, Int>(
+            "backgroundGpsSec", SettingKey.BACKGROUND_GPS, { it.backgroundGpsSec }, { s, v -> s.copy(backgroundGpsSec = v) },
+            read = { k, d -> pick(int(k, d), NavSettings.BACKGROUND_GPS_CHOICES_SEC, d) }, since = SINCE_D03,
+        ),
         SettingField<NavSettings, Double>(
             "altOffsetM", SettingKey.ALT_OFFSET, { it.altOffsetM }, { s, v -> s.copy(altOffsetM = v) },
             read = { k, d -> dbl(k, d).inOr(NavSettings.ALT_OFFSET_M_RANGE, d) }, tags = ALT,
@@ -198,6 +206,15 @@ object SettingsTable {
         // 読み込んだ軌跡の色: 保存がない（前の版）・読めない名前なら初期値
         enumRow("trackColor", SettingKey.TRACK_COLOR, TrackColor.entries.toTypedArray(), { it.trackColor }, { s, v -> s.copy(trackColor = v) }, LOOK),
         pctRow("trackBrightnessPct", SettingKey.TRACK_BRIGHTNESS, { it.trackBrightnessPct }, { s, v -> s.copy(trackBrightnessPct = v) }),
+        // 通った跡の色・軌跡の線の太さ（20261216-D03）: 保存がない（前の版）・読めない値なら初期値（今の色・ふつう）
+        SettingField<NavSettings, TrailColor>(
+            "trailColor", SettingKey.TRAIL_COLOR, { it.trailColor }, { s, v -> s.copy(trailColor = v) },
+            read = { k, d -> enum(k, TrailColor.entries.toTypedArray(), d) }, write = { it.name }, tags = LOOK, since = SINCE_D03,
+        ),
+        SettingField<NavSettings, Int>(
+            "trackWidthPct", SettingKey.TRACK_WIDTH, { it.trackWidthPct }, { s, v -> s.copy(trackWidthPct = v) },
+            read = { k, d -> pick(int(k, d), NavSettings.TRACK_WIDTH_CHOICES_PCT, d) }, tags = LOOK, since = SINCE_D03,
+        ),
         // 距離環の数字の大きさ: 選べる値（100〜200 の 25 刻み）にない数は一番近い段に読み替える（前の版の 250 は 200）
         SettingField<NavSettings, Int>(
             "ringLabelScalePct", SettingKey.RING_LABEL_SIZE, { it.ringLabelScalePct }, { s, v -> s.copy(ringLabelScalePct = v) },

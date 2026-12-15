@@ -136,6 +136,8 @@ class MainActivity : ComponentActivity() {
                 // ここで使うのは設定だけ（変えたときだけ組み直す）。NavState は画面ごとの部品（WithNavState）の中で読む
                 val settings by vm.settings.current.collectAsState()
                 val replay by vm.replay.state.collectAsState()
+                // REPLAY の自動停止の知らせを始めた時刻（始めた・やめたときだけ変わる）
+                val autoPauseSince by vm.replay.autoPauseSince.collectAsState()
                 val wpUi by vm.waypoints.state.collectAsState()
                 val live by vm.live.collectAsState()
                 val baseMap by vm.baseMap.collectAsState()
@@ -230,11 +232,13 @@ class MainActivity : ComponentActivity() {
                 val mapTheme = settings.mapTheme
                 val trackColor = settings.trackColor
                 val trackBrightness = settings.trackBrightnessPct
-                LaunchedEffect(uiTheme, mapTheme, trackColor, trackBrightness) {
+                val trailColor = settings.trailColor
+                LaunchedEffect(uiTheme, mapTheme, trackColor, trackBrightness, trailColor) {
                     HudColors.uiPalette = HudPalette.of(uiTheme)
                     HudColors.mapPalette = HudPalette.of(mapTheme)
                     HudColors.trackColor = trackColor
                     HudColors.trackBrightnessPct = trackBrightness
+                    HudColors.trailColor = trailColor
                 }
                 // 画面常時点灯（§6.8）
                 val keepScreenOn = settings.keepScreenOn
@@ -267,6 +271,8 @@ class MainActivity : ComponentActivity() {
                             state = state,
                             fixBlink = vm.fixBlink,
                             replay = replay,
+                            autoPause = vm.replay.autoPause,
+                            autoPauseSince = autoPauseSince,
                             onPickTrack = onFileButton,
                             onTogglePlay = vm.replay::togglePlay,
                             onToggleDisplay = vm.settings::toggleDisplayMode,
@@ -476,7 +482,7 @@ class MainActivity : ComponentActivity() {
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) onForegroundReady()
     }
 
-    // フォアグラウンドのみで動作する（§6.8）。前面に来たら GPS を開始し、裏に回ったら止める
+    // 前面に来たら GPS を開始し、裏に回ったら止める（§6.8。20261216-D03 から、LIVE は設定の「裏に回ったあとも位置を取る時間」だけ続けてから止める）
     override fun onStart() {
         super.onStart()
         onScreen = true
@@ -500,8 +506,9 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         onScreen = false
-        // 言語の切り替えなどで画面を作り直すだけのときは、止めない（すぐ onStart に戻る。再生も続ける）
-        if (!isChangingConfigurations && ::vm.isInitialized) vm.onBackground()
+        // 言語の切り替えなどで画面を作り直すだけのときは、止めない（すぐ onStart に戻る。再生も続ける）。
+        // 「戻る」で閉じたとき（isFinishing）は、裏で位置を取る時間を待たずに止める
+        if (!isChangingConfigurations && ::vm.isInitialized) vm.onBackground(closing = isFinishing)
     }
 
     private fun granted(permission: String): Boolean =

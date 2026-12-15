@@ -1,6 +1,7 @@
 package io.github.eightbrows.navhud.ui
 
 import android.app.Application
+import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.eightbrows.navhud.core.Tuning
@@ -13,6 +14,8 @@ import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.replay.LiveClock
 import io.github.eightbrows.navhud.core.replay.TickLoop
+import io.github.eightbrows.navhud.core.sensor.BackgroundGps
+import io.github.eightbrows.navhud.core.sensor.GpsAction
 import io.github.eightbrows.navhud.core.settings.LaunchVersions
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.source.AppVersion
@@ -68,7 +71,15 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     val live: StateFlow<LiveUiState> = _live.asStateFlow()
 
     private var panJob: Job? = null
-    private var foreground = false
+
+    /** 画面が前にあるか・裏に回ったあとも位置を取り続けるか（20261216-D03。core の BackgroundGps） */
+    private val gpsKeep = BackgroundGps()
+
+    /** 裏で位置を取る時間が終わったら止めるタイマー */
+    private var keepJob: Job? = null
+
+    /** 端末の経過時間 [ms]（眠っている間も進む） */
+    private fun elapsedMs(): Long = SystemClock.elapsedRealtime()
 
     /** 時計の tick（画面が前にある間だけ。core の TickLoop） */
     private val ticks = TickLoop(TICK_MS)
@@ -87,12 +98,15 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         replay.openPrevious()
         waypoints.openPrevious()
         // LIVE: サービスが受け取った GPS の Fix
+        // 裏に回ったあとも位置を取っている間（20261216-D03）に届いた位置も、今までどおり計算に入れる（画面は裏の間は読まない）。
+        // 時間を過ぎていたら（裏の間はタイマーが遅れることがあるので、位置が来るたびにも見る）、ここで止める
         core.scope.launch {
             LiveLocationBus.fixes.collect {
                 if (core.kind == SourceKind.LIVE) {
                     core.publish(core.engine.onFix(it, LiveClock.nowMs()))
                     rememberPosition(it)
                 }
+                if (!gpsKeep.foreground && !gpsKeep.wanted(elapsedMs())) updateService()
             }
         }
         core.scope.launch {
@@ -119,6 +133,9 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         // 閉じるときは、間引いて書かなかった最後の位置も覚える
         lastLiveFix?.let { settingsStore.lastPosition = it.lat to it.lon }
+        // アプリを閉じた（「戻る」で閉じた・最近のアプリの一覧から消した）: 裏で位置を取る時間を待たずに止める
+        gpsKeep.stopNow()
+        NavLocationService.stop(core.app)
     }
 
     // ---- LIVE（§6.8） ----
@@ -131,7 +148,10 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
      * tick は Fix が来ない欠損区間でも NO FIX とカウントダウンを進める
      */
     fun onForeground() {
-        foreground = true
+        gpsKeep.onForeground()
+        keepJob?.cancel()
+        // REPLAY を再生中に裏に回って止まっていたら、再生ボタンで知らせる
+        replay.onForeground(elapsedMs())
         ticks.start(core.scope) { first ->
             nowMs()?.let {
                 val st = core.engine.onTick(it)
@@ -143,12 +163,23 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         updateService()
     }
 
-    /** 画面が裏に回った（onStop。画面を消したときも）。フォアグラウンドのみで動作する（§6.8）。裏の間は tick も止める */
-    fun onBackground() {
-        foreground = false
+    /**
+     * 画面が裏に回った（onStop。画面を消したときも）。裏の間は tick も止める。REPLAY は一時停止にする（再生していたら、戻ったときに知らせる）。
+     * LIVE の位置のサービスは、設定の「裏に回ったあとも位置を取る時間」だけ続けてから止める（20261216-D03。0 はすぐ止める）。
+     * closing（「戻る」で閉じた）は待たずにすぐ止める
+     */
+    fun onBackground(closing: Boolean = false) {
         ticks.stop()
-        replay.pause()
+        replay.onBackground(elapsedMs())
+        if (closing) gpsKeep.stopNow() else gpsKeep.onBackground(elapsedMs(), core.engine.settings.backgroundGpsSec)
         updateService()
+        gpsKeep.remainingMs(elapsedMs())?.let { left ->
+            keepJob?.cancel()
+            keepJob = core.scope.launch {
+                delay(left)
+                updateService()
+            }
+        }
     }
 
     /** 位置情報の権限の結果。FINE がなければ GPS_PROVIDER は使えない。 */
@@ -170,18 +201,28 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         if (next == core.kind) return
         settingsStore.input = next
         replay.pause()
+        // REPLAY の自動停止の知らせは、LIVE に切り替えたらやめる
+        if (next == SourceKind.LIVE) replay.clearAutoPause()
         core.publish(core.engine.switchSource(next, playing = next == SourceKind.LIVE))
         if (next == SourceKind.REPLAY) replay.showCurrentFix()
         nowMs()?.let { core.publish(core.engine.onTick(it)) }
         updateService()
     }
 
+    /**
+     * 位置のサービスを始める・止める。LIVE・位置の許可がある・前にある（か、裏に回ったあとの設定の時間の中）なら動かす。
+     * 始めるのは前にあるときだけ（裏では始めない。裏で続けるのは、前にあるときに始めたサービス）
+     */
     private fun updateService() {
         val ctx = core.app
-        if (foreground && core.kind == SourceKind.LIVE && _live.value.permission == LocationPermission.GRANTED) {
-            NavLocationService.start(ctx)
-        } else {
-            NavLocationService.stop(ctx)
+        when (gpsKeep.action(core.kind == SourceKind.LIVE, _live.value.permission == LocationPermission.GRANTED, elapsedMs())) {
+            GpsAction.START -> NavLocationService.start(ctx)
+            // 裏で続けている間: 何もしない（動いているサービスをそのまま）
+            GpsAction.KEEP -> Unit
+            GpsAction.STOP -> {
+                keepJob?.cancel()
+                NavLocationService.stop(ctx)
+            }
         }
     }
 

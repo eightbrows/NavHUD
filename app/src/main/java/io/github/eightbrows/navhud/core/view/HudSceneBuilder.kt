@@ -634,6 +634,7 @@ object HudSceneBuilder {
     /**
      * 軌跡（§6.7）。REPLAY はトラック全体を暗い細線、再生済みの部分（今の Fix まで）をテーマの薄い色で重ねる。
      * LIVE は起動してからの軌跡を細線で。どちらも最後は自機の位置につなぐ。
+     * 線の太さは 3 本とも、それぞれの太さに設定の「軌跡の線の太さ」（trackWidthPct。20261216-D03）を掛ける（初期値 100% は今までの太さ）
      */
     private fun buildTrails(state: NavState, proj: HudProjection, ref: Pair<Double, Double>?, ownAt: P?, cache: HudSceneCache?): List<Polyline> {
         val (refLat, refLon) = ref ?: return emptyList()
@@ -642,6 +643,8 @@ object HudSceneBuilder {
         val points = if (replay) state.replayTrack else state.liveTrail
         // REPLAY は再生済みの点の数で変わる
         val played = if (replay) Trail.playedCount(state.replayTrack, state.fix?.timeMs) else 0
+        val widthPct = state.settings.trackWidthPct
+        fun width(dp: Float) = if (widthPct == 100) dp else dp * widthPct / 100f
         fun make(): List<Polyline> {
             RebuildCounts.trails.incrementAndGet()
             fun screen(p: TrackPoint) = proj.toScreen(Geo.toEN(refLat, refLon, p.lat, p.lon))
@@ -649,13 +652,16 @@ object HudSceneBuilder {
                 if (points.size < 2) return emptyList()
                 val all = points.map(::screen)
                 val done = all.take(played) + tail
-                listOfNotNull(Polyline(all, Ink.TRACK, Tuning.TRACK_LINE_DP), done.takeIf { it.size >= 2 }?.let { Polyline(it, Ink.TRACK_DONE, Tuning.TRACK_DONE_LINE_DP) })
+                listOfNotNull(
+                    Polyline(all, Ink.TRACK, width(Tuning.TRACK_LINE_DP)),
+                    done.takeIf { it.size >= 2 }?.let { Polyline(it, Ink.TRACK_DONE, width(Tuning.TRACK_DONE_LINE_DP)) },
+                )
             } else {
                 val pts = points.map(::screen) + tail
-                listOfNotNull(pts.takeIf { it.size >= 2 }?.let { Polyline(it, Ink.TRACK_DONE, Tuning.LIVE_TRAIL_LINE_DP) })
+                listOfNotNull(pts.takeIf { it.size >= 2 }?.let { Polyline(it, Ink.TRACK_DONE, width(Tuning.LIVE_TRAIL_LINE_DP)) })
             }
         }
-        return cache?.trails?.get(listOf(replay, HudSceneCache.Same(points), ref, proj, played, tail), ::make) ?: make()
+        return cache?.trails?.get(listOf(replay, HudSceneCache.Same(points), ref, proj, played, tail, widthPct), ::make) ?: make()
     }
 
     /** WP の線・印・画面外の矢印と、自機から次の WP への線。labels（方位目盛り・距離環の文字）には文字を重ねない。 */

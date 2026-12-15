@@ -41,9 +41,9 @@ class SettingsOutlineTest {
     @Test
     fun itemsOfEachSection() {
         fun sec(id: SettingsSectionId) = sections.single { it.id == id }
-        // B 測位と方位: 共通は細かい調整の 2 つ、プリセットは方位の出し方と 2 つの囲み
+        // B 測位と方位: 共通は裏に回ったあとも位置を取る時間（20261216-D03）と細かい調整の 2 つ、プリセットは方位の出し方と 2 つの囲み
         with(sec(SettingsSectionId.POSITION_HEADING)) {
-            assertTrue(common.isEmpty())
+            assertEquals(listOf(SettingKey.BACKGROUND_GPS), common)
             assertEquals(listOf(SettingKey.MAX_GPS_ACC, SettingKey.NO_FIX_TIMEOUT), commonFine)
             assertEquals(listOf(SettingKey.HEADING_METHOD, SettingKey.GPS_BOX, SettingKey.TRK_BOX), preset)
             assertTrue(experimental.isEmpty())
@@ -112,7 +112,8 @@ class SettingsOutlineTest {
         }
         // J 軌跡
         with(sec(SettingsSectionId.TRACK)) {
-            assertFalse(hasCommon)
+            // 20261216-D03 から共通の値（通った跡の色・軌跡の線の太さ）
+            assertEquals(listOf(SettingKey.TRAIL_COLOR, SettingKey.TRACK_WIDTH), common)
             assertEquals(listOf(SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH), preset)
         }
         // K 数値の表示

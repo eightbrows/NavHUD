@@ -11,6 +11,7 @@ import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.StepsTimeline
 import io.github.eightbrows.navhud.core.nav.Trail
+import io.github.eightbrows.navhud.core.replay.AutoPauseNotice
 import io.github.eightbrows.navhud.core.replay.ReplayClock
 import io.github.eightbrows.navhud.core.replay.ReplaySpeed
 import io.github.eightbrows.navhud.core.view.LoadSummary
@@ -60,6 +61,32 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
     private val _replay = MutableStateFlow(ReplayUiState())
     val state: StateFlow<ReplayUiState> = _replay.asStateFlow()
 
+    /** 再生中に画面が裏に回って一時停止になったことの知らせ（20261216-D03。core の AutoPauseNotice） */
+    val autoPause = AutoPauseNotice()
+
+    /** 知らせ始めた時刻（端末の経過時間。知らせていなければ null）。再生ボタンはこれを見て点滅する（光る・消えるは画面の側で数える） */
+    private val _autoPauseSince = MutableStateFlow<Long?>(null)
+    val autoPauseSince: StateFlow<Long?> = _autoPauseSince.asStateFlow()
+
+    /** 画面が裏に回った: 一時停止にする（今までどおり）。再生していたら、戻ったときに知らせる */
+    fun onBackground(nowMs: Long) {
+        autoPause.onBackground(wasPlaying = clock.playing && source != null && core.kind == SourceKind.REPLAY, nowMs = nowMs)
+        _autoPauseSince.value = autoPause.sinceMs
+        pause()
+    }
+
+    /** 画面が前に戻った: 裏に回ったときに止めていたら、ここから知らせる */
+    fun onForeground(nowMs: Long) {
+        autoPause.onForeground(nowMs)
+        _autoPauseSince.value = autoPause.sinceMs
+    }
+
+    /** 知らせをやめる（再生を押した・LIVE に切り替えた・ほかの軌跡を読み込んだ） */
+    fun clearAutoPause() {
+        autoPause.clear()
+        _autoPauseSince.value = null
+    }
+
     /** 読み込んでいる軌跡の点（なければ空） */
     var fixes: List<Fix> = emptyList()
         private set
@@ -102,6 +129,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
 
     /** ファイルを開く。zip で entryName のセッションがない（選んでいない・見つからない）ときは、セッションの一覧を出す。 */
     private fun load(uri: Uri, isSaved: Boolean, entryName: String? = null) {
+        clearAutoPause()
         pause()
         fixJob?.cancel()
         source = null
@@ -215,6 +243,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
      * 前回のファイル（と zip のセッション）の覚えも消す（次の起動では自動で開かない）。画面はトラックを読み込んでいないときと同じ。
      */
     fun clear() {
+        clearAutoPause()
         pause()
         fixJob?.cancel()
         fixJob = null
@@ -264,6 +293,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
     }
 
     private fun play() {
+        clearAutoPause()
         clock.play()
         core.publish(core.engine.setPlaying(true))
     }
