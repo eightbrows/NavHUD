@@ -67,6 +67,15 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
     /** 軌跡の今の時刻。軌跡がなければ null */
     fun nowMs(): Long? = if (source != null) clock.nowMs() else null
 
+    /** 再生位置のスライダーの範囲（REPLAY で軌跡があるときだけ。ほかは null。TrackColumn と同じ値） */
+    fun seekRange(): LongRange? {
+        if (core.kind != SourceKind.REPLAY) return null
+        val s = _replay.value
+        val start = s.startMs ?: return null
+        val end = s.endMs ?: return null
+        return if (end > start) start..end else null
+    }
+
     /** 起動のとき: 前回のファイルを開く。zip なら前回選んだセッション（見つからなければ一覧を出す） */
     fun openPrevious() {
         store.savedUri?.let { load(it, isSaved = true, entryName = store.savedEntry) }

@@ -35,18 +35,21 @@ class HudSceneCache {
 }
 
 /**
- * 作り直しの回数（開発者モードのログ用）。HudScene・背景地図・軌跡を作るたびと、画面のいちばん上の部品を組み直すたびに 1 足す。
- * 画面の側が 1 秒ごとに読んで 0 に戻す（take）
+ * 作り直しの回数（開発者モードのログ用）。HudScene・背景地図・軌跡を作るたびと、画面のいちばん上の部品を組み直すたび、
+ * NavState を画面に出すたび（前と違う値を出したとき）、HUD を描くたびに 1 足す。画面の側が 1 秒ごとに読んで 0 に戻す（take）
  */
 object RebuildCounts {
     val scene = AtomicInteger()
     val map = AtomicInteger()
     val trails = AtomicInteger()
     val screen = AtomicInteger()
+    val state = AtomicInteger()
+    val draw = AtomicInteger()
 
-    /** 1 秒の回数（HudScene・背景地図・軌跡・画面のいちばん上） */
-    data class Counts(val scene: Int, val map: Int, val trails: Int, val screen: Int)
+    /** 1 秒の回数（HudScene・背景地図・軌跡・画面のいちばん上・NavState を出した・HUD を描いた） */
+    data class Counts(val scene: Int, val map: Int, val trails: Int, val screen: Int, val state: Int, val draw: Int)
 
     /** 今までの回数を返して 0 に戻す */
-    fun take(): Counts = Counts(scene.getAndSet(0), map.getAndSet(0), trails.getAndSet(0), screen.getAndSet(0))
+    fun take(): Counts =
+        Counts(scene.getAndSet(0), map.getAndSet(0), trails.getAndSet(0), screen.getAndSet(0), state.getAndSet(0), draw.getAndSet(0))
 }

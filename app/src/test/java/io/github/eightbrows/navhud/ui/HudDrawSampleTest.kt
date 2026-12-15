@@ -19,6 +19,8 @@ import io.github.eightbrows.navhud.core.view.HudScene
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
 import io.github.eightbrows.navhud.core.view.HudSceneCache
 import io.github.eightbrows.navhud.core.view.RebuildCounts
+import io.github.eightbrows.navhud.core.view.ShownKeys
+import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.experimental.categories.Category
@@ -67,6 +69,8 @@ class HudDrawSampleTest {
         val profileWps = WaypointCsv.parse(WP_PROFILE).waypoints
         val predictHex = HudColors.Predict.value.toString(16)
         val summary = StringBuilder()
+        // 書き出した点のうち、tick で NavState を出さなかった・HUD を描き直さなかった数と、全部の数
+        val kept = IntArray(3)
         for (lang in langs) {
             val dir = File(out, lang.name).apply { mkdirs() }
             for (tf in tracks) {
@@ -92,8 +96,15 @@ class HudDrawSampleTest {
                         val t = e.onTick(f.timeMs + 500)
                         if (i % 25 == 0) {
                             // 先の画面も描いておく（0.5 秒あとの画面は、前に作った道筋を使う）
-                            HudDrawRecorder(density) {}.drawHud(scene(st, m, map, lang, cache), density, 1f, 11f, 11f, 50, drawCache)
+                            val stScene = scene(st, m, map, lang, cache)
+                            HudDrawRecorder(density) {}.drawHud(stScene, density, 1f, 11f, 11f, 50, drawCache)
                             val sc = scene(t, m, map, lang, cache)
+                            // 20261216-D02: 0.5 秒あとの tick は、画面に出る値が同じなら出さず（NavCore.publishTick）、HUD に使う値が同じなら
+                            // 前の HudScene のまま描き直さない（HudCanvas）。そのときに画面に残る HUD が、毎回出して描き直したもの（sc）と同じ
+                            val shown = if (ShownKeys.screen(t) == ShownKeys.screen(st)) st.also { kept[0]++ } else t
+                            val shownScene = if (ShownKeys.hud(shown) == ShownKeys.hud(st)) stScene.also { kept[1]++ } else sc
+                            assertEquals("${tf.parentFile?.name} $mode $d $x $i", sceneText(sc), sceneText(shownScene))
+                            kept[2]++
                             val md = MessageDigest.getInstance("SHA-1")
                             val ring = StringBuilder()
                             val rec = HudDrawRecorder(density) { op ->
@@ -109,11 +120,14 @@ class HudDrawSampleTest {
                     }
                     val name = "${requireNotNull(tf.parentFile) { "記録のフォルダがない: $tf" }.name}_${mode}_${d}_$x"
                     File(dir, "$name.txt").writeText(sb.toString())
-                    summary.append(lang.name).append('\t').append(name).append('\t').append(sb.lines().count { it.isNotEmpty() }).append('\t').append(total).append('\t').append(RebuildCounts.take())
+                    summary.append(lang.name).append('\t').append(name).append('\t').append(sb.lines().count { it.isNotEmpty() }).append('\t').append(total).append('\t')
+                        // 前の版と同じ形で書く（NavState を出した回数・描いた回数は、ここでは数えない）
+                        .append(RebuildCounts.take().let { "Counts(scene=${it.scene}, map=${it.map}, trails=${it.trails}, screen=${it.screen})" })
                         .append("\ttexts max=").append(texts.maxOrNull()).append(" median=").append(texts.sorted().getOrNull(texts.size / 2)).append('\n')
                 }
             }
         }
         File(out, "summary.txt").writeText(summary.toString())
+        println("書き出した点 ${kept[2]}: tick で NavState を出さない ${kept[0]}・HUD を描き直さない ${kept[1]}")
     }
 }

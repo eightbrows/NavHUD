@@ -57,6 +57,8 @@ import io.github.eightbrows.navhud.core.view.HudSceneCache
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.core.view.P
 import io.github.eightbrows.navhud.core.view.PinchSteps
+import io.github.eightbrows.navhud.core.view.RebuildCounts
+import io.github.eightbrows.navhud.core.view.ShownKeys
 import io.github.eightbrows.navhud.core.view.TouchPoint
 import io.github.eightbrows.navhud.core.view.TwoFingerTap
 import kotlin.math.roundToInt
@@ -111,7 +113,9 @@ fun HudCanvas(
     val sceneCache = remember { HudSceneCache() }
     // 線の描き方と、背景地図・軌跡の道筋の作り置き
     val drawCache = remember { HudDrawCache() }
-    val scene = remember(state, size, metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt, ringMinFmt, keepMinFmt, trackColumn, sideButtons) {
+    // HUD に使う値（core の ShownKeys.hud。時刻を除き、次の WP の文字は分で見る）が同じなら、前の HudScene を使う（描き直さない）
+    val hudKey = ShownKeys.hud(state)
+    val scene = remember(hudKey, size, metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt, ringMinFmt, keepMinFmt, trackColumn, sideButtons) {
         if (size == IntSize.Zero) null
         else HudSceneBuilder.build(
             state, HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt,
@@ -128,15 +132,22 @@ fun HudCanvas(
     // 今のタッチ（最初の指を置いてから全部離すまで）で指が2本以上になったか。なったら、そのタッチの間はドラッグで PAN しない
     val touch = remember { TouchState() }
     val blockedNow by rememberUpdatedState(gestureBlocked)
-    Box(modifier.clipToBounds().onSizeChanged { size = it }) {
-        Canvas(Modifier.fillMaxSize()) {
+    // 描く中身: HudScene と設定だけから作る（NavState 全体は見ない）。どれも同じなら同じものを使うので、時刻だけが変わっても描き直さない。
+    // HUD は自分の層（clipToBounds）に描くので、ほかの部品（数値の欄など）を描き直しても、ここは描き直さない
+    val settings = state.settings
+    val onDraw: DrawScope.() -> Unit = remember(scene, settings, density, textMeasurer, drawCache) {
+        {
             scene?.let {
+                RebuildCounts.draw.incrementAndGet()
                 ComposeHudPainter(this, textMeasurer).drawHud(
-                    it, density, state.settings.buttonOpacityPct / 100f, HudSceneBuilder.ringSp(state.settings),
-                    HudSceneBuilder.predictSp(state.settings), state.settings.altFillPct, drawCache,
+                    it, density, settings.buttonOpacityPct / 100f, HudSceneBuilder.ringSp(settings),
+                    HudSceneBuilder.predictSp(settings), settings.altFillPct, drawCache,
                 )
             }
         }
+    }
+    Box(modifier.clipToBounds().onSizeChanged { size = it }) {
+        Canvas(Modifier.fillMaxSize(), onDraw)
         // 地図の操作を受け付ける所: 描画の枠の全体ではなく、この枠だけに指の操作を付ける。
         // 上部バー・数値の欄・WP ボタン列などの上には地図の操作の部品がないので、そこのボタンは Android の標準の広さ（48dp）で押せる
         val area = gestureArea ?: HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat())

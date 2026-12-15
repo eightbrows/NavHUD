@@ -136,7 +136,8 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             nowMs()?.let {
                 val st = core.engine.onTick(it)
                 // 裏から戻った最初の 1 回: 裏の間に位置の状態が変わっていたら、点滅は変わった時刻から数える
-                if (first) core.publishResumed(st, core.engine.fixStatusSinceMs()) else core.publish(st)
+                // ほかの tick: 画面に出る値（時刻の秒・NO FIX・カウントダウンなど）が変わらなければ出さない
+                if (first) core.publishResumed(st, core.engine.fixStatusSinceMs()) else core.publishTick(st, replay.seekRange())
             }
         }
         updateService()

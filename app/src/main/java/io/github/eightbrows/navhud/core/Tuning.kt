@@ -975,8 +975,17 @@ object Tuning {
     /** リプレイの刻み（この間に来た Fix をまとめて入れ、画面を1回更新する）[ms]。再生していない間は刻まない */
     const val REPLAY_POLL_MS = 50L
 
-    /** 時刻だけを進める刻み（NO FIX・カウントダウンの更新）[ms]。画面が前にある間だけ刻む（core の TickLoop） */
+    /**
+     * 時刻だけを進める刻み（NO FIX・カウントダウンの更新）[ms]。画面が前にある間だけ刻む（core の TickLoop）。
+     * 計算は刻むたびにするが、画面に出る値が前と同じなら NavState を出さない（core/view の ShownKeys.screen）
+     */
     const val TICK_MS = 200L
+
+    /**
+     * 再生位置のスライダーの位置を比べる細かさ（軌跡の長さをこの数に分ける。ShownKeys.screen）。スライダーの長さ（画面の点）より細かい数にして、
+     * tick で NavState を出さなくても、つまみの動きが出すときと変わらないようにする
+     */
+    const val SEEK_KEY_STEPS = 2000L
 
     /**
      * HUD の文字の形を覚えておく数（1 枚に描く文字の種類が入る数。Compose の初めは 8）。

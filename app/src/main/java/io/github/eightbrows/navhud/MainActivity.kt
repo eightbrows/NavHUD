@@ -155,14 +155,14 @@ class MainActivity : ComponentActivity() {
                 // 書き出しは Android のファイル保存の画面（保存先とファイル名を選ぶ）
                 val filesUi by vm.settings.files.collectAsState()
                 val developerMode by vm.settings.developerMode.collectAsState()
-                // 開発者モード: 1 秒ごとに、作り直しの回数をログに出す（HudScene・背景地図・軌跡・画面のいちばん上）
+                // 開発者モード: 1 秒ごとに、作り直しの回数をログに出す（HudScene・背景地図・軌跡・画面のいちばん上・NavState を出した・HUD を描いた）
                 LaunchedEffect(developerMode) {
                     if (!developerMode) return@LaunchedEffect
                     RebuildCounts.take()
                     while (true) {
                         delay(1000)
                         val c = RebuildCounts.take()
-                        Log.d(REBUILD_LOG, "scene=${c.scene} map=${c.map} trails=${c.trails} screen=${c.screen}")
+                        Log.d(REBUILD_LOG, "scene=${c.scene} map=${c.map} trails=${c.trails} screen=${c.screen} state=${c.state} draw=${c.draw}")
                     }
                 }
                 val settingsDiff by vm.settings.diff.collectAsState()
