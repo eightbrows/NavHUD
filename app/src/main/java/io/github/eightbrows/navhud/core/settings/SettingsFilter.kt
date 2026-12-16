@@ -51,8 +51,8 @@ object SettingsFilter {
 
     // ---- 試験・廃止予定 ----
 
-    /** 名前に（廃止予定）が付いた項目（予測の線の囲み。囲みの中の項目も） */
-    val DEPRECATED: Set<SettingKey> = setOf(SettingKey.PREDICT_GROUP) + SettingsOutline.PREDICT_ITEMS
+    /** 名前に（廃止予定）が付いた項目（20261216-D10 に予測の線の囲みをなくしたので、今はない） */
+    val DEPRECATED: Set<SettingKey> = emptySet()
 
     /** 小見出し「試験」の下の項目（囲みの中も）と、廃止予定の項目 */
     val EXPERIMENTAL: Set<SettingKey> by lazy {

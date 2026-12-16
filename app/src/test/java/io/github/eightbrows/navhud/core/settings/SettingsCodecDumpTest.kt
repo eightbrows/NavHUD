@@ -68,13 +68,23 @@ class SettingsCodecDumpTest {
 
     /**
      * 名前と初期値（fullValues）。20261216-D09 でなくした標高プロファイル（各プリセットの profileSize、初期値 OFF）も、前と同じ所
-     * （プリセットの値のいちばん後ろ、地図の表の前）に入れる: 読み飛ばすことを確かめ、行を前の版の書き出しとそろえる
+     * （プリセットの値のいちばん後ろ、地図の表の前）に入れる: 読み飛ばすことを確かめ、行を前の版の書き出しとそろえる。
+     * 20261216-D10 でなくした予測の線の 5 つも同じように、前と同じ所（予測の距離環の前）に入れる
      */
     private fun names(): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         for ((k, v) in SettingsCodec.fullValues(NavSettings())) {
             val i = k.indexOf("mapItems.")
             if (i > 0) k.substring(0, i).let { pre -> if ("${pre}profileSize" !in out) out["${pre}profileSize"] = "OFF" }
+            // 20261216-D10 でなくした予測の線の 5 つ（前は予測の距離環の前。初期値は前の版の値）
+            if (k.endsWith(".predictRings")) {
+                val pre = k.removeSuffix("predictRings")
+                out[pre + "predictLine"] = "false"
+                out[pre + "predictResponse"] = "3"
+                out[pre + "predictTurnSmoothSec"] = "4"
+                out[pre + "predictTurnDecaySec"] = "2.0"
+                out[pre + "predictLengthSec"] = when (pre) { "walk." -> "10"; "air." -> "60"; else -> "30" }
+            }
             out[k] = v
         }
         return out
@@ -128,8 +138,8 @@ class SettingsCodecDumpTest {
             "colorTheme", "autoZoomInDistRatio", "holdEnterSpeedMps", "holdExitSpeedMps", "sourceMode", "maxGpsBearingAccDeg", "landmarks",
             "mapLineWidth", "mapLineBrightness", "ringBrightnessLevel", "ringLineBrightnessLevel", "rateWindowSec", "autoOpenLastList",
             "car.avgHeadingLine", "walk.predictWpRing", "settingsFormat", "travelMode", "mapItems", "landmarkItems", "lastLat", "nope",
-            // 20261216-D09 でなくした標高プロファイル
-            "profileSize", "car.profileSize",
+            // 20261216-D09 でなくした標高プロファイル・20261216-D10 でなくした予測の線
+            "profileSize", "car.profileSize", "walk.predictLine", "car.predictLengthSec",
         )
         for (n in names.sorted()) out.appendLine("key $n: ${SettingsCodec.isSettingsKey(n)} ${SettingsCodec.isObsoleteKey(n)}")
         val dir = File("build/settings_codec_dump").apply { mkdirs() }

@@ -84,17 +84,12 @@ class SettingsOutlineTest {
             assertEquals(listOf(SettingKey.ALT_TAPE_GROUP), preset)
             assertTrue(experimental.isEmpty())
         }
-        // H 予測: プリセットは予測の距離環の囲み、試験は予測の線の囲み
+        // H 予測: プリセットは予測の距離環の囲み（試験の予測の線の囲みは 20261216-D10 になくした）
         with(sec(SettingsSectionId.PREDICT)) {
             assertFalse(hasCommon)
             assertEquals(listOf(SettingKey.PREDICT_RINGS_GROUP), preset)
-            assertEquals(listOf(SettingKey.PREDICT_GROUP), experimental)
+            assertTrue(experimental.isEmpty())
         }
-        assertEquals(
-            listOf(SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_AHEAD),
-            SettingsOutline.boxItems(SettingKey.PREDICT_GROUP),
-        )
-        assertEquals(SettingsOutline.PREDICT_ITEMS.drop(1), SettingsOutline.PREDICT_DETAIL_ITEMS)
         assertEquals(
             listOf(
                 SettingKey.PREDICT_RINGS, SettingKey.PREDICT_RING_STYLE, SettingKey.PREDICT_TEXT_SIZE, SettingKey.PREDICT_KEEP_RING,
@@ -149,8 +144,8 @@ class SettingsOutlineTest {
             sec(SettingsSectionId.OTHER).common,
         )
         assertEquals(listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES), sec(SettingsSectionId.INFO).plain)
-        // 試験があるのは予測だけ。commonGroups があるのは見え方だけ
-        assertEquals(listOf(SettingsSectionId.PREDICT), sections.filter { it.experimental.isNotEmpty() }.map { it.id })
+        // 試験がある欄はない（20261216-D10 に予測の線をなくした）。commonGroups があるのは見え方だけ
+        assertEquals(emptyList<SettingsSectionId>(), sections.filter { it.experimental.isNotEmpty() }.map { it.id })
         assertEquals(listOf(SettingsSectionId.LOOK), sections.filter { it.commonGroups.isNotEmpty() }.map { it.id })
         // 共通の値の項目はどれも共通の値（プリセットの値の項目と重ならない）
         val presetSet = sections.flatMap { it.presetItems }.toSet()
@@ -170,7 +165,6 @@ class SettingsOutlineTest {
                 SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO,
                 SettingKey.MAP_TABLE, SettingKey.LANDMARK_TABLE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE,
                 SettingKey.ETA_FACTOR,
-                SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_AHEAD,
                 SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH,
                 SettingKey.PREDICT_RINGS, SettingKey.PREDICT_RING_STYLE, SettingKey.PREDICT_TEXT_SIZE, SettingKey.PREDICT_KEEP_RING, SettingKey.WP_RING,
                 SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4, SettingKey.PREDICT_RING_5,

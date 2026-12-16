@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.view.RebuildCounts
 import io.github.eightbrows.navhud.core.view.WpStripLayout
+import io.github.eightbrows.navhud.core.view.WpStripLayout.Face
 import io.github.eightbrows.navhud.core.view.WpStripValues
 
 /**
@@ -36,6 +37,7 @@ import io.github.eightbrows.navhud.core.view.WpStripValues
  * WP の操作は FILE の WP タブ。WP リストがないときは空の列（高さは同じ）。
  * ボタンの幅は「見せる数」で決まる。次の WP が変わったら、それが中央に来るよう自動でスクロールする。
  * タップ = 到達済みの切替（到達済みは色反転、無効 WP はグレーで押せない）。長押し = その WP を地図の中心に（PAN）。
+ * 次の WP はマゼンタで塗り、文字は黒（20261216-D10。前はマゼンタの枠と文字。見た目の決まりは core の WpStripLayout.face）。
  */
 @Composable
 internal fun WpStrip(
@@ -76,14 +78,16 @@ internal fun WpStrip(
                 for (item in items) {
                     val i = item.index
                     val wp = values.waypoints[i]
-                    val color = when {
-                        !wp.enabled -> HudColors.WpDisabled
-                        i == next -> HudColors.Active
-                        else -> HudColors.Wp
+                    val face = WpStripLayout.face(i, next, wp.enabled, wp.reached)
+                    val color = when (face) {
+                        Face.DISABLED -> HudColors.WpDisabled
+                        Face.NEXT -> HudColors.Active
+                        Face.REACHED, Face.ENABLED -> HudColors.Wp
                     }
                     WpStripButton(
                         wp.name, itemWidth, color,
-                        inverted = wp.reached && wp.enabled,
+                        inverted = face == Face.NEXT || face == Face.REACHED,
+                        fillAlpha = if (face == Face.NEXT) Tuning.WP_NEXT_FILL_ALPHA else Tuning.BUTTON_ON_FILL_ALPHA,
                         enabled = wp.enabled,
                         alpha = a,
                         onTap = { onToggleReached(i) },
@@ -104,6 +108,8 @@ private fun WpStripButton(
     width: Dp,
     color: Color,
     inverted: Boolean,
+    /** 塗りの不透明度（ボタンの不透明度に掛ける。inverted のときだけ） */
+    fillAlpha: Float,
     enabled: Boolean,
     /** ボタンの不透明度（設定） */
     alpha: Float,
@@ -115,7 +121,7 @@ private fun WpStripButton(
         Modifier
             .width(width)
             .fillMaxHeight()
-            .overlayButton(color, inverted, alpha, shape)
+            .overlayButton(color, inverted, alpha, shape, fillAlpha)
             .pointerInput(enabled, onTap, onLongPress) {
                 detectTapGestures(
                     onTap = { if (enabled) onTap() },

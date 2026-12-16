@@ -309,25 +309,6 @@ object SettingsTable {
             "trackDistanceM", SettingKey.TRACK_DISTANCE, { it.trackDistanceM }, { p, v -> p.copy(trackDistanceM = v) },
             read = { k, d -> int(k, d).inOr(NavSettings.TRACK_DISTANCE_M_RANGE, d) },
         ),
-        // 予測の線（20261208-D01）。平均した方位線の 2 つ（avgHeadingLine・avgHeadingSec）は読まない
-        boolRow("predictLine", SettingKey.PREDICT_LINE, { it.predictLine }, { p, v -> p.copy(predictLine = v) }, PREDICT),
-        SettingField<PresetValues, Int>(
-            "predictResponse", SettingKey.PREDICT_RESPONSE, { it.predictResponse }, { p, v -> p.copy(predictResponse = v) },
-            read = { k, d -> int(k, d).inOr(NavSettings.PREDICT_RESPONSE_RANGE, d) }, tags = PREDICT,
-        ),
-        SettingField<PresetValues, Int>(
-            "predictTurnSmoothSec", SettingKey.PREDICT_TURN_SMOOTH, { it.predictTurnSmoothSec }, { p, v -> p.copy(predictTurnSmoothSec = v) },
-            read = { k, d -> int(k, d).inOr(NavSettings.PREDICT_TURN_SMOOTH_SEC_RANGE, d) }, tags = PREDICT,
-        ),
-        SettingField<PresetValues, Double>(
-            "predictTurnDecaySec", SettingKey.PREDICT_TURN_DECAY, { it.predictTurnDecaySec }, { p, v -> p.copy(predictTurnDecaySec = v) },
-            read = { k, d -> pick(dbl(k, d), NavSettings.PREDICT_TURN_DECAY_CHOICES_SEC, d) }, tags = PREDICT,
-        ),
-        // 予測する秒数（20261209-D01 で「線の長さ」から替えた。保存の名前は前のまま、同じ数として引き継ぐ）
-        SettingField<PresetValues, Int>(
-            "predictLengthSec", SettingKey.PREDICT_AHEAD, { it.predictAheadSec }, { p, v -> p.copy(predictAheadSec = v) },
-            read = { k, d -> pick(int(k, d), NavSettings.PREDICT_AHEAD_CHOICES_SEC, d) }, tags = PREDICT,
-        ),
         // 予測の距離環（20261209-D01）・画面に 1 本残す環（20261209-D03）・形と文字の大きさ（20261210-D01）
         boolRow("predictRings", SettingKey.PREDICT_RINGS, { it.predictRings }, { p, v -> p.copy(predictRings = v) }, PREDICT),
         boolRow("predictKeepRing", SettingKey.PREDICT_KEEP_RING, { it.predictKeepRing }, { p, v -> p.copy(predictKeepRing = v) }, PREDICT),

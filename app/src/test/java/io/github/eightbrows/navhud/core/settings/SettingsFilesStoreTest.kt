@@ -90,7 +90,11 @@ class SettingsFilesStoreTest {
         }
         lib.switchTo(SettingsLibrary.MINE, TravelMode.CAR)
         lib.save(lib.settingsOf(SettingsLibrary.MINE, TravelMode.CAR))
-        assertSameFiles(before, bytesOf(root))
+        // 20261216-D10: なくした予測の線の値（walk.predictLine。見本の 3 つのファイルにある）だけは、書き直したときに消える。ほかは 1 バイトも変えない
+        val line = "    \"walk.predictLine\": \"true\",\n"
+        val expected = before.mapValues { (_, b) -> String(b, Charsets.UTF_8).replace(line, "").toByteArray(Charsets.UTF_8) }
+        assertEquals(3, before.count { (n, b) -> !b.contentEquals(expected.getValue(n)) })
+        assertSameFiles(expected, bytesOf(root))
         assertEquals(mineBefore, b.mine)
         // 読み直しても同じ
         assertEquals(rows.map { it.copy(active = it.isMine) }, SettingsLibrary(b).rows(""))

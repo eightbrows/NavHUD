@@ -42,10 +42,10 @@
   - 方位と動き: HeadingSelector・TrackHeading（方位。位置から求める向き）、RateTracker（GS・ETA の平均）、VerticalSpeed（V/S）、Trail（軌跡）、StepsTimeline（歩数）、FixStatus・NoFix（位置の状態）、LastPosition
   - WP と到達: WaypointNav、PassDetector・SidePassDetector（到達の判定）、WaypointTimes（逆順・時刻の一括調整）、EtaMinutes、TemporaryWaypoints（開発用）
   - 縮尺と地図の操作: RangeSelector（段と AUTO）、Pan
-  - 見た目だけの計算: PredictLine（予測の線）、PredictRings（予測の距離環・距離環に分）、WpRingMode（WP の環）、AltTape（高度の表示）
+  - 見た目だけの計算: PredictRings（予測の距離環・距離環に分。予測の線 PredictLine は 20261216-D10 になくした）、WpRingMode（WP の環）、AltTape（高度の表示）
 - `view` 画面に描くものの位置と文字
   - HUD: HudSceneBuilder → HudScene（描くもの）、HudSceneCache（背景地図と軌跡の覚え。条件が同じなら作り直さない。作り直し・NavState を出した・HUD を描いた回数 RebuildCounts もここ）、TrackPlane（REPLAY の読み込んだ軌跡の平面の座標。軌跡・縮尺・画面の大きさ・基準点が変わったときだけ作り、画面には平行移動と回転で置く）、HudDrawPace（速い再生の HUD の描き直しを 1 秒に 5 回までにする。計算は全部の点）、ShownKeys（画面に出る値・HUD に使う値が前と変わったかの比べ方。比べない値だけを一覧にする）、BaseMapBuilder（背景地図。地図の点を画面に移すのは MapProjector だけ）、AltTapeBuilder（高度の表示。目盛りの刻みと数字の置き方もここ）、RingLabelPlacement（距離環の数字）、CircleClip（環の弧）、TargetFrame（画面外の矢印と AUTO の枠）、HudViewport、HudGeometry（点・四角。重なりと隅の計算はここ）、HudFormat（文字と時刻の形はここ）
-  - メイン画面の部品: MainParts（上部バー・右の操作列・WP ボタン列に渡す、NavState のうち使う値だけ）、MainLayout（ボタンの置き場所）、TopBarFit、NumberRows（数値の欄）、RangeButtonFace、WpStripLayout、LoadSummary（読み込んだひとこと）、BackExit（戻るを 2 回で閉じる）
+  - メイン画面の部品: MainParts（上部バー・右の操作列・WP ボタン列に渡す、NavState のうち使う値だけ）、MainLayout（ボタンの置き場所）、TopBarFit、NumberRows（数値の欄）、RangeButtonFace、WpStripLayout（WP ボタン列の並べ方と、ボタンの見た目 face。次の WP は塗る）、LoadSummary（読み込んだひとこと）、BackExit（戻るを 2 回で閉じる）
   - 指の操作: PinchSteps、TwoFingerTap
   - 設定画面: SettingsTopLayout（上の固定の部分の並び。1 行目の 3 つの置き場所と、その下の 2 つの札の中身・高さ）、SettingsFilesLayout（設定ファイルの欄の並び）
   - 選ぶ画面・WP設定: TrackPreview（プレビュー）、SelectionText、WpOps、ItemWrap
@@ -61,7 +61,7 @@
 - `NavViewModel` LIVE と INPUT の切り替え・時計の tick（画面が前にある間だけ。画面に出る値が変わらない tick では NavState を出さない）・位置のサービスを始める・止める（BackgroundGps）と通知の状態・軌跡の記録（TrackRecording。GPS が止まるときは止めて保存する）・縮尺と PAN。ほかは次の係に分ける
   - NavCore（係が共有するもの: NavEngine・NavState・知らせ・背景地図）、OpenedFiles（前回・最近のファイルと許可を返す決まり）
   - ReplayController（軌跡の読み込みと再生）、WaypointController（WP の読み書きと編集）、SettingsController（設定と設定ファイル）、PickerController・PickerFavorites（軌跡と WP を選ぶ画面とお気に入り）
-- メイン画面: MainScreen（重ね方。上部バー・右の操作列・WP ボタン列には NavState を丸ごと渡さず、core の MainParts の値だけを渡す。値が変わらなければ組み直さない）、TopBar（3 番目に軌跡の記録のボタン。印は描く）、NumbersPanel、TrackColumn（左の列と再生のバー。自動で止まったときの再生ボタンの点滅も。スライダーを動かしている間は、スライダーだけを描き直す）、SideColumn（右の操作列）、WpStrip、MainNotices（知らせと案内）、HudCanvas（HUD の部品。指の操作も。HUD に使う値が変わらなければ描き直さない。速い再生は HudDrawPace で描く回数を抑える。HUD は描き終わった絵の層（Offscreen）に持ち、ほかの部品が描き直されても線や文字を描き直さない）、HudDraw（HUD に描く中身。線の描き方と背景地図・軌跡の道筋の作り置きは HudDrawCache。REPLAY の軌跡は平面の道筋を平行移動と回転で描く）、HudPainter（描く先の決まり。アプリは Compose の Canvas、テストは描いたものを書き出す HudDrawRecorder）
+- メイン画面: MainScreen（重ね方。上部バー・右の操作列・WP ボタン列には NavState を丸ごと渡さず、core の MainParts の値だけを渡す。値が変わらなければ組み直さない）、TopBar（3 番目に軌跡の記録のボタン。印は描く）、NumbersPanel、TrackColumn（左の列と再生のバー。自動で止まったときの再生ボタンの点滅も。スライダーを動かしている間は、スライダーだけを描き直す）、SideColumn（右の操作列）、WpStrip（次の WP のボタンはマゼンタで塗り、文字は黒）、MainNotices（知らせと案内）、HudCanvas（HUD の部品。指の操作も。HUD に使う値が変わらなければ描き直さない。速い再生は HudDrawPace で描く回数を抑える。HUD は描き終わった絵の層（Offscreen）に持ち、ほかの部品が描き直されても線や文字を描き直さない）、HudDraw（HUD に描く中身。線の描き方と背景地図・軌跡の道筋の作り置きは HudDrawCache。REPLAY の軌跡は平面の道筋を平行移動と回転で描く。WP の印は ◇、次の WP だけ塗った ◆）、HudPainter（描く先の決まり。アプリは Compose の Canvas、テストは描いたものを書き出す HudDrawRecorder）
 - 設定画面: SettingsScreen（目次・絞り込み・欄の枠）、SettingsItems（欄ごとの項目）、SettingsParts（選ぶボタン・±・ON/OFF・表・囲み）、SettingsPresets（上の固定の部分（題・プリセットの一覧・閉じる／プリセットと共通の状態の札。「変えた所」の札の長押しで初期値に戻す）と確かめ）、SettingsInfo（権限・情報・データの出典）、SettingsLabels（欄と値の文字）、SettingTitles（設定の値の項目の名前。設定画面と設定ファイルの違いの画面の両方が使う）、SettingsFilesUi（設定ファイル）、PresetLabels
 - 軌跡と WP を選ぶ画面（FILE）: TrackPickerSheet（上から 見出しの行（「読み込む」「閉じる」）・プレビュー・中央のブロック（選んでいる軌跡と WP・☆）・タブと一覧）、PickerUi（画面の状態と行の型）、ZipSessionDialog
 - WP設定: WaypointSettingsScreen（FILE の WP タブのいちばん下から開く）
@@ -81,7 +81,7 @@
   - `build_maxelev.py` 最高標高のファイルを作る（`mapdata/G04-d/` の国土数値情報 標高・傾斜度5次メッシュの ZIP 169 個 → `app/src/main/assets/maxelev.bin`。SPEC §8.10）
   - `track2gpx.ps1` track.csv からエミュレータで再生する GPX を作る
   - `hdg_walk_study.py` 歩くときの方位の出し方の調べ（track.csv をいくつでも渡す。アプリの HDG と全点同じになるよう、速さ・精度・方位を 32 ビットに丸めて読む。steps.csv があれば読む）
-  - `smooth_study.py` 位置のなめらかさ・軌跡の線・予測の線の調べ（車は `--car`）。アプリの予測の線と同じ式の app_pred を `--app-dump` で書き出し、PredictSampleTest（調べ用）の書き出し（app/build/predict_dump/）と比べる（North Up は `--nup`、予測の線だけは `--pred-only`）
+  - `smooth_study.py` 位置のなめらかさ・軌跡の線・予測の線の調べ（車は `--car`）。予測の線は 20261216-D10 にアプリからなくしたので、`--app-dump` で比べるアプリの書き出しはもうない（道具は前のまま残している）
   - `stop_hold_study.py` 止まっている間の向きの調べ（歩数を使う組も。hdg_walk_study.py を読み込んで使う）
 - `docs/airports.html` 飛行場の一覧の資料（変換が basemap.bin と一緒に書き出す。**手で直さない**）
 - `docs/SPEC.md`（仕様）・`docs/cheatsheet.html` / `.pdf`（チートシート）・`docs/formats.html` / `.pdf`（ファイル形式の説明）・`docs/images/`（README の画像）
@@ -105,7 +105,7 @@
 
 ## サンプルデータ（track.csv）
 - track.csv は**意図的に git 管理外**。`/sample` は `.gitignore` で除外したまま、コミットしない。
-- 開発機の置き場所: `sample/session_20260814_075234/track.csv`（車の記録）、`sample/walk/session_20261121_132427/track.csv`（歩きの記録。WalkSampleTest と tools/hdg_walk_study.py で使う）、`sample/walk/session_20261122_121430/`・`session_20261122_132237/`（歩きの記録。20261122-WALK3 から。調べの道具と StopHoldAndStepsReplayTest で使う）、`sample/walk/session_20261122_213356/`・`session_20261125_164455/`・`session_20261125_165705/`・`session_20261125_170108/`（歩数（steps.csv）入りの歩きの記録。20261125-D01 から。調べの道具で使う）。PredictSampleTest（20261208-D01。20261213-D01 から調べ用）は sample/walk の全部の記録と車の記録を使う（20261209-D01 から、予測の線の始まりの向きと画面の HDG の差も app/build/predict_dump/hdg_diff.csv に書く）
+- 開発機の置き場所: `sample/session_20260814_075234/track.csv`（車の記録）、`sample/walk/session_20261121_132427/track.csv`（歩きの記録。WalkSampleTest と tools/hdg_walk_study.py で使う）、`sample/walk/session_20261122_121430/`・`session_20261122_132237/`（歩きの記録。20261122-WALK3 から。調べの道具と StopHoldAndStepsReplayTest で使う）、`sample/walk/session_20261122_213356/`・`session_20261125_164455/`・`session_20261125_165705/`・`session_20261125_170108/`（歩数（steps.csv）入りの歩きの記録。20261125-D01 から。調べの道具で使う）。PredictSampleTest（20261208-D01。20261213-D01 から調べ用）は車の記録で、画面に 1 本残す予測の距離環の切り替わりを数える（20261216-D10 に予測の線の書き出しと hdg_diff.csv は外した）
 - track.csv を使うテストは、ファイルがなければ `Assume` でスキップする（失敗にしない）。
 - 実機のリプレイは、左の列の FILE で出す「軌跡と WP」の画面の「軌跡」のタブから選ぶ。「フォルダ」は `ACTION_OPEN_DOCUMENT_TREE` で選んだフォルダの中（スキャンは手動）、「ほかの場所から選ぶ…」は Download フォルダの track.csv を `ACTION_OPEN_DOCUMENT` で選ぶ。どちらも許可を永続化（`takePersistableUriPermission`）して次回から再利用する。
 - お気に入り（20261209-D07）は、軌跡と WP のファイルを Documents/NavHUD/Favorites にコピーし、組の一覧を同じフォルダの favorites.json に置く（元のファイルは動かさない）。20261210-D01 から読み書きの許可はアプリの保存フォルダ Documents/NavHUD だけ（Documents 全体の許可は、NavHUD を選び直したあと手放す）。エミュレータで試したファイル・フォルダは、試したあと消す。
@@ -114,7 +114,7 @@
 - 画像の背景（SPEC §8.9 の保留の案）は使っていない（レポートの「次の作業」には挙げない）。
 - 調整値（設定画面で変えられないしきい値・時間・寸法）は `core/Tuning.kt` に集めてある。設定画面で変えられる値の初期値は、プリセットの値（方位・到達の判定・縮尺・地図とランドマークの表・GS / ETA の平均・進み具合の係数・予測・高度の表示）が `PresetValues.CAR` / `WALK` / `AIR`（カスタム1〜3 も）、共通の値が `NavSettings` の既定値（開発者の実機の設定に合わせてある）。前の保存・設定ファイルにプリセットの値がなければ初期値にする。
 - 設定に出さない決まり（全プリセット）: 向きを求める距離を水平精度に合わせて伸ばす（× 1.0・最長 15 m）、向きを変えるのは 5 秒前の位置から 4.2 m 離れたときだけ。
-- 予測の線（試験。設定画面では廃止予定）・予測の距離環・WP の環・高度の表示は、どのプリセットも初期値 OFF。
+- 予測の距離環・WP の環・高度の表示は、どのプリセットも初期値 OFF（予測の線は 20261216-D10 になくした。前の保存・設定ファイルの値は読み飛ばす）。
 - 歩数（GpsLogger の steps.csv）は、zip から読み込んで知らせに合計を出し、REPLAY で流すだけで、今は向き・到達の判定などの計算には使っていない（SPEC §6.7。LIVE の歩数のセンサーはまだ作っていない）。
 - 設定は、初期値から変えた所だけを保存する（SettingsCodec の形 2。`settingsFormat=2`）。初期値を変えると、変えていない端末はその値に付いていく（SPEC §5.6）。
 - 設定ファイル（SPEC §5.7）: 端末の保存の設定が「自端末の設定」で、ほかの設定ファイル（10 個まで）はアプリの領域の files/settings_files に JSON で置く。自端末の設定はどの操作でも書き換えない（自端末の設定を使っているときの設定画面の変更だけ。識別名・コメントは値ではないので変えられる）。書き出しの JSON に入るのは変えた所・設定を変えた回数・設定ファイル名・識別名・コメント・アプリの版・端末の機種・Android の版だけ（位置や記録は入れない。docs/formats.html）。形式は 2（識別名 shortName が要る）。まだ公開前なので形式 1 の読み込みはしない（アプリの領域に残っている形式 1 だけ書き直す）。

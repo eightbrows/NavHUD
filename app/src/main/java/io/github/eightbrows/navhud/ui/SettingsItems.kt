@@ -120,8 +120,6 @@ internal fun ItemScope.SettingItem() {
         SettingKey.PREDICT_RING_1, SettingKey.PREDICT_RING_2, SettingKey.PREDICT_RING_3, SettingKey.PREDICT_RING_4,
         SettingKey.PREDICT_RING_5, SettingKey.PREDICT_RING_6, SettingKey.PREDICT_RING_7, SettingKey.PREDICT_RING_8,
         SettingKey.PREDICT_RING_9, SettingKey.PREDICT_RING_10 -> PredictRingsItems()
-        SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY,
-        SettingKey.PREDICT_AHEAD -> PredictLineItems()
         SettingKey.AGL_NEGATIVE, SettingKey.ALT_OFFSET, SettingKey.ALT_FILL, SettingKey.ALT_LABEL_SIZE, SettingKey.ALT_MARK_SIZE,
         SettingKey.ALT_TAPE, SettingKey.ALT_TAPE_TAPE, SettingKey.ALT_TAPE_VS_BAR, SettingKey.ALT_TAPE_ARROW, SettingKey.ALT_TAPE_WP,
         SettingKey.ALT_TAPE_GROUND, SettingKey.ALT_TAPE_SEA, SettingKey.ALT_TAPE_WARN, SettingKey.ALT_TAPE_SCALE,
@@ -137,7 +135,7 @@ internal fun ItemScope.SettingItem() {
         SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS,
         SettingKey.DEV_VERSIONS -> OtherItems()
         SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES -> InfoItems()
-        SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP, SettingKey.PREDICT_RINGS_GROUP, SettingKey.ALT_TAPE_GROUP -> Unit
+        SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_RINGS_GROUP, SettingKey.ALT_TAPE_GROUP -> Unit
     }
 }
 
@@ -424,39 +422,6 @@ private fun ItemScope.PredictRingsItems() {
                 onStep = { d -> set { it.copy(min = PredictRings.stepMin(it.min, d)) } },
             )
         }
-        else -> Unit
-    }
-}
-
-/** 予測の線の囲みの中。オフのときも変えられる（薄く出す） */
-@Composable
-private fun ItemScope.PredictLineItems() {
-    when (key) {
-        // 予測の線（試験の表示）: オン / オフ（初期値はどのプリセットもオフ）。オフのときも下の 4 つは変えられる（薄く出す）
-        SettingKey.PREDICT_LINE -> Toggle(
-            title(), s.activePreset.predictLine, note = stringResource(R.string.predict_line_note),
-            default = def.activePreset.predictLine, changed = changed,
-        ) { v -> onPreset { it.copy(predictLine = v) } }
-        // 反応の速さ: 1〜5（カルマンの q。Tuning.PREDICT_RESPONSE_Q）
-        SettingKey.PREDICT_RESPONSE -> Stepper(
-            title(), "${s.activePreset.predictResponse}", note = stringResource(R.string.predict_response_note),
-            defaultText = "${def.activePreset.predictResponse}", changed = changed,
-        ) { d -> onPreset { it.copy(predictResponse = (it.predictResponse + d).coerceIn(NavSettings.PREDICT_RESPONSE_RANGE)) } }
-        // 曲がり方をならす時間: 1〜10 秒、1 秒刻み
-        SettingKey.PREDICT_TURN_SMOOTH -> Stepper(
-            title(), seconds(s.activePreset.predictTurnSmoothSec), note = stringResource(R.string.predict_turn_smooth_note),
-            defaultText = seconds(def.activePreset.predictTurnSmoothSec), changed = changed,
-        ) { d -> onPreset { it.copy(predictTurnSmoothSec = (it.predictTurnSmoothSec + d).coerceIn(NavSettings.PREDICT_TURN_SMOOTH_SEC_RANGE)) } }
-        // 曲がりが弱まる時間: 0.5 / 1 / 1.5 / 2 / 3 / 4 / 5 / 6 / 8 / 10 秒
-        SettingKey.PREDICT_TURN_DECAY -> Stepper(
-            title(), secondsD(s.activePreset.predictTurnDecaySec), note = stringResource(R.string.predict_turn_decay_note),
-            defaultText = secondsD(def.activePreset.predictTurnDecaySec), changed = changed,
-        ) { d -> onPreset { it.copy(predictTurnDecaySec = stepChoice(NavSettings.PREDICT_TURN_DECAY_CHOICES_SEC, it.predictTurnDecaySec, d)) } }
-        // 予測する秒数（保存の名前は predictLengthSec）: 5〜60 秒、5 秒刻み（初期値 自動車 30 秒・歩行 10 秒）
-        SettingKey.PREDICT_AHEAD -> Stepper(
-            title(), seconds(s.activePreset.predictAheadSec), note = stringResource(R.string.predict_ahead_note),
-            defaultText = seconds(def.activePreset.predictAheadSec), changed = changed,
-        ) { d -> onPreset { it.copy(predictAheadSec = stepChoice(NavSettings.PREDICT_AHEAD_CHOICES_SEC, it.predictAheadSec, d)) } }
         else -> Unit
     }
 }

@@ -25,4 +25,20 @@ object WpStripLayout {
      * （右側は空いてよい）。visible は一度に見せる数。
      */
     fun trailingSlots(visible: Int): Int = (visible - 2).coerceAtLeast(0)
+
+    /**
+     * ボタンの見た目（20261216-D10）。色は ui の HudColors で決める:
+     * - NEXT: 次の WP。マゼンタ（HudColors.Active）で塗り、文字は黒（塗りの不透明度 = ボタンの不透明度 × Tuning.WP_NEXT_FILL_ALPHA）
+     * - REACHED: 到達済み。UI の色の反転の塗り（前と同じ）
+     * - DISABLED: 無効。グレーの枠と文字（押せない）
+     * - ENABLED: そのほかの有効な WP。UI の色の枠と文字
+     */
+    enum class Face { NEXT, REACHED, DISABLED, ENABLED }
+
+    fun face(index: Int, next: Int?, enabled: Boolean, reached: Boolean): Face = when {
+        !enabled -> Face.DISABLED
+        reached -> Face.REACHED
+        index == next -> Face.NEXT
+        else -> Face.ENABLED
+    }
 }

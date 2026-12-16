@@ -171,7 +171,6 @@ object HudSceneBuilder {
             baseMapLabels = map?.labels.orEmpty(),
             // PAN のときだけ、地図の中心（PAN の中心 = 投影の原点）に十字
             crosshair = if (pan != null) proj.origin else null,
-            predict = predictLine(state, proj, rect, m),
         )
         // 予測の距離環と距離環に分（文字の大きさは 予測の距離環の文字の大きさ × 距離環の数字の大きさ）
         val (rings, rangeMin) = predictRings(
@@ -185,25 +184,6 @@ object HudSceneBuilder {
         )
         val scene = scene0.copy(predictRings = rings, rangeMinutes = rangeMin, wpRing = wpRing(state, proj, ref, rect), altTape = altTape)
         return if (noFix) scene.stale() else scene
-    }
-
-    /**
-     * 予測の線（試験の表示）: NavState.predict（自機からの東・北 [m]）を画面の点にする。ARC・North Up とも同じ投影で描く。
-     * NavState.predict が null（設定がオフ・止まっている・HLD・NO FIX）・PAN 中・位置がないときは描かない。
-     * 先端の三角印: ラバーラインの三角（Pointer）と同じ形・大きさで、向きは最後の区間の画面の向き。先端が画面の外なら付けない
-     * （線の画面の外の分は、Canvas が画面の縁で切る）
-     */
-    private fun predictLine(state: NavState, proj: HudProjection, rect: HudRect, m: HudMetrics): PredictDraw? {
-        val p = state.predict ?: return null
-        if (state.pan != null || state.fix == null) return null
-        val pts = p.points.map { proj.toScreen(it) }
-        val tip = if (pts.size >= 2 && rect.contains(pts.last())) {
-            val a = pts[pts.size - 2]
-            val b = pts.last()
-            val ang = Math.toDegrees(kotlin.math.atan2((b.x - a.x).toDouble(), (a.y - b.y).toDouble())).toFloat()
-            Pointer(b, ang, m.pointerSize, Ink.OWNSHIP)
-        } else null
-        return PredictDraw(pts, p.marks.mapNotNull { pts.getOrNull(it) }, tip)
     }
 
     /**

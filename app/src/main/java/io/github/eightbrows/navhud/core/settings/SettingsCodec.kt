@@ -47,10 +47,16 @@ object SettingsCodec {
     const val OLD_KEY_AUTO_OPEN_LAST = "autoOpenLastList"
 
     /**
+     * 20261216-D10 でなくした予測の線（プリセットの値）: オン / オフ・反応の速さ・曲がり方をならす時間・曲がりが弱まる時間・予測する秒数
+     * （保存の名前は predictLengthSec）。保存・設定ファイルにあっても読まずに飛ばし、読めない項目にも数えない。端末の保存からは読み込みのときに消す
+     */
+    val OLD_PREDICT_LINE_FIELDS: Set<String> = setOf("predictLine", "predictResponse", "predictTurnSmoothSec", "predictTurnDecaySec", "predictLengthSec")
+
+    /**
      * もう使わないプリセットの値の名前（頭 car. / walk. / custom1〜3. のあと。読まない。読み込みのときに消す）。
      * 20261208-D01: 平均した方位線を外したので、平均した方位線・平均する秒数を変えていた保存は捨てる（変えた所の数にも入らない）
      */
-    val OBSOLETE_PRESET_FIELDS: Set<String> = setOf("avgHeadingLine", "avgHeadingSec", OLD_FIELD_WP_RING, OLD_FIELD_WP_CENTER_RING, OLD_FIELD_PROFILE_SIZE)
+    val OBSOLETE_PRESET_FIELDS: Set<String> = setOf("avgHeadingLine", "avgHeadingSec", OLD_FIELD_WP_RING, OLD_FIELD_WP_CENTER_RING, OLD_FIELD_PROFILE_SIZE) + OLD_PREDICT_LINE_FIELDS
 
     /**
      * 20261211-D02 で WP の環（wpRing）にまとめた前の 2 つ（次の WP の環・WP 中心の環）。読み込みのときに wpRing へ移してから消す
@@ -337,6 +343,8 @@ object SettingsCodec {
             if (k == OLD_KEY_AUTO_OPEN_LAST) continue
             // 20261216-D09: なくした標高プロファイルは読み飛ばす
             if (f == OLD_FIELD_PROFILE_SIZE || k == OLD_FIELD_PROFILE_SIZE) continue
+            // 20261216-D10: なくした予測の線も読み飛ばす
+            if (f in OLD_PREDICT_LINE_FIELDS) continue
             val used = full[k]
             if (used == null) out += ImportIssue(k, v, null) else if (!sameValue(v, used)) out += ImportIssue(k, v, used)
         }

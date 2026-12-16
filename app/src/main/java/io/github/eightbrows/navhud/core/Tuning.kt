@@ -292,8 +292,6 @@ object Tuning {
     /** ETA の平均速度を測る時間 [秒]・進み具合の係数（まっすぐ飛ぶので 1.0） */
     const val AIR_ETA_AVERAGE_SEC = 30
     const val AIR_ETA_FACTOR = 1.0
-    /** 予測の線の秒数 [秒]（線は OFF） */
-    const val AIR_PREDICT_AHEAD_SEC = 60
     /** 軌跡の点の間隔 [m] */
     const val AIR_TRACK_STEP_M = 20
     /** 縮尺: 起動時 R1 2.5 km・自動縮尺の詳細の下限 R1 250 m・広域の上限 R1 100 km（いちばん広域の段） */
@@ -378,92 +376,6 @@ object Tuning {
 
     /** 軌跡のなめらかさ: 水平精度がこれを超える点は平均に使わない [m]（その点自身の位置は、前後の点から作る） */
     const val TRACK_SMOOTH_MAX_ACC_M = 15.0
-
-    // ---- 予測の線（試験の表示。見た目だけで、HDG・地図の向き・到達の判定・GS・ETA には使わない） ----
-
-    /** 予測の線: 点の間隔 [秒]（0.5 秒ごとの点を結ぶ折れ線。向きは間の真ん中の時刻の向き） */
-    const val PREDICT_STEP_SEC = 0.5
-
-    /**
-     * 予測の線: 反応の速さ（5 段。1 = 落ち着き重視 〜 5 = 反応重視）ごとのカルマンの q（白色の加速度の強さ [m²/s³]）。
-     * まん中（3）が調べの 0.5。段の間はおよそ 2 倍ずつ（5 の 2 は、調べで自動車に使った値）
-     */
-    val PREDICT_RESPONSE_Q = listOf(0.1, 0.2, 0.5, 1.0, 2.0)
-    const val PREDICT_RESPONSE_DEFAULT = 3
-
-    /** 予測の線: 曲がり方をならす時間 [秒]（1 秒ごとの向きの変わり方の一次遅れの時定数）。1〜10 秒・1 秒刻み、初期値 4 秒 */
-    const val PREDICT_TURN_SMOOTH_MIN_SEC = 1
-    const val PREDICT_TURN_SMOOTH_MAX_SEC = 10
-    const val PREDICT_TURN_SMOOTH_DEFAULT_SEC = 4
-
-    /** 予測の線: 曲がりが弱まる時間 [秒]（予測の中で、曲がり方が 0 に近づく時定数）。選べる値と初期値 2 秒 */
-    val PREDICT_TURN_DECAY_CHOICES_SEC = listOf(0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0)
-    const val PREDICT_TURN_DECAY_DEFAULT_SEC = 2.0
-
-    /**
-     * 予測の線: 予測する秒数 [秒]（線の先端が何秒後の向きか。保存のキーは predictLengthSec）。
-     * 5〜60 秒・5 秒刻み。初期値は自動車 30 秒・歩行 10 秒。線の長さは画面の上で決まった長さ（PredictLine.reachM）
-     */
-    const val PREDICT_AHEAD_MIN_SEC = 5
-    const val PREDICT_AHEAD_MAX_SEC = 60
-    const val PREDICT_AHEAD_STEP_SEC = 5
-    const val CAR_PREDICT_AHEAD_SEC = 30
-    const val WALK_PREDICT_AHEAD_SEC = 10
-
-    /** 予測の線: 何秒先かの目印の点の間隔 [秒]。線の長さが PREDICT_MARK_SWITCH_SEC 以下なら 5 秒ごと、それより長いと 10 秒ごと */
-    const val PREDICT_MARK_SHORT_SEC = 5
-    const val PREDICT_MARK_LONG_SEC = 10
-    const val PREDICT_MARK_SWITCH_SEC = 20
-
-    /** 予測の線: 曲がり方の上限 [°/秒]（プリセットの元が歩行なら歩行の値、ほかは自動車の値） */
-    const val WALK_PREDICT_MAX_TURN_DEG_S = 30.0
-    const val CAR_PREDICT_MAX_TURN_DEG_S = 15.0
-
-    /** 予測の線: 推定した速さがこれ未満なら描かない（止まっている）[m/s] */
-    const val PREDICT_MIN_SPEED_MPS = 0.5
-
-    /** 予測の線: 推定した速度の向きを変えるのは、推定した速さがこれ以上のときだけ [m/s]（GPS の速さも TRACK_HEADING_MIN_KMH 以上） */
-    const val PREDICT_HEADING_MIN_SPEED_MPS = 0.3
-
-    /** 予測の線のカルマン: GPS の速度（速さと方位）を測りに入れるのは、方位精度がこれ以内 [°] で、速さが PREDICT_VEL_MIN_SPEED_MPS 以上の点だけ */
-    const val PREDICT_VEL_MAX_BEARING_ACC_DEG = 15.0
-    const val PREDICT_VEL_MIN_SPEED_MPS = 0.5
-
-    /** 予測の線のカルマン: 位置の測りの標準偏差は max(水平精度, これ) [m]（水平精度がない点は PREDICT_POS_NO_ACC_M） */
-    const val PREDICT_POS_MIN_SIGMA_M = 2.0
-    const val PREDICT_POS_NO_ACC_M = 5.0
-
-    /** 予測の線のカルマン: 速度の測りの標準偏差は max(これ, 速さ × 方位精度[rad]) [m/s] */
-    const val PREDICT_VEL_MIN_SIGMA_MPS = 0.3
-
-    /** 予測の線のカルマン: 始めの速度の分散 [(m/s)²] */
-    const val PREDICT_INIT_VEL_VAR = 4.0
-
-    /** 予測の線のカルマン: 跳んだ点を割り引く。マハラノビスの距離² がこれの 2 乗を超える位置の測りは、分散を (d²/これ²) 倍にする */
-    const val PREDICT_GATE = 3.0
-
-    /** 予測の線: 点の間がこれを超えたら（または時刻が戻ったら）推定をやり直す [秒]。曲がり方も 0 から */
-    const val PREDICT_GAP_SEC = 10.0
-
-    /** 予測の線: 曲がり方の変わり方を足すのは、点の間がこれ以下のときだけ [秒] */
-    const val PREDICT_TURN_MAX_DT_SEC = 2.0
-
-    /** 予測の線の太さと、目印の点の半径 [dp] */
-    const val PREDICT_LINE_DP = 2f
-    const val PREDICT_MARK_DP = 3f
-
-    /**
-     * 予測の線: 線は、先端が環（PredictLine.reachM）に届くように形を大きさだけ合わせる。曲がりが大きく先端が自機の近くに戻る形
-     * （ぐるっと回る）では、合わせる倍率を「線の道のりで環の半径のこの倍」までにする（線が画面の外へ伸びすぎないように。そのときは環に届かない）
-     */
-    const val PREDICT_MAX_PATH_TO_REACH = 2.0
-
-    /**
-     * 予測の線を届かせる距離環: ARC は自機から数えて 4 つ目の距離環（R4 = 距離環の間隔 × 4 = 縮尺の 2 倍）。
-     * North Up は 3 つ目（R3 = 縮尺の 1.5 倍。方位サークル）
-     */
-    const val PREDICT_REACH_RING = 4
-    const val PREDICT_REACH_RING_NORTH_UP = 3
 
     // ---- 予測の距離環（見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定には使わない） ----
 
@@ -871,6 +783,9 @@ object Tuning {
 
     /** ON（反転）のボタンの塗りの不透明度 = ボタンの不透明度 × これ（裏の地図の線が透けて見える） */
     const val BUTTON_ON_FILL_ALPHA = 0.5f
+
+    /** WP ボタン列の次の WP の塗りの不透明度 = ボタンの不透明度 × これ（20261216-D10。マゼンタで塗り、文字は黒） */
+    const val WP_NEXT_FILL_ALPHA = 1f
 
     /** ON（反転）のボタンの黒の文字に付ける、ボタンの色の細い縁取りの線の太さ [dp]（外に見えるのは半分） */
     const val BUTTON_ON_TEXT_OUTLINE_DP = 2f

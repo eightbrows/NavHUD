@@ -188,11 +188,6 @@ data class HudScene(
     /** PAN のときだけ、地図の中心（PAN の中心を描く点）に出す細い十字。PAN でなければ null */
     val crosshair: P? = null,
     /**
-     * 予測の線（試験の表示）: 自機からの折れ線（0.5 秒ごとの点）と、何秒先かの目印の点。
-     * 設定がオフ・止まっている・PAN 中・NO FIX は null。方位線（ラバーライン）の上に描く
-     */
-    val predict: PredictDraw? = null,
-    /**
      * 予測の距離環: 自機を中心にしたシアンの破線の円と、「何分後」の文字。全体が OFF・NO FIX・速さがないときは空。
      * 画面の外に出た環（画面と交わらない・画面を全部囲む）は入れない。PAN 中も自機を中心に描く。距離環の上、予測の線と同じ所に描く。
      * 画面に 1 本残す環（設定した環が 1 本も入らないときだけ）も入れる（PredictRingDraw.kind。次の WP の環は wpRing）
@@ -231,12 +226,6 @@ data class HudScene(
     /** 次の WP を除いた WP の印と名前 */
     val otherWpMarks: List<WpMark> get() = wpMarks.filter { !it.next }
 }
-
-/**
- * 予測の線の画面の点（points は自機から先へ。marks は目印の点の位置）。
- * tip: 先端の三角印（ラバーラインの三角と同じ形・大きさ。向きは最後の区間の向き）。先端が画面の外なら null
- */
-data class PredictDraw(val points: List<P>, val marks: List<P>, val tip: Pointer? = null)
 
 /**
  * 予測の距離環の 1 本: 中心（自機）・半径 [px]・何分後か・文字の中心・種類（設定した環・画面に 1 本残す環）・文字（「30分」「約30分」。

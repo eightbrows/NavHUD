@@ -11,13 +11,11 @@ import io.github.eightbrows.navhud.core.nav.FixStatus
 import io.github.eightbrows.navhud.core.nav.Heading
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.PanView
-import io.github.eightbrows.navhud.core.nav.PredictPath
 import io.github.eightbrows.navhud.core.nav.PredictRingM
 import io.github.eightbrows.navhud.core.nav.PredictRingsState
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.StepsState
 import io.github.eightbrows.navhud.core.nav.TrackPoint
-import io.github.eightbrows.navhud.core.geo.EN
 import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.settings.editPreset
 import io.github.eightbrows.navhud.core.wpAt
@@ -76,7 +74,6 @@ class ShownKeysTest {
         "noFix" to { s -> s.copy(noFix = true) },
         "fixStatus" to { s -> s.copy(fixStatus = FixStatus.WEAK) },
         "heading" to { s -> s.copy(heading = Heading(30f, HeadingSrc.GPS)) },
-        "predict" to { s -> s.copy(predict = PredictPath(listOf(EN(0.0, 0.0), EN(0.0, 100.0)), listOf(1), reachM = 100.0)) },
         "predictRings" to { s -> s.copy(predictRings = PredictRingsState(10.0, listOf(PredictRingM(1, 600.0)))) },
         "groundSpeedMps" to { s -> s.copy(groundSpeedMps = 12f) },
         "altM" to { s -> s.copy(altM = 130.0) },
@@ -197,7 +194,7 @@ class ShownKeysTest {
     fun hudSceneChangesWithValuesItUses() {
         // 比べる値のうち、この状態で見た目が変わるものは HudScene も変わる（鍵だけでなく、描くものが違う）
         val before = scene(base)
-        val drawn = listOf("fix", "noFix", "heading", "predict", "altM", "aglM", "verticalSpeedMpm", "altTape", "waypoints", "nextWpIndex", "rangeM", "pan", "liveTrail")
+        val drawn = listOf("fix", "noFix", "heading", "altM", "aglM", "verticalSpeedMpm", "altTape", "waypoints", "nextWpIndex", "rangeM", "pan", "liveTrail")
         for (name in drawn) assertNotEquals(name, before, scene(changes.getValue(name)(base)))
     }
 }

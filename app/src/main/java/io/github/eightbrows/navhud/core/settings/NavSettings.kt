@@ -106,15 +106,7 @@ data class PresetValues(
     val etaFactor: Double = Tuning.CAR_ETA_FACTOR,
     /** 位置から求める向きの距離 [m]（20261121-D03。3〜20 m） */
     val trackDistanceM: Int = Tuning.TRACK_HEADING_DISTANCE_M.toInt(),
-    /**
-     * 予測の線（試験の表示。20261208-D01）: オン / オフ、反応の速さ（1〜5。カルマンの q）、曲がり方をならす時間 [秒]、
-     * 曲がりが弱まる時間 [秒]、予測する秒数 [秒]（20261209-D01 で「線の長さ」から替えた）。見た目だけ（PredictLine）。20261122-D03 の平均した方位線（avgHeadingLine・avgHeadingSec）は外した
-     */
-    val predictLine: Boolean = false,
-    val predictResponse: Int = Tuning.PREDICT_RESPONSE_DEFAULT,
-    val predictTurnSmoothSec: Int = Tuning.PREDICT_TURN_SMOOTH_DEFAULT_SEC,
-    val predictTurnDecaySec: Double = Tuning.PREDICT_TURN_DECAY_DEFAULT_SEC,
-    val predictAheadSec: Int = Tuning.CAR_PREDICT_AHEAD_SEC,
+    // 予測の線（試験の表示。20261208-D01）は 20261216-D10 になくした（前の保存・設定ファイルの値は読み飛ばす。SettingsCodec）
     /**
      * 予測の距離環（20261209-D01）: 全体の ON / OFF と、10 本の枠（ON / OFF・何分後か。20261209-D03 に 5 本から 10 本にした）。見た目だけ（PredictRings）。
      * 初期値は全体が OFF、自動車 30・60・120 分（ON）・ほかは OFF、歩行 5・10・15 分（ON）・ほかは OFF（Tuning.CAR_PREDICT_RING_MIN）。
@@ -195,8 +187,6 @@ data class PresetValues(
             trackStepM = Tuning.WALK_TRACK_STEP_M,
             // 20261122-D04: 軌跡のなめらかさ 3 m（調べ 20261122-WALK3）
             trackSmoothM = Tuning.WALK_TRACK_SMOOTH_M,
-            // 20261208-D01: 予測の線の長さ 10 秒（線はオフ）。20261209-D01 で「予測する秒数」にした
-            predictAheadSec = Tuning.WALK_PREDICT_AHEAD_SEC,
             // 20261209-D01: 予測の距離環は 5・10・15 分（全体はオフ）。20261209-D03 から 10 本の枠（6〜10 本目は 1・2・3・40・60 分で OFF）
             predictRingSlots = PredictRings.WALK,
             maxBearingAccDeg = Tuning.WALK_MAX_BEARING_ACC_DEG,
@@ -231,7 +221,6 @@ data class PresetValues(
             etaAverageSec = Tuning.AIR_ETA_AVERAGE_SEC,
             etaFactor = Tuning.AIR_ETA_FACTOR,
             trackDistanceM = Tuning.TRACK_HEADING_DISTANCE_MAX_M,
-            predictAheadSec = Tuning.AIR_PREDICT_AHEAD_SEC,
             predictRingSlots = PredictRings.AIR,
             altTape = AltTapeConfig.AIR,
             trackStepM = Tuning.AIR_TRACK_STEP_M,
@@ -411,12 +400,6 @@ data class NavSettings(
 
         /** 位置から求める向きの距離 [m] の範囲（20261121-D03。1 m 刻み） */
         val TRACK_DISTANCE_M_RANGE = Tuning.TRACK_HEADING_DISTANCE_MIN_M..Tuning.TRACK_HEADING_DISTANCE_MAX_M
-
-        /** 予測の線（20261208-D01）: 反応の速さの段、曲がり方をならす時間 [秒]、曲がりが弱まる時間 [秒]、予測する秒数 [秒] の選べる値 */
-        val PREDICT_RESPONSE_RANGE = 1..Tuning.PREDICT_RESPONSE_Q.size
-        val PREDICT_TURN_SMOOTH_SEC_RANGE = Tuning.PREDICT_TURN_SMOOTH_MIN_SEC..Tuning.PREDICT_TURN_SMOOTH_MAX_SEC
-        val PREDICT_TURN_DECAY_CHOICES_SEC = Tuning.PREDICT_TURN_DECAY_CHOICES_SEC
-        val PREDICT_AHEAD_CHOICES_SEC = (Tuning.PREDICT_AHEAD_MIN_SEC..Tuning.PREDICT_AHEAD_MAX_SEC step Tuning.PREDICT_AHEAD_STEP_SEC).toList()
 
         /** 軌跡の点の間隔 [m]（20261122-D03。自動車 10 m・歩行 3 m） */
         val TRACK_STEP_CHOICES_M = listOf(2, 3, 5, 10, 20)

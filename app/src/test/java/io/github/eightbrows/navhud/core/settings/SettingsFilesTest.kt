@@ -38,7 +38,7 @@ class SettingsFilesTest {
     /** 自動車・歩行・カスタム 1・共通の値を初期値から変えた設定 */
     private fun changed(): NavSettings = NavSettings(displayMode = DisplayMode.NORTH_UP, keepScreenOn = false)
         .editPreset { it.copy(reachRadiusM = 200.0, predictRings = true, mapItems = it.mapItems + (MapItem.RAILWAY to MapRange.UPTO_50KM)) }
-        .selectTravelMode(TravelMode.WALK).editPreset { it.copy(predictLine = true, etaFactor = 0.5) }
+        .selectTravelMode(TravelMode.WALK).editPreset { it.copy(predictKeepRing = false, etaFactor = 0.5) }
         .selectTravelMode(TravelMode.CUSTOM1).editPreset { it.copy(reachRadiusM = 50.0) }
         .selectTravelMode(TravelMode.CAR)
         
@@ -269,7 +269,7 @@ class SettingsFilesTest {
         assertEquals(PresetValues.CAR.reachRadiusM.toString(), byKey.getValue("CAR/reachRadiusM").mine)
         assertEquals("200.0", byKey.getValue("CAR/reachRadiusM").other)
         assertEquals("UPTO_50KM", byKey.getValue("CAR/mapItems.RAILWAY").other)
-        assertEquals("true", byKey.getValue("WALK/predictLine").other)
+        assertEquals("false", byKey.getValue("WALK/predictKeepRing").other)
         assertEquals("50.0", byKey.getValue("CUSTOM1/reachRadiusM").other)
         assertEquals("NORTH_UP", byKey.getValue("/displayMode").other)
         assertEquals("false", byKey.getValue("/keepScreenOn").other)

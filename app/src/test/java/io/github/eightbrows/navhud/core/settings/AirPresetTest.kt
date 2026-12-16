@@ -66,8 +66,7 @@ class AirPresetTest {
         assertEquals(MapRange.UPTO_100KM, a.landmarks[LandmarkItem.RUNWAY])
         assertTrue(a.landmarks.getValue(LandmarkItem.RUNWAY).ordinal >= PresetValues.CAR.landmarks.getValue(LandmarkItem.RUNWAY).ordinal)
         assertEquals(MapRange.UPTO_10KM, a.mapItems[MapItem.NATIONAL_ROAD])
-        // 予測の線・予測の距離環・WP の環は OFF（自動車・歩行と同じ）
-        assertFalse(a.predictLine)
+        // 予測の距離環・WP の環は OFF（自動車・歩行と同じ。予測の線は 20261216-D10 になくした）
         assertFalse(a.predictRings)
         assertEquals(WpRingMode.OFF, a.wpRing)
         // 自動車・歩行とは違う

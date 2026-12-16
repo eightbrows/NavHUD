@@ -121,10 +121,6 @@ internal fun mps(v: Double) = (if (v % 1.0 == 0.0) v.toInt().toString() else v.t
 @Composable
 internal fun seconds(sec: Int) = stringResource(R.string.value_seconds, sec.toString())
 
-/** 秒（小数。0.5 秒は「0.5 秒」、2.0 秒は「2 秒」） */
-@Composable
-internal fun secondsD(sec: Double) = stringResource(R.string.value_seconds, if (sec % 1.0 == 0.0) sec.toInt().toString() else sec.toString())
-
 /** 分（予測の距離環。「30 分」「30 min」） */
 @Composable
 internal fun minutes(min: Int) = stringResource(R.string.value_minutes, min.toString())

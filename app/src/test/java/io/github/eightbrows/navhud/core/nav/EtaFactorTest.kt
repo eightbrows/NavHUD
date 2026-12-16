@@ -88,7 +88,7 @@ class EtaFactorTest {
         val r6 = car.last().predictRings!!.rings.map { it.radiusM }
         for ((a, b) in r1.zip(r6)) assertEquals(a * 0.6, b, 1e-6)
         // GS・HDG・縮尺と AUTO・到達の判定・予測の線は同じ
-        fun rest(s: List<NavState>) = s.map { "${it.heading} ${it.groundSpeedMps} ${it.rangeM} ${it.rangeAuto} ${it.nextWpIndex} ${it.waypoints.map { w -> w.reached }} ${it.predict}" }
+        fun rest(s: List<NavState>) = s.map { "${it.heading} ${it.groundSpeedMps} ${it.rangeM} ${it.rangeAuto} ${it.nextWpIndex} ${it.waypoints.map { w -> w.reached }}" }
         assertEquals(rest(one), rest(car))
         // 歩行も同じ（0.8）
         val w1 = run(TravelMode.WALK, { it.copy(etaFactor = 1.0) }, 1.5)

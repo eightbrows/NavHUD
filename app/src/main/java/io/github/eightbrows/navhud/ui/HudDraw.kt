@@ -389,7 +389,8 @@ private fun HudPainter.drawScene(
             },
         ),
     )
-    // WP の印（ひし形）と文字（名前。次の WP は 距離・名前・方位）。文字は core が決めた位置（null なら描かない）
+    // WP の印（ひし形）と文字（名前。次の WP は 距離・名前・方位）。文字は core が決めた位置（null なら描かない）。
+    // 次の WP は塗ったひし形 ◆（20261216-D10。大きさはほかの WP の ◇ と同じで、同じ縁の線も描く）
     fun wpMark(w: WpMark) {
         val c = HudColors.ofMap(w.ink)
         val r = Tuning.WP_MARK_DP * density
@@ -400,6 +401,7 @@ private fun HudPainter.drawScene(
             lineTo(w.at.x - r, w.at.y)
             close()
         }
+        if (w.next) drawPath(path, c)
         drawPath(path, c, st.stroke(bold, dash = if (w.dashed) st.dashed else null))
         w.nameAt?.let { drawLines(w.lines, it, w.linePx, c, WpLabelStyle) }
     }
@@ -431,17 +433,6 @@ private fun HudPainter.drawScene(
     }
     // 距離環に分: 距離環と縦の線の交わりのすぐ右に、シアンの「2 min」
     for (d in scene.rangeMinutes) drawLabel(d.text, d.at, HudColors.Predict, predictStyle)
-    // 予測の線（試験の表示）: ラバーラインの上に、シアンの折れ線（2dp・丸い角と端）と、何秒先かの目印の点（塗った丸）
-    // 線は 4 つ目の距離環まで。画面の外の分は画面の縁で切る。先端にラバーラインと同じ形・大きさのシアンの三角印
-    scene.predict?.let { pr ->
-        clip(scene.rect.left, scene.rect.top, scene.rect.right, scene.rect.bottom) {
-            if (pr.points.size >= 2) {
-                drawPath(HudPath().apply { addPolyline(pr.points) }, HudColors.Predict, st.stroke(Tuning.PREDICT_LINE_DP * density, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            }
-            for (m in pr.marks) drawCircle(m.x, m.y, Tuning.PREDICT_MARK_DP * density, HudColors.Predict)
-            pr.tip?.let { triangle(it.tip, it.angleDeg, it.sizePx, HudColors.Predict, st.stroke(bold)) }
-        }
-    }
     for (l in scene.labels) {
         // 距離環の数字は UI の色で、不透明度はボタンと同じ
         val c = HudColors.ofMap(l.ink).let { if (l.ink == Ink.RING_LABEL) it.copy(alpha = it.alpha * buttonAlpha) else it }

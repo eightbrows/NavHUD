@@ -49,10 +49,8 @@ enum class SettingKey {
     // 測位と方位: プリセットの値（方位の出し方と、GPS の向き・位置から求める向きの 2 つの囲み。20261121-D03）
     HEADING_METHOD, GPS_BOX, TRK_BOX,
     HOLD_ENTER, HOLD_EXIT, MAX_GPS_BEARING_ACC, TRACK_DISTANCE,
-    // 予測の線（試験の表示。20261208-D01。プリセットの値。方位の囲みのあとの、小見出し「予測の線（試験）」のまとまり）。
-    // 20261122-D03 の平均した方位線（AVG_LINE・AVG_SEC）は外した
-    PREDICT_GROUP, PREDICT_LINE, PREDICT_RESPONSE, PREDICT_TURN_SMOOTH, PREDICT_TURN_DECAY, PREDICT_AHEAD,
-    // （PREDICT_AHEAD は 20261209-D01 で「線の長さ」から「予測する秒数」に替えた。前は PREDICT_LENGTH）
+    // 予測の線（試験の表示。20261208-D01 の PREDICT_GROUP・PREDICT_LINE・PREDICT_RESPONSE・PREDICT_TURN_SMOOTH・PREDICT_TURN_DECAY・
+    // PREDICT_AHEAD）は 20261216-D10 になくした
     // 測位と方位: 共通の値（20261212-D06 から AGL_NEGATIVE・ALT_OFFSET は高度の表示の欄）
     AGL_NEGATIVE, MAX_GPS_ACC, NO_FIX_TIMEOUT, ALT_OFFSET,
     // 測位と方位: 共通の値（20261216-D03）。裏に回ったあとも位置を取る時間
@@ -142,10 +140,6 @@ object SettingsOutline {
     val GPS_BOX_ITEMS = listOf(SettingKey.HOLD_ENTER, SettingKey.HOLD_EXIT, SettingKey.MAX_GPS_BEARING_ACC)
     val TRK_BOX_ITEMS = listOf(SettingKey.TRACK_DISTANCE)
 
-    /** 予測の線のまとまり（20261208-D01）: オン / オフと、オフのとき薄くする 4 つ（反応の速さ・曲がり方をならす時間・曲がりが弱まる時間・予測する秒数） */
-    val PREDICT_DETAIL_ITEMS = listOf(SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_AHEAD)
-    val PREDICT_ITEMS = listOf(SettingKey.PREDICT_LINE) + PREDICT_DETAIL_ITEMS
-
     /**
      * 予測の距離環の囲み（20261209-D01）: 全体の ON / OFF と、OFF のとき薄くする項目（20261209-D03 から: 画面に 1 本残す・次の WP の環・
      * 10 本の枠（1〜10 本目。この順が PredictRing の枠の番号。前は 5 本））。20261210-D01 から、その前に 形（時間の環 / 距離環に分）・文字の大きさ
@@ -197,13 +191,12 @@ object SettingsOutline {
         }
     }
 
-    val BOXES = setOf(SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_GROUP, SettingKey.PREDICT_RINGS_GROUP, SettingKey.ALT_TAPE_GROUP)
+    val BOXES = setOf(SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_RINGS_GROUP, SettingKey.ALT_TAPE_GROUP)
 
     /** 囲みの中の項目（囲みでなければ空） */
     fun boxItems(k: SettingKey): List<SettingKey> = when (k) {
         SettingKey.GPS_BOX -> GPS_BOX_ITEMS
         SettingKey.TRK_BOX -> TRK_BOX_ITEMS
-        SettingKey.PREDICT_GROUP -> PREDICT_ITEMS
         SettingKey.PREDICT_RINGS_GROUP -> PREDICT_RINGS_ITEMS
         SettingKey.ALT_TAPE_GROUP -> ALT_TAPE_ITEMS
         else -> emptyList()
@@ -246,11 +239,10 @@ object SettingsOutline {
                 SettingKey.PASS_DETECTION, SettingKey.PASS_MAX, SettingKey.PASS_DEPART, SettingKey.PASS_HOLD,
             ),
         ),
-        // H 予測: プリセットは予測の距離環の囲み、試験は予測の線の囲み（20261212-D07 から「予測の線（廃止予定）」）
+        // H 予測: プリセットは予測の距離環の囲み（試験の予測の線の囲みは 20261216-D10 になくした）
         SettingsSectionDef(
             SettingsSectionId.PREDICT,
             preset = listOf(SettingKey.PREDICT_RINGS_GROUP),
-            experimental = listOf(SettingKey.PREDICT_GROUP),
         ),
         // I 高度の表示: 共通は AGL のマイナス・標高オフセット・塗りの濃さ（20261212-D07）、プリセットは高度の表示の囲み
         SettingsSectionDef(

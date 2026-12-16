@@ -38,11 +38,6 @@ class NavEngine(
     /** 位置から求める向き（TRK。方位の出し方が「GPS ＋ 位置」のときだけ使う） */
     private val trackHeading = TrackHeading()
 
-    /**
-     * 予測の線（試験の表示。線を描くだけに使う）。設定がオフでも Fix ごとに推定を進める（オンにしたらすぐ描ける）
-     */
-    private val predictLine = PredictLine()
-
     /** 画面に 1 本残す環の時間（ヒステリシスのために今の値を覚える） */
     private val keepRing = KeepRing()
     /** 高度の表示の目盛りの自動の幅 */
@@ -164,8 +159,6 @@ class NavEngine(
         lastFix = fix
         headingSelector.update(fix)
         trackHeading.update(fix, settings.maxGpsAccM, settings.noFixTimeoutSec * 1000L, settings.activePreset.trackDistanceM.toDouble())
-        // 予測の線: 過去の点だけで位置・速度・向き・曲がり方を推定する（反応の速さ・曲がり方をならす時間はプリセットの値）
-        predictLine.update(fix, PredictLine.qOf(settings.activePreset.predictResponse), settings.activePreset.predictTurnSmoothSec.toDouble())
         addGroundSpeed(fix)
         rateTracker.add(fix)
         addVerticalSpeed(fix)
@@ -628,7 +621,6 @@ class NavEngine(
         vsTracker.clear()
         headingSelector.reset()
         trackHeading.reset()
-        predictLine.reset()
         keepRing.reset()
         altTapeSpan.reset()
         gsHistory.clear()
@@ -686,7 +678,6 @@ class NavEngine(
             // 位置の状態（見た目だけ）: LIVE は受け取った時刻から、REPLAY はトラックの時計で最後の点の時刻から
             fixStatus = FixStatus.of(noFix, fix?.horizAccM, if (now != null && lastFixMs != null) now - lastFixMs else null),
             heading = heading,
-            predict = predictPath(noFix, rangeM, heading),
             // 予測の距離環: ETA と同じ平均の速さ × 進み具合の係数。NO FIX・位置がないときは出さない（PAN 中は出す）
             predictRings = predictRingsState(noFix, fix, etaSpeed, rangeM, now),
             groundSpeedMps = groundSpeed(fix),
@@ -713,19 +704,6 @@ class NavEngine(
             idleCenter = idleCenter,
         )
         return state
-    }
-
-    /**
-     * 予測の線（試験の表示）。設定がオフ・NO FIX・PAN 中・止まっている（推定した速さ 0.5 m/s 未満）・向きがまだないときは null。
-     * 画面の HDG が止めた向き（HLD）を保っている間も null（判定は HDG の止め方と同じ。カルマンの計算は Fix ごとに続ける）。
-     * 曲がり方の上限は、プリセットの元（自動車 / 歩行）の値。線は ARC は 4 つ目、North Up は 3 つ目の距離環まで（PredictLine.reachM）
-     */
-    private fun predictPath(noFix: Boolean, rangeM: Double, heading: Heading): PredictPath? {
-        if (!settings.activePreset.predictLine || noFix || pan != null || lastFix == null || heading.held) return null
-        return predictLine.path(
-            settings.activePreset.predictAheadSec, settings.activePreset.predictTurnDecaySec, PredictLine.maxTurnOf(settings.baseOf(settings.travelMode)),
-            PredictLine.reachM(rangeM, settings.displayMode),
-        )
     }
 
     /**

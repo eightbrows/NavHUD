@@ -184,17 +184,6 @@
     <string name="box_gps">GPS の向き</string>
     <string name="box_trk">位置から求める向き</string>
     <string name="box_not_used">使わない</string>
-    <string name="predict_box">予測の線（廃止予定）</string>
-    <string name="predict_line">予測の線</string>
-    <string name="predict_line_note">今の曲がり方が続いたら、この先どの向きへ進むかを、自機から 4 つ目の距離環までのシアンの曲線で描き、先にシアンの三角印を付ける（点は何秒先かの目印）。方位を止めている間（HLD）は描かない。見た目だけで、HDG・地図の向き・到達の判定・GS・ETA には使わない</string>
-    <string name="predict_response">反応の速さ</string>
-    <string name="predict_response_note">1 = 落ち着き重視（線が揺れにくい）〜 5 = 反応重視（向きの変わりにすぐ付いていく）</string>
-    <string name="predict_turn_smooth">曲がり方をならす時間</string>
-    <string name="predict_turn_smooth_note">向きの変わり方を平均する時間。長いほど線が落ち着く</string>
-    <string name="predict_turn_decay">曲がりが弱まる時間</string>
-    <string name="predict_turn_decay_note">線の先へ行くほど曲がりを弱める速さ。短いほど早くまっすぐに戻る</string>
-    <string name="predict_ahead">予測する秒数</string>
-    <string name="predict_ahead_note">線の先が何秒後の向きか（線の長さは画面の上でいつも同じ）</string>
     <string name="predict_rings_box">予測の距離環</string>
     <string name="predict_rings">予測の距離環</string>
     <string name="predict_rings_note">自機を中心にしたシアンの破線の円。半径は 速さ × 時間 × 進み具合の係数。速さと係数は ETA と同じ（その速さがまだないときと、ETA が出ないほど遅いときは描かない。WP がなくても描く）。見た目だけで、HDG・GS・ETA・自動縮尺・到達の判定には使わない。

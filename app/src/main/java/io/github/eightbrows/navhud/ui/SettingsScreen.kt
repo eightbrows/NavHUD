@@ -308,14 +308,6 @@ private class SettingsBody(private val env: SettingsEnv, private val newItems: S
                 for (k2 in SettingsOutline.TRK_BOX_ITEMS.filter(inner)) Single(k2)
             }
             // 全体のスイッチが OFF のときは、ほかの項目を薄くする
-            SettingKey.PREDICT_GROUP -> LineBox(stringResource(R.string.predict_box), HudColors.Predict) {
-                if (inner(SettingKey.PREDICT_LINE)) Single(SettingKey.PREDICT_LINE)
-                Dimmable(!s.activePreset.predictLine) {
-                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (k2 in SettingsOutline.PREDICT_DETAIL_ITEMS.filter(inner)) Single(k2)
-                    }
-                }
-            }
             SettingKey.PREDICT_RINGS_GROUP -> LineBox(stringResource(R.string.predict_rings_box), HudColors.Predict) {
                 for (k2 in SettingsOutline.PREDICT_RINGS_ITEMS.filter(inner)) {
                     Dimmable(SettingsOutline.predictRingsDimmed(k2, s.activePreset.predictRings, s.activePreset.predictRingStyle == PredictRingStyle.ON_RANGE)) { Single(k2) }

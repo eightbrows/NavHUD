@@ -81,7 +81,7 @@ class HudDrawSampleTest {
                 for (mode in listOf(TravelMode.CAR, TravelMode.WALK, TravelMode.AIR)) for (d in DisplayMode.entries) for (x in 0..1) {
                     if (lang.name == "en" && x == 0) continue
                     var s = NavSettings(displayMode = d).selectTravelMode(mode)
-                    if (x == 1) s = s.editPreset { it.copy(predictRings = true, predictLine = true, altTape = it.altTape.copy(on = true)) }
+                    if (x == 1) s = s.editPreset { it.copy(predictRings = true, altTape = it.altTape.copy(on = true)) }
                     val e = NavEngine(s, ZoneId.of("Asia/Tokyo"))
                     e.setWaypoints(wps)
                     // 背景地図と軌跡の覚え: 点を受け取った直後の画面を先に作り、0.5 秒あとの画面はその覚えを使う（同じ位置）
