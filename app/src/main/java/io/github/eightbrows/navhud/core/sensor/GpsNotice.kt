@@ -2,6 +2,7 @@ package io.github.eightbrows.navhud.core.sensor
 
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.record.RecState
+import java.util.Locale
 
 /**
  * 位置のサービスの通知に出す状態（20261216-D04）。画面（NavViewModel）が決めて、サービスが通知の文にする。
@@ -20,7 +21,7 @@ sealed interface GpsNoticeTop {
     /** 「位置取得中 ・ アプリ終了まで」（前にいる・裏で無制限） */
     data object UntilExit : GpsNoticeTop
 
-    /** 「位置取得中 ・ あと 4:45 で取得停止」（裏で時間あり）。leftSec は残りの秒（STEP_SEC 刻みに切り上げ） */
+    /** 「位置取得中 ・ 04:45後に停止」（裏で時間あり。20261216-D07 で短くした）。leftSec は残りの秒（STEP_SEC 刻みに切り上げ） */
     data class Left(val leftSec: Int) : GpsNoticeTop
 }
 
@@ -33,7 +34,7 @@ data class GpsNoticeLines(val top: GpsNoticeTop, val rec: RecState)
  * | 状態 | 上段 |
  * |---|---|
  * | 前にいる / 裏で無制限 | 位置取得中 ・ アプリ終了まで |
- * | 裏で時間あり | 位置取得中 ・ あと 4:45 で取得停止 |
+ * | 裏で時間あり | 位置取得中 ・ 04:45後に停止（20261216-D07。分・秒とも 2 桁） |
  *
  * 下段は「記録なし」「記録中」「一時停止中」のどれか。
  * 残りの時間は 1 秒ごとには変えず、STEP_SEC（15 秒）刻みに切り上げて出す。通知を書き換えるのは、その刻みが変わるときと、
@@ -69,6 +70,6 @@ object GpsNotice {
         return (left - 1) % stepMs + 1
     }
 
-    /** 「1:45」の形（分:秒） */
-    fun minSec(sec: Int): String = "%d:%02d".format(sec / 60, sec % 60)
+    /** 「01:45」の形（分:秒。分・秒とも 2 桁。20261216-D07） */
+    fun minSec(sec: Int): String = String.format(Locale.ROOT, "%02d:%02d", sec / 60, sec % 60)
 }

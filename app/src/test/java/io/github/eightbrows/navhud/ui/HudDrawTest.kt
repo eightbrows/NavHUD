@@ -18,11 +18,16 @@ import io.github.eightbrows.navhud.core.view.AltTapeBuilder
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudScene
 import io.github.eightbrows.navhud.core.view.HudSceneBuilder
+import io.github.eightbrows.navhud.core.view.HudSceneCache
+import io.github.eightbrows.navhud.core.view.P
+import io.github.eightbrows.navhud.core.view.TrackPlane
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
  * HUD を描く部分（HudDraw）: 描く順と中身は覚え（HudDrawCache）を使っても使わなくても同じ。
@@ -132,5 +137,46 @@ class HudDrawTest {
         assertTrue(labelIdx.max() < markIdx.min())
         // 印のあとに描くものはない（印がいちばん前）
         assertEquals(lines.indices.last { lines[it].startsWith("TEXT ") }, markIdx.max())
+    }
+
+    /** 平面の道筋の点を、TRANSFORM（平行移動・回転）で画面に置いたもの */
+    private fun placed(path: HudPath, v: TrackPlane.View): List<P> {
+        val out = ArrayList<P>()
+        val r = Math.toRadians(v.rotateDeg.toDouble())
+        path.forEach { op, a, k ->
+            if (op == HudPath.MOVE || op == HudPath.LINE) {
+                val x = a[k].toDouble()
+                val y = a[k + 1].toDouble()
+                out += P((v.atX.toFloat() + x * cos(r) - y * sin(r)).toFloat(), (v.atY.toFloat() + x * sin(r) + y * cos(r)).toFloat())
+            }
+        }
+        return out
+    }
+
+    @Test
+    fun replayTrackIsDrawnFromThePlaneWithATransform() {
+        // 20261216-D07: REPLAY の読み込んだ軌跡は平面の道筋を TRANSFORM で置く。置いた点は HudScene の点と同じ所（1/100 px 未満）。
+        // 自機が動いても、全体の道筋は同じもの（作り直さない）
+        val track = (0..40).map { TrackPoint(TestGeo.lat(it * 50.0 - 1_000.0), TestGeo.lon(it * 20.0), it * 1_000L) }
+        val sceneCache = HudSceneCache()
+        val drawCache = HudDrawCache()
+        var firstAll: HudPath? = null
+        for ((t, heading) in listOf(20_000L to 30f, 21_000L to 35f, 26_000L to 80f)) {
+            val st = stateAt(headingDeg = heading).copy(fix = fixAt(t, northM = t / 20.0 - 1_000.0, eastM = t / 50.0), sourceKind = SourceKind.REPLAY, replayTrack = track)
+            val sc = HudSceneBuilder.build(st, rect, cache = sceneCache)
+            val c = draw(sc, drawCache)
+            assertEquals(2, c.lines.count { it.startsWith("TRANSFORM ") })
+            for ((k, trail) in sc.trails.withIndex()) {
+                val v = trail.points as TrackPlane.View
+                val path = c.paths[k]
+                val got = placed(path, v)
+                assertEquals(trail.points.size, got.size)
+                for (i in got.indices) {
+                    assertEquals(trail.points[i].x, got[i].x, 0.01f)
+                    assertEquals(trail.points[i].y, got[i].y, 0.01f)
+                }
+            }
+            if (firstAll == null) firstAll = c.paths[0] else assertSame(firstAll, c.paths[0])
+        }
     }
 }

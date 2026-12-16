@@ -1,5 +1,6 @@
 package io.github.eightbrows.navhud.ui
 
+import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -30,6 +32,7 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -49,6 +52,7 @@ import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.view.HudDrawPace
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudMetrics
 import io.github.eightbrows.navhud.core.view.HudRect
@@ -61,6 +65,7 @@ import io.github.eightbrows.navhud.core.view.RebuildCounts
 import io.github.eightbrows.navhud.core.view.ShownKeys
 import io.github.eightbrows.navhud.core.view.TouchPoint
 import io.github.eightbrows.navhud.core.view.TwoFingerTap
+import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /** HUD の図。座標は core（HudSceneBuilder）で計算済みのものを描くだけ。 */
@@ -94,6 +99,8 @@ fun HudCanvas(
     trackColumn: HudRect? = null,
     /** 右の操作列のボタンの矩形 [px]。距離環の数字は、ここにかかるものを書かない */
     sideButtons: List<HudRect> = emptyList(),
+    /** 速い再生（REPLAY を ×2 以上で再生中）。HUD を描き直す回数を 1 秒に Tuning.FAST_REPLAY_DRAWS_PER_SEC 回までにする（core の HudDrawPace） */
+    fastReplay: Boolean = false,
 ) {
     val density = LocalDensity.current.density
     val metrics = remember(density) { HudMetrics().scaled(density) }
@@ -113,12 +120,26 @@ fun HudCanvas(
     val sceneCache = remember { HudSceneCache() }
     // 線の描き方と、背景地図・軌跡の道筋の作り置き
     val drawCache = remember { HudDrawCache() }
+    // 速い再生では、HUD に出す NavState を 1 秒に 5 回までにする（20261216-D07）。計算は全部の点で行い、ここは出す値を選ぶだけ。
+    // 前に出してから間隔がたっていなければ前の値のまま描き直さず、間隔がたったら（新しい値が来なくても）最新の値にする
+    val pace = remember { HudDrawPace<NavState>() }
+    var paceTick by remember { mutableIntStateOf(0) }
+    // paceTick を読む（待ったあとに 1 足して、ここをもう一度通す）
+    val now = paceTick.let { SystemClock.uptimeMillis() }
+    val shown = pace.pick(state, fastReplay, now)
+    val wait = pace.waitMs(state, now)
+    LaunchedEffect(state, wait > 0) {
+        if (wait > 0) {
+            delay(wait)
+            paceTick++
+        }
+    }
     // HUD に使う値（core の ShownKeys.hud。時刻を除き、次の WP の文字は分で見る）が同じなら、前の HudScene を使う（描き直さない）
-    val hudKey = ShownKeys.hud(state)
+    val hudKey = ShownKeys.hud(shown)
     val scene = remember(hudKey, size, metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt, ringMinFmt, keepMinFmt, trackColumn, sideButtons) {
         if (size == IntSize.Zero) null
         else HudSceneBuilder.build(
-            state, HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt,
+            shown, HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, reserved, numberBands, buttonBoxes, baseMap, wpMinutesFmt,
             trackColumn, sideButtons, cache = sceneCache, ringMinutesFormat = ringMinFmt, keepRingFormat = keepMinFmt,
         )
     }
@@ -134,7 +155,7 @@ fun HudCanvas(
     val blockedNow by rememberUpdatedState(gestureBlocked)
     // 描く中身: HudScene と設定だけから作る（NavState 全体は見ない）。どれも同じなら同じものを使うので、時刻だけが変わっても描き直さない。
     // HUD は自分の層（clipToBounds）に描くので、ほかの部品（数値の欄など）を描き直しても、ここは描き直さない
-    val settings = state.settings
+    val settings = shown.settings
     val onDraw: DrawScope.() -> Unit = remember(scene, settings, density, textMeasurer, drawCache) {
         {
             scene?.let {
@@ -295,4 +316,10 @@ private class ComposeHudPainter(private val scope: DrawScope, private val tm: Te
     override fun clip(left: Float, top: Float, right: Float, bottom: Float, block: () -> Unit) = scope.clipRect(left, top, right, bottom) { block() }
 
     override fun rotate(degrees: Float, px: Float, py: Float, block: () -> Unit) = scope.rotate(degrees, pivot = Offset(px, py)) { block() }
+
+    override fun transform(dx: Float, dy: Float, degrees: Float, block: () -> Unit) =
+        scope.withTransform({
+            translate(dx, dy)
+            rotate(degrees, pivot = Offset.Zero)
+        }) { block() }
 }

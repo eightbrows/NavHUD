@@ -99,9 +99,17 @@ class HudSceneCacheTest {
         val b = build(replay(3_000, nowMs = 3_400), cache)
         assertEquals(0, counts().trails)
         assertSame(a.trails, b.trails)
-        // 次の点まで再生した: 作り直す（再生済みの線が伸びる）
+        // 次の点まで再生した: 再生済みの線は伸びるが、軌跡の平面の座標は作り直さない（20261216-D07。位置が 50 m 動いただけ）
         val c = build(replay(4_000), cache)
-        assertEquals(1, counts().trails)
-        assertEquals(build(replay(4_000), null).trails, c.trails)
+        assertEquals(0, counts().trails)
+        assertNotSame(a.trails, c.trails)
+        assertSame((a.trails[0].points as TrackPlane.View).plane, (c.trails[0].points as TrackPlane.View).plane)
+        // 覚えを使わずに作ったもの（基準点 = 今の位置）と、点の数は同じで、位置は 1 画素未満の違い
+        val fresh = build(replay(4_000), null).trails
+        assertEquals(fresh.map { it.points.size }, c.trails.map { it.points.size })
+        for (i in fresh.indices) for (k in fresh[i].points.indices) {
+            assertEquals(fresh[i].points[k].x, c.trails[i].points[k].x, 0.01f)
+            assertEquals(fresh[i].points[k].y, c.trails[i].points[k].y, 0.01f)
+        }
     }
 }

@@ -163,7 +163,7 @@ object HudSceneBuilder {
             arrows = arrows,
             pointers = pointers,
             ownShip = ownAt?.let { OwnShip(it, ownShipAngle, Ink.OWNSHIP) },
-            trails = buildTrails(state, proj, ref, ownAt, cache),
+            trails = buildTrails(state, proj, ref, ownAt, cache, rect),
             baseMap = map?.lines.orEmpty(),
             baseMapAreas = map?.areas.orEmpty(),
             baseMapRunways = map?.runways.orEmpty(),
@@ -637,7 +637,7 @@ object HudSceneBuilder {
      * 線の太さは、それぞれの太さに設定の倍率を掛ける（初期値 100% は今までの太さ）: トラック全体は「読み込んだ軌跡の太さ」（trackWidthPct）、
      * 再生済みの部分と LIVE の軌跡は「通った跡の太さ」（trailWidthPct。20261216-D04。D03 は 3 本とも 1 つの倍率）
      */
-    private fun buildTrails(state: NavState, proj: HudProjection, ref: Pair<Double, Double>?, ownAt: P?, cache: HudSceneCache?): List<Polyline> {
+    private fun buildTrails(state: NavState, proj: HudProjection, ref: Pair<Double, Double>?, ownAt: P?, cache: HudSceneCache?, rect: HudRect): List<Polyline> {
         val (refLat, refLon) = ref ?: return emptyList()
         val tail = listOfNotNull(ownAt.takeIf { state.fix != null })
         val replay = state.sourceKind == SourceKind.REPLAY
@@ -647,17 +647,29 @@ object HudSceneBuilder {
         val trackPct = state.settings.trackWidthPct
         val trailPct = state.settings.trailWidthPct
         fun width(dp: Float, pct: Int) = if (pct == 100) dp else dp * pct / 100f
+        if (replay && points.size >= 2) {
+            // REPLAY の読み込んだ軌跡（20261216-D07）: 平面の座標（TrackPlane）は、軌跡・縮尺・画面の大きさ・基準点が変わったときだけ作る。
+            // 画面に置くのは平行移動と回転だけ（TrackPlane.View）。基準点は作ったときの地図の基準の地点
+            fun makePlane(): TrackPlane {
+                RebuildCounts.trails.incrementAndGet()
+                return TrackPlane(points, refLat, refLon, proj.pxPerM)
+            }
+            val plane = cache?.plane?.get(listOf(HudSceneCache.Same(points), proj.pxPerM, rect), refLat, refLon, ::makePlane) ?: makePlane()
+            fun make(): List<Polyline> {
+                val done = TrackPlane.View(plane, played, tail.firstOrNull(), proj, refLat, refLon)
+                return listOfNotNull(
+                    Polyline(TrackPlane.View(plane, plane.size, null, proj, refLat, refLon), Ink.TRACK, width(Tuning.TRACK_LINE_DP, trackPct)),
+                    done.takeIf { it.size >= 2 }?.let { Polyline(it, Ink.TRACK_DONE, width(Tuning.TRACK_DONE_LINE_DP, trailPct)) },
+                )
+            }
+            return cache?.trails?.get(listOf(HudSceneCache.Same(plane), ref, proj, played, tail, trackPct, trailPct), ::make) ?: make()
+        }
         fun make(): List<Polyline> {
             RebuildCounts.trails.incrementAndGet()
             fun screen(p: TrackPoint) = proj.toScreen(Geo.toEN(refLat, refLon, p.lat, p.lon))
             return if (replay) {
-                if (points.size < 2) return emptyList()
-                val all = points.map(::screen)
-                val done = all.take(played) + tail
-                listOfNotNull(
-                    Polyline(all, Ink.TRACK, width(Tuning.TRACK_LINE_DP, trackPct)),
-                    done.takeIf { it.size >= 2 }?.let { Polyline(it, Ink.TRACK_DONE, width(Tuning.TRACK_DONE_LINE_DP, trailPct)) },
-                )
+                // REPLAY で軌跡が 2 点未満: 描かない
+                emptyList()
             } else {
                 val pts = points.map(::screen) + tail
                 listOfNotNull(pts.takeIf { it.size >= 2 }?.let { Polyline(it, Ink.TRACK_DONE, width(Tuning.LIVE_TRAIL_LINE_DP, trailPct)) })

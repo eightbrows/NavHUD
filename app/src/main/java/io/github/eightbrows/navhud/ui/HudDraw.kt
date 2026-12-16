@@ -21,6 +21,7 @@ import io.github.eightbrows.navhud.core.view.P
 import io.github.eightbrows.navhud.core.view.Polyline
 import io.github.eightbrows.navhud.core.view.PredictRingKind
 import io.github.eightbrows.navhud.core.view.Segment
+import io.github.eightbrows.navhud.core.view.TrackPlane
 import io.github.eightbrows.navhud.core.view.WpMark
 
 /*
@@ -113,7 +114,8 @@ class HudDrawCache {
         const val MAP_AREAS = 1
         const val MAP_MARKS = 2
         const val TRAILS = 3
-        const val SLOTS = 4
+        const val TRACK_PLANE = 4
+        const val SLOTS = 5
     }
 }
 
@@ -297,6 +299,26 @@ private fun HudPainter.drawMapMarks(marks: List<MapMark>, st: HudStyles, cache: 
     }
 }
 
+/**
+ * 軌跡の道筋。TrackPlane.View は平面の道筋（px。東 = +x、北 = −y。描くときに平行移動と回転で画面に置く）:
+ * 全部の点（tail なし）は平面ごとに 1 回だけ作る（縮尺・画面の大きさ・軌跡・基準点が変わるまで同じもの）。再生済みの部分は、点の数と tail が変わるたびに作る
+ */
+private fun trailPath(t: Polyline, cache: HudDrawCache): HudPath {
+    val v = t.points as? TrackPlane.View ?: return HudPath().apply { addPolyline(t.points) }
+    val plane = v.plane
+    fun planePath(count: Int, tail: Pair<Float, Float>?) = HudPath().apply {
+        val k = plane.pxPerM
+        for (i in 0 until count) {
+            val x = (plane.es[i] * k).toFloat()
+            val y = (-plane.ns[i] * k).toFloat()
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        tail?.let { (x, y) -> if (count == 0) moveTo(x, y) else lineTo(x, y) }
+    }
+    return if (v.count == plane.size && v.tail == null) cache.paths(HudDrawCache.TRACK_PLANE, plane) { planePath(plane.size, null) }
+    else planePath(v.count, v.tailOnPlane())
+}
+
 private fun HudPainter.drawScene(
     scene: HudScene, st: HudStyles, cache: HudDrawCache, buttonAlpha: Float, ringStyle: HudTextStyle,
     /** 予測の距離環の文字（時間の環・1 本残す環・距離環に分）の形（距離環の数字 × 予測の距離環の文字の大きさ） */
@@ -342,9 +364,15 @@ private fun HudPainter.drawScene(
         // core の角度は「上が 0」、Canvas は「右が 0」
         drawArc(a.center.x - a.radius, a.center.y - a.radius, a.radius * 2, a.radius * 2, a.startDeg - 90f, a.sweepDeg, HudColors.ofMap(a.ink, a.brightness), st.stroke(thin))
     }
-    // 軌跡（WP の線・印より下）
-    val trails = cache.paths(HudDrawCache.TRAILS, scene.trails) { scene.trails.map { t -> t to HudPath().apply { addPolyline(t.points) } } }
-    for ((t, path) in trails) drawPath(path, HudColors.ofMap(t.ink), st.stroke(t.widthDp * density, join = StrokeJoin.Round))
+    // 軌跡（WP の線・印より下）。REPLAY の読み込んだ軌跡（TrackPlane.View）は、平面の道筋を平行移動と回転で画面に置く（20261216-D07）
+    val trails = cache.paths(HudDrawCache.TRAILS, scene.trails) { scene.trails.map { t -> t to trailPath(t, cache) } }
+    for ((t, path) in trails) {
+        val color = HudColors.ofMap(t.ink)
+        val stroke = st.stroke(t.widthDp * density, join = StrokeJoin.Round)
+        val view = t.points as? TrackPlane.View
+        if (view == null) drawPath(path, color, stroke)
+        else transform(view.atX.toFloat(), view.atY.toFloat(), view.rotateDeg) { drawPath(path, color, stroke) }
+    }
     fun segment(s: Segment) = drawLine(
         s.a.x, s.a.y, s.b.x, s.b.y, HudColors.ofMap(s.ink),
         st.stroke(

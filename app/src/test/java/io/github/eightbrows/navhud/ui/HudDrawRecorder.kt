@@ -74,4 +74,10 @@ class HudDrawRecorder(private val density: Float, private val out: (String) -> U
         block()
         emit("}")
     }
+
+    override fun transform(dx: Float, dy: Float, degrees: Float, block: () -> Unit) {
+        emit("TRANSFORM $dx $dy $degrees {")
+        block()
+        emit("}")
+    }
 }

@@ -4,10 +4,11 @@ import io.github.eightbrows.navhud.core.record.RecState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
 
 /**
  * 位置のサービスの通知の決まり（GpsNotice。20261216-D04。D06 から上段は位置取得・下段は記録）: 前 / 裏で時間あり / 無制限 ×
- * 記録なし / 記録中 / 一時停止中 の作り分けと、残りの時間の 15 秒刻み。時計は数で置き換える
+ * 記録なし / 記録中 / 一時停止中 の作り分けと、残りの時間の 15 秒刻み（D07 から分・秒とも 2 桁の「04:45後に停止」）。時計は数で置き換える
  */
 class GpsNoticeTest {
 
@@ -20,13 +21,37 @@ class GpsNoticeTest {
     @Test
     fun topIsPositionBottomIsRecording() {
         for (rec in RecState.entries) {
-            // 上段: 前・無制限は「位置取得中 ・ アプリ終了まで」、裏で時間ありは「位置取得中 ・ あと 4:45 で取得停止」（記録の状態によらない）
+            // 上段: 前・無制限は「位置取得中 ・ アプリ終了まで」、裏で時間ありは「位置取得中 ・ 04:45後に停止」（記録の状態によらない）
             assertEquals("$rec", GpsNoticeLines(GpsNoticeTop.UntilExit, rec), GpsNotice.lines(fg.copy(rec = rec), t0))
             assertEquals("$rec", GpsNoticeLines(GpsNoticeTop.UntilExit, rec), GpsNotice.lines(un.copy(rec = rec), t0))
             assertEquals("$rec", GpsNoticeLines(GpsNoticeTop.Left(285), rec), GpsNotice.lines(bg.copy(rec = rec), t0))
         }
-        assertEquals("4:45", GpsNotice.minSec(285))
+        // 分・秒とも 2 桁（20261216-D07）
+        assertEquals("04:45", GpsNotice.minSec(285))
         assertEquals("30:00", GpsNotice.minSec(1800))
+        assertEquals("00:15", GpsNotice.minSec(15))
+        assertEquals("00:00", GpsNotice.minSec(0))
+    }
+
+    /** strings.xml の上段の文（日本語・英語）に残りの時間を入れた形（20261216-D07: 「位置取得中 ・ 04:45後に停止」） */
+    private fun topLeft(lang: String, sec: Int): String {
+        val xml = File("src/main/res/$lang/strings.xml").readText()
+        val f = Regex("""<string name="notif_top_left">([^<]*)</string>""").find(xml)!!.groupValues[1]
+        return f.replace("%1\$s", GpsNotice.minSec(sec))
+    }
+
+    @Test
+    fun topTextIsShort() {
+        assertEquals("位置取得中 ・ 04:45後に停止", topLeft("values-ja", 285))
+        assertEquals("Getting position · stops in 04:45", topLeft("values", 285))
+        // 30 分: 30:00 から 15 秒ごとに減る（00:15 まで）
+        val b = GpsNoticeState(foreground = false, untilMs = t0 + 1_800_000)
+        val shown = (0..1_800).map { s -> (GpsNotice.lines(b, t0 + s * 1_000L).top as? GpsNoticeTop.Left)?.leftSec }.distinct()
+        assertEquals((1_800 downTo 0 step 15).toList(), shown)
+        assertEquals("位置取得中 ・ 30:00後に停止", topLeft("values-ja", shown.first()!!))
+        assertEquals("位置取得中 ・ 29:45後に停止", topLeft("values-ja", shown[1]!!))
+        assertEquals("位置取得中 ・ 00:15後に停止", topLeft("values-ja", shown[shown.size - 2]!!))
+        assertEquals("Getting position · stops in 30:00", topLeft("values", 1_800))
     }
 
     @Test

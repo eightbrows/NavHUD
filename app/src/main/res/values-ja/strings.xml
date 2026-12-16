@@ -631,7 +631,7 @@
     <string name="dev_versions_first">なし（初めて入れた）</string>
     <!-- 位置のサービスの通知（20261216-D04） -->
     <string name="notif_top_until_exit">位置取得中 ・ アプリ終了まで</string>
-    <string name="notif_top_left">位置取得中 ・ あと %1$s で取得停止</string>
+    <string name="notif_top_left">位置取得中 ・ %1$s後に停止</string>
     <string name="notif_rec_none">記録なし</string>
     <string name="notif_recording">記録中</string>
     <string name="notif_record_paused">一時停止中</string>
