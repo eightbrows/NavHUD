@@ -1,15 +1,12 @@
 package io.github.eightbrows.navhud.core.view
 
-import io.github.eightbrows.navhud.core.fixAt
 import io.github.eightbrows.navhud.core.model.HeadingSrc
 import io.github.eightbrows.navhud.core.nav.FixStatus
 import io.github.eightbrows.navhud.core.nav.Heading
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.PanView
 import io.github.eightbrows.navhud.core.settings.NavSettings
-import io.github.eightbrows.navhud.core.settings.ProfileSize
 import io.github.eightbrows.navhud.core.settings.TravelMode
-import io.github.eightbrows.navhud.core.settings.activePreset
 import io.github.eightbrows.navhud.core.stateAt
 import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
@@ -18,8 +15,7 @@ import org.junit.Test
 
 /**
  * メイン画面の部品に渡す値（MainParts。20261216-D06・効率の E3）: 時刻だけが進む tick では同じ値になり（部品を組み直さない）、
- * 部品が使う値が変わったときは違う値になる（表示が古いまま残らない）。標高プロファイルは、使う値（ProfileKey）から作っても
- * NavState から作っても同じ答えになる（前の答えを使ってよい）
+ * 部品が使う値が変わったときは違う値になる（表示が古いまま残らない）
  */
 class MainPartsTest {
 
@@ -43,7 +39,6 @@ class MainPartsTest {
             assertEquals(TopBarValues.of(base), TopBarValues.of(t))
             assertEquals(SideValues.of(base), SideValues.of(t))
             assertEquals(WpStripValues.of(base), WpStripValues.of(t))
-            assertEquals(ProfileKey.of(base), ProfileKey.of(t))
         }
     }
 
@@ -65,42 +60,5 @@ class MainPartsTest {
         assertNotEquals(strip, WpStripValues.of(base.copy(nextWpIndex = 2)))
         assertNotEquals(strip, WpStripValues.of(base.copy(waypoints = wps.mapIndexed { i, w -> if (i == 0) w.copy(reached = true) else w })))
         assertNotEquals(strip, WpStripValues.of(base.copy(settings = base.settings.copy(wpButtonsMax = 3))))
-        // 標高プロファイル: 位置・高度・NO FIX・次の WP・描く WP の数・大きさ
-        val key = ProfileKey.of(base)
-        assertNotEquals(key, ProfileKey.of(base.copy(fix = fixAt(1_000, northM = 50.0))))
-        assertNotEquals(key, ProfileKey.of(base.copy(altM = 150.0)))
-        assertNotEquals(key, ProfileKey.of(base.copy(noFix = true)))
-        assertNotEquals(key, ProfileKey.of(base.copy(nextWpIndex = 2)))
-        assertNotEquals(key, ProfileKey.of(base.copy(settings = base.settings.copy(hudWpCount = 5))))
-    }
-
-    @Test
-    fun profileFromKeyIsTheSameAsFromState() {
-        val rect = HudRect(0f, 0f, 400f, 100f)
-        val states = listOf(
-            base,
-            base.copy(nextWpIndex = 2, altM = null),
-            base.copy(noFix = true),
-            base.copy(fix = null),
-            base.copy(nextWpIndex = null),
-            base.copy(settings = base.settings.copy(hudWpCount = 1)),
-            ticked(base.copy(fix = fixAt(5_000, northM = 400.0, eastM = -30.0), altM = 95.5), 3),
-        )
-        for (s in states) for (names in listOf(false, true)) {
-            assertEquals(
-                "$s",
-                ProfileBuilder.build(s, rect, ProfileMetrics(), names),
-                ProfileBuilder.build(ProfileKey.of(s).toState(), rect, ProfileMetrics(), names),
-            )
-        }
-        // 大きさ（名前を描くか）は鍵に入る
-        assertEquals(ProfileSize.entries.toSet(), ProfileSize.entries.map { p ->
-            ProfileKey.of(base.copy(settings = base.settings.editPresetForTest(p))).profileSize
-        }.toSet())
-    }
-
-    private fun NavSettings.editPresetForTest(p: ProfileSize): NavSettings {
-        val now = activePreset.copy(profileSize = p)
-        return copy(carPreset = now)
     }
 }

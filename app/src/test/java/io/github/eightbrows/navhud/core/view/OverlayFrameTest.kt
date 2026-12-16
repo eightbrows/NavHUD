@@ -1,6 +1,6 @@
 package io.github.eightbrows.navhud.core.view
 
-import io.github.eightbrows.navhud.core.MeasuredScreen
+import io.github.eightbrows.navhud.core.EarlierScreen
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.nav.NavState
@@ -22,8 +22,8 @@ import org.junit.Test
  */
 class OverlayFrameTest {
 
-    private val rect = MeasuredScreen.RECT
-    private val reserved = MeasuredScreen.LIVE
+    private val rect = EarlierScreen.RECT
+    private val reserved = EarlierScreen.LIVE
     private val m = HudMetrics()
     private val lat0 = TestGeo.LAT0
     private val lon0 = TestGeo.LON0

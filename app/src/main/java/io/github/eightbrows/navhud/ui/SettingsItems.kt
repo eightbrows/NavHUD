@@ -27,7 +27,6 @@ import io.github.eightbrows.navhud.core.settings.LaunchVersions
 import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.settings.OwnshipPosition
 import io.github.eightbrows.navhud.core.settings.PresetValues
-import io.github.eightbrows.navhud.core.settings.ProfileSize
 import io.github.eightbrows.navhud.core.settings.SettingKey
 import io.github.eightbrows.navhud.core.settings.SettingsFilter
 import io.github.eightbrows.navhud.core.settings.SettingsOutline
@@ -107,7 +106,7 @@ private val LINE_LEVELS = NavSettings.MAP_LINE_LEVELS.map { it.toString() to it 
 internal fun ItemScope.SettingItem() {
     when (key) {
         SettingKey.SETTINGS_FILE -> FilesItems()
-        SettingKey.OWNSHIP_POSITION, SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE,
+        SettingKey.OWNSHIP_POSITION, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE,
         SettingKey.ETA_FACTOR -> NumbersItems()
         SettingKey.PAN_RETURN, SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN,
         SettingKey.AUTO_MAX, SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO -> RangeItems()
@@ -171,19 +170,6 @@ private fun ItemScope.NumbersItems() {
             default = def.ownshipPosition,
             changed = changed,
         ) { v -> onChange { it.copy(ownshipPosition = v) } }
-        SettingKey.PROFILE -> Choice(
-            title(),
-            listOf(
-                "OFF" to ProfileSize.OFF,
-                stringResource(R.string.size_small) to ProfileSize.SMALL,
-                stringResource(R.string.size_medium) to ProfileSize.MEDIUM,
-                stringResource(R.string.size_large) to ProfileSize.LARGE,
-            ),
-            s.activePreset.profileSize,
-            note = stringResource(R.string.profile_note),
-            default = def.activePreset.profileSize,
-            changed = changed,
-        ) { v -> onPreset { it.copy(profileSize = v) } }
         // 数値の平均（自動車は GS 1 秒（今の点の速さ）・ETA 10 秒、歩行は 5 秒・60 秒）
         SettingKey.GS_AVERAGE -> Choice(
             title(),

@@ -17,13 +17,20 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -105,7 +112,7 @@ internal fun mineShortOr(saved: String): String = saved.ifEmpty { stringResource
 private fun ShortNameField(value: String, onValue: (String) -> Unit) {
     val empty = SettingsFileNames.checkShortName(value) != SettingsFileNames.ShortNameCheck.OK
     FieldBox(error = empty) {
-        InputField(value, { onValue(SettingsFileNames.typedShortName(it)) }, HudText.mono13.copy(fontSize = 15.sp), singleLine = true)
+        InputField(value, onValue, SettingsFileNames::typedShortName, HudText.mono13.copy(fontSize = 15.sp), singleLine = true)
     }
     Text(
         stringResource(if (empty) R.string.files_short_empty else R.string.files_short_note, SettingsFileNames.SHORT_MAX),
@@ -141,13 +148,16 @@ internal fun SettingsFileBlock(files: SettingsFilesUi, actions: SettingsFileActi
         val mineDefault = stringResource(R.string.files_mine_short)
         var short by remember(files.activeId) { mutableStateOf(if (mine) files.activeShortName.ifEmpty { mineDefault } else files.activeShortName) }
         var comment by remember(files.activeId) { mutableStateOf(files.activeComment) }
-        SettingsFileFields(
-            mine,
-            name, { name = it; actions.onRename(it) },
-            short, { short = it; val _ = actions.onShortName(it) },
-            comment, { comment = it; actions.onComment(it) },
-            mineNote = stringResource(R.string.files_name_mine_note),
-        )
+        // 入力欄は選んでいる設定ファイルごとに作り直す（ほかの設定ファイルに切り替えたら、その名前・識別名・コメントを入れる）
+        key(files.activeId) {
+            SettingsFileFields(
+                mine,
+                name, { name = it; actions.onRename(it) },
+                short, { short = it; val _ = actions.onShortName(it) },
+                comment, { comment = it; actions.onComment(it) },
+                mineNote = stringResource(R.string.files_name_mine_note),
+            )
+        }
         HudButton(stringResource(R.string.files_list), actions.onOpenList)
         files.message?.let { Text(it.asString(), style = HudText.label.copy(color = HudColors.Predict)) }
     }
@@ -173,24 +183,54 @@ private fun SettingsFileFields(
         mineNote?.let { Text(it, style = HudText.note) }
     } else {
         FieldBox(error = nameError) {
-            InputField(name, { onName(it.replace("\n", "").take(SettingsFileNames.NAME_MAX)) }, HudText.mono13.copy(fontSize = 15.sp), singleLine = true)
+            InputField(name, onName, { it.replace("\n", "").take(SettingsFileNames.NAME_MAX) }, HudText.mono13.copy(fontSize = 15.sp), singleLine = true)
         }
     }
     Text(stringResource(R.string.files_short), style = HudText.label)
     ShortNameField(shortName, onShortName)
     Text(stringResource(R.string.files_comment), style = HudText.label)
     FieldBox {
-        InputField(comment, { onComment(it.take(SettingsFileNames.COMMENT_MAX)) }, HudText.mono13, Modifier.heightIn(min = 56.dp))
+        InputField(comment, onComment, { it.take(SettingsFileNames.COMMENT_MAX) }, HudText.mono13, Modifier.heightIn(min = 56.dp))
     }
     Text(stringResource(R.string.files_comment_note, comment.length, SettingsFileNames.COMMENT_MAX), style = HudText.note)
 }
 
-/** 1 つの入力欄（文字だけ。枠は FieldBox） */
+/**
+ * 1 つの入力欄（文字だけ。枠は FieldBox）。20261216-D09 から TextFieldState で持つ（見た目と動きは前と同じ）。
+ * 初めの文字は value（呼ぶ側の覚え。ほかの設定ファイルに切り替えたときは、呼ぶ側が key で欄を作り直す）。
+ * filter は入れた文字の直し方（長さの上限・改行を除く。変換中の文字も含めて、前と同じく文字が変わるたびに直す）。
+ * 文字が変わるたびに、直したあとの文字で onValue を呼ぶ（前の値と同じなら呼ばない）
+ */
 @Composable
-private fun InputField(value: String, onValue: (String) -> Unit, style: TextStyle, modifier: Modifier = Modifier, singleLine: Boolean = false) {
+private fun InputField(
+    value: String,
+    onValue: (String) -> Unit,
+    filter: (String) -> String,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = false,
+) {
+    val state = rememberTextFieldState(value)
+    val report by rememberUpdatedState(onValue)
+    val fix by rememberUpdatedState(filter)
+    val transform = remember {
+        InputTransformation {
+            val now = asCharSequence().toString()
+            val fixed = fix(now)
+            if (fixed != now) replace(0, length, fixed)
+        }
+    }
+    LaunchedEffect(state) {
+        var last = state.text.toString()
+        snapshotFlow { state.text.toString() }.collect { if (it != last) { last = it; report(it) } }
+    }
     BasicTextField(
-        value, onValue, singleLine = singleLine, textStyle = style, cursorBrush = SolidColor(HudColors.Scale),
+        state,
         modifier = Modifier.fillMaxWidth().then(modifier),
+        inputTransformation = transform,
+        textStyle = style,
+        lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
+        cursorBrush = SolidColor(HudColors.Scale),
     )
 }
 
@@ -385,7 +425,9 @@ internal fun SettingsFileEditDialog(edit: SettingsFileEditUi, onSave: (SettingsF
         confirm = { DialogButton(stringResource(R.string.save), { onSave(edit.copy(name = name, shortName = short, comment = comment)) }, enabled = ok) },
     ) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            SettingsFileFields(edit.isMine, name, { name = it }, short, { short = it }, comment, { comment = it }, nameError = noName)
+            key(edit.id) {
+                SettingsFileFields(edit.isMine, name, { name = it }, short, { short = it }, comment, { comment = it }, nameError = noName)
+            }
         }
     }
 }

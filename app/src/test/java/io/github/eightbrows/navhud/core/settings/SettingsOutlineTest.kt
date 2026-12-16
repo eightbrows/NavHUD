@@ -122,7 +122,7 @@ class SettingsOutlineTest {
         // K 数値の表示
         with(sec(SettingsSectionId.NUMBERS)) {
             assertEquals(listOf(SettingKey.OWNSHIP_POSITION), common)
-            assertEquals(listOf(SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR), preset)
+            assertEquals(listOf(SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR), preset)
         }
         // L 見え方: 共通の値だけを 4 つの小さな見出しで
         with(sec(SettingsSectionId.LOOK)) {
@@ -168,7 +168,7 @@ class SettingsOutlineTest {
                 SettingKey.PASS_DETECTION, SettingKey.PASS_MAX, SettingKey.PASS_DEPART, SettingKey.PASS_HOLD,
                 SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX,
                 SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO,
-                SettingKey.MAP_TABLE, SettingKey.LANDMARK_TABLE, SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE,
+                SettingKey.MAP_TABLE, SettingKey.LANDMARK_TABLE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE,
                 SettingKey.ETA_FACTOR,
                 SettingKey.PREDICT_LINE, SettingKey.PREDICT_RESPONSE, SettingKey.PREDICT_TURN_SMOOTH, SettingKey.PREDICT_TURN_DECAY, SettingKey.PREDICT_AHEAD,
                 SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH,

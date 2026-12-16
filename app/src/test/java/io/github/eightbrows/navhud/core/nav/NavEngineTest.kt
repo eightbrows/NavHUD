@@ -10,7 +10,6 @@ import io.github.eightbrows.navhud.core.settings.HeadingMethod
 import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.settings.OwnshipPosition
 import io.github.eightbrows.navhud.core.settings.PresetValues
-import io.github.eightbrows.navhud.core.settings.ProfileSize
 import io.github.eightbrows.navhud.core.settings.SettingsCodec
 import io.github.eightbrows.navhud.core.settings.TravelMode
 import io.github.eightbrows.navhud.core.settings.activePreset
@@ -75,7 +74,6 @@ class NavEngineTest {
         assertEquals(3, s.landmarkBrightness)
         assertEquals(5, s.wpButtonsMax)
         assertEquals(10, s.hudWpCount)
-        assertEquals(ProfileSize.OFF, s.activePreset.profileSize)
         assertEquals(30, s.panReturnSec)
         assertEquals(0.5, s.activePreset.initialRangeKm, 0.0)
         assertEquals(0.5, s.activePreset.autoMaxRangeKm, 0.0)

@@ -65,15 +65,15 @@ class PresetsTest {
     fun countsAreByItemAndTableRow() {
         val s = NavSettings().editPreset {
             it.copy(
-                holdEnterKmh = 2, holdExitKmh = 8, trackDistanceM = 12, profileSize = ProfileSize.SMALL,
+                holdEnterKmh = 2, holdExitKmh = 8, trackDistanceM = 12,
                 mapItems = it.mapItems + (MapItem.RAILWAY to MapRange.UPTO_10KM) + (MapItem.PREF_ROAD to MapRange.UPTO_5KM),
                 landmarks = it.landmarks + (LandmarkItem.PEAK_LOW to MapRange.OFF),
             )
         }
-        // 止める・戻す 2、距離 1、標高プロファイル 1、地図の表 2 行、ランドマークの表 1 行
-        assertEquals(7, s.changedCount(TravelMode.CAR))
+        // 止める・戻す 2、距離 1、地図の表 2 行、ランドマークの表 1 行
+        assertEquals(6, s.changedCount(TravelMode.CAR))
         assertEquals(
-            setOf("holdEnterKmh", "holdExitKmh", "trackDistanceM", "profileSize", "mapItems.RAILWAY", "mapItems.PREF_ROAD", "landmarks.PEAK_LOW"),
+            setOf("holdEnterKmh", "holdExitKmh", "trackDistanceM", "mapItems.RAILWAY", "mapItems.PREF_ROAD", "landmarks.PEAK_LOW"),
             s.carPreset.changesFrom(car).toSet(),
         )
     }
@@ -167,7 +167,7 @@ class PresetsTest {
     @Test
     fun legacySaveIsConvertedWithoutChangingBehavior() {
         val legacy = mapOf(
-            // 前の版の全体の値: 縮尺・地図の表・ランドマークの表・標高プロファイル
+            // 前の版の全体の値: 縮尺・地図の表・ランドマークの表・標高プロファイル（20261216-D09 でなくした。読み飛ばす）
             "rangeStepsKm" to "0.1,0.2,0.5,1.0,2.0", "initialRangeKm" to "1.0", "autoRange" to "false", "autoMinRangeKm" to "0.2", "autoMaxRangeKm" to "1.0",
             "autoRangeZoomInDelaySec" to "8", "autoHoldAfterWpSec" to "20", "autoZoomInR1Ratio" to "1.5",
             "mapItems" to "RAILWAY:UPTO_10KM", "landmarkItems" to "PEAK_LOW:OFF", "profileSize" to "SMALL",
@@ -193,7 +193,6 @@ class PresetsTest {
             assertEquals(1.5, p.autoZoomInDistRatio, 0.0)
             assertEquals(MapRange.UPTO_10KM, p.mapItems[MapItem.RAILWAY])
             assertEquals(MapRange.OFF, p.landmarks[LandmarkItem.PEAK_LOW])
-            assertEquals(ProfileSize.SMALL, p.profileSize)
         }
         // 自動車・歩行の到達の判定などは初期値のまま（前は変えられなかった）
         assertEquals(30.0, s.carPreset.reachRadiusM, 0.0)
@@ -202,9 +201,9 @@ class PresetsTest {
         assertEquals(TravelMode.CAR, s.baseOf(TravelMode.CUSTOM1))
         assertEquals(50.0, s.activePreset.reachRadiusM, 0.0)
         assertEquals(TravelMode.CUSTOM1, s.travelMode)
-        // 変えた所の数: 全体の値（11 項目のうち 縮尺 8・表 2 行・標高プロファイル）＋ カスタム1 は到着半径も
-        assertEquals(11, s.changedCount(TravelMode.CAR))
-        assertEquals(12, s.changedCount(TravelMode.CUSTOM1))
+        // 変えた所の数: 全体の値（縮尺 8・表 2 行。標高プロファイルは 20261216-D09 になくしたので数えない）＋ カスタム1 は到着半径も
+        assertEquals(10, s.changedCount(TravelMode.CAR))
+        assertEquals(11, s.changedCount(TravelMode.CUSTOM1))
         // 書き直すと新しい形になり、読み直して同じ。共通の値は初期値と違う所だけ
         val enc = SettingsCodec.encode(s)
         assertEquals("2", enc["settingsFormat"])
@@ -257,9 +256,9 @@ class PresetsTest {
     /** 選んでいるプリセットの値（縮尺・表など）を変えると、そのプリセットに残る（editPreset） */
     @Test
     fun currentValuesAreStoredInTheActivePreset() {
-        val s = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(rangeStepsKm = listOf(0.1, 0.5), profileSize = ProfileSize.LARGE) }
+        val s = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(rangeStepsKm = listOf(0.1, 0.5), trackDistanceM = 13) }
         assertEquals(listOf(0.1, 0.5), s.walkPreset.rangeStepsKm)
-        assertEquals(ProfileSize.LARGE, s.walkPreset.profileSize)
+        assertEquals(13, s.walkPreset.trackDistanceM)
         assertEquals(car, s.carPreset)
         // 自動車に切り替えると自動車の縮尺、歩行に戻すと歩行の縮尺
         assertEquals(car.rangeStepsKm, s.selectTravelMode(TravelMode.CAR).activePreset.rangeStepsKm)

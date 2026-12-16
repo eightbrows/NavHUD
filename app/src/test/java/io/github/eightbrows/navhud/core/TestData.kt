@@ -59,11 +59,33 @@ val WP_PROFILE = """
 """.trimIndent()
 
 /**
- * エミュレータ（Small_Phone_A14、密度 1.7）で測った画面: 描画の枠 720×1239 px、上（上部バー・数値）211 px、
- * 右の操作列 102 px、下（WP 列 40dp・プロファイル 小 56dp・再生の帯 36dp・ナビゲーションバー）LIVE 204 px / REPLAY 265 px。
- * 操作列（＋ / RNG / −、306 px）は回避枠の縦中央: LIVE y 470..776、REPLAY y 439.5..745.5。
+ * エミュレータ（NavHUD_Shots、720×1280・密度 2.0）のメイン画面で測った HUD の描く範囲（20261216-D09 に測り直した。前は Small_Phone_A14・密度 1.7）:
+ * 描画の枠 720×1232 px（ステータスバーの下から画面の下端まで）、上（上部バー 84 px・数値の欄 4 行）252 px、
+ * 右の操作列 120 px（− / 縮尺 / ＋、WP ボタン列のすぐ上の y 744..1104）、下（WP ボタン列 80 px・ナビゲーションバー）128 px。
+ * 左の列は REPLAY のときだけ欠く（左端 16 px + 幅 120 px = 136 px）。数値の欄の上下は上部バーの下端から 84..252 px。
+ * 前の再生の帯・標高プロファイルはもうない（下は LIVE・REPLAY とも同じ）
  */
 object MeasuredScreen {
+    const val DENSITY = 2.0f
+    val RECT = HudRect(0f, 0f, 720f, 1232f)
+    val LIVE = HudInsets(top = 252f, right = 120f, bottom = 128f, rightSpan = 744f..1104f)
+    val REPLAY = HudInsets(left = 136f, top = 252f, right = 120f, bottom = 128f, rightSpan = 744f..1104f)
+
+    /** 数値の欄の上下の範囲（WP の名前・矢印の文字を重ねない所） */
+    val NUMBER_BAND = 84f..252f
+
+    /** 右の操作列の矩形（ボタンの所。高度の表示の目盛りの数字はここにかけない） */
+    val SIDE_COLUMN = HudRect(RECT.right - LIVE.right, 744f, RECT.right, 1104f)
+}
+
+/**
+ * 20261216-D09 より前の MeasuredScreen（エミュレータ Small_Phone_A14・密度 1.7 で測った画面）: 描画の枠 720×1239 px、上（上部バー・数値）211 px、
+ * 右の操作列 102 px、下（WP 列 40dp・プロファイル 小 56dp・再生の帯 36dp・ナビゲーションバー）LIVE 204 px / REPLAY 265 px。
+ * 操作列（＋ / RNG / −、306 px）は回避枠の縦中央: LIVE y 470..776、REPLAY y 439.5..745.5。
+ * 決まり（AUTO の枠・矢印・回避）を手で計算した値で確かめるテスト（HudViewportTest・OverlayFrameTest・OmegaCurveAutoRangeTest）が使う。
+ * 決まりは端末によらないので、計算した値を保つためにこの画面のまま残す（今の画面は MeasuredScreen）
+ */
+object EarlierScreen {
     const val DENSITY = 1.7f
     val RECT = HudRect(0f, 0f, 720f, 1239f)
     val LIVE = HudInsets(top = 211f, right = 102f, bottom = 204f, rightSpan = 470f..776f)

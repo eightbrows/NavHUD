@@ -173,7 +173,7 @@ class MainActivity : ComponentActivity() {
                         Log.d(
                             REBUILD_LOG,
                             "scene=${c.scene} map=${c.map} trails=${c.trails} screen=${c.screen} state=${c.state} draw=${c.draw} " +
-                                "top=${c.topBar} num=${c.numbers} side=${c.side} wp=${c.wpStrip} prof=${c.profile} trk=${c.track}",
+                                "top=${c.topBar} num=${c.numbers} side=${c.side} wp=${c.wpStrip} trk=${c.track}",
                         )
                     }
                 }
@@ -316,7 +316,7 @@ class MainActivity : ComponentActivity() {
                             onSwitchFile = vm.settings::switchFile,
                             backHint = if (backHintAt != null) stringResource(R.string.back_again_to_exit) else null,
                             baseMap = baseMap,
-                            // 地図はステータスバーの下から画面の下端まで（WP ボタン列・標高プロファイルはナビゲーションバーの上に置く）
+                            // 地図はステータスバーの下から画面の下端まで（WP ボタン列はナビゲーションバーの上に置く）
                             modifier = Modifier.statusBarsPadding(),
                         ) }
                         Screen.WAYPOINTS -> WithNavState(vm.state, onScreen) { state -> WaypointSettingsScreen(

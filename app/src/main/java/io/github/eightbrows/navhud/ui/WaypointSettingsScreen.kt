@@ -21,6 +21,9 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -331,7 +334,10 @@ private fun ReorderableWaypointList(
     }
 }
 
-/** WP の編集（名前、"lat, lon"、標高、目標時刻、締切時刻）。 */
+/**
+ * WP の編集（名前、"lat, lon"、標高、目標時刻、締切時刻、到達半径）。
+ * 入力欄は 20261216-D09 から TextFieldState で持つ（見た目と動きは前と同じ。文字は「保存」のときに読む）
+ */
 @Composable
 private fun WaypointEditDialog(
     initial: Waypoint,
@@ -340,17 +346,21 @@ private fun WaypointEditDialog(
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var name by remember { mutableStateOf(initial.name) }
-    var coord by remember {
-        mutableStateOf(if (initial.lat.isNaN()) "" else CoordinateText.format(initial.lat, initial.lon))
-    }
-    var ele by remember { mutableStateOf(initial.eleM?.let { java.math.BigDecimal.valueOf(it).stripTrailingZeros().toPlainString() }.orEmpty()) }
-    var target by remember { mutableStateOf(initial.targetTime?.let(TimeText::format).orEmpty()) }
-    var deadline by remember { mutableStateOf(initial.deadlineTime?.let(TimeText::format).orEmpty()) }
-    var radius by remember { mutableStateOf(initial.radiusM?.let { java.math.BigDecimal.valueOf(it).stripTrailingZeros().toPlainString() }.orEmpty()) }
+    val nameField = rememberTextFieldState(initial.name)
+    val coordField = rememberTextFieldState(if (initial.lat.isNaN()) "" else CoordinateText.format(initial.lat, initial.lon))
+    val eleField = rememberTextFieldState(initial.eleM?.let { java.math.BigDecimal.valueOf(it).stripTrailingZeros().toPlainString() }.orEmpty())
+    val targetField = rememberTextFieldState(initial.targetTime?.let(TimeText::format).orEmpty())
+    val deadlineField = rememberTextFieldState(initial.deadlineTime?.let(TimeText::format).orEmpty())
+    val radiusField = rememberTextFieldState(initial.radiusM?.let { java.math.BigDecimal.valueOf(it).stripTrailingZeros().toPlainString() }.orEmpty())
     var error by remember { mutableStateOf<Int?>(null) }
 
     fun save() {
+        val name = nameField.text.toString()
+        val coord = coordField.text.toString()
+        val ele = eleField.text.toString()
+        val target = targetField.text.toString()
+        val deadline = deadlineField.text.toString()
+        val radius = radiusField.text.toString()
         val ll = CoordinateText.parse(coord)
             ?: return run { error = R.string.wp_err_coord }
         val eleM = if (ele.isBlank()) null else ele.trim().toDoubleOrNull()
@@ -383,25 +393,25 @@ private fun WaypointEditDialog(
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.wp_name)) }, singleLine = true)
+            OutlinedTextField(nameField, label = { Text(stringResource(R.string.wp_name)) }, lineLimits = TextFieldLineLimits.SingleLine)
             OutlinedTextField(
-                coord, { coord = it },
+                coordField,
                 label = { Text("lat, lon") },
                 placeholder = { Text("34.69370, 135.50230") },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
             )
             OutlinedTextField(
-                ele, { ele = it },
+                eleField,
                 label = { Text(stringResource(R.string.wp_elevation_hint)) },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
-            OutlinedTextField(target, { target = it }, label = { Text(stringResource(R.string.wp_target_hint)) }, singleLine = true)
-            OutlinedTextField(deadline, { deadline = it }, label = { Text(stringResource(R.string.wp_deadline_hint)) }, singleLine = true)
+            OutlinedTextField(targetField, label = { Text(stringResource(R.string.wp_target_hint)) }, lineLimits = TextFieldLineLimits.SingleLine)
+            OutlinedTextField(deadlineField, label = { Text(stringResource(R.string.wp_deadline_hint)) }, lineLimits = TextFieldLineLimits.SingleLine)
             OutlinedTextField(
-                radius, { radius = it },
+                radiusField,
                 label = { Text(stringResource(R.string.wp_radius_hint)) },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             )
             error?.let { Text(stringResource(it), color = HudColors.Warning, fontSize = 13.sp) }
@@ -421,11 +431,12 @@ private fun TimeAdjustDialog(
 ) {
     val timed = wps.indices.filter { wps[it].targetTime != null }
     var base by remember { mutableIntStateOf(WaypointTimes.defaultBaseIndex(wps) ?: timed.first()) }
-    var time by remember { mutableStateOf(wps[base].targetTime?.let(TimeText::format).orEmpty()) }
+    // 新しい目標時刻の欄（20261216-D09 から TextFieldState。基準の WP を選び直すと、その WP の目標時刻を入れ直す）
+    val time = rememberTextFieldState(wps[base].targetTime?.let(TimeText::format).orEmpty())
     var error by remember { mutableStateOf<Int?>(null) }
 
     fun apply() {
-        val t = TimeText.parse(time) ?: return run { error = R.string.wp_err_time }
+        val t = TimeText.parse(time.text.toString()) ?: return run { error = R.string.wp_err_time }
         onApply(base, t)
     }
     HudDialog(stringResource(R.string.wp_adjust_times), onDismiss, confirm = { DialogButton(stringResource(R.string.wp_adjust), ::apply) }) {
@@ -442,7 +453,7 @@ private fun TimeAdjustDialog(
                             .fillMaxWidth()
                             .clickable {
                                 base = i
-                                time = wp.targetTime?.let(TimeText::format).orEmpty()
+                                time.setTextAndPlaceCursorAtEnd(wp.targetTime?.let(TimeText::format).orEmpty())
                             }
                             .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -455,7 +466,7 @@ private fun TimeAdjustDialog(
                     }
                 }
             }
-            OutlinedTextField(time, { time = it }, label = { Text(stringResource(R.string.wp_base_target_hint)) }, singleLine = true)
+            OutlinedTextField(time, label = { Text(stringResource(R.string.wp_base_target_hint)) }, lineLimits = TextFieldLineLimits.SingleLine)
             Text(stringResource(R.string.wp_adjust_note), fontSize = 12.sp)
             error?.let { Text(stringResource(it), color = HudColors.Warning, fontSize = 13.sp) }
         }

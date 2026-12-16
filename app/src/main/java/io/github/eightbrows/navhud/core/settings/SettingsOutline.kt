@@ -71,8 +71,8 @@ enum class SettingKey {
     // ランドマーク（表はプリセットの値、明るさは共通）
     LANDMARK_TABLE, LANDMARK_BRIGHTNESS,
 
-    // 画面（標高プロファイル・GS の平均・ETA の平均速度はプリセットの値。20261105-D01: 表示モードは設定画面からなくした）
-    PROFILE, GS_AVERAGE, ETA_AVERAGE, ETA_FACTOR,
+    // 画面（GS の平均・ETA の平均速度はプリセットの値。20261105-D01: 表示モードは設定画面からなくした。20261216-D09: 標高プロファイルをなくした）
+    GS_AVERAGE, ETA_AVERAGE, ETA_FACTOR,
     UI_COLOR, MAP_COLOR, BUTTON_OPACITY, NUMBERS_OPACITY, OWNSHIP_POSITION,
 
     // WP（共通の値。20261212-D06 に「前回の WP リストを自動で開く」をなくした）
@@ -215,11 +215,11 @@ object SettingsOutline {
     val SECTIONS: List<SettingsSectionDef> = listOf(
         // A 設定ファイル（20261209-D05 からいちばん上）
         SettingsSectionDef(SettingsSectionId.FILES, plain = listOf(SettingKey.SETTINGS_FILE)),
-        // B 数値の表示（前の画面）: 共通は ARC の自機の位置、プリセットは標高プロファイル・GS の平均・ETA の平均速度・進み具合の係数
+        // B 数値の表示（前の画面）: 共通は ARC の自機の位置、プリセットは GS の平均・ETA の平均速度・進み具合の係数
         SettingsSectionDef(
             SettingsSectionId.NUMBERS,
             common = listOf(SettingKey.OWNSHIP_POSITION),
-            preset = listOf(SettingKey.PROFILE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR),
+            preset = listOf(SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR),
         ),
         // C 縮尺
         SettingsSectionDef(

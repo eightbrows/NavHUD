@@ -255,7 +255,7 @@ class NavEngine(
     }
 
     /**
-     * 海抜高度 [m]（ALT・標高プロファイルの現在地・地上高に使う）: Fix.mslAltM（AltitudeConverter。Android 14 以上）があればそれ、
+     * 海抜高度 [m]（ALT・地上高に使う）: Fix.mslAltM（AltitudeConverter。Android 14 以上）があればそれ、
      * なければ 楕円体高 − 標高オフセット（ALT もこの値）
      */
     private fun seaLevelM(fix: Fix): Double? = fix.mslAltM ?: fix.altRawM?.let { it - settings.altOffsetM }

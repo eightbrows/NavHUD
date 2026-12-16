@@ -38,10 +38,9 @@ class SettingsFilterTest {
         val wp = SettingsFilter.TAG_ITEMS.getValue(SettingsTag.WP)
         assertTrue(wp.containsAll(sec(SettingsSectionId.WP).allItems) && wp.containsAll(sec(SettingsSectionId.REACH).allItems))
         assertTrue(SettingKey.ALT_TAPE_WP in wp)
-        // 高度: 高度の表示の欄の全部（囲みの中も）と標高プロファイル
+        // 高度: 高度の表示の欄の全部（囲みの中も。20261216-D09 に標高プロファイルをなくした）
         val alt = SettingsFilter.TAG_ITEMS.getValue(SettingsTag.ALT)
         assertTrue(alt.containsAll(sec(SettingsSectionId.ALT).allItems.filter { it !in SettingsOutline.BOXES }))
-        assertTrue(SettingKey.PROFILE in alt)
         // 予測: 予測の欄の全部と進み具合の係数
         val pre = SettingsFilter.TAG_ITEMS.getValue(SettingsTag.PREDICT)
         assertTrue(pre.containsAll(sec(SettingsSectionId.PREDICT).allItems.filter { it !in SettingsOutline.BOXES }))

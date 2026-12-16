@@ -95,7 +95,7 @@
     <string name="color_yellow">Yellow</string>
     <string name="color_blue">Blue</string>
     <string name="ui_color">UI color</string>
-    <string name="ui_color_note">Buttons, numbers and elevation profile</string>
+    <string name="ui_color_note">Buttons and numbers</string>
     <string name="map_color">Map color</string>
     <string name="map_color_note">Range rings, ticks, ownship, WPs and tracks</string>
     <string name="button_opacity">Button opacity</string>
@@ -110,11 +110,6 @@
     <string name="position_center">Center</string>
     <string name="position_aft">Aft %1$s</string>
     <string name="ownship_position_note">A larger Aft number puts it lower and shows more ahead</string>
-    <string name="profile">Elevation profile</string>
-    <string name="size_small">S</string>
-    <string name="size_medium">M</string>
-    <string name="size_large">L</string>
-    <string name="profile_note">Elevation graph from your position to the next WP and the one after</string>
     <string name="alt_offset">Altitude offset</string>
     <string name="alt_offset_note">Used when the device cannot give the height above sea level (Android 13 or earlier)</string>
     <string name="agl_negative">Negative AGL</string>

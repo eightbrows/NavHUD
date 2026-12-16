@@ -1,6 +1,6 @@
 package io.github.eightbrows.navhud.core.view
 
-import io.github.eightbrows.navhud.core.MeasuredScreen
+import io.github.eightbrows.navhud.core.EarlierScreen
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.TestSettings
 import io.github.eightbrows.navhud.core.geo.EN
@@ -29,11 +29,11 @@ import kotlin.math.hypot
  */
 class HudViewportTest {
 
-    private val k = MeasuredScreen.DENSITY
+    private val k = EarlierScreen.DENSITY
     private val m = HudMetrics().scaled(k)
-    private val rect = MeasuredScreen.RECT
-    private val viewport = HudViewport(rect, m, MeasuredScreen.LIVE)
-    private val replayViewport = HudViewport(rect, m, MeasuredScreen.REPLAY)
+    private val rect = EarlierScreen.RECT
+    private val viewport = HudViewport(rect, m, EarlierScreen.LIVE)
+    private val replayViewport = HudViewport(rect, m, EarlierScreen.REPLAY)
     private val stepsM = RangeAuto.ALL_STEPS_KM.map { it * 1000 }
     // 寸法は自機の位置「標準」（24dp）で測った値（既定は D01 から「高め」。§9）
     private val arc = NavSettings(displayMode = DisplayMode.ARC, ownshipPosition = OwnshipPosition.STANDARD)
@@ -154,7 +154,7 @@ class HudViewportTest {
     }
 
     @Test
-    fun autoRulesWithTheMeasuredScreen() {
+    fun autoRulesWithTheEarlierScreen() {
         // 遠い次の WP（ほぼ真後ろ 4.19km）: 広域の限度の 1km の段（R1 500m）で止まり、矢印で示す
         assertEquals(1_000.0, autoRange(30, at(166.0, 4_190.0)), 0.0)
         assertEquals(1_000.0, autoRange(30, at(166.0, 4_190.0), initialKm = 0.1), 0.0)

@@ -42,9 +42,6 @@ enum class TrackColor { MAP, WHITE, YELLOW, CYAN, GREEN, AMBER, ORANGE, BLUE, LA
  */
 enum class AglNegative { ZERO, SHOW }
 
-/** 標高プロファイルの表示サイズ（§6.6） */
-enum class ProfileSize { OFF, SMALL, MEDIUM, LARGE }
-
 /**
  * 移動のプリセット（§5.4・§6.9。20261121-D01 で「到達判定のプリセット」から改名し、歩行を足した）。
  * 自動車（Tuning.CAR_*）と歩行（Tuning.WALK_*）は値が決まっていて変えられない。カスタム1〜3 は枠ごとに値を持つ。
@@ -74,10 +71,11 @@ enum class TravelMode {
 enum class HeadingMethod { GPS, GPS_TRACK, TRACK_ONLY }
 
 /**
- * 移動のプリセットの値の組（§5.4。到達の判定・方位・数値の平均・縮尺・地図とランドマークの表・標高プロファイル）（20261213-D05 に ReachProfile から名前を替えた。保存の名前は前のまま）。
+ * 移動のプリセットの値の組（§5.4。到達の判定・方位・数値の平均・縮尺・地図とランドマークの表）（20261213-D05 に ReachProfile から名前を替えた。保存の名前は前のまま）。
  * 20261121-D01 で、方位の出し方・方位精度の上限・GS の平均・ETA の平均速度を足した。
  * 20261121-D03 で、位置から求める向きの距離・縮尺（使う縮尺・起動時の縮尺・起動時に自動縮尺・自動縮尺の限度 2 つ・細かい調整 3 つ）・
- * 地図の項目の表・ランドマークの表・標高プロファイルを足した（歩行の初期値は自動車と同じ）
+ * 地図の項目の表・ランドマークの表・標高プロファイルを足した（歩行の初期値は自動車と同じ）。
+ * 20261216-D09 で標高プロファイルをなくした（前の保存・設定ファイルの profileSize は読み飛ばす。SettingsCodec）
  */
 data class PresetValues(
     val reachRadiusM: Double,
@@ -152,10 +150,9 @@ data class PresetValues(
     val autoRangeZoomInDelaySec: Int = Tuning.AUTO_RANGE_ZOOM_IN_DELAY_SEC,
     val autoHoldAfterWpSec: Int = Tuning.AUTO_HOLD_AFTER_WP_SEC,
     val autoZoomInDistRatio: Double = Tuning.AUTO_ZOOM_IN_DIST_RATIO,
-    /** 地図の項目の表・ランドマークの表・標高プロファイル（20261121-D03 からプリセットの値） */
+    /** 地図の項目の表・ランドマークの表（20261121-D03 からプリセットの値） */
     val mapItems: Map<MapItem, MapRange> = NavSettings.DEFAULT_MAP_ITEMS,
     val landmarks: Map<LandmarkItem, MapRange> = NavSettings.DEFAULT_LANDMARKS,
-    val profileSize: ProfileSize = ProfileSize.OFF,
 ) {
     companion object {
         /** 自動車の推奨値 */
@@ -292,7 +289,7 @@ data class NavSettings(
     val wpButtonsMax: Int = 5,
     /** HUD に描く WP の数（次の WP から先） */
     val hudWpCount: Int = 10,
-    /** UI の色（上部バー・数値・操作列・WP ボタン列・標高プロファイル・再生の操作列） */
+    /** UI の色（上部バー・数値・操作列・WP ボタン列・再生の操作列） */
     val uiTheme: ColorTheme = ColorTheme.WHITE,
     /** 地図の色（地図の Canvas に描くもの） */
     val mapTheme: ColorTheme = ColorTheme.GREEN,

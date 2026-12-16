@@ -17,13 +17,19 @@ import java.security.MessageDigest
  */
 @Category(StudyTest::class)
 class SettingsCodecDumpTest {
+    private companion object {
+        /** 20261216-D09 でなくした標高プロファイルの値の名前（前の ProfileSize） */
+        val OLD_PROFILE_SIZES = listOf("OFF", "SMALL", "MEDIUM", "LARGE")
+    }
+
     private fun sha(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }.take(16)
 
     /** 名前の値の候補（その名前の初期値の形で選ぶ。範囲の外・読めない値も入れる） */
     private fun candidates(key: String, def: String): List<String> {
-        val enumNames = (DisplayMode.entries + ColorTheme.entries + OwnshipPosition.entries + TrackColor.entries + AglNegative.entries +
-            ProfileSize.entries + HeadingMethod.entries + PredictRingStyle.entries + WpRingMode.entries + MapRange.entries + TravelMode.entries)
-            .map { it.name }.distinct()
+        // 20261216-D09 でなくした標高プロファイルの値の名前も、前と同じ所に残す（候補を前の版の書き出しとそろえる）
+        val enumNames = ((DisplayMode.entries + ColorTheme.entries + OwnshipPosition.entries + TrackColor.entries + AglNegative.entries).map { it.name } +
+            OLD_PROFILE_SIZES + (HeadingMethod.entries + PredictRingStyle.entries + WpRingMode.entries + MapRange.entries + TravelMode.entries).map { it.name })
+            .distinct()
         return when {
             def == "true" || def == "false" -> listOf(if (def == "true") "false" else "true", "yes")
             ',' in def || key.endsWith("rangeStepsKm") -> listOf("0.5,1,2.5", "100,25,2.5,2.5", "7,abc", "", def.split(',').reversed().joinToString(","))
@@ -60,10 +66,24 @@ class SettingsCodecDumpTest {
         return "$id | E $enc | F $full | A $active | C $counts | K $common | X $changed | I $issues"
     }
 
+    /**
+     * 名前と初期値（fullValues）。20261216-D09 でなくした標高プロファイル（各プリセットの profileSize、初期値 OFF）も、前と同じ所
+     * （プリセットの値のいちばん後ろ、地図の表の前）に入れる: 読み飛ばすことを確かめ、行を前の版の書き出しとそろえる
+     */
+    private fun names(): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        for ((k, v) in SettingsCodec.fullValues(NavSettings())) {
+            val i = k.indexOf("mapItems.")
+            if (i > 0) k.substring(0, i).let { pre -> if ("${pre}profileSize" !in out) out["${pre}profileSize"] = "OFF" }
+            out[k] = v
+        }
+        return out
+    }
+
     @Test
     fun dumpReadAndWriteBack() {
         val out = StringBuilder()
-        val base = SettingsCodec.fullValues(NavSettings())
+        val base = names()
         val modes = TravelMode.entries
         var i = 0
         out.appendLine(line("empty", emptyMap(), true))
@@ -108,6 +128,8 @@ class SettingsCodecDumpTest {
             "colorTheme", "autoZoomInDistRatio", "holdEnterSpeedMps", "holdExitSpeedMps", "sourceMode", "maxGpsBearingAccDeg", "landmarks",
             "mapLineWidth", "mapLineBrightness", "ringBrightnessLevel", "ringLineBrightnessLevel", "rateWindowSec", "autoOpenLastList",
             "car.avgHeadingLine", "walk.predictWpRing", "settingsFormat", "travelMode", "mapItems", "landmarkItems", "lastLat", "nope",
+            // 20261216-D09 でなくした標高プロファイル
+            "profileSize", "car.profileSize",
         )
         for (n in names.sorted()) out.appendLine("key $n: ${SettingsCodec.isSettingsKey(n)} ${SettingsCodec.isObsoleteKey(n)}")
         val dir = File("build/settings_codec_dump").apply { mkdirs() }

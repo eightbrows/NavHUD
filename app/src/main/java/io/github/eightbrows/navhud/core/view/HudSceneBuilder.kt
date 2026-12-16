@@ -27,7 +27,7 @@ object HudSceneBuilder {
 
     /**
      * @param rect 描画の枠（地図の Canvas 全体）。距離環・方位線・トラック・WP の線と印はこの枠に描く
-     * @param reserved 地図の上に重ねた表示（上: 上部バー・数値、右: 操作列、下: WP ボタン列・プロファイル、左: 再生の操作列）[px]。
+     * @param reserved 地図の上に重ねた表示（上: 上部バー・数値、右: 操作列、下: WP ボタン列、左: 再生の操作列）[px]。
      *   回避枠・矢印と AUTO の枠（TargetFrame）はここから作る
      * @param numberBands 数値の表示の上下の範囲 [px]（左右は画面いっぱい）。WP の名前・矢印の文字はここに重ねない
      * @param buttonBoxes ボタン類（上部バー・操作列・WP ボタン列・再生の操作列）の矩形 [px]。WP の名前・矢印の文字はここに重ねない
@@ -442,7 +442,7 @@ object HudSceneBuilder {
 
     /**
      * 画面外の矢印を置く枠: targetFrame の下端だけを WP ボタン列の上端（下に重ねた表示の上端）にして、edgeInset だけ内側。
-     * 矢印と文字を WP ボタン列・標高プロファイル・再生の操作列の下に置かない。AUTO の判定の枠は targetFrame のまま。
+     * 矢印と文字を WP ボタン列・再生の操作列の下に置かない。AUTO の判定の枠は targetFrame のまま。
      */
     fun arrowFrame(rect: HudRect, reserved: HudInsets, m: HudMetrics): TargetFrame = textFrame(rect, reserved).inset(m.edgeInset)
 
@@ -503,7 +503,7 @@ object HudSceneBuilder {
 
     /**
      * ARC: 全周の距離環、描画の枠（画面）の縁に置く方位目盛り（1周分。自機の後ろ側も）、30° ごとの方位線、ラバーライン、
-     * 上部中央の三角。距離環と後ろ側の目盛り・文字は、重ねた部品（WP 列・プロファイル・再生の操作列）の下にかかってよい。
+     * 上部中央の三角。距離環と後ろ側の目盛り・文字は、重ねた部品（WP 列・再生の操作列）の下にかかってよい。
      */
     private fun buildArcScale(
         proj: HudProjection,

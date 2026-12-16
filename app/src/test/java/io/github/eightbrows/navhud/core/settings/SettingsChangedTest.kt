@@ -19,7 +19,6 @@ class SettingsChangedTest {
     /** 前の版の画面の印の式（項目ごと） */
     private val REF: Map<SettingKey, Ctx.() -> Boolean> = mapOf(
         SettingKey.OWNSHIP_POSITION to { s.ownshipPosition != def.ownshipPosition },
-        SettingKey.PROFILE to { s.activePreset.profileSize != def.activePreset.profileSize },
         SettingKey.GS_AVERAGE to { s.activePreset.gsAverageSec != def.activePreset.gsAverageSec },
         SettingKey.ETA_AVERAGE to { s.activePreset.etaAverageSec != def.activePreset.etaAverageSec },
         SettingKey.ETA_FACTOR to { NavSettings.etaFactorChoice(s.activePreset.etaFactor) != NavSettings.etaFactorChoice(def.activePreset.etaFactor) },

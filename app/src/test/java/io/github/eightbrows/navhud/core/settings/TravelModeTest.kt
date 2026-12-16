@@ -186,11 +186,10 @@ class TravelModeTest {
         val e = s.editPreset { it.copy(reachRadiusM = 100.0, maxBearingAccDeg = 45f) }
         assertEquals(100.0, e.walkPreset.reachRadiusM, 0.0)
         assertEquals(2, e.changedCount(TravelMode.WALK))
-        // 足した値（縮尺・表・標高プロファイル）は自動車と同じ
+        // 足した値（縮尺・表）は自動車と同じ
         assertEquals(car.rangeStepsKm, w.rangeStepsKm)
         assertEquals(car.mapItems, w.mapItems)
         assertEquals(car.landmarks, w.landmarks)
-        assertEquals(car.profileSize, w.profileSize)
         // 向きを求める距離は 20261122-D01 から歩行 4 m・自動車 8 m（前は両方 8 m）
         assertEquals(4, w.trackDistanceM)
         assertEquals(8, car.trackDistanceM)

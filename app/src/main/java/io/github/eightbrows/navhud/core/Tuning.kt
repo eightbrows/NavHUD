@@ -4,7 +4,7 @@ package io.github.eightbrows.navhud.core
  * 調整値（設定画面では変えられないもの）の一覧。実機で使いながら、しきい値や時間・寸法を調整するためにここへ集めた。
  * - 設定画面で変えられる値は NavSettings の既定値を見る（ここには置かない）。
  * - 元の場所の定数名（RateTracker.BASE_MAX_LAG_MS など）は残して、ここを参照している。値はここだけで変える。
- * - dp / sp は画面の寸法（ui で .dp / .sp にする）。core の描画計算（HudMetrics・ProfileMetrics）は dp の数値のまま使う。
+ * - dp / sp は画面の寸法（ui で .dp / .sp にする）。core の描画計算（HudMetrics）は dp の数値のまま使う。
  * - 値を変えると挙動が変わるので、変えたら SPEC の該当の節とテストも確認する。
  */
 object Tuning {
@@ -354,22 +354,6 @@ object Tuning {
 
     /** 矢印の文字をずらして探す最大の行数 */
     const val ARROW_TEXT_MAX_SHIFT_LINES = 3
-
-    // ---- 標高プロファイル（§6.6） ----
-
-    /** 縦軸の最小の幅 [m] */
-    const val PROFILE_MIN_SPAN_M = 50.0
-
-    /** 表示サイズ 小 / 中 / 大 の高さ [dp] */
-    const val PROFILE_HEIGHT_SMALL_DP = 56f
-    const val PROFILE_HEIGHT_MEDIUM_DP = 88f
-    const val PROFILE_HEIGHT_LARGE_DP = 128f
-
-    /** グラフの余白（左は縦軸の数字の分）[dp] */
-    const val PROFILE_MARGIN_LEFT_DP = 40f
-    const val PROFILE_MARGIN_RIGHT_DP = 14f
-    const val PROFILE_MARGIN_TOP_DP = 10f
-    const val PROFILE_MARGIN_BOTTOM_DP = 8f
 
     // ---- 軌跡（§6.7・§6.8） ----
 
@@ -858,9 +842,6 @@ object Tuning {
     const val NUMBERS_PADDING_V_DP = 4f
     const val NUMBERS_ROW_GAP_DP = 2f
 
-    /** 標高プロファイルの地の不透明度（0〜1）。ボタン類は地を塗らない（枠と、縁取りした文字だけ） */
-    const val OVERLAY_ALPHA = 0.6f
-
     /**
      * 地図に重ねるボタン（上部バー・操作列・WP ボタン列・再生の操作列）と数値の不透明度 [%]（設定で変える。既定値と選べる値）。
      * 設定画面・WP 設定画面・案内の枠のボタンには使わない。選べる値は PCT_CHOICES
@@ -894,7 +875,7 @@ object Tuning {
     /** ON（反転）のボタンの黒の文字に付ける、ボタンの色の細い縁取りの線の太さ [dp]（外に見えるのは半分） */
     const val BUTTON_ON_TEXT_OUTLINE_DP = 2f
 
-    // ---- 線の太さ・文字の大きさ（地図・プロファイル） ----
+    // ---- 線の太さ・文字の大きさ（地図） ----
 
     /** 地図の線: 細（距離環・目盛り・WP の線）/ 太（次の WP への線・WP の印・自機） [dp] */
     const val LINE_THIN_DP = 1.2f
@@ -954,18 +935,6 @@ object Tuning {
     const val WP_MARK_DP = 6f
     const val OWN_SHIP_DP = 11f
     const val OWN_SHIP_CIRCLE_DP = 7f
-
-    /** 標高プロファイル: 線の太さ [dp]、点の半径 [dp]、文字 [sp] */
-    const val PROFILE_LINE_DP = 1.8f
-    const val PROFILE_POINT_RADIUS_DP = 3.5f
-    const val PROFILE_TEXT_SP = 10f
-
-    /** 標高プロファイル: 破線（標高のない WP を飛ばしてつないだ線）の線の長さ・すき間 [dp] */
-    const val PROFILE_DASH_ON_DP = 5f
-    const val PROFILE_DASH_OFF_DP = 4f
-
-    /** 標高プロファイル: WP の名前を点の上に置く距離 [dp]（文字の中心まで） */
-    const val PROFILE_NAME_OFFSET_DP = 10f
 
     // ---- リプレイ（§6.7） ----
 

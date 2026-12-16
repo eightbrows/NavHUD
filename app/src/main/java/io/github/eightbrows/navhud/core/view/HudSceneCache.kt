@@ -63,24 +63,23 @@ object RebuildCounts {
     val state = AtomicInteger()
     val draw = AtomicInteger()
 
-    /** メイン画面の部品を組み直した回数（20261216-D06）: 上部バー・数値の欄・右の操作列・WP ボタン列・標高プロファイル・左の列 */
+    /** メイン画面の部品を組み直した回数（20261216-D06）: 上部バー・数値の欄・右の操作列・WP ボタン列・左の列 */
     val topBar = AtomicInteger()
     val numbers = AtomicInteger()
     val side = AtomicInteger()
     val wpStrip = AtomicInteger()
-    val profile = AtomicInteger()
     val track = AtomicInteger()
 
     /** 1 秒の回数（HudScene・背景地図・軌跡（REPLAY の読み込んだ軌跡は平面の座標を作った回数）・画面のいちばん上・NavState を出した・HUD を描いた・メイン画面の部品ごと） */
     data class Counts(
         val scene: Int, val map: Int, val trails: Int, val screen: Int, val state: Int, val draw: Int,
-        val topBar: Int = 0, val numbers: Int = 0, val side: Int = 0, val wpStrip: Int = 0, val profile: Int = 0, val track: Int = 0,
+        val topBar: Int = 0, val numbers: Int = 0, val side: Int = 0, val wpStrip: Int = 0, val track: Int = 0,
     )
 
     /** 今までの回数を返して 0 に戻す */
     fun take(): Counts =
         Counts(
             scene.getAndSet(0), map.getAndSet(0), trails.getAndSet(0), screen.getAndSet(0), state.getAndSet(0), draw.getAndSet(0),
-            topBar.getAndSet(0), numbers.getAndSet(0), side.getAndSet(0), wpStrip.getAndSet(0), profile.getAndSet(0), track.getAndSet(0),
+            topBar.getAndSet(0), numbers.getAndSet(0), side.getAndSet(0), wpStrip.getAndSet(0), track.getAndSet(0),
         )
 }

@@ -39,6 +39,8 @@ object SettingsCodec {
         OLD_KEY_MAX_BEARING_ACC,
         // 20261212-D06: 設定「前回の WP リストを自動で開く」をなくした（起動のときはいつも前回の WP リストを開く）。読まずに消す
         OLD_KEY_AUTO_OPEN_LAST,
+        // 20261216-D09: 標高プロファイルをなくした。前の形（20261121-D02 まで）の全体の値は読まずに消す
+        OLD_FIELD_PROFILE_SIZE,
     )
 
     /** 20261212-D06 でなくした「前回の WP リストを自動で開く」。設定ファイルにあっても読めない項目には数えない（読み飛ばす） */
@@ -48,7 +50,7 @@ object SettingsCodec {
      * もう使わないプリセットの値の名前（頭 car. / walk. / custom1〜3. のあと。読まない。読み込みのときに消す）。
      * 20261208-D01: 平均した方位線を外したので、平均した方位線・平均する秒数を変えていた保存は捨てる（変えた所の数にも入らない）
      */
-    val OBSOLETE_PRESET_FIELDS: Set<String> = setOf("avgHeadingLine", "avgHeadingSec", OLD_FIELD_WP_RING, OLD_FIELD_WP_CENTER_RING)
+    val OBSOLETE_PRESET_FIELDS: Set<String> = setOf("avgHeadingLine", "avgHeadingSec", OLD_FIELD_WP_RING, OLD_FIELD_WP_CENTER_RING, OLD_FIELD_PROFILE_SIZE)
 
     /**
      * 20261211-D02 で WP の環（wpRing）にまとめた前の 2 つ（次の WP の環・WP 中心の環）。読み込みのときに wpRing へ移してから消す
@@ -56,6 +58,12 @@ object SettingsCodec {
      */
     const val OLD_FIELD_WP_RING = "predictWpRing"
     const val OLD_FIELD_WP_CENTER_RING = "predictWpCenterRing"
+
+    /**
+     * 20261216-D09 でなくした標高プロファイルの大きさ（プリセットの値。前の形では全体の値）。保存・設定ファイルにあっても読まずに飛ばし、
+     * 読めない項目にも数えない。端末の保存からは読み込みのときに消す（SettingsStore.load）
+     */
+    const val OLD_FIELD_PROFILE_SIZE = "profileSize"
 
     /** 読まずに消す保存の名前か（OBSOLETE_KEYS と、全部のプリセットの OBSOLETE_PRESET_FIELDS） */
     fun isObsoleteKey(k: String): Boolean =
@@ -134,7 +142,7 @@ object SettingsCodec {
     private val SETTINGS_KEYS: Set<String> by lazy {
         encodeCommon(NavSettings()).keys + encodePreset(PresetValues.CAR).keys + KEY_MAP_ITEMS + KEY_LANDMARK_ITEMS +
             KEY_FORMAT + "travelMode" + SettingsTable.OLD_KEY_COLOR_THEME + SettingsTable.OLD_KEY_TRACK_WIDTH + OLD_KEY_ZOOM_IN_RATIO + OLD_KEY_HOLD_ENTER + OLD_KEY_HOLD_EXIT + OLD_KEY_SOURCE_MODE + OLD_KEY_MAX_BEARING_ACC +
-            "landmarks" + "mapLineWidth" + "mapLineBrightness" + "ringBrightnessLevel" + "ringLineBrightnessLevel"
+            "landmarks" + "mapLineWidth" + "mapLineBrightness" + "ringBrightnessLevel" + "ringLineBrightnessLevel" + OLD_FIELD_PROFILE_SIZE
     }
 
     /** 20261119-D03 までの全体の方位を止める / 戻す速度（m/s）。読まない（前の版の設定かどうかの見分けにだけ使う） */
@@ -152,10 +160,13 @@ object SettingsCodec {
     private const val KEY_MAP_ITEMS = "mapItems"
     private const val KEY_LANDMARK_ITEMS = "landmarkItems"
 
-    /** 20261121-D02 まで全体の値だった、縮尺・地図の表・ランドマークの表・標高プロファイルの名前（前の形の読み替えで全部のプリセットに入れる） */
+    /**
+     * 20261121-D02 まで全体の値だった、縮尺・地図の表・ランドマークの表の名前（前の形の読み替えで全部のプリセットに入れる）。
+     * 標高プロファイル（profileSize）も全体の値だったが、20261216-D09 でなくしたので読まない
+     */
     private val LEGACY_GLOBAL_PROFILE_KEYS = setOf(
         "rangeStepsKm", "initialRangeKm", "autoRange", "autoRangeZoomInDelaySec", "autoMinRangeKm", "autoMaxRangeKm", "autoHoldAfterWpSec",
-        SettingsTable.KEY_ZOOM_IN_RATIO, KEY_MAP_ITEMS, KEY_LANDMARK_ITEMS, "profileSize",
+        SettingsTable.KEY_ZOOM_IN_RATIO, KEY_MAP_ITEMS, KEY_LANDMARK_ITEMS,
     )
 
     /**
@@ -188,7 +199,7 @@ object SettingsCodec {
 
     /**
      * 前の形（20261121-D02 まで）の読み替え。前と同じに見えるようにする:
-     * - 全体の値だった縮尺・地図の表・ランドマークの表・標高プロファイルは、自動車・歩行・カスタム1〜3 の全部に入れる（初期値と違えば変えた所）
+     * - 全体の値だった縮尺・地図の表・ランドマークの表は、自動車・歩行・カスタム1〜3 の全部に入れる（初期値と違えば変えた所）
      * - カスタム1〜3 は「元：自動車の初期値」とし、保存の値で初期値と違う所が変えた所になる
      * - 自動車・歩行は前は変えられなかったので、上の全体の値のほかは初期値
      * - 移動のプリセットの項目がない設定（D06 より前）は、保存してあった到達判定の値をカスタム1 に移す（前からの決まり）
@@ -324,6 +335,8 @@ object SettingsCodec {
             if (f == OLD_FIELD_WP_RING || f == OLD_FIELD_WP_CENTER_RING) continue
             // 20261212-D06: なくした「前回の WP リストを自動で開く」は読み飛ばす
             if (k == OLD_KEY_AUTO_OPEN_LAST) continue
+            // 20261216-D09: なくした標高プロファイルは読み飛ばす
+            if (f == OLD_FIELD_PROFILE_SIZE || k == OLD_FIELD_PROFILE_SIZE) continue
             val used = full[k]
             if (used == null) out += ImportIssue(k, v, null) else if (!sameValue(v, used)) out += ImportIssue(k, v, used)
         }

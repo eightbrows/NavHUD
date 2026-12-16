@@ -53,7 +53,7 @@ class HudDrawSampleTest {
     private val langs = listOf(Lang("ja", "%1\$d分", "約%1\$d分"), Lang("en", "%1\$d min", "≈%1\$d min"))
 
     private fun scene(t: NavState, m: HudMetrics, map: io.github.eightbrows.navhud.core.io.BaseMap, lang: Lang, cache: HudSceneCache): HudScene =
-        HudSceneBuilder.build(t, MeasuredScreen.RECT, m, MeasuredScreen.REPLAY, listOf(60f..211f), baseMap = map, cache = cache, ringMinutesFormat = lang.ring, keepRingFormat = lang.keep)
+        HudSceneBuilder.build(t, MeasuredScreen.RECT, m, MeasuredScreen.REPLAY, listOf(MeasuredScreen.NUMBER_BAND), baseMap = map, cache = cache, ringMinutesFormat = lang.ring, keepRingFormat = lang.keep)
 
     @Test
     fun dumpDrawing() {

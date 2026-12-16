@@ -427,7 +427,6 @@ object SettingsTable {
                 read = { k, d -> NavSettings.nearestZoomInDistRatio(dbl(k, d)) },
                 sameOnScreen = { a, b -> abs(a - b) <= 1e-9 },
             ),
-            enumRow("profileSize", SettingKey.PROFILE, ProfileSize.entries.toTypedArray(), { it.profileSize }, { p, v -> p.copy(profileSize = v) }, WP + ALT),
         )
 
     /** AUTO で詳細へ切り替える距離の倍率（今の段の R1 が基準。D10 から） */

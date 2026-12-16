@@ -89,5 +89,4 @@ internal val SETTING_TITLES: Map<SettingKey, Int> = mapOf(
     SettingKey.AUTO_MAX to R.string.auto_max,
     SettingKey.HOLD_AFTER_WP to R.string.hold_after_wp,
     SettingKey.ZOOM_IN_RATIO to R.string.zoom_in_ratio,
-    SettingKey.PROFILE to R.string.profile,
 )

@@ -9,7 +9,7 @@ import androidx.compose.ui.unit.sp
 /**
  * 画面の文字の見た目（大きさ・色）。どの画面もここの形を使い、少しだけ変えるときは copy で変える。
  * 色はテーマで変わるので、使うたびに作る。mono は等幅（数字・英字がそろう）、ほかは端末のふつうの字体。
- * 地図の Canvas に描く文字（HudCanvas・ProfileView・プレビュー）は、描く所で決める
+ * 地図の Canvas に描く文字（HudCanvas・プレビュー）は、描く所で決める
  */
 internal object HudText {
     private fun mono(size: TextUnit) = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size, color = HudColors.Scale)

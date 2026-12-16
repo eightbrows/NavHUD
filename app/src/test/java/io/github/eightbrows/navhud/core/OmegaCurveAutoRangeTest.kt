@@ -27,7 +27,7 @@ class OmegaCurveAutoRangeTest {
     private val jst = ZoneId.of("Asia/Tokyo")
 
     /** エミュレータで測った画面（幅 423dp、LIVE） */
-    private val emulator = HudViewport(MeasuredScreen.RECT, HudMetrics().scaled(MeasuredScreen.DENSITY), MeasuredScreen.LIVE)
+    private val emulator = HudViewport(EarlierScreen.RECT, HudMetrics().scaled(EarlierScreen.DENSITY), EarlierScreen.LIVE)
 
     /** 幅 360dp の端末（密度 3、1080 px 幅）。重ねた表示の dp はエミュレータと同じ（上 124dp、右 60dp、下 120dp、操作列は回避枠の縦中央 180dp） */
     private val phone360 = HudViewport(

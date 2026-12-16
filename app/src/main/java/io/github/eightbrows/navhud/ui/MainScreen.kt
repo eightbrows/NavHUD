@@ -25,7 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.eightbrows.navhud.core.Tuning
@@ -34,14 +33,11 @@ import io.github.eightbrows.navhud.core.nav.FixBlink
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.replay.AutoPauseNotice
-import io.github.eightbrows.navhud.core.settings.ProfileSize
 import io.github.eightbrows.navhud.core.settings.TravelMode
-import io.github.eightbrows.navhud.core.settings.activePreset
 import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.core.view.MainLayout
-import io.github.eightbrows.navhud.core.view.ProfileKey
 import io.github.eightbrows.navhud.core.view.SideValues
 import io.github.eightbrows.navhud.core.view.TopBarValues
 import io.github.eightbrows.navhud.core.view.WpStripValues
@@ -53,8 +49,8 @@ import kotlin.math.roundToInt
  * 地図はステータスバーの下から画面の下端まで、左右いっぱいに描き、ほかの表示はすべて地図の上に重ねる:
  * 上から 上部バー（HDG ｜ まん中に NO FIX ｜ ARC ｜ ⚙）・数値（4行）、右に操作列（回避枠の縦中央）、
  * 左に軌跡の操作の列（数値の下。LIVE は ⇄ だけ、REPLAY は ⇄ / FILE / スライダー / 再生の操作で WP ボタン列の上まで）、
- * 下は WP ボタン列（いつも出す）・標高プロファイル。読み込みの知らせと NO FIX の案内は WP ボタン列のすぐ上。
- * ボタン類と標高プロファイルは半透明の地、数値は箱なしで文字に黒の縁取り。
+ * 下は WP ボタン列（いつも出す）。読み込みの知らせと NO FIX の案内は WP ボタン列のすぐ上。
+ * ボタン類は地を塗らず、数値は箱なしで文字に黒の縁取り。
  */
 @Composable
 fun MainScreen(
@@ -113,7 +109,7 @@ fun MainScreen(
     // 左の列が WP ボタン列の上までの高さを使うか（REPLAY）
     val trackFills = MainLayout.trackColumnFillsHeight(state.sourceKind)
 
-    // 重ねた表示の大きさ [px]（上: 上部バー・数値、下: WP ボタン列から下 = WP ボタン列・標高プロファイル・ナビゲーションバー）
+    // 重ねた表示の大きさ [px]（上: 上部バー・数値、下: WP ボタン列から下 = WP ボタン列・ナビゲーションバー）
     var boxW by remember { mutableIntStateOf(0) }
     var boxPx by remember { mutableIntStateOf(0) }
     var topPx by remember { mutableIntStateOf(0) }
@@ -168,11 +164,10 @@ fun MainScreen(
     val gestures = MainLayout.gestures(w, topPx.toFloat(), stripTop, trackRect, sideRect, listOfNotNull(sideButtons.here))
 
     // 部品に渡す値（20261216-D06。効率の E3）: NavState のうち、その部品が使う値だけ。値が前と同じなら前のものを渡すので、
-    // 時刻だけが進む tick では上部バー・右の操作列・WP ボタン列・標高プロファイルを組み直さない
+    // 時刻だけが進む tick では上部バー・右の操作列・WP ボタン列を組み直さない
     val topValues = rememberEqual(TopBarValues.of(state))
     val sideValues = rememberEqual(SideValues.of(state))
     val wpValues = rememberEqual(WpStripValues.of(state))
-    val profileKey = rememberEqual(ProfileKey.of(state))
     Box(modifier.fillMaxSize().background(HudColors.Background).onSizeChanged { boxW = it.width; boxPx = it.height }) {
         HudCanvas(state, Modifier.fillMaxSize(), reserved, onViewport, onPan, onPinch, numberBands, buttonBoxes, baseMap, onDoubleTap = onDoubleTap, onTwoFingerTap = onTwoFingerTap, gestureArea = gestures.area, gestureBlocked = gestures.blocked, trackColumn = trackRect, sideButtons = sideButtons.all,
             fastReplay = state.sourceKind == SourceKind.REPLAY && state.playing && replay.speed > 1,
@@ -184,12 +179,9 @@ fun MainScreen(
             }
             NumbersPanel(state, zone, valueColor)
         }
-        // 下: WP ボタン列（いつも出す）・標高プロファイル・ナビゲーションバー
+        // 下: WP ボタン列（いつも出す）・ナビゲーションバー
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().onSizeChanged { bottomPx = it.height }) {
             Box(Modifier.onSizeChanged { stripPx = it.height }) { WpStrip(wpValues, onToggleReached, onPanToWaypoint) }
-            profileHeight(state.settings.activePreset.profileSize)?.let { h ->
-                ProfileView(profileKey, Modifier.fillMaxWidth().height(h))
-            }
             Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
         // 右の操作列: − / 縮尺 / ＋（PAN 中は ＋ の左に「現在地」）。右下（WP ボタン列のすぐ上）
@@ -236,14 +228,6 @@ fun MainScreen(
             NoticeArea(boxes, left = trackRightPx, width = w, bottom = stripTop, sideRect = sideBounds)
         }
     }
-}
-
-/** 標高プロファイルの高さ（OFF なら null） */
-private fun profileHeight(size: ProfileSize): Dp? = when (size) {
-    ProfileSize.OFF -> null
-    ProfileSize.SMALL -> Tuning.PROFILE_HEIGHT_SMALL_DP.dp
-    ProfileSize.MEDIUM -> Tuning.PROFILE_HEIGHT_MEDIUM_DP.dp
-    ProfileSize.LARGE -> Tuning.PROFILE_HEIGHT_LARGE_DP.dp
 }
 
 /** 値が前と（equals で）同じなら前のものを返す（20261216-D06。部品が、中身の同じ値で組み直さないように） */
