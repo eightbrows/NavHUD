@@ -34,6 +34,7 @@ internal val SETTING_TITLES: Map<SettingKey, Int> = mapOf(
     SettingKey.TRACK_BRIGHTNESS to R.string.track_brightness,
     SettingKey.TRAIL_COLOR to R.string.trail_color,
     SettingKey.TRACK_WIDTH to R.string.track_width,
+    SettingKey.TRAIL_WIDTH to R.string.trail_width,
     SettingKey.RING_LABEL_SIZE to R.string.ring_label_size,
     SettingKey.RING_BRIGHTNESS to R.string.ring_brightness,
     SettingKey.ARRIVAL_RADIUS to R.string.arrival_radius,

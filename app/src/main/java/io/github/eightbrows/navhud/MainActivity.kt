@@ -68,6 +68,7 @@ import io.github.eightbrows.navhud.ui.LocationPermission
 import io.github.eightbrows.navhud.ui.MainScreen
 import io.github.eightbrows.navhud.ui.NavViewModel
 import io.github.eightbrows.navhud.ui.PickerActions
+import io.github.eightbrows.navhud.ui.RecButtonUi
 import io.github.eightbrows.navhud.ui.SettingsDiffDialog
 import io.github.eightbrows.navhud.ui.SettingsExportConfirm
 import io.github.eightbrows.navhud.ui.SettingsFileActions
@@ -129,6 +130,8 @@ class MainActivity : ComponentActivity() {
     private fun showUi() {
         AppLanguage.migrate(this)
         vm = ViewModelProvider(this)[NavViewModel::class.java]
+        // 通知の「終了」（20261216-D04）: 「戻る」2 回と同じく閉じる（裏にいる間も受ける。記録の保存・位置のサービスの停止は済んでいる）
+        lifecycleScope.launch { vm.exitRequests.collect { finish() } }
         setContent {
             NavHUDTheme {
                 SideEffect { RebuildCounts.screen.incrementAndGet() }
@@ -138,6 +141,8 @@ class MainActivity : ComponentActivity() {
                 val replay by vm.replay.state.collectAsState()
                 // REPLAY の自動停止の知らせを始めた時刻（始めた・やめたときだけ変わる）
                 val autoPauseSince by vm.replay.autoPauseSince.collectAsState()
+                // 軌跡の記録の状態（20261216-D04。変わったときだけ）
+                val recState by vm.recState.collectAsState()
                 val wpUi by vm.waypoints.state.collectAsState()
                 val live by vm.live.collectAsState()
                 val baseMap by vm.baseMap.collectAsState()
@@ -273,6 +278,7 @@ class MainActivity : ComponentActivity() {
                             replay = replay,
                             autoPause = vm.replay.autoPause,
                             autoPauseSince = autoPauseSince,
+                            rec = RecButtonUi(recState, vm.recording, state.sourceKind == SourceKind.LIVE, vm::startRecording, vm::onRecMenu),
                             onPickTrack = onFileButton,
                             onTogglePlay = vm.replay::togglePlay,
                             onToggleDisplay = vm.settings::toggleDisplayMode,
@@ -415,7 +421,7 @@ class MainActivity : ComponentActivity() {
                     val zone = java.time.ZoneId.systemDefault()
                     TrackPickerSheet(
                         picker = p,
-                        dot = HudColors.trackFull(settings.trackColor),
+                        dot = HudColors.lineColor(settings.trackColor, HudColors.mapPalette),
                         currentTrack = replay.file,
                         zone = zone,
                         actions = PickerActions(

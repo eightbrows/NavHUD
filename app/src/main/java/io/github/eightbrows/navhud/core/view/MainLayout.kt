@@ -58,6 +58,7 @@ object MainLayout {
      * @param displayDp 表示モードの文字の幅（いちばん長い N-UP）
      * @param gearDp ⚙ の文字の幅
      * @param buttonPadDp 1 つのボタンの文字のほかの幅（左右の余白と枠と丸めの分）
+     * @param recDp 記録のボタン（20261216-D04）の記号の幅（時間は入れない。時間は並べて入るときだけ出す: recTimeFits）。0 はボタンなし
      */
     fun topBarWidths(
         presetDp: Float,
@@ -70,11 +71,20 @@ object MainLayout {
         gapDp: Float = Tuning.TOP_BAR_GAP_DP,
         barPadDp: Float = Tuning.TOP_BAR_PADDING_H_DP,
         gearScale: Float = Tuning.TOP_BAR_SETTINGS_WIDTH_SCALE,
+        recDp: Float = 0f,
     ): TopBarWidths = TopBarWidths(
-        scaledTextDp = presetDp + statusDp + displayDp,
+        scaledTextDp = presetDp + statusDp + displayDp + recDp,
         fixedDp = buttonPadDp * 3 + statusBorderDp * 2 + (shortDp + buttonPadDp) + gearWidthDp(gearDp, buttonPadDp, gearScale) +
-            gapDp * 4 + barPadDp * 2,
+            gapDp * 4 + barPadDp * 2 + (if (recDp > 0f) buttonPadDp + gapDp else 0f),
     )
+
+    /**
+     * 記録のボタンに時間を出すか（20261216-D04）: 上部バーの幅 barW に、左（プリセット・識別名）・まん中（位置の状態）・時間つきの記録のボタン・
+     * 右（表示モード・⚙）を、すき間 gap を 3 つ挟んで並べて入るなら出す。入らない狭い画面では記号だけ（「●」）。
+     * 幅は画面で測ったもの（今のプリセットの名前・識別名・時間の文字）。どれも同じ単位（px でも dp でもよい）
+     */
+    fun recTimeFits(barW: Float, leftW: Float, centerW: Float, recW: Float, rightW: Float, gap: Float): Boolean =
+        leftW + centerW + recW + rightW + gap * 3 <= barW
 
     /** ⚙ のボタンの幅（20261209-D06。ほかのボタンと同じ決まりで出した幅の gearScale 倍。縮めない） */
     fun gearWidthDp(gearDp: Float, buttonPadDp: Float, gearScale: Float = Tuning.TOP_BAR_SETTINGS_WIDTH_SCALE): Float = (gearDp + buttonPadDp) * gearScale

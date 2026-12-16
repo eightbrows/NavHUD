@@ -195,9 +195,9 @@ class SettingsCodecTest {
 
     @Test
     fun trackColorIsSavedAndOldSettingsKeepTheirColors() {
-        // 読み込んだ軌跡の色: 既定は黄（D03 から。前は白）。6色
+        // 読み込んだ軌跡の色: 既定は黄（D03 から。前は白）。20261216-D04 から 9 色（通った跡の色と同じ一覧。前の 6 色の名前はそのまま）
         assertEquals(TrackColor.YELLOW, NavSettings().trackColor)
-        assertEquals(listOf("WHITE", "GREEN", "AMBER", "CYAN", "YELLOW", "BLUE"), TrackColor.entries.map { it.name })
+        assertEquals(listOf("MAP", "WHITE", "YELLOW", "CYAN", "GREEN", "AMBER", "ORANGE", "BLUE", "LAVENDER"), TrackColor.entries.map { it.name })
         for (c in TrackColor.entries) {
             val s = NavSettings(trackColor = c)
             assertEquals(c.name.takeIf { c != NavSettings().trackColor }, SettingsCodec.encode(s)["trackColor"])

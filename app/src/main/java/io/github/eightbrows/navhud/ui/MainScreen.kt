@@ -61,6 +61,8 @@ fun MainScreen(
     /** REPLAY の自動停止の知らせ（20261216-D03）: 決まりと、知らせ始めた時刻（知らせていなければ null）。再生ボタンが点滅する */
     autoPause: AutoPauseNotice?,
     autoPauseSince: Long?,
+    /** 上部バーの軌跡の記録のボタン（20261216-D04） */
+    rec: RecButtonUi,
     onPickTrack: () -> Unit,
     onTogglePlay: () -> Unit,
     onToggleDisplay: () -> Unit,
@@ -166,7 +168,7 @@ fun MainScreen(
         // 上: 上部バーと数値（4行）
         Column(Modifier.align(Alignment.TopStart).fillMaxWidth().onSizeChanged { topPx = it.height }) {
             Box(Modifier.onSizeChanged { topBarPx = it.height }) {
-                TopBar(state, fixBlink, onToggleDisplay, onOpenSettings, onOpenDebug, onSelectTravelMode, files, onSwitchFile)
+                TopBar(state, fixBlink, onToggleDisplay, onOpenSettings, onOpenDebug, onSelectTravelMode, files, onSwitchFile, rec)
             }
             NumbersPanel(state, zone, valueColor)
         }

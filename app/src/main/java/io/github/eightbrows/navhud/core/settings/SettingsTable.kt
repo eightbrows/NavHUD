@@ -86,8 +86,11 @@ object SettingsTable {
     private val ALT = setOf(SettingsTag.ALT)
     private val PREDICT = setOf(SettingsTag.PREDICT)
 
-    /** 20261216-D03 に入った設定（裏に回ったあとも位置を取る時間・通った跡の色・軌跡の線の太さ） */
+    /** 20261216-D03 に入った設定（裏に回ったあとも位置を取る時間・通った跡の色） */
     private const val SINCE_D03 = "20261216-D03"
+
+    /** 20261216-D04 に入った設定（読み込んだ軌跡の太さ・通った跡の太さ。D03 の「軌跡の線の太さ」を 2 つに分けた） */
+    private const val SINCE_D04 = "20261216-D04"
 
     // ---- 行を作る道具（値の形ごと）----
 
@@ -146,7 +149,7 @@ object SettingsTable {
             "noFixTimeoutSec", SettingKey.NO_FIX_TIMEOUT, { it.noFixTimeoutSec }, { s, v -> s.copy(noFixTimeoutSec = v) },
             read = { k, d -> NavSettings.nearestInt(NavSettings.NO_FIX_TIMEOUT_CHOICES_SEC, int(k, d)) },
         ),
-        // 裏に回ったあとも位置を取る秒数（20261216-D03）: 選べる値（0 / 60 / 120 / 300 / 600）でなければ初期値
+        // 裏に回ったあとも位置を取る秒数（20261216-D03）: 選べる値（0 / 60 / 120 / 300 / 600 / -1 の無制限（D04））でなければ初期値
         SettingField<NavSettings, Int>(
             "backgroundGpsSec", SettingKey.BACKGROUND_GPS, { it.backgroundGpsSec }, { s, v -> s.copy(backgroundGpsSec = v) },
             read = { k, d -> pick(int(k, d), NavSettings.BACKGROUND_GPS_CHOICES_SEC, d) }, since = SINCE_D03,
@@ -203,17 +206,24 @@ object SettingsTable {
             "altMarkPct", SettingKey.ALT_MARK_SIZE, { it.altMarkPct }, { s, v -> s.copy(altMarkPct = v) },
             read = { k, d -> pick(int(k, d), NavSettings.ALT_TEXT_CHOICES_PCT, d) }, tags = LOOK + ALT, since = "20261212-D10",
         ),
-        // 読み込んだ軌跡の色: 保存がない（前の版）・読めない名前なら初期値
+        // 軌跡の欄の共通の値（20261216-D04 に並べ直した。色と明るさは前の見え方の欄から移した。保存の名前は変えない）。
+        // 色は 2 つとも同じ一覧（TrackColor）。保存がない（前の版）・読めない名前なら初期値
         enumRow("trackColor", SettingKey.TRACK_COLOR, TrackColor.entries.toTypedArray(), { it.trackColor }, { s, v -> s.copy(trackColor = v) }, LOOK),
         pctRow("trackBrightnessPct", SettingKey.TRACK_BRIGHTNESS, { it.trackBrightnessPct }, { s, v -> s.copy(trackBrightnessPct = v) }),
-        // 通った跡の色・軌跡の線の太さ（20261216-D03）: 保存がない（前の版）・読めない値なら初期値（今の色・ふつう）
-        SettingField<NavSettings, TrailColor>(
+        // 太さ（20261216-D04）: 保存がなければ D03 の「軌跡の線の太さ」（3 本に効いていた）を、読み込んだ軌跡と通った跡の両方に読む
+        SettingField<NavSettings, Int>(
+            "trackLineWidthPct", SettingKey.TRACK_WIDTH, { it.trackWidthPct }, { s, v -> s.copy(trackWidthPct = v) },
+            read = { k, d -> pick(int(k, int(OLD_KEY_TRACK_WIDTH, d)), NavSettings.TRACK_WIDTH_CHOICES_PCT, d) }, tags = LOOK, since = SINCE_D04,
+        ),
+        // 通った跡の色（20261216-D03）: D03 の CURRENT（今の色）は地図の色（薄い）に読む
+        SettingField<NavSettings, TrackColor>(
             "trailColor", SettingKey.TRAIL_COLOR, { it.trailColor }, { s, v -> s.copy(trailColor = v) },
-            read = { k, d -> enum(k, TrailColor.entries.toTypedArray(), d) }, write = { it.name }, tags = LOOK, since = SINCE_D03,
+            read = { k, d -> if (str(k) == OLD_TRAIL_CURRENT) TrackColor.MAP else enum(k, TrackColor.entries.toTypedArray(), d) },
+            write = { it.name }, tags = LOOK, since = SINCE_D03,
         ),
         SettingField<NavSettings, Int>(
-            "trackWidthPct", SettingKey.TRACK_WIDTH, { it.trackWidthPct }, { s, v -> s.copy(trackWidthPct = v) },
-            read = { k, d -> pick(int(k, d), NavSettings.TRACK_WIDTH_CHOICES_PCT, d) }, tags = LOOK, since = SINCE_D03,
+            "trailWidthPct", SettingKey.TRAIL_WIDTH, { it.trailWidthPct }, { s, v -> s.copy(trailWidthPct = v) },
+            read = { k, d -> pick(int(k, int(OLD_KEY_TRACK_WIDTH, d)), NavSettings.TRACK_WIDTH_CHOICES_PCT, d) }, tags = LOOK, since = SINCE_D04,
         ),
         // 距離環の数字の大きさ: 選べる値（100〜200 の 25 刻み）にない数は一番近い段に読み替える（前の版の 250 は 200）
         SettingField<NavSettings, Int>(
@@ -424,6 +434,12 @@ object SettingsTable {
 
     /** 古い版の「色テーマ」（1 つ）。UI・地図の色の初期値として引き継ぐ */
     const val OLD_KEY_COLOR_THEME = "colorTheme"
+
+    /** 20261216-D03 の「軌跡の線の太さ」（3 本に効いていた）。D04 から読み込んだ軌跡と通った跡の太さの両方の初期値として読む */
+    const val OLD_KEY_TRACK_WIDTH = "trackWidthPct"
+
+    /** 20261216-D03 の通った跡の色の「今の色」の保存値（D04 から地図の色（薄い）= TrackColor.MAP） */
+    private const val OLD_TRAIL_CURRENT = "CURRENT"
 
     /** 保存の名前（頭なし）→ 行（共通の値とプリセットの値。違いの画面の項目名に使う） */
     val BY_NAME: Map<String, SettingField<*, *>> by lazy { (COMMON + PRESET).associateBy { it.name } }

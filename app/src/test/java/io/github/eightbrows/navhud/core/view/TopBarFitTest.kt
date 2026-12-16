@@ -119,6 +119,25 @@ class TopBarFitTest {
         assertTrue(s < 1f && s > TopBarFit.MIN_SCALE)
         assertEquals(300f, w.totalDp(s), 1e-3f)
     }
+
+    /**
+     * 20261216-D04: 記録のボタン。記号の幅は縮める文字に、余白と枠・すき間は縮めない幅に入る。時間は、並べて入るときだけ出す
+     */
+    @Test
+    fun recordButtonTimeOnlyWhenItFits() {
+        fun widths(recDp: Float) = MainLayout.topBarWidths(
+            presetDp = MainLayoutTest.w("カスタム1"), shortDp = MainLayoutTest.w("全角四字"), statusDp = MainLayoutTest.w("NO FIX"),
+            displayDp = MainLayoutTest.w("N-UP"), gearDp = MainLayoutTest.w("⚙"), buttonPadDp = MainLayoutTest.PAD, recDp = recDp,
+        )
+        val none = widths(0f)
+        val rec = widths(MainLayoutTest.w("●"))
+        assertEquals(none.scaledTextDp + MainLayoutTest.w("●"), rec.scaledTextDp, 1e-3f)
+        assertEquals(none.fixedDp + MainLayoutTest.PAD + io.github.eightbrows.navhud.core.Tuning.TOP_BAR_GAP_DP, rec.fixedDp, 1e-3f)
+        // 時間は、画面で測った幅で並べて入るときだけ（すき間は 3 つ）
+        assertTrue(MainLayout.recTimeFits(360f, 100f, 60f, 60f, 100f, 6f))
+        assertTrue(MainLayout.recTimeFits(338f, 100f, 60f, 60f, 100f, 6f))
+        assertTrue(!MainLayout.recTimeFits(337f, 100f, 60f, 60f, 100f, 6f))
+    }
 }
 
 /** 倍率 scale のときの上部バーの全部の幅 */

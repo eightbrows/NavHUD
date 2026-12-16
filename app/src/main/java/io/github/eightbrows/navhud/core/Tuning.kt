@@ -983,6 +983,12 @@ object Tuning {
     /** 再生ボタンが光っている間の塗りの不透明度（ボタンの不透明度に掛ける。ON のボタンの塗りより薄い） */
     const val REPLAY_AUTO_PAUSE_FLASH_ALPHA = 0.35f
 
+    /** 位置のサービスの通知の「あと 1:45 で停止」の刻み [秒]（20261216-D04。残りをこの刻みに切り上げ、変わるときだけ通知を直す） */
+    const val GPS_NOTICE_STEP_SEC = 15
+
+    /** 上部バーの記録のボタンを押せないとき（REPLAY）の薄さ（ボタンの不透明度に掛ける。20261216-D04） */
+    const val REC_DISABLED_ALPHA = 0.4f
+
     /** リプレイの刻み（この間に来た Fix をまとめて入れ、画面を1回更新する）[ms]。再生していない間は刻まない */
     const val REPLAY_POLL_MS = 50L
 

@@ -32,7 +32,6 @@ import io.github.eightbrows.navhud.core.settings.SettingKey
 import io.github.eightbrows.navhud.core.settings.SettingsFilter
 import io.github.eightbrows.navhud.core.settings.SettingsOutline
 import io.github.eightbrows.navhud.core.settings.TrackColor
-import io.github.eightbrows.navhud.core.settings.TrailColor
 import io.github.eightbrows.navhud.core.settings.VersionMemory
 import io.github.eightbrows.navhud.core.settings.activePreset
 import io.github.eightbrows.navhud.core.settings.editPreset
@@ -129,9 +128,10 @@ internal fun ItemScope.SettingItem() {
         SettingKey.ALT_TAPE_GROUND, SettingKey.ALT_TAPE_SEA, SettingKey.ALT_TAPE_WARN, SettingKey.ALT_TAPE_SCALE,
         SettingKey.ALT_TAPE_MIN_SPAN, SettingKey.ALT_TAPE_AUTO_SEC, SettingKey.ALT_TAPE_SPAN, SettingKey.ALT_TAPE_ARROW_SEC,
         SettingKey.ALT_TAPE_VS_FULL, SettingKey.ALT_TAPE_WARN_M -> AltItems()
-        SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH, SettingKey.TRAIL_COLOR, SettingKey.TRACK_WIDTH -> TrackItems()
-        SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.TRACK_COLOR, SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY,
-        SettingKey.MAP_LINE_BRIGHTNESS, SettingKey.LANDMARK_BRIGHTNESS, SettingKey.RING_BRIGHTNESS, SettingKey.TRACK_BRIGHTNESS,
+        SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH, SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS, SettingKey.TRACK_WIDTH,
+        SettingKey.TRAIL_COLOR, SettingKey.TRAIL_WIDTH -> TrackItems()
+        SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY,
+        SettingKey.MAP_LINE_BRIGHTNESS, SettingKey.LANDMARK_BRIGHTNESS, SettingKey.RING_BRIGHTNESS,
         SettingKey.MAP_LINE_WIDTH, SettingKey.RING_LABEL_SIZE -> LookItems()
         SettingKey.MAX_GPS_ACC, SettingKey.NO_FIX_TIMEOUT, SettingKey.BACKGROUND_GPS, SettingKey.HEADING_METHOD, SettingKey.HOLD_ENTER, SettingKey.HOLD_EXIT,
         SettingKey.MAX_GPS_BEARING_ACC, SettingKey.TRACK_DISTANCE -> PositionItems()
@@ -587,35 +587,53 @@ private fun ItemScope.TrackItems() {
             default = def.activePreset.trackSmoothM,
             changed = changed,
         ) { v -> onPreset { it.copy(trackSmoothM = v) } }
-        // 通った跡の色（20261216-D03）: 今の色 / 白 / 黄 / ラベンダー / オレンジ
-        SettingKey.TRAIL_COLOR -> Choice(
-            title(),
-            listOf(
-                stringResource(R.string.trail_color_current) to TrailColor.CURRENT,
-                stringResource(R.string.color_white) to TrailColor.WHITE,
-                stringResource(R.string.color_yellow) to TrailColor.YELLOW,
-                stringResource(R.string.color_lavender) to TrailColor.LAVENDER,
-                stringResource(R.string.color_orange) to TrailColor.ORANGE,
-            ),
-            s.trailColor,
-            note = stringResource(R.string.trail_color_note),
-            default = def.trailColor,
+        // 読み込んだ軌跡の色・明るさ（20261216-D04 に見え方の欄から移した）・太さ、通った跡の色・太さ。色は 2 つとも同じ一覧
+        SettingKey.TRACK_COLOR -> Choice(
+            title(), trackColorChoices(), s.trackColor, note = stringResource(R.string.track_color_note), default = def.trackColor, changed = changed,
+        ) { v -> onChange { it.copy(trackColor = v) } }
+        SettingKey.TRACK_BRIGHTNESS -> Choice(
+            title(), percentChoices(NavSettings.TRACK_BRIGHTNESS_CHOICES_PCT), s.trackBrightnessPct, default = def.trackBrightnessPct,
             changed = changed,
-        ) { v -> onChange { it.copy(trailColor = v) } }
-        // 軌跡の線の太さ（20261216-D03）: 細い / ふつう / 太い / とても太い（70 / 100 / 150 / 200 %）
+        ) { v -> onChange { it.copy(trackBrightnessPct = v) } }
         SettingKey.TRACK_WIDTH -> Choice(
-            title(),
-            NavSettings.TRACK_WIDTH_CHOICES_PCT.zip(
-                listOf(R.string.track_width_thin, R.string.track_width_normal, R.string.track_width_thick, R.string.track_width_thicker),
-            ).map { (pct, label) -> stringResource(label) to pct },
-            s.trackWidthPct,
-            note = stringResource(R.string.track_width_note),
-            default = def.trackWidthPct,
-            changed = changed,
+            title(), trackWidthChoices(), s.trackWidthPct, note = stringResource(R.string.track_width_note), default = def.trackWidthPct, changed = changed,
         ) { v -> onChange { it.copy(trackWidthPct = v) } }
+        SettingKey.TRAIL_COLOR -> Choice(
+            title(), trackColorChoices(), s.trailColor, note = stringResource(R.string.trail_color_note), default = def.trailColor, changed = changed,
+        ) { v -> onChange { it.copy(trailColor = v) } }
+        SettingKey.TRAIL_WIDTH -> Choice(
+            title(), trackWidthChoices(), s.trailWidthPct, note = stringResource(R.string.trail_width_note), default = def.trailWidthPct, changed = changed,
+        ) { v -> onChange { it.copy(trailWidthPct = v) } }
         else -> Unit
     }
 }
+
+/**
+ * 軌跡の線の色の一覧（20261216-D04。読み込んだ軌跡と通った跡で同じ）: 地図の色（薄い）・白・黄・シアン・緑・琥珀・オレンジ・青・ラベンダー
+ * （TrackColor の並び）
+ */
+@Composable
+private fun trackColorChoices(): List<Pair<String, TrackColor>> = TrackColor.entries.map { c ->
+    stringResource(
+        when (c) {
+            TrackColor.MAP -> R.string.color_map_dim
+            TrackColor.WHITE -> R.string.color_white
+            TrackColor.YELLOW -> R.string.color_yellow
+            TrackColor.CYAN -> R.string.color_cyan
+            TrackColor.GREEN -> R.string.color_green
+            TrackColor.AMBER -> R.string.color_amber
+            TrackColor.ORANGE -> R.string.color_orange
+            TrackColor.BLUE -> R.string.color_blue
+            TrackColor.LAVENDER -> R.string.color_lavender
+        },
+    ) to c
+}
+
+/** 軌跡の線の太さの一覧（細い / ふつう / 太い / とても太い = 70 / 100 / 150 / 200 %。読み込んだ軌跡と通った跡で同じ） */
+@Composable
+private fun trackWidthChoices(): List<Pair<String, Int>> = NavSettings.TRACK_WIDTH_CHOICES_PCT.zip(
+    listOf(R.string.track_width_thin, R.string.track_width_normal, R.string.track_width_thick, R.string.track_width_thicker),
+).map { (pct, label) -> stringResource(label) to pct }
 
 /** 見え方 */
 @Composable
@@ -627,21 +645,6 @@ private fun ItemScope.LookItems() {
         SettingKey.MAP_COLOR -> Choice(
             title(), env.colors, s.mapTheme, note = stringResource(R.string.map_color_note), default = def.mapTheme, changed = changed,
         ) { v -> onChange { it.copy(mapTheme = v) } }
-        SettingKey.TRACK_COLOR -> Choice(
-            title(),
-            listOf(
-                stringResource(R.string.color_white) to TrackColor.WHITE,
-                stringResource(R.string.color_green) to TrackColor.GREEN,
-                stringResource(R.string.color_amber) to TrackColor.AMBER,
-                stringResource(R.string.color_cyan) to TrackColor.CYAN,
-                stringResource(R.string.color_yellow) to TrackColor.YELLOW,
-                stringResource(R.string.color_blue) to TrackColor.BLUE,
-            ),
-            s.trackColor,
-            note = stringResource(R.string.track_color_note),
-            default = def.trackColor,
-            changed = changed,
-        ) { v -> onChange { it.copy(trackColor = v) } }
         SettingKey.BUTTON_OPACITY -> Choice(
             title(), percentChoices(NavSettings.OPACITY_CHOICES_PCT), s.buttonOpacityPct, default = def.buttonOpacityPct,
             changed = changed,
@@ -663,10 +666,6 @@ private fun ItemScope.LookItems() {
             title(), percentChoices(NavSettings.RING_BRIGHTNESS_CHOICES_PCT), s.ringBrightnessPct, default = def.ringBrightnessPct,
             changed = changed,
         ) { v -> onChange { it.copy(ringBrightnessPct = v) } }
-        SettingKey.TRACK_BRIGHTNESS -> Choice(
-            title(), percentChoices(NavSettings.TRACK_BRIGHTNESS_CHOICES_PCT), s.trackBrightnessPct, default = def.trackBrightnessPct,
-            changed = changed,
-        ) { v -> onChange { it.copy(trackBrightnessPct = v) } }
         SettingKey.MAP_LINE_WIDTH -> Choice(
             title(), LINE_LEVELS, s.mapLineWidth, enabled = s.baseMap, default = def.mapLineWidth, changed = changed,
         ) { v -> onChange { it.copy(mapLineWidth = v) } }
@@ -692,7 +691,11 @@ private fun ItemScope.PositionItems() {
         SettingKey.BACKGROUND_GPS -> Choice(
             title(),
             NavSettings.BACKGROUND_GPS_CHOICES_SEC.map {
-                (if (it == 0) stringResource(R.string.background_gps_off) else minutes(it / 60)) to it
+                when (it) {
+                    0 -> stringResource(R.string.background_gps_off)
+                    NavSettings.BACKGROUND_GPS_UNLIMITED -> stringResource(R.string.background_gps_unlimited)
+                    else -> minutes(it / 60)
+                } to it
             },
             s.backgroundGpsSec,
             note = stringResource(R.string.background_gps_note),

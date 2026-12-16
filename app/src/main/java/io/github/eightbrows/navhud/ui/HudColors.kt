@@ -9,7 +9,6 @@ import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.nav.AltFill
 import io.github.eightbrows.navhud.core.settings.ColorTheme
 import io.github.eightbrows.navhud.core.settings.TrackColor
-import io.github.eightbrows.navhud.core.settings.TrailColor
 import io.github.eightbrows.navhud.core.view.Ink
 
 /** テーマで変わる基本色（目盛り・距離環・文字・自機・有効な WP・見出し）。 */
@@ -142,43 +141,38 @@ object HudColors {
     /** 読み込んだ軌跡の明るさ [%]（設定 trackBrightnessPct）。Compose の状態 */
     var trackBrightnessPct: Int by mutableIntStateOf(Tuning.TRACK_BRIGHTNESS_DEFAULT_PCT)
 
-    /** REPLAY のトラック全体（テーマによらない。色と明るさは設定。色の RGB に明るさ p / 100 を掛ける。白の 50% = 0x80 のグレー） */
-    val Track: Color get() = trackFull(trackColor).let { c ->
+    /** 通った跡（LIVE の軌跡・REPLAY の再生済みの部分）の色（設定 trailColor。20261216-D03）。Compose の状態 */
+    var trailColor: TrackColor by mutableStateOf(TrackColor.MAP)
+
+    /**
+     * REPLAY のトラック全体（色と明るさは設定。色の RGB に明るさ p / 100 を掛ける。白の 50% = 0x80 のグレー）。
+     * 地図の色（薄い）は地図の色のテーマの薄い色 p.scaleDim
+     */
+    fun track(p: HudPalette): Color = lineColor(trackColor, p).let { c ->
         val k = trackBrightnessPct.coerceIn(0, 100) / 100f
         Color(red = c.red * k, green = c.green * k, blue = c.blue * k)
     }
 
     /**
-     * 読み込んだ軌跡の色（明るさ 100%）。黒い地で見分けやすく、次の WP のマゼンタ・警告の赤（・黄）・地図の緑と紛れない色にする。
-     * 白・緑・琥珀は基本色（HudPalette の自機・WP の色）と同じ。シアン・黄・青は軌跡だけの色
+     * 軌跡の線の色（明るさ 100%。読み込んだ軌跡と通った跡で同じ一覧。20261216-D04）。黒い地で見分けやすく、次の WP のマゼンタ・警告の赤（・黄）・
+     * 地図の緑と紛れない色にする。白・緑・琥珀は基本色（HudPalette の自機・WP の色）と同じ。地図の色（薄い）は p.scaleDim（通った跡の今までの色）。
+     * シアンは予測の距離環と同じ系統の色（「これから・予測」の色として使う）
      */
-    fun trackFull(c: TrackColor): Color = when (c) {
+    fun lineColor(c: TrackColor, p: HudPalette): Color = when (c) {
+        TrackColor.MAP -> p.scaleDim
         TrackColor.WHITE -> Color(0xFFFFFFFF)
-        TrackColor.GREEN -> HudPalette.GREEN.wp
-        TrackColor.AMBER -> HudPalette.AMBER.wp
-        // シアン: 色相 190°（地図の緑 140° から 50° 離す）
-        TrackColor.CYAN -> Color(0xFF40E0FF)
         // 黄: 色相 55°（琥珀 40°・注意の黄 45° より緑寄りで明るい）
         TrackColor.YELLOW -> Color(0xFFFFF04A)
+        // シアン: 色相 190°（地図の緑 140° から 50° 離す）
+        TrackColor.CYAN -> Color(0xFF40E0FF)
+        TrackColor.GREEN -> HudPalette.GREEN.wp
+        TrackColor.AMBER -> HudPalette.AMBER.wp
+        // オレンジ: 色相 30°（琥珀 40°・警告の赤 0° の間。地面の茶色より明るい）
+        TrackColor.ORANGE -> Color(0xFFFF8C1A)
         // 明るめの青: 色相 220°（シアンから 30°、マゼンタ 315° から 95° 離す）
         TrackColor.BLUE -> Color(0xFF6E9BFF)
-    }
-
-    /** 通った跡（LIVE の軌跡・REPLAY の再生済みの部分）の色（設定 trailColor。20261216-D03）。Compose の状態 */
-    var trailColor: TrailColor by mutableStateOf(TrailColor.CURRENT)
-
-    /**
-     * 通った跡の色。CURRENT は null（今までどおり地図の色の薄い色 scaleDim）。どれも HUD の緑・WP のマゼンタ・地図の線・地面と海の色と
-     * 見分けられる色（OKLab の差 10 以上）。白・黄は読み込んだ軌跡の白・黄と同じ値
-     */
-    fun trailFull(c: TrailColor): Color? = when (c) {
-        TrailColor.CURRENT -> null
-        TrailColor.WHITE -> Color(0xFFFFFFFF)
-        TrailColor.YELLOW -> Color(0xFFFFF04A)
         // ラベンダー: 色相 260°（予測の距離環のシアン・水の水色・新幹線の紫・山頂の桃色から離す）
-        TrailColor.LAVENDER -> Color(0xFFC3A6FF)
-        // オレンジ: 色相 30°（琥珀 40°・警告の赤 0° の間。地面の茶色より明るい）
-        TrailColor.ORANGE -> Color(0xFFFF8C1A)
+        TrackColor.LAVENDER -> Color(0xFFC3A6FF)
     }
 
     /** 次の WP とそこへの線 */
@@ -204,6 +198,9 @@ object HudColors {
 
     /** NO FIX 中の最後の値 */
     val Stale = Color(0xFF6E6E6E)
+
+    /** 上部バーの記録のボタンの、記録していないときの灰色（20261216-D04。記録中は Warning の赤、一時停止中は Caution の黄） */
+    val RecIdle = Color(0xFF9A9A9A)
 
     /** 数値の見出し（テーマ） */
     val Caption: Color get() = palette.caption
@@ -300,8 +297,8 @@ object HudColors {
         Ink.WP_REACHED -> if (map) WpReachedMap else WpReached
         Ink.OWNSHIP -> p.ownShip
         Ink.STALE -> Stale
-        Ink.TRACK -> Track
-        Ink.TRACK_DONE -> trailFull(trailColor) ?: p.scaleDim
+        Ink.TRACK -> track(p)
+        Ink.TRACK_DONE -> lineColor(trailColor, p)
         Ink.COASTLINE -> Coastline
         Ink.PREF_BOUNDARY -> PrefBoundary
         Ink.MUNI_BOUNDARY -> MuniBoundary

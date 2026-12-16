@@ -71,6 +71,30 @@ class BackgroundGpsTest {
     }
 
     @Test
+    fun unlimitedKeepsUntilStopped() {
+        // 無制限（-1。20261216-D04）: 10 分を過ぎても、1 日たっても続ける。タイマーは要らない（残りは null）
+        val g = BackgroundGps()
+        g.onForeground()
+        g.onBackground(t0, -1)
+        assertTrue(g.unlimited)
+        assertEquals(GpsAction.KEEP, live(g, t0 + 600_001))
+        assertEquals(GpsAction.KEEP, live(g, t0 + 86_400_000))
+        assertNull(g.remainingMs(t0 + 1))
+        // REPLAY に切り替えた・権限がなくなった: 止める
+        assertEquals(GpsAction.STOP, g.action(live = false, granted = true, nowMs = t0 + 1))
+        assertEquals(GpsAction.STOP, g.action(live = true, granted = false, nowMs = t0 + 1))
+        // 戻れば前の扱い（無制限ではない）
+        g.onForeground()
+        assertFalse(g.unlimited)
+        assertEquals(GpsAction.START, live(g, t0 + 2))
+        // 閉じた（「戻る」2 回・一覧から消した・通知の「終了」）: すぐ止める
+        g.onBackground(t0 + 3, -1)
+        g.stopNow()
+        assertFalse(g.unlimited)
+        assertEquals(GpsAction.STOP, live(g, t0 + 4))
+    }
+
+    @Test
     fun stopsAtOnce() {
         // アプリを閉じた（「戻る」・最近のアプリの一覧から消した）: 時間を待たずに止める
         val g = BackgroundGps()

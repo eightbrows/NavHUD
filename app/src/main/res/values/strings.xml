@@ -38,7 +38,7 @@
 
     <!-- 通知（LIVE で位置を取っている間） -->
     <string name="notif_channel">Running indicator</string>
-    <string name="notif_running">NavHUD is running</string>
+    <string name="notif_running">Getting position</string>
 
     <!-- 到達の理由（WP 一覧） -->
     <string name="reach_radius">Radius</string>
@@ -265,18 +265,21 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="track_smooth">Track smoothing</string>
     <string name="track_smooth_note">Averages nearby points on the drawn line only, to reduce GPS zigzag. Larger is smoother (corners round off a little). Your own trail settles three times this distance behind you. Not used for the log or any calculation</string>
     <string name="trail_color">Passed trail color</string>
-    <string name="trail_color_note">Your own trail in LIVE and the replayed part in REPLAY. The whole loaded track uses Loaded track color under Look</string>
-    <string name="trail_color_current">Current</string>
+    <string name="trail_color_note">Your own trail in LIVE and the replayed part in REPLAY. Using the same color as the loaded track makes the replayed part hard to tell from the rest in REPLAY.</string>
+    <string name="color_map_dim">Map color (dim)</string>
+    <string name="trail_width">Passed trail width</string>
+    <string name="trail_width_note">The replayed part in REPLAY and your own trail in LIVE</string>
+    <string name="background_gps_unlimited">Unlimited</string>
     <string name="color_orange">Orange</string>
     <string name="color_lavender">Lavender</string>
-    <string name="track_width">Track line width</string>
-    <string name="track_width_note">Applies the same factor to the loaded track, the replayed part and your own trail</string>
+    <string name="track_width">Loaded track width</string>
+    <string name="track_width_note">The line of the whole record loaded in REPLAY</string>
     <string name="track_width_thin">Thin</string>
     <string name="track_width_normal">Normal</string>
     <string name="track_width_thick">Thick</string>
     <string name="track_width_thicker">Extra thick</string>
     <string name="background_gps">Keep position after leaving the app</string>
-    <string name="background_gps_note">Briefly switching apps (to check mail, say) keeps the position ready when you come back. Longer uses more battery.</string>
+    <string name="background_gps_note">Briefly switching apps (to check mail, say) keeps the position ready when you come back. Longer uses more battery.\nUnlimited keeps getting the position until you close the app, and uses battery.</string>
     <string name="background_gps_off">Off</string>
     <string name="track_smooth_off">Off</string>
     <string name="track_distance">Distance for the direction</string>
@@ -629,4 +632,18 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="dev_versions_last">Last launched version: %1$s</string>
     <string name="dev_versions_none">none</string>
     <string name="dev_versions_first">none (first install)</string>
+    <!-- Location service notification (20261216-D04) -->
+    <string name="notif_background_left">Getting position in background (stops in %1$s)</string>
+    <string name="notif_background_unlimited">Getting position in background (until you stop it)</string>
+    <string name="notif_recording">Recording</string>
+    <string name="notif_record_paused">Recording paused</string>
+    <string name="notif_exit">Exit</string>
+    <!-- Track recording (20261216-D04) -->
+    <string name="rec_menu_title">Track recording</string>
+    <string name="rec_pause">Pause</string>
+    <string name="rec_resume">Resume</string>
+    <string name="rec_stop_save">Stop and save</string>
+    <string name="rec_saved">Track saved: %1$s (points: %2$s)</string>
+    <string name="rec_empty">No points, so no record file was kept</string>
+    <string name="rec_failed">Could not write the record file: %1$s</string>
 </resources>

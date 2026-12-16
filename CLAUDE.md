@@ -21,10 +21,11 @@
 - `Tuning.kt` 調整値（設定画面で変えられないしきい値・時間・寸法）
 - `geo` 距離・方位・角度の差、緯度・経度と東m・北m の変換
 - `model` データ型（Fix、Waypoint、到達の理由）
-- `sensor` 端末の位置から Fix を作る。LIVE で裏に回ったあとも位置を取り続ける時間の決まり（BackgroundGps）
+- `sensor` 端末の位置から Fix を作る。LIVE で裏に回ったあとも位置を取り続ける時間の決まり（BackgroundGps。無制限も）、位置のサービスの通知の文の決まり（GpsNotice）
+- `record` 軌跡の記録の決まり（TrackRecording: 状態の移り方・一時停止の間は数えない時間・止めて保存するとき・ボタンの文字・ファイルの名前）
 - `replay` 再生の時間の進め方（LIVE / REPLAY の時計、Fix の送出、シーク、倍速）と、時計の tick を画面が前にある間だけ動かす決まり（TickLoop）、再生中に裏に回って止まったことを再生ボタンで知らせる決まり（AutoPauseNotice）
 - `io` ファイルの読み書きと覚え
-  - 軌跡・WP のファイル: TrackCsv・StepsCsv（見出しと行の読み方は共通の CsvTable）、WaypointCsv・WaypointGpx、CoordinateText（座標の貼り付け）、SessionZip・ZipIndex（GpsLogger の zip）、FileKind・FileKindException（種類の見分け）
+  - 軌跡・WP のファイル: TrackCsv・StepsCsv（見出しと行の読み方は共通の CsvTable）、RecordCsv（軌跡の記録のファイルの形。4 列）、WaypointCsv・WaypointGpx、CoordinateText（座標の貼り付け）、SessionZip・ZipIndex（GpsLogger の zip）、FileKind・FileKindException（種類の見分け）
   - assets のファイル: BaseMapFile（背景地図）、MaxElevFile（最高標高。地上高に使う）
   - 覚え: LastFileMemory（前回のファイル）、RecentFiles（最近のファイル）
   - 軌跡と WP を選ぶ画面: TrackWpPicks（選び方と「読み込む」ですること・確かめを出すか）、PickerSteps（選ぶ・✕・お気に入り・行を消したときの選びの変わり方）、FolderScan（フォルダのスキャン）、Favorites（お気に入りの組と favorites.json）、PickerCache（キャッシュのファイル・メモリの覚え StampMemo・開けるかの確かめ OpenChecks）・PickerMemory（画面の覚え）、AppFolder（保存フォルダ Documents/NavHUD）
@@ -49,17 +50,17 @@
   - 選ぶ画面・WP設定: TrackPreview（プレビュー）、SelectionText、WpOps、ItemWrap
 
 ### source（端末の機能とつなぐ所）
-- 位置: LiveGpsSource・NavLocationService（GPS とサービス。前にあるときに始め、裏に回ったら設定の時間だけ続ける）、ReplayPositionSource（再生の送出）、MslAltitude（海抜高度）
-- ファイル: DocumentMemory（前回・最近・許可。軌跡と WP で共通）、TrackDocumentStore・WaypointDocumentStore（それぞれの読み書き）、FileAccess（許可・表示名・開けるか）、PickerFiles（フォルダ・サムネイル・お気に入りのコピー）、BaseMapStore・MaxElevStore（assets）
+- 位置: LiveGpsSource・NavLocationService（GPS とサービス。前にあるときに始め、裏に回ったら設定の時間だけ続ける。通知の文と「終了」のボタンも）、ReplayPositionSource（再生の送出）、MslAltitude（海抜高度）
+- ファイル: TrackRecordFile（軌跡の記録のファイルを Documents/NavHUD に書く）、DocumentMemory（前回・最近・許可。軌跡と WP で共通）、TrackDocumentStore・WaypointDocumentStore（それぞれの読み書き）、FileAccess（許可・表示名・開けるか）、PickerFiles（フォルダ・サムネイル・お気に入りのコピー）、BaseMapStore・MaxElevStore（assets）
 - 保存と端末: SettingsStore（設定の保存）、SettingsFileStore（設定ファイルの置き場所）、PrefsKeyValueStore、AppLanguage（表示言語）、AppPermissions、AppVersion（版の名前を読む）
 
 ### ui（画面）
 - `MainActivity`（パッケージの直下） 入口。画面の切り替え、ファイルを選ぶ画面の呼び出し、権限のお願い、戻るの扱い。0.2 秒ごとに変わる NavState は画面ごとの部品（WithNavState）の中だけで読み（画面が見えていない間は読まない）、いちばん上は設定だけを見る。開発者モードのときは作り直しの回数を 1 秒ごとにログ（NavHUD-rebuild）に出す
 - `AppStartup` 起動のときの読み込み（保存の設定・設定ファイル）を画面のスレッドの外でする。済むまで最初の画面を出さない
-- `NavViewModel` LIVE と INPUT の切り替え・時計の tick（画面が前にある間だけ。画面に出る値が変わらない tick では NavState を出さない）・位置のサービスを始める・止める（BackgroundGps）・縮尺と PAN。ほかは次の係に分ける
+- `NavViewModel` LIVE と INPUT の切り替え・時計の tick（画面が前にある間だけ。画面に出る値が変わらない tick では NavState を出さない）・位置のサービスを始める・止める（BackgroundGps）と通知の状態・軌跡の記録（TrackRecording。GPS が止まるときは止めて保存する）・縮尺と PAN。ほかは次の係に分ける
   - NavCore（係が共有するもの: NavEngine・NavState・知らせ・背景地図）、OpenedFiles（前回・最近のファイルと許可を返す決まり）
   - ReplayController（軌跡の読み込みと再生）、WaypointController（WP の読み書きと編集）、SettingsController（設定と設定ファイル）、PickerController・PickerFavorites（軌跡と WP を選ぶ画面とお気に入り）
-- メイン画面: MainScreen（重ね方）、TopBar、NumbersPanel、TrackColumn（左の列と再生のバー。自動で止まったときの再生ボタンの点滅も）、SideColumn（右の操作列）、WpStrip、MainNotices（知らせと案内）、ProfileView（標高プロファイル）、HudCanvas（HUD の部品。指の操作も。HUD に使う値が変わらなければ描き直さない）、HudDraw（HUD に描く中身。線の描き方と背景地図・軌跡の道筋の作り置きは HudDrawCache）、HudPainter（描く先の決まり。アプリは Compose の Canvas、テストは描いたものを書き出す HudDrawRecorder）
+- メイン画面: MainScreen（重ね方）、TopBar（軌跡の記録のボタンも）、NumbersPanel、TrackColumn（左の列と再生のバー。自動で止まったときの再生ボタンの点滅も）、SideColumn（右の操作列）、WpStrip、MainNotices（知らせと案内）、ProfileView（標高プロファイル）、HudCanvas（HUD の部品。指の操作も。HUD に使う値が変わらなければ描き直さない）、HudDraw（HUD に描く中身。線の描き方と背景地図・軌跡の道筋の作り置きは HudDrawCache）、HudPainter（描く先の決まり。アプリは Compose の Canvas、テストは描いたものを書き出す HudDrawRecorder）
 - 設定画面: SettingsScreen（目次・絞り込み・欄の枠）、SettingsItems（欄ごとの項目）、SettingsParts（選ぶボタン・±・ON/OFF・表・囲み）、SettingsPresets（上の固定の部分（題・プリセットの一覧・閉じる／プリセットと共通の状態の札。「変えた所」の札の長押しで初期値に戻す）と確かめ）、SettingsInfo（権限・情報・データの出典）、SettingsLabels（欄と値の文字）、SettingTitles（設定の値の項目の名前。設定画面と設定ファイルの違いの画面の両方が使う）、SettingsFilesUi（設定ファイル）、PresetLabels
 - 軌跡と WP を選ぶ画面（FILE）: TrackPickerSheet（上から 見出しの行（「読み込む」「閉じる」）・プレビュー・中央のブロック（選んでいる軌跡と WP・☆）・タブと一覧）、PickerUi（画面の状態と行の型）、ZipSessionDialog
 - WP設定: WaypointSettingsScreen（FILE の WP タブのいちばん下から開く）

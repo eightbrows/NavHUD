@@ -43,6 +43,9 @@ import io.github.eightbrows.navhud.core.model.HeadingSrc
 import io.github.eightbrows.navhud.core.nav.FixBlink
 import io.github.eightbrows.navhud.core.nav.FixStatus
 import io.github.eightbrows.navhud.core.nav.NavState
+import io.github.eightbrows.navhud.core.record.RecMenu
+import io.github.eightbrows.navhud.core.record.RecState
+import io.github.eightbrows.navhud.core.record.TrackRecording
 import io.github.eightbrows.navhud.core.settings.TravelMode
 import io.github.eightbrows.navhud.core.view.MainLayout
 import io.github.eightbrows.navhud.core.view.TopBarFit
@@ -50,7 +53,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
- * 上部バー: 「プリセット ｜ 識別名 ｜（まん中）｜ ARC ｜ ⚙」。
+ * 上部バー: 「プリセット ｜ 識別名 ｜（まん中）｜ 記録 ｜ ARC ｜ ⚙」（記録のボタンは 20261216-D04。時間は、並べて入るときだけ出す）。
  * まん中には位置の状態（いつも。緑の FIX・黄の WEAK・赤の NO FIX。枠の幅は 3 つとも NO FIX の幅）。
  * ボタンは全部同じ見た目（高さ Tuning.TOP_BAR_BUTTON_HEIGHT_DP・角・枠・文字の大きさ）。状態の枠も同じ高さ。
  * 状態の枠は左（プリセット・識別名）と右（ARC・⚙）の間で右に寄せる（core の MainLayout.statusStart）。
@@ -70,6 +73,7 @@ internal fun TopBar(
     onSelectTravelMode: (TravelMode) -> Unit,
     files: SettingsFilesUi,
     onSwitchFile: (String) -> Unit,
+    rec: RecButtonUi,
 ) {
     val mode = MainLayout.displayLabel(state.settings.displayMode)
     val tm = rememberTextMeasurer()
@@ -97,6 +101,7 @@ internal fun TopBar(
             val widths = MainLayout.topBarWidths(
                 presetDp = textDp(widest), shortDp = textDp(widestShort), statusDp = textDp(MainLayout.NO_FIX_LABEL),
                 displayDp = textDp(MainLayout.LONGEST_DISPLAY), gearDp = gearDp, buttonPadDp = buttonPadDp,
+                recDp = RecState.entries.maxOf { textDp(TrackRecording.mark(it)) },
             )
             MainLayout.gearWidthDp(gearDp, buttonPadDp).dp to
                 TopBarFit.textScale(with(density) { maxWidthPx.toDp().value }, widths.scaledTextDp, widths.fixedDp)
@@ -106,6 +111,17 @@ internal fun TopBar(
         val gap = Tuning.TOP_BAR_GAP_DP.dp
         // ボタンの不透明度（設定）
         val a = state.settings.buttonOpacityPct / 100f
+        // 記録の時間は 1 秒ごとに直す（記録中だけ）
+        var recNow by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
+        LaunchedEffect(rec.state) {
+            while (true) {
+                val n = SystemClock.elapsedRealtime()
+                recNow = n
+                delay(rec.recording.nextChangeInMs(n) ?: break)
+            }
+        }
+        var recMenu by remember { mutableStateOf(false) }
+        val recElapsed = rec.recording.elapsedMs(recNow)
         // 空いている所は地図に渡さない（上部バーの下で地図の操作を受け付ける）
         Layout(
             content = {
@@ -151,6 +167,12 @@ internal fun TopBar(
                     // ⚙ は 1.5 倍の幅。文字は縮めない
                     HudButton(MainLayout.SETTINGS_LABEL, onOpenSettings, onLongClick = onOpenDebug, swallowLongClick = true, overlayAlpha = a, padScale = pad, height = h, width = gearW)
                 }
+                // 軌跡の記録（20261216-D04）: 時間つきと記号だけの 2 つを測り、時間つきが入れば時間つきを置く（置かない方は描かない）。
+                // 一覧は、置いたボタンの下に出す（大きさ 0 の所に付ける）
+                val onRec = { if (rec.state == RecState.IDLE) rec.onStart() else recMenu = true }
+                RecBadge(rec, recElapsed, withTime = true, scale, h, pad, a, onRec)
+                RecBadge(rec, recElapsed, withTime = false, scale, h, pad, a, onRec)
+                Box { RecMenuList(rec, recMenu) { recMenu = false } }
             },
             modifier = Modifier
                 .fillMaxWidth()
@@ -159,16 +181,75 @@ internal fun TopBar(
             val barW = constraints.maxWidth
             val gapPx = gap.toPx()
             val loose = constraints.copy(minWidth = 0, minHeight = 0)
-            // 右の表示モードと ⚙ の幅を先に取る（⚙ は押しつぶされない）
+            // 右の表示モードと ⚙・記録のボタンの幅を先に取る（⚙ は押しつぶされない）
             val right = measurables[2].measure(loose)
-            val left = measurables[0].measure(loose.copy(maxWidth = (barW - right.width - gapPx.roundToInt()).coerceAtLeast(0)))
+            val recTime = measurables[3].measure(loose)
+            val recMark = measurables[4].measure(loose)
+            val menuAnchor = measurables[5].measure(loose)
+            val gapI = gapPx.roundToInt()
+            val left = measurables[0].measure(loose.copy(maxWidth = (barW - right.width - recMark.width - gapI * 2).coerceAtLeast(0)))
             val center = measurables[1].measure(loose)
-            val height = maxOf(left.height, right.height, center.height)
+            val withTime = MainLayout.recTimeFits(barW.toFloat(), left.width.toFloat(), center.width.toFloat(), recTime.width.toFloat(), right.width.toFloat(), gapPx)
+            val rec = if (withTime) recTime else recMark
+            val height = maxOf(left.height, right.height, center.height, rec.height)
             layout(barW, height) {
                 left.place(0, (height - left.height) / 2)
                 right.place(barW - right.width, (height - right.height) / 2)
-                val x = MainLayout.statusStart(left.width.toFloat(), (barW - right.width).toFloat(), center.width.toFloat(), gapPx)
+                val recX = barW - right.width - gapI - rec.width
+                rec.place(recX, (height - rec.height) / 2)
+                menuAnchor.place(recX, (height + rec.height) / 2)
+                val x = MainLayout.statusStart(left.width.toFloat(), recX.toFloat(), center.width.toFloat(), gapPx)
                 center.place(x.roundToInt(), (height - center.height) / 2)
+            }
+        }
+    }
+}
+
+/**
+ * 上部バーの記録のボタンに渡すもの（20261216-D04）。recording は記録の決まり（時間を読む）、state はその状態（変わったときだけ変わる）、
+ * enabled は押せるか（LIVE のとき）。onStart は「■」を押したとき、onMenu は一覧で選んだとき
+ */
+class RecButtonUi(
+    val state: RecState,
+    val recording: TrackRecording,
+    val enabled: Boolean,
+    val onStart: () -> Unit,
+    val onMenu: (RecMenu) -> Unit,
+)
+
+/**
+ * 記録のボタン（20261216-D04）: 記録していなければ灰色の「■」、記録中は赤の「● 12:34」、一時停止中は黄の「‖ 12:34」
+ * （記録を始めてからの時間。一時停止の間は数えない）。withTime が false なら記号だけ（時間が入らない狭い画面）。
+ * REPLAY では押せない（薄くする）
+ */
+@Composable
+private fun RecBadge(
+    rec: RecButtonUi, elapsedMs: Long, withTime: Boolean, textScale: Float, height: Dp, padScale: Float, alpha: Float, onClick: () -> Unit,
+) {
+    val color = when (rec.state) {
+        RecState.IDLE -> HudColors.RecIdle
+        RecState.RECORDING -> HudColors.Warning
+        RecState.PAUSED -> HudColors.Caution
+    }
+    val text = TrackRecording.label(rec.state, elapsedMs, withTime)
+    TopBadge(text, color, textScale, height, padScale, if (rec.enabled) alpha else alpha * Tuning.REC_DISABLED_ALPHA, enabled = rec.enabled, onClick = onClick)
+}
+
+/** 記録のボタンを押したときの一覧（記録中: 一時停止・停止して保存・やめる / 一時停止中: 再開・停止して保存・やめる） */
+@Composable
+private fun RecMenuList(rec: RecButtonUi, expanded: Boolean, onDismiss: () -> Unit) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        MenuTitle(stringResource(R.string.rec_menu_title))
+        for (m in rec.recording.menu()) {
+            val (label, c) = when (m) {
+                RecMenu.PAUSE -> stringResource(R.string.rec_pause) to HudColors.Caution
+                RecMenu.RESUME -> stringResource(R.string.rec_resume) to HudColors.Warning
+                RecMenu.STOP_SAVE -> stringResource(R.string.rec_stop_save) to HudColors.Scale
+                RecMenu.CANCEL -> stringResource(R.string.quit) to HudColors.ScaleDim
+            }
+            MenuRow(label, c, current = null) {
+                onDismiss()
+                rec.onMenu(m)
             }
         }
     }
@@ -180,13 +261,15 @@ internal fun TopBar(
  * 押すと一覧を出す。不透明度はボタンと同じ（設定）
  */
 @Composable
-private fun TopBadge(text: String, color: Color, textScale: Float, height: Dp, padScale: Float, alpha: Float, onClick: () -> Unit) {
+private fun TopBadge(
+    text: String, color: Color, textScale: Float, height: Dp, padScale: Float, alpha: Float, enabled: Boolean = true, onClick: () -> Unit,
+) {
     val shape = RoundedCornerShape(4.dp)
     Box(
         Modifier
             .height(height)
             .overlayButton(color, false, alpha, shape)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = hudButtonPadH(false) * padScale),
         contentAlignment = Alignment.Center,
     ) {

@@ -78,7 +78,7 @@ enum class SettingKey {
     // WP（共通の値。20261212-D06 に「前回の WP リストを自動で開く」をなくした）
     WP_BUTTONS, HUD_WP_COUNT,
 
-    // 距離環と軌跡
+    // 距離環と軌跡（20261216-D04 から TRACK_COLOR・TRACK_BRIGHTNESS は軌跡の欄）
     RING_BRIGHTNESS, RING_LABEL_SIZE, TRACK_COLOR, TRACK_BRIGHTNESS,
     // 予測の距離環（20261209-D01。プリセットの値。距離環と軌跡の欄の、シアンの線の囲み「予測の距離環」）: 全体の ON / OFF と 5 本の枠
     PREDICT_RINGS_GROUP, PREDICT_RINGS, PREDICT_RING_STYLE, PREDICT_TEXT_SIZE, PREDICT_KEEP_RING,
@@ -91,8 +91,8 @@ enum class SettingKey {
     PREDICT_RING_6, PREDICT_RING_7, PREDICT_RING_8, PREDICT_RING_9, PREDICT_RING_10,
     // 軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）。プリセットの値
     TRACK_STEP, TRACK_SMOOTH,
-    // 軌跡の共通の値（20261216-D03）: 通った跡の色・軌跡の線の太さ
-    TRAIL_COLOR, TRACK_WIDTH,
+    // 軌跡の共通の値（20261216-D03）: 通った跡の色・軌跡の線の太さ（20261216-D04 から TRACK_WIDTH は読み込んだ軌跡の太さ、TRAIL_WIDTH は通った跡の太さ）
+    TRAIL_COLOR, TRACK_WIDTH, TRAIL_WIDTH,
 
     // その他（20261212-D07 から開発者モードと、ON のときの「回数を 0 に戻す」。端末の設定で、設定ファイルには入れない）
     // 20261212-D09 から、開発者モードが ON のときの版の表示（前に使っていた版・最後に起動した版。見るだけ）
@@ -258,22 +258,22 @@ object SettingsOutline {
             common = listOf(SettingKey.AGL_NEGATIVE, SettingKey.ALT_OFFSET, SettingKey.ALT_FILL, SettingKey.ALT_LABEL_SIZE, SettingKey.ALT_MARK_SIZE),
             preset = listOf(SettingKey.ALT_TAPE_GROUP),
         ),
-        // J 軌跡（前の距離環と軌跡）: 共通は通った跡の色・軌跡の線の太さ（20261216-D03）、
-        // プリセットは軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）
+        // J 軌跡（前の距離環と軌跡）: 共通は 読み込んだ軌跡の色・明るさ（20261216-D04 に見え方の欄から移した）・太さ、通った跡の色・太さ
+        // （20261216-D03・D04）、プリセットは軌跡の点の間隔（20261122-D03）・軌跡のなめらかさ（20261122-D04）
         SettingsSectionDef(
             SettingsSectionId.TRACK,
-            common = listOf(SettingKey.TRAIL_COLOR, SettingKey.TRACK_WIDTH),
+            common = listOf(SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS, SettingKey.TRACK_WIDTH, SettingKey.TRAIL_COLOR, SettingKey.TRAIL_WIDTH),
             preset = listOf(SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH),
         ),
-        // K 見え方（20261212-D06）: 共通の値を 色・不透明度・明るさ・大きさと太さ の小さな見出しで分ける
+        // K 見え方（20261212-D06）: 共通の値を 色・不透明度・明るさ・大きさと太さ の小さな見出しで分ける（20261216-D04 から軌跡の色・明るさは軌跡の欄）
         SettingsSectionDef(
             SettingsSectionId.LOOK,
             commonGroups = listOf(
-                SettingsGroup(SettingsGroupId.COLOR, listOf(SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.TRACK_COLOR)),
+                SettingsGroup(SettingsGroupId.COLOR, listOf(SettingKey.UI_COLOR, SettingKey.MAP_COLOR)),
                 SettingsGroup(SettingsGroupId.OPACITY, listOf(SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY)),
                 SettingsGroup(
                     SettingsGroupId.BRIGHTNESS,
-                    listOf(SettingKey.MAP_LINE_BRIGHTNESS, SettingKey.LANDMARK_BRIGHTNESS, SettingKey.RING_BRIGHTNESS, SettingKey.TRACK_BRIGHTNESS),
+                    listOf(SettingKey.MAP_LINE_BRIGHTNESS, SettingKey.LANDMARK_BRIGHTNESS, SettingKey.RING_BRIGHTNESS),
                 ),
                 SettingsGroup(SettingsGroupId.SIZE, listOf(SettingKey.MAP_LINE_WIDTH, SettingKey.RING_LABEL_SIZE)),
             ),

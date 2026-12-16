@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.model.Fix
@@ -12,23 +13,34 @@ import io.github.eightbrows.navhud.core.nav.LastPositionSaver
 import io.github.eightbrows.navhud.core.nav.NavEngine
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.io.RecordCsv
+import io.github.eightbrows.navhud.core.record.RecMenu
+import io.github.eightbrows.navhud.core.record.RecState
+import io.github.eightbrows.navhud.core.record.RecStop
+import io.github.eightbrows.navhud.core.record.TrackRecording
 import io.github.eightbrows.navhud.core.replay.LiveClock
 import io.github.eightbrows.navhud.core.replay.TickLoop
 import io.github.eightbrows.navhud.core.sensor.BackgroundGps
 import io.github.eightbrows.navhud.core.sensor.GpsAction
+import io.github.eightbrows.navhud.core.sensor.GpsNoticeState
 import io.github.eightbrows.navhud.core.settings.LaunchVersions
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.source.AppVersion
 import io.github.eightbrows.navhud.source.BaseMapStore
+import io.github.eightbrows.navhud.source.CloseCause
 import io.github.eightbrows.navhud.source.LiveLocationBus
 import io.github.eightbrows.navhud.source.MaxElevStore
 import io.github.eightbrows.navhud.source.NavLocationService
 import io.github.eightbrows.navhud.source.SettingsStore
+import io.github.eightbrows.navhud.source.TrackRecordFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -37,7 +49,7 @@ import java.time.ZoneId
 /**
  * 画面の元になるもの。NavState を StateFlow で公開する。LIVE は GPS（フォアグラウンドサービス）、REPLAY は track.csv。
  * 仕事は係に分ける: 再生（replay）・WP（waypoints）・設定（settings）・軌跡と WP を選ぶ画面（picker）。
- * ここに残すのは LIVE と INPUT の切り替え、時計の tick、地図の操作（縮尺・PAN）
+ * ここに残すのは LIVE と INPUT の切り替え、時計の tick、位置のサービスと通知の状態、軌跡の記録（20261216-D04）、地図の操作（縮尺・PAN）
  */
 class NavViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -84,6 +96,26 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     /** 時計の tick（画面が前にある間だけ。core の TickLoop） */
     private val ticks = TickLoop(TICK_MS)
 
+    /** 軌跡の記録の決まり（20261216-D04。core の TrackRecording）と、書くファイル */
+    val recording = TrackRecording()
+    private val recFile = TrackRecordFile(app)
+
+    /** 記録した最初の点の時刻（FILE の履歴に出す） */
+    private var recFirstFixMs: Long? = null
+
+    private val _recState = MutableStateFlow(RecState.IDLE)
+
+    /** 記録の状態（変わったときだけ。時間は recording.elapsedMs で読む） */
+    val recState: StateFlow<RecState> = _recState.asStateFlow()
+
+    private val _exit = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** 通知の「終了」で画面を閉じる知らせ（「戻る」2 回と同じく、画面が finish する） */
+    val exitRequests: SharedFlow<Unit> = _exit.asSharedFlow()
+
+    /** サービスからのアプリを閉じる知らせを受ける所（LiveLocationBus.closeListener） */
+    private val onClose: (CloseCause) -> Unit = { onCloseRequest(it) }
+
     /** 前回最後にいた位置を覚え直すか */
     private val lastPositionSaver = LastPositionSaver()
     private var lastLiveFix: Fix? = null
@@ -105,10 +137,14 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                 if (core.kind == SourceKind.LIVE) {
                     core.publish(core.engine.onFix(it, LiveClock.nowMs()))
                     rememberPosition(it)
+                    // 記録中は 1 点ずつファイルに書き足す（裏で位置を取っている間も）
+                    if (recording.accepts()) writeRecord(it)
                 }
                 if (!gpsKeep.foreground && !gpsKeep.wanted(elapsedMs())) updateService()
             }
         }
+        // 最近のアプリの一覧から消した・通知の「終了」（サービスから、その場で呼ばれる）
+        LiveLocationBus.closeListener = onClose
         core.scope.launch {
             LiveLocationBus.gpsEnabled.collect { _live.value = _live.value.copy(gpsEnabled = it) }
         }
@@ -133,9 +169,11 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         // 閉じるときは、間引いて書かなかった最後の位置も覚える
         lastLiveFix?.let { settingsStore.lastPosition = it.lat to it.lon }
-        // アプリを閉じた（「戻る」で閉じた・最近のアプリの一覧から消した）: 裏で位置を取る時間を待たずに止める
+        // アプリを閉じた（「戻る」で閉じた・最近のアプリの一覧から消した）: 裏で位置を取る時間を待たずに止める（記録中なら止めて保存する）
         gpsKeep.stopNow()
+        stopRecording()
         NavLocationService.stop(core.app)
+        if (LiveLocationBus.closeListener === onClose) LiveLocationBus.closeListener = null
     }
 
     // ---- LIVE（§6.8） ----
@@ -152,6 +190,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         keepJob?.cancel()
         // REPLAY を再生中に裏に回って止まっていたら、再生ボタンで知らせる
         replay.onForeground(elapsedMs())
+        publishNotice()
         ticks.start(core.scope) { first ->
             nowMs()?.let {
                 val st = core.engine.onTick(it)
@@ -165,13 +204,14 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * 画面が裏に回った（onStop。画面を消したときも）。裏の間は tick も止める。REPLAY は一時停止にする（再生していたら、戻ったときに知らせる）。
-     * LIVE の位置のサービスは、設定の「裏に回ったあとも位置を取る時間」だけ続けてから止める（20261216-D03。0 はすぐ止める）。
-     * closing（「戻る」で閉じた）は待たずにすぐ止める
+     * LIVE の位置のサービスは、設定の「裏に回ったあとも位置を取る時間」だけ続けてから止める（20261216-D03。0 はすぐ止める。
+     * 無制限（20261216-D04）は止めない）。closing（「戻る」で閉じた）は待たずにすぐ止める。止めるとき記録中なら、止めて保存する
      */
     fun onBackground(closing: Boolean = false) {
         ticks.stop()
         replay.onBackground(elapsedMs())
         if (closing) gpsKeep.stopNow() else gpsKeep.onBackground(elapsedMs(), core.engine.settings.backgroundGpsSec)
+        publishNotice()
         updateService()
         gpsKeep.remainingMs(elapsedMs())?.let { left ->
             keepJob?.cancel()
@@ -215,7 +255,10 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
      */
     private fun updateService() {
         val ctx = core.app
-        when (gpsKeep.action(core.kind == SourceKind.LIVE, _live.value.permission == LocationPermission.GRANTED, elapsedMs())) {
+        val action = gpsKeep.action(core.kind == SourceKind.LIVE, _live.value.permission == LocationPermission.GRANTED, elapsedMs())
+        // GPS が止まるとき（REPLAY に切り替えた・閉じた・裏の時間が過ぎた・通知の「終了」）は、記録も止めて保存する
+        if (recording.stopsWith(action)) stopRecording()
+        when (action) {
             GpsAction.START -> NavLocationService.start(ctx)
             // 裏で続けている間: 何もしない（動いているサービスをそのまま）
             GpsAction.KEEP -> Unit
@@ -224,6 +267,86 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
                 NavLocationService.stop(ctx)
             }
         }
+    }
+
+    /** 通知に出す状態を、今の前・裏・記録の状態にする（サービスが通知の文を直す） */
+    private fun publishNotice() {
+        val now = elapsedMs()
+        LiveLocationBus.setNotice(
+            GpsNoticeState(
+                foreground = gpsKeep.foreground,
+                untilMs = gpsKeep.remainingMs(now)?.let { now + it },
+                unlimited = gpsKeep.unlimited,
+                rec = recording.state,
+            ),
+        )
+    }
+
+    /**
+     * 最近のアプリの一覧から消した・通知の「終了」: 待たずに位置を止める（記録中なら止めて保存する）。
+     * 「終了」は、そのあと「戻る」2 回と同じく画面を閉じる
+     */
+    private fun onCloseRequest(cause: CloseCause) {
+        gpsKeep.stopNow()
+        updateService()
+        if (cause == CloseCause.EXIT) _exit.tryEmit(Unit)
+    }
+
+    // ---- 軌跡の記録（20261216-D04） ----
+
+    /** 上部バーの記録のボタン: 記録していなければ始める（LIVE のときだけ）。記録中・一時停止中は画面が一覧を出す */
+    fun startRecording() {
+        if (!recording.canStart(core.kind == SourceKind.LIVE)) return
+        recording.start(elapsedMs(), System.currentTimeMillis())
+        recFirstFixMs = null
+        onRecChanged()
+    }
+
+    /** 記録のボタンの一覧で選んだ */
+    fun onRecMenu(choice: RecMenu) {
+        when (choice) {
+            RecMenu.PAUSE -> recording.pause(elapsedMs())
+            RecMenu.RESUME -> recording.resume(elapsedMs())
+            RecMenu.STOP_SAVE -> stopRecording()
+            RecMenu.CANCEL -> Unit
+        }
+        onRecChanged()
+    }
+
+    private fun onRecChanged() {
+        _recState.value = recording.state
+        publishNotice()
+    }
+
+    /** 1 点を書き足す。書けなければ記録を止める（書けた所までは残す） */
+    private fun writeRecord(fix: Fix) {
+        val started = recording.startedWallMs ?: return
+        try {
+            val created = recFile.append(TrackRecording.fileName(started, ZoneId.systemDefault()), RecordCsv.line(fix))
+            recording.onWritten()
+            if (recFirstFixMs == null) recFirstFixMs = fix.timeMs
+            // ファイルを作ったら、すぐ FILE の軌跡の履歴に入れる（最近のアプリの一覧から消すと、Android がすぐプロセスを終わらせ、
+            // 保存のときの処理が動かないことがあるため。書いた所までは 1 点ごとに残っている）。保存したときにもう一度入れ直す
+            created?.let { files.record(files.tracks, it.uri, it.name, startMs = fix.timeMs) }
+        } catch (e: Exception) {
+            core.showNotice(UiText(R.string.rec_failed, listOf(e.message ?: e.javaClass.simpleName)))
+            stopRecording()
+        }
+    }
+
+    /** 記録を止めて保存する（記録していなければ何もしない）。保存したら FILE の軌跡の履歴にも出す（作ったときに入れた行を、いちばん上に入れ直す）。点がなければファイルを残さない */
+    private fun stopRecording() {
+        val result = recording.stop() ?: return
+        val saved = recFile.close()
+        when (result) {
+            RecStop.Empty -> core.showNotice(UiText(R.string.rec_empty))
+            is RecStop.Saved -> if (saved != null) {
+                files.record(files.tracks, saved.uri, saved.name, startMs = recFirstFixMs)
+                core.showNotice(UiText(R.string.rec_saved, listOf(saved.name, result.points.toString())))
+            }
+        }
+        recFirstFixMs = null
+        onRecChanged()
     }
 
     // ---- 縮尺・PAN ----

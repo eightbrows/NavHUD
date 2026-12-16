@@ -133,7 +133,7 @@ object SettingsCodec {
     /** 設定の項目のキー（今の版と前の版の全体の名前）。前の版の設定かどうかの見分けと、保存のときの片付けに使う */
     private val SETTINGS_KEYS: Set<String> by lazy {
         encodeCommon(NavSettings()).keys + encodePreset(PresetValues.CAR).keys + KEY_MAP_ITEMS + KEY_LANDMARK_ITEMS +
-            KEY_FORMAT + "travelMode" + SettingsTable.OLD_KEY_COLOR_THEME + OLD_KEY_ZOOM_IN_RATIO + OLD_KEY_HOLD_ENTER + OLD_KEY_HOLD_EXIT + OLD_KEY_SOURCE_MODE + OLD_KEY_MAX_BEARING_ACC +
+            KEY_FORMAT + "travelMode" + SettingsTable.OLD_KEY_COLOR_THEME + SettingsTable.OLD_KEY_TRACK_WIDTH + OLD_KEY_ZOOM_IN_RATIO + OLD_KEY_HOLD_ENTER + OLD_KEY_HOLD_EXIT + OLD_KEY_SOURCE_MODE + OLD_KEY_MAX_BEARING_ACC +
             "landmarks" + "mapLineWidth" + "mapLineBrightness" + "ringBrightnessLevel" + "ringLineBrightnessLevel"
     }
 

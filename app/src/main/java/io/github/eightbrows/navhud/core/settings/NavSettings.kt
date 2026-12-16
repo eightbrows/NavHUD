@@ -29,17 +29,12 @@ enum class ColorTheme { WHITE, GREEN, AMBER }
 enum class OwnshipPosition { STANDARD, HIGH, HIGHER, NEAR_CENTER, CENTER }
 
 /**
- * 読み込んだ軌跡（REPLAY のトラック全体の線）の色。実際の色は ui/HudColors で決め、明るさ（trackBrightnessPct）を掛ける。
- * 既定の白は、前の版のグレーの線と同じ見た目
+ * 軌跡の線の色（20261216-D04 から、読み込んだ軌跡と通った跡の 2 つの設定で同じ一覧から選ぶ）。並びは設定画面の並び。
+ * 実際の色は ui/HudColors で決める（読み込んだ軌跡には明るさ trackBrightnessPct を掛ける）。保存値は名前（前の版の名前はそのまま読める:
+ * 読み込んだ軌跡の WHITE・GREEN・AMBER・CYAN・YELLOW・BLUE、20261216-D03 の通った跡の CURRENT（= MAP）・WHITE・YELLOW・LAVENDER・ORANGE）。
+ * MAP は地図の色の薄い色（通った跡の今までの色）。シアンは予測の距離環と同じ系統の色（「これから・予測」の色として使う）
  */
-enum class TrackColor { WHITE, GREEN, AMBER, CYAN, YELLOW, BLUE }
-
-/**
- * 通った跡（LIVE の軌跡・REPLAY の再生済みの部分）の色（20261216-D03）。実際の色は ui/HudColors で決める。
- * CURRENT は今までの色（地図の色の薄い色）。保存値は名前。指示の案のシアンは、予測の距離環のシアンとほとんど同じ色（OKLab の差 2）なので、
- * ラベンダーに替えた（いちばん近い山頂・水の色とも差 12）
- */
-enum class TrailColor { CURRENT, WHITE, YELLOW, LAVENDER, ORANGE }
+enum class TrackColor { MAP, WHITE, YELLOW, CYAN, GREEN, AMBER, ORANGE, BLUE, LAVENDER }
 
 /**
  * 地上高（AGL）が負（その場所の最高標高より低い）のときの出し方（20261025-D08）。保存値は名前。
@@ -282,7 +277,8 @@ data class NavSettings(
     /** NO FIX とみなす秒数（§5.5）。3 / 5 / 10 / 15 / 20 / 30 / 60 / 120 から選ぶ */
     val noFixTimeoutSec: Int = 10,
     /**
-     * LIVE で画面が裏に回ったあとも位置を取る秒数（20261216-D03。core/sensor の BackgroundGps）。0（しない）/ 60 / 120 / 300 / 600。
+     * LIVE で画面が裏に回ったあとも位置を取る秒数（20261216-D03。core/sensor の BackgroundGps）。0（しない）/ 60 / 120 / 300 / 600 /
+     * BACKGROUND_GPS_UNLIMITED（無制限。20261216-D04）。
      * 初期値は 2 分（メールの確認などで少し裏に回しても、戻ってすぐ位置が使える）
      */
     val backgroundGpsSec: Int = BACKGROUND_GPS_DEFAULT_SEC,
@@ -332,15 +328,17 @@ data class NavSettings(
     /** 読み込んだ軌跡の明るさ [%]。25 / 50 / 75 / 100（100 がいちばん明るい）。どの色にも掛ける */
     val trackBrightnessPct: Int = Tuning.TRACK_BRIGHTNESS_DEFAULT_PCT,
     /**
-     * 通った跡の色（20261216-D03）: LIVE の軌跡と、REPLAY の再生済みの部分の線。初期値は「今の色」（地図の色の薄い色のまま）。
-     * 読み込んだ軌跡の全体の線は trackColor のまま
-     */
-    val trailColor: TrailColor = TrailColor.CURRENT,
-    /**
-     * 軌跡の線の太さ [%]（20261216-D03）: 読み込んだ軌跡の全体・再生済みの部分・LIVE の軌跡の 3 本に、それぞれの今の太さを元に同じ倍率で掛ける。
-     * 70 / 100 / 150 / 200（細い・ふつう・太い・とても太い）
+     * 読み込んだ軌跡の全体の線の太さ [%]（20261216-D04。D03 は 3 本に効く「軌跡の線の太さ」だった。その保存は 2 つの両方に読む）。
+     * 今の太さを元に掛ける。70 / 100 / 150 / 200（細い・ふつう・太い・とても太い）
      */
     val trackWidthPct: Int = TRACK_WIDTH_DEFAULT_PCT,
+    /**
+     * 通った跡の色（20261216-D03）: LIVE の軌跡と、REPLAY の再生済みの部分の線。初期値は地図の色（薄い）（今までの色）。
+     * 読み込んだ軌跡の全体の線は trackColor のまま
+     */
+    val trailColor: TrackColor = TrackColor.MAP,
+    /** 通った跡の線の太さ [%]（20261216-D04）: REPLAY の再生済みの部分と LIVE の軌跡。選べる値は trackWidthPct と同じ */
+    val trailWidthPct: Int = TRACK_WIDTH_DEFAULT_PCT,
     /** 距離環の数字の大きさ [%]。Tuning.RING_LABEL_SP（10sp）を 100% として 100 / 125 / 150 / 175 / 200 */
     val ringLabelScalePct: Int = Tuning.RING_LABEL_SCALE_DEFAULT_PCT,
     /**
@@ -476,11 +474,14 @@ data class NavSettings(
         /** NO FIX とみなす時間 [秒] の選べる値 */
         val NO_FIX_TIMEOUT_CHOICES_SEC = listOf(3, 5, 10, 15, 20, 30, 60, 120)
 
-        /** 裏に回ったあとも位置を取る秒数の選べる値と初期値（20261216-D03。0 は「しない」） */
-        val BACKGROUND_GPS_CHOICES_SEC = listOf(0, 60, 120, 300, 600)
+        /** 裏に回ったあとも位置を取る秒数の選べる値と初期値（20261216-D03。0 は「しない」。20261216-D04 から -1 の「無制限」） */
+        val BACKGROUND_GPS_CHOICES_SEC = listOf(0, 60, 120, 300, 600, BACKGROUND_GPS_UNLIMITED)
+
+        /** 裏に回ったあとも位置を取る時間の「無制限」（20261216-D04。閉じる・REPLAY に切り替える・通知の「終了」まで続ける） */
+        const val BACKGROUND_GPS_UNLIMITED = -1
         const val BACKGROUND_GPS_DEFAULT_SEC = 120
 
-        /** 軌跡の線の太さ [%] の選べる値と初期値（20261216-D03。細い・ふつう・太い・とても太い） */
+        /** 軌跡の線の太さ [%] の選べる値と初期値（20261216-D03。細い・ふつう・太い・とても太い。読み込んだ軌跡と通った跡で同じ） */
         val TRACK_WIDTH_CHOICES_PCT = listOf(70, 100, 150, 200)
         const val TRACK_WIDTH_DEFAULT_PCT = 100
 

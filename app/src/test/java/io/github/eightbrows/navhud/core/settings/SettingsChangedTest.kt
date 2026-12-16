@@ -79,6 +79,7 @@ class SettingsChangedTest {
         SettingKey.TRACK_BRIGHTNESS to { s.trackBrightnessPct != def.trackBrightnessPct },
         SettingKey.TRAIL_COLOR to { s.trailColor != def.trailColor },
         SettingKey.TRACK_WIDTH to { s.trackWidthPct != def.trackWidthPct },
+        SettingKey.TRAIL_WIDTH to { s.trailWidthPct != def.trailWidthPct },
         SettingKey.BACKGROUND_GPS to { s.backgroundGpsSec != def.backgroundGpsSec },
         SettingKey.MAP_LINE_WIDTH to { s.mapLineWidth != def.mapLineWidth },
         SettingKey.RING_LABEL_SIZE to { s.ringLabelScalePct != def.ringLabelScalePct },

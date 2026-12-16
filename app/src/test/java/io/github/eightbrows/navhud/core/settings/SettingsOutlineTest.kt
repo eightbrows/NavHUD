@@ -112,8 +112,11 @@ class SettingsOutlineTest {
         }
         // J 軌跡
         with(sec(SettingsSectionId.TRACK)) {
-            // 20261216-D03 から共通の値（通った跡の色・軌跡の線の太さ）
-            assertEquals(listOf(SettingKey.TRAIL_COLOR, SettingKey.TRACK_WIDTH), common)
+            // 20261216-D03 から共通の値。20261216-D04 から 読み込んだ軌跡の色・明るさ（見え方の欄から移した）・太さ、通った跡の色・太さの順
+            assertEquals(
+                listOf(SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS, SettingKey.TRACK_WIDTH, SettingKey.TRAIL_COLOR, SettingKey.TRAIL_WIDTH),
+                common,
+            )
             assertEquals(listOf(SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH), preset)
         }
         // K 数値の表示
@@ -127,11 +130,11 @@ class SettingsOutlineTest {
             assertTrue(preset.isEmpty())
             assertEquals(
                 listOf(
-                    SettingsGroup(SettingsGroupId.COLOR, listOf(SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.TRACK_COLOR)),
+                    SettingsGroup(SettingsGroupId.COLOR, listOf(SettingKey.UI_COLOR, SettingKey.MAP_COLOR)),
                     SettingsGroup(SettingsGroupId.OPACITY, listOf(SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY)),
                     SettingsGroup(
                         SettingsGroupId.BRIGHTNESS,
-                        listOf(SettingKey.MAP_LINE_BRIGHTNESS, SettingKey.LANDMARK_BRIGHTNESS, SettingKey.RING_BRIGHTNESS, SettingKey.TRACK_BRIGHTNESS),
+                        listOf(SettingKey.MAP_LINE_BRIGHTNESS, SettingKey.LANDMARK_BRIGHTNESS, SettingKey.RING_BRIGHTNESS),
                     ),
                     SettingsGroup(SettingsGroupId.SIZE, listOf(SettingKey.MAP_LINE_WIDTH, SettingKey.RING_LABEL_SIZE)),
                 ),

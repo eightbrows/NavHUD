@@ -36,7 +36,7 @@
 
     <!-- 通知（LIVE で位置を取っている間） -->
     <string name="notif_channel">動作中の表示</string>
-    <string name="notif_running">NavHUD 動作中</string>
+    <string name="notif_running">位置を取得中</string>
 
     <!-- 到達の理由（WP 一覧） -->
     <string name="reach_radius">半径</string>
@@ -263,18 +263,21 @@
     <string name="track_smooth">軌跡のなめらかさ</string>
     <string name="track_smooth_note">描く線だけ、前後の点の位置を平均して GPS のジグザグを減らす。大きいほどなめらか（角は少し丸くなる）。走った跡は、その 3 倍の距離だけ後ろから決まる。記録と計算には使わない</string>
     <string name="trail_color">通った跡の色</string>
-    <string name="trail_color_note">LIVE の走った跡と、REPLAY の再生した所の線。読み込んだ軌跡の全体の線は「見え方」の「読み込んだ軌跡の色」</string>
-    <string name="trail_color_current">今の色</string>
+    <string name="trail_color_note">LIVE の走った跡と、REPLAY の再生した所の線。読み込んだ軌跡と同じ色にすると、REPLAY で走った所とこれからの所が見分けにくくなります。</string>
+    <string name="color_map_dim">地図の色（薄い）</string>
+    <string name="trail_width">通った跡の太さ</string>
+    <string name="trail_width_note">REPLAY の再生した所と、LIVE の走った跡の線</string>
+    <string name="background_gps_unlimited">無制限</string>
     <string name="color_orange">オレンジ</string>
     <string name="color_lavender">ラベンダー</string>
-    <string name="track_width">軌跡の線の太さ</string>
-    <string name="track_width_note">読み込んだ軌跡・再生した所・走った跡の線に、同じ倍率で効く</string>
+    <string name="track_width">読み込んだ軌跡の太さ</string>
+    <string name="track_width_note">REPLAY で読み込んだ記録全体の線</string>
     <string name="track_width_thin">細い</string>
     <string name="track_width_normal">ふつう</string>
     <string name="track_width_thick">太い</string>
     <string name="track_width_thicker">とても太い</string>
     <string name="background_gps">裏に回ったあとも位置を取る時間</string>
-    <string name="background_gps_note">メールの確認などで少し裏に回しても、戻ってすぐ位置が使えます。長くすると電池を使います。</string>
+    <string name="background_gps_note">メールの確認などで少し裏に回しても、戻ってすぐ位置が使えます。長くすると電池を使います。\n無制限にすると、アプリを閉じるまで位置を取り続け、電池を使います。</string>
     <string name="background_gps_off">しない</string>
     <string name="track_smooth_off">なし</string>
     <string name="track_distance">向きを求める距離</string>
@@ -627,4 +630,18 @@
     <string name="dev_versions_last">最後に起動した版：%1$s</string>
     <string name="dev_versions_none">なし</string>
     <string name="dev_versions_first">なし（初めて入れた）</string>
+    <!-- 位置のサービスの通知（20261216-D04） -->
+    <string name="notif_background_left">裏で位置を取得中（あと %1$s で停止）</string>
+    <string name="notif_background_unlimited">裏で位置を取得中（止めるまで続けます）</string>
+    <string name="notif_recording">記録中</string>
+    <string name="notif_record_paused">記録を一時停止中</string>
+    <string name="notif_exit">終了</string>
+    <!-- 軌跡の記録（20261216-D04） -->
+    <string name="rec_menu_title">軌跡の記録</string>
+    <string name="rec_pause">一時停止</string>
+    <string name="rec_resume">再開</string>
+    <string name="rec_stop_save">停止して保存</string>
+    <string name="rec_saved">軌跡を保存しました: %1$s（%2$s 点）</string>
+    <string name="rec_empty">点がないので、記録のファイルは残しませんでした</string>
+    <string name="rec_failed">記録のファイルを書けませんでした: %1$s</string>
 </resources>
