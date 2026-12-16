@@ -119,13 +119,15 @@ fun SettingsScreen(
     var confirmResetCounts by remember { mutableStateOf(false) }
     var legend by remember { mutableStateOf(false) }
 
+    // 初期値と色の一覧は、設定（と画面の言語）が変わったときだけ作る（20261216-D06）
+    val defaults = remember(s) { s.defaultsForDisplay() }
+    val white = stringResource(R.string.color_white)
+    val green = stringResource(R.string.color_green)
+    val amber = stringResource(R.string.color_amber)
+    val colors = remember(white, green, amber) { listOf(white to ColorTheme.WHITE, green to ColorTheme.GREEN, amber to ColorTheme.AMBER) }
     val env = SettingsEnv(
-        s, s.defaultsForDisplay(), language, permissions, versionName, versions, devMode, files, fileActions,
-        colors = listOf(
-            stringResource(R.string.color_white) to ColorTheme.WHITE,
-            stringResource(R.string.color_green) to ColorTheme.GREEN,
-            stringResource(R.string.color_amber) to ColorTheme.AMBER,
-        ),
+        s, defaults, language, permissions, versionName, versions, devMode, files, fileActions,
+        colors = colors,
         onItemChange = onItemChange,
         onLanguage = onLanguage,
         onDevMode = onDevMode,

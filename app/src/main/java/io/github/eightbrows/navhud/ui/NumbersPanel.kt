@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,6 +28,7 @@ import io.github.eightbrows.navhud.core.view.HudFormat
 import io.github.eightbrows.navhud.core.view.NumberField
 import io.github.eightbrows.navhud.core.view.NumberLayout
 import io.github.eightbrows.navhud.core.view.NumberRows
+import io.github.eightbrows.navhud.core.view.RebuildCounts
 import java.time.ZoneId
 
 /**
@@ -40,6 +42,8 @@ import java.time.ZoneId
  */
 @Composable
 internal fun NumbersPanel(state: NavState, zone: ZoneId, valueColor: Color) {
+    // 組み直しの回数（開発者モードのログ。20261216-D06）
+    SideEffect { RebuildCounts.numbers.incrementAndGet() }
     val alpha = state.settings.numbersOpacityPct / 100f
     val tm = rememberTextMeasurer()
     val density = LocalDensity.current

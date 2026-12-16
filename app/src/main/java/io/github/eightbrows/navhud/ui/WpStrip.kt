@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -26,8 +27,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.eightbrows.navhud.core.Tuning
-import io.github.eightbrows.navhud.core.nav.NavState
+import io.github.eightbrows.navhud.core.view.RebuildCounts
 import io.github.eightbrows.navhud.core.view.WpStripLayout
+import io.github.eightbrows.navhud.core.view.WpStripValues
 
 /**
  * 横並びの WP ボタン列（§6.4。いつも出す）。左から WP1, WP2…（左右にスクロール。core の WpStripLayout.items）。
@@ -37,32 +39,34 @@ import io.github.eightbrows.navhud.core.view.WpStripLayout
  */
 @Composable
 internal fun WpStrip(
-    state: NavState,
+    values: WpStripValues,
     onToggleReached: (Int) -> Unit,
     onPanTo: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // 組み直しの回数（開発者モードのログ。20261216-D06）
+    SideEffect { RebuildCounts.wpStrip.incrementAndGet() }
     BoxWithConstraints(
         modifier
             .fillMaxWidth()
             .height(WpStripHeight)
             .padding(horizontal = 6.dp, vertical = Tuning.WP_STRIP_PADDING_V_DP.dp),
     ) {
-        val visible = state.settings.wpButtonsMax.coerceAtLeast(1)
+        val visible = values.wpButtonsMax.coerceAtLeast(1)
         val listWidth = maxWidth
         val itemWidth = (listWidth - WpButtonGap * (visible - 1)) / visible
         val scroll = rememberScrollState()
         val density = LocalDensity.current
         val stepPx = with(density) { (itemWidth + WpButtonGap).toPx() }
         val viewPx = with(density) { listWidth.toPx() }
-        val next = state.nextWpIndex
-        LaunchedEffect(next, visible, state.waypoints.size, viewPx) {
+        val next = values.nextWpIndex
+        LaunchedEffect(next, visible, values.waypoints.size, viewPx) {
             // 次の WP を左から2番目へ（1番目は1つ前の WP。次の WP が最初なら左詰め）
             val first = WpStripLayout.firstIndex(next) ?: return@LaunchedEffect
             scroll.animateScrollTo((first * stepPx).toInt().coerceIn(0, scroll.maxValue))
         }
-        val a = state.settings.buttonOpacityPct / 100f
-        val items = WpStripLayout.items(state.waypoints.size)
+        val a = values.buttonOpacityPct / 100f
+        val items = WpStripLayout.items(values.waypoints.size)
         Row(horizontalArrangement = Arrangement.spacedBy(WpButtonGap)) {
             // WP リストがなければ空の列
             if (items.isNotEmpty()) Row(
@@ -71,7 +75,7 @@ internal fun WpStrip(
             ) {
                 for (item in items) {
                     val i = item.index
-                    val wp = state.waypoints[i]
+                    val wp = values.waypoints[i]
                     val color = when {
                         !wp.enabled -> HudColors.WpDisabled
                         i == next -> HudColors.Active

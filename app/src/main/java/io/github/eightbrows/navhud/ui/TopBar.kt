@@ -1,8 +1,8 @@
 package io.github.eightbrows.navhud.ui
 
 import android.os.SystemClock
-import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +20,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,7 +53,9 @@ import io.github.eightbrows.navhud.core.record.RecState
 import io.github.eightbrows.navhud.core.record.TrackRecording
 import io.github.eightbrows.navhud.core.settings.TravelMode
 import io.github.eightbrows.navhud.core.view.MainLayout
+import io.github.eightbrows.navhud.core.view.RebuildCounts
 import io.github.eightbrows.navhud.core.view.TopBarFit
+import io.github.eightbrows.navhud.core.view.TopBarValues
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -65,11 +68,12 @@ import kotlin.math.roundToInt
  * ⚙ の幅はほかのボタンと同じ決まりで出した幅の 1.5 倍（高さはそのまま）。
  * 入りきらないときに縮めるのはプリセット・状態・表示モードの文字だけ（識別名と ⚙ は縮めない。core の MainLayout.topBarWidths）。
  * プリセットを押すと移動のプリセットの一覧、その右の設定ファイルのボタン（識別名）を押すと設定ファイルの一覧を出す。
- * どちらも選ぶとすぐ切り替わる（REPLAY・PAN・NO FIX でも押せる）
+ * どちらも選ぶとすぐ切り替わる（REPLAY・PAN・NO FIX でも押せる）。
+ * NavState は丸ごと受け取らず、使う値（core の TopBarValues: 位置の状態と設定）だけを受け取る（20261216-D06。時刻だけが進む tick では組み直さない）
  */
 @Composable
 internal fun TopBar(
-    state: NavState,
+    values: TopBarValues,
     fixBlink: FixBlink,
     onToggleDisplay: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -80,11 +84,13 @@ internal fun TopBar(
     onSwitchFile: (String) -> Unit,
     rec: RecButtonUi,
 ) {
-    val mode = MainLayout.displayLabel(state.settings.displayMode)
+    // 組み直しの回数（開発者モードのログ。20261216-D06）
+    SideEffect { RebuildCounts.topBar.incrementAndGet() }
+    val mode = MainLayout.displayLabel(values.settings.displayMode)
     val tm = rememberTextMeasurer()
     val density = LocalDensity.current
     // 今の移動のプリセット。倍率の見積もりは、いちばん幅の大きい名前で（切り替えても大きさを変えない）
-    val travel = state.settings.travelMode
+    val travel = values.settings.travelMode
     val presetNames = TravelMode.entries.map { presetName(it) }
     val preset = presetNames[travel.ordinal]
     // 今の設定ファイルの識別名（自端末の設定で覚えていなければ「自端末」）
@@ -115,7 +121,7 @@ internal fun TopBar(
         val h = Tuning.TOP_BAR_BUTTON_HEIGHT_DP.dp
         val gap = Tuning.TOP_BAR_GAP_DP.dp
         // ボタンの不透明度（設定）
-        val a = state.settings.buttonOpacityPct / 100f
+        val a = values.settings.buttonOpacityPct / 100f
         // 記録の時間は 1 秒ごとに直す（記録中だけ）
         var recNow by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
         LaunchedEffect(rec.state) {
@@ -165,7 +171,7 @@ internal fun TopBar(
                     }
                 }
                 // まん中: 位置の状態
-                Box { FixStatusBadge(state.fixStatus, fixBlink, scale, h, pad) }
+                Box { FixStatusBadge(values.fixStatus, fixBlink, scale, h, pad) }
                 Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
                     HudButton(mode, onToggleDisplay, overlayAlpha = a, padScale = pad, textScale = scale, height = h)
                     // 設定画面。長押しで開発用画面

@@ -21,7 +21,7 @@
 - `Tuning.kt` 調整値（設定画面で変えられないしきい値・時間・寸法）
 - `geo` 距離・方位・角度の差、緯度・経度と東m・北m の変換
 - `model` データ型（Fix、Waypoint、到達の理由）
-- `sensor` 端末の位置から Fix を作る。LIVE で画面を離れた後も位置を取り続ける時間の決まり（BackgroundGps。無制限も）、位置のサービスの通知の 2 行目の決まり（GpsNotice）
+- `sensor` 端末の位置から Fix を作る。LIVE で画面を離れた後も位置を取り続ける時間の決まり（BackgroundGps。無制限も）、位置のサービスの通知の決まり（GpsNotice。上段は位置取得、下段は記録の状態）
 - `record` 軌跡の記録の決まり（TrackRecording: 状態の移り方・一時停止の間は数えない時間・止めて保存するとき・ボタンの一覧と時間の文字・ファイルの名前）
 - `replay` 再生の時間の進め方（LIVE / REPLAY の時計、Fix の送出、シーク、倍速）と、時計の tick を画面が前にある間だけ動かす決まり（TickLoop）、再生中に裏に回って止まったことを再生ボタンで知らせる決まり（AutoPauseNotice）
 - `io` ファイルの読み書きと覚え
@@ -44,7 +44,7 @@
   - 見た目だけの計算: PredictLine（予測の線）、PredictRings（予測の距離環・距離環に分）、WpRingMode（WP の環）、AltTape（高度の表示）
 - `view` 画面に描くものの位置と文字
   - HUD: HudSceneBuilder → HudScene（描くもの）、HudSceneCache（背景地図と軌跡の覚え。条件が同じなら作り直さない。作り直し・NavState を出した・HUD を描いた回数 RebuildCounts もここ）、ShownKeys（画面に出る値・HUD に使う値が前と変わったかの比べ方。比べない値だけを一覧にする）、BaseMapBuilder（背景地図。地図の点を画面に移すのは MapProjector だけ）、AltTapeBuilder（高度の表示。目盛りの刻みと数字の置き方もここ）、ProfileBuilder（標高プロファイル）、RingLabelPlacement（距離環の数字）、CircleClip（環の弧）、TargetFrame（画面外の矢印と AUTO の枠）、HudViewport、HudGeometry（点・四角。重なりと隅の計算はここ）、HudFormat（文字と時刻の形はここ）
-  - メイン画面の部品: MainLayout（ボタンの置き場所）、TopBarFit、NumberRows（数値の欄）、RangeButtonFace、WpStripLayout、LoadSummary（読み込んだひとこと）、BackExit（戻るを 2 回で閉じる）
+  - メイン画面の部品: MainParts（上部バー・右の操作列・WP ボタン列・標高プロファイルに渡す、NavState のうち使う値だけ）、MainLayout（ボタンの置き場所）、TopBarFit、NumberRows（数値の欄）、RangeButtonFace、WpStripLayout、LoadSummary（読み込んだひとこと）、BackExit（戻るを 2 回で閉じる）
   - 指の操作: PinchSteps、TwoFingerTap
   - 設定画面: SettingsTopLayout（上の固定の部分の並び。1 行目の 3 つの置き場所と、その下の 2 つの札の中身・高さ）、SettingsFilesLayout（設定ファイルの欄の並び）
   - 選ぶ画面・WP設定: TrackPreview（プレビュー）、SelectionText、WpOps、ItemWrap
@@ -55,12 +55,12 @@
 - 保存と端末: SettingsStore（設定の保存）、SettingsFileStore（設定ファイルの置き場所）、PrefsKeyValueStore、AppLanguage（表示言語）、AppPermissions、AppVersion（版の名前を読む）
 
 ### ui（画面）
-- `MainActivity`（パッケージの直下） 入口。画面の切り替え、ファイルを選ぶ画面の呼び出し、権限のお願い、戻るの扱い。0.2 秒ごとに変わる NavState は画面ごとの部品（WithNavState）の中だけで読み（画面が見えていない間は読まない）、いちばん上は設定だけを見る。開発者モードのときは作り直しの回数を 1 秒ごとにログ（NavHUD-rebuild）に出す
+- `MainActivity`（パッケージの直下） 入口。画面の切り替え、ファイルを選ぶ画面の呼び出し、権限のお願い、戻るの扱い。0.2 秒ごとに変わる NavState は画面ごとの部品（WithNavState）の中だけで読み（画面が見えていない間は読まない）、いちばん上は設定だけを見る。開発者モードのときは作り直しの回数（メイン画面の部品ごとの組み直しも）を 1 秒ごとにログ（NavHUD-rebuild）に出す
 - `AppStartup` 起動のときの読み込み（保存の設定・設定ファイル）を画面のスレッドの外でする。済むまで最初の画面を出さない
 - `NavViewModel` LIVE と INPUT の切り替え・時計の tick（画面が前にある間だけ。画面に出る値が変わらない tick では NavState を出さない）・位置のサービスを始める・止める（BackgroundGps）と通知の状態・軌跡の記録（TrackRecording。GPS が止まるときは止めて保存する）・縮尺と PAN。ほかは次の係に分ける
   - NavCore（係が共有するもの: NavEngine・NavState・知らせ・背景地図）、OpenedFiles（前回・最近のファイルと許可を返す決まり）
   - ReplayController（軌跡の読み込みと再生）、WaypointController（WP の読み書きと編集）、SettingsController（設定と設定ファイル）、PickerController・PickerFavorites（軌跡と WP を選ぶ画面とお気に入り）
-- メイン画面: MainScreen（重ね方）、TopBar（3 番目に軌跡の記録のボタン。印は描く）、NumbersPanel、TrackColumn（左の列と再生のバー。自動で止まったときの再生ボタンの点滅も）、SideColumn（右の操作列）、WpStrip、MainNotices（知らせと案内）、ProfileView（標高プロファイル）、HudCanvas（HUD の部品。指の操作も。HUD に使う値が変わらなければ描き直さない）、HudDraw（HUD に描く中身。線の描き方と背景地図・軌跡の道筋の作り置きは HudDrawCache）、HudPainter（描く先の決まり。アプリは Compose の Canvas、テストは描いたものを書き出す HudDrawRecorder）
+- メイン画面: MainScreen（重ね方。上部バー・右の操作列・WP ボタン列・標高プロファイルには NavState を丸ごと渡さず、core の MainParts の値だけを渡す。値が変わらなければ組み直さない）、TopBar（3 番目に軌跡の記録のボタン。印は描く）、NumbersPanel、TrackColumn（左の列と再生のバー。自動で止まったときの再生ボタンの点滅も）、SideColumn（右の操作列）、WpStrip、MainNotices（知らせと案内）、ProfileView（標高プロファイル）、HudCanvas（HUD の部品。指の操作も。HUD に使う値が変わらなければ描き直さない）、HudDraw（HUD に描く中身。線の描き方と背景地図・軌跡の道筋の作り置きは HudDrawCache）、HudPainter（描く先の決まり。アプリは Compose の Canvas、テストは描いたものを書き出す HudDrawRecorder）
 - 設定画面: SettingsScreen（目次・絞り込み・欄の枠）、SettingsItems（欄ごとの項目）、SettingsParts（選ぶボタン・±・ON/OFF・表・囲み）、SettingsPresets（上の固定の部分（題・プリセットの一覧・閉じる／プリセットと共通の状態の札。「変えた所」の札の長押しで初期値に戻す）と確かめ）、SettingsInfo（権限・情報・データの出典）、SettingsLabels（欄と値の文字）、SettingTitles（設定の値の項目の名前。設定画面と設定ファイルの違いの画面の両方が使う）、SettingsFilesUi（設定ファイル）、PresetLabels
 - 軌跡と WP を選ぶ画面（FILE）: TrackPickerSheet（上から 見出しの行（「読み込む」「閉じる」）・プレビュー・中央のブロック（選んでいる軌跡と WP・☆）・タブと一覧）、PickerUi（画面の状態と行の型）、ZipSessionDialog
 - WP設定: WaypointSettingsScreen（FILE の WP タブのいちばん下から開く）

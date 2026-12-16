@@ -38,7 +38,6 @@
 
     <!-- 通知（LIVE で位置を取っている間） -->
     <string name="notif_channel">Running indicator</string>
-    <string name="notif_running">Getting position</string>
 
     <!-- 到達の理由（WP 一覧） -->
     <string name="reach_radius">Radius</string>
@@ -265,7 +264,7 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="track_smooth">Track smoothing</string>
     <string name="track_smooth_note">Averages nearby points on the drawn line only, to reduce GPS zigzag. Larger is smoother (corners round off a little). Your own trail settles three times this distance behind you. Not used for the log or any calculation</string>
     <string name="trail_color">Passed trail color</string>
-    <string name="trail_color_note">Your own trail in LIVE and the replayed part in REPLAY. Using the same color as the loaded track makes the replayed part hard to tell from the rest in REPLAY.\nCyan is hard to tell from the predicted range rings.</string>
+    <string name="trail_color_note">Your own trail in LIVE and the replayed part in REPLAY. Using the same color as the loaded track makes the replayed part hard to tell from the rest in REPLAY.</string>
     <string name="color_map_dim">Map color (dim)</string>
     <string name="trail_width">Passed trail width</string>
     <string name="trail_width_note">The replayed part in REPLAY and your own trail in LIVE</string>
@@ -633,12 +632,11 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="dev_versions_none">none</string>
     <string name="dev_versions_first">none (first install)</string>
     <!-- Location service notification (20261216-D04) -->
+    <string name="notif_top_until_exit">Getting position · until app exit</string>
+    <string name="notif_top_left">Getting position · stops in %1$s</string>
+    <string name="notif_rec_none">Not recording</string>
     <string name="notif_recording">Recording</string>
-    <string name="notif_record_paused">Recording paused</string>
-    <string name="notif_no_record">Not recording</string>
-    <string name="notif_until_exit">until you tap Exit</string>
-    <string name="notif_left">stops in %1$s</string>
-    <string name="notif_separator">" · "</string>
+    <string name="notif_record_paused">Paused</string>
     <string name="rec_start">Start recording</string>
     <string name="rec_live_only">Recording is available in LIVE only</string>
     <string name="notif_exit">Exit</string>

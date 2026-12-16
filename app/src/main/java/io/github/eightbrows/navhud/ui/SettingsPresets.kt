@@ -82,11 +82,14 @@ internal fun SettingsTop(
         // 札の高さ: 2 行の文字が入る高さ（どの札も同じ。長押ししやすいように 44dp 以上）
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
-        val chipH = with(density) {
-            SettingsTopLayout.chipHeight(
-                measurer.measure("0", ChipStyle).size.height.toFloat(), measurer.measure("0", ChipNoteStyle).size.height.toFloat(),
-                ChipPadV.toPx(), SettingsTopLayout.CHIP_MIN_HEIGHT_DP.dp.toPx(),
-            ).toDp()
+        // 文字を測るのは、文字の大きさ（density）が変わったときだけ（20261216-D06。設定を変えるたびには測らない）
+        val chipH = remember(measurer, density) {
+            with(density) {
+                SettingsTopLayout.chipHeight(
+                    measurer.measure("0", ChipStyle).size.height.toFloat(), measurer.measure("0", ChipNoteStyle).size.height.toFloat(),
+                    ChipPadV.toPx(), SettingsTopLayout.CHIP_MIN_HEIGHT_DP.dp.toPx(),
+                ).toDp()
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             for (col in SettingsTopLayout.STATUS_COLUMNS) {

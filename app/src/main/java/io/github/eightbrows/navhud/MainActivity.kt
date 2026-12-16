@@ -162,14 +162,19 @@ class MainActivity : ComponentActivity() {
                 // 書き出しは Android のファイル保存の画面（保存先とファイル名を選ぶ）
                 val filesUi by vm.settings.files.collectAsState()
                 val developerMode by vm.settings.developerMode.collectAsState()
-                // 開発者モード: 1 秒ごとに、作り直しの回数をログに出す（HudScene・背景地図・軌跡・画面のいちばん上・NavState を出した・HUD を描いた）
+                // 開発者モード: 1 秒ごとに、作り直しの回数をログに出す（HudScene・背景地図・軌跡・画面のいちばん上・NavState を出した・HUD を描いた・
+                // 20261216-D06 からメイン画面の部品ごとの組み直し）
                 LaunchedEffect(developerMode) {
                     if (!developerMode) return@LaunchedEffect
                     RebuildCounts.take()
                     while (true) {
                         delay(1000)
                         val c = RebuildCounts.take()
-                        Log.d(REBUILD_LOG, "scene=${c.scene} map=${c.map} trails=${c.trails} screen=${c.screen} state=${c.state} draw=${c.draw}")
+                        Log.d(
+                            REBUILD_LOG,
+                            "scene=${c.scene} map=${c.map} trails=${c.trails} screen=${c.screen} state=${c.state} draw=${c.draw} " +
+                                "top=${c.topBar} num=${c.numbers} side=${c.side} wp=${c.wpStrip} prof=${c.profile} trk=${c.track}",
+                        )
                     }
                 }
                 val settingsDiff by vm.settings.diff.collectAsState()
@@ -278,7 +283,8 @@ class MainActivity : ComponentActivity() {
                             replay = replay,
                             autoPause = vm.replay.autoPause,
                             autoPauseSince = autoPauseSince,
-                            rec = RecButtonUi(recState, vm.recording, state.sourceKind == SourceKind.LIVE, vm::onRecMenu),
+                            // 記録の状態と LIVE かが同じ間は同じものを渡す（上部バーを時刻の tick で組み直さない。20261216-D06）
+                            rec = (state.sourceKind == SourceKind.LIVE).let { live -> remember(recState, live) { RecButtonUi(recState, vm.recording, live, vm::onRecMenu) } },
                             onPickTrack = onFileButton,
                             onTogglePlay = vm.replay::togglePlay,
                             onToggleDisplay = vm.settings::toggleDisplayMode,

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +35,7 @@ import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.replay.AutoPauseNotice
 import io.github.eightbrows.navhud.core.replay.ReplaySpeed
 import io.github.eightbrows.navhud.core.view.MainLayout
+import io.github.eightbrows.navhud.core.view.RebuildCounts
 import kotlinx.coroutines.delay
 
 /**
@@ -58,6 +60,8 @@ internal fun TrackColumn(
     autoPauseSince: Long?,
     modifier: Modifier = Modifier,
 ) {
+    // 組み直しの回数（開発者モードのログ。20261216-D06）
+    SideEffect { RebuildCounts.track.incrementAndGet() }
     val start = replay.startMs
     val end = replay.endMs
     var dragging by remember { mutableStateOf<Float?>(null) }

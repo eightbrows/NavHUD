@@ -31,9 +31,9 @@ import androidx.compose.ui.unit.dp
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.io.BaseMap
 import io.github.eightbrows.navhud.core.nav.FixBlink
-import io.github.eightbrows.navhud.core.replay.AutoPauseNotice
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SourceKind
+import io.github.eightbrows.navhud.core.replay.AutoPauseNotice
 import io.github.eightbrows.navhud.core.settings.ProfileSize
 import io.github.eightbrows.navhud.core.settings.TravelMode
 import io.github.eightbrows.navhud.core.settings.activePreset
@@ -41,6 +41,10 @@ import io.github.eightbrows.navhud.core.view.HudInsets
 import io.github.eightbrows.navhud.core.view.HudRect
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.core.view.MainLayout
+import io.github.eightbrows.navhud.core.view.ProfileKey
+import io.github.eightbrows.navhud.core.view.SideValues
+import io.github.eightbrows.navhud.core.view.TopBarValues
+import io.github.eightbrows.navhud.core.view.WpStripValues
 import java.time.ZoneId
 import kotlin.math.roundToInt
 
@@ -163,26 +167,32 @@ fun MainScreen(
     // 左の列と右の操作列の所では、地図の操作を始めない（core の MainLayout）
     val gestures = MainLayout.gestures(w, topPx.toFloat(), stripTop, trackRect, sideRect, listOfNotNull(sideButtons.here))
 
+    // 部品に渡す値（20261216-D06。効率の E3）: NavState のうち、その部品が使う値だけ。値が前と同じなら前のものを渡すので、
+    // 時刻だけが進む tick では上部バー・右の操作列・WP ボタン列・標高プロファイルを組み直さない
+    val topValues = rememberEqual(TopBarValues.of(state))
+    val sideValues = rememberEqual(SideValues.of(state))
+    val wpValues = rememberEqual(WpStripValues.of(state))
+    val profileKey = rememberEqual(ProfileKey.of(state))
     Box(modifier.fillMaxSize().background(HudColors.Background).onSizeChanged { boxW = it.width; boxPx = it.height }) {
         HudCanvas(state, Modifier.fillMaxSize(), reserved, onViewport, onPan, onPinch, numberBands, buttonBoxes, baseMap, onDoubleTap = onDoubleTap, onTwoFingerTap = onTwoFingerTap, gestureArea = gestures.area, gestureBlocked = gestures.blocked, trackColumn = trackRect, sideButtons = sideButtons.all)
         // 上: 上部バーと数値（4行）
         Column(Modifier.align(Alignment.TopStart).fillMaxWidth().onSizeChanged { topPx = it.height }) {
             Box(Modifier.onSizeChanged { topBarPx = it.height }) {
-                TopBar(state, fixBlink, onToggleDisplay, onOpenSettings, onOpenDebug, onSelectTravelMode, files, onSwitchFile, rec)
+                TopBar(topValues, fixBlink, onToggleDisplay, onOpenSettings, onOpenDebug, onSelectTravelMode, files, onSwitchFile, rec)
             }
             NumbersPanel(state, zone, valueColor)
         }
         // 下: WP ボタン列（いつも出す）・標高プロファイル・ナビゲーションバー
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().onSizeChanged { bottomPx = it.height }) {
-            Box(Modifier.onSizeChanged { stripPx = it.height }) { WpStrip(state, onToggleReached, onPanToWaypoint) }
+            Box(Modifier.onSizeChanged { stripPx = it.height }) { WpStrip(wpValues, onToggleReached, onPanToWaypoint) }
             profileHeight(state.settings.activePreset.profileSize)?.let { h ->
-                ProfileView(state, Modifier.fillMaxWidth().height(h))
+                ProfileView(profileKey, Modifier.fillMaxWidth().height(h))
             }
             Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
         // 右の操作列: − / 縮尺 / ＋（PAN 中は ＋ の左に「現在地」）。右下（WP ボタン列のすぐ上）
         SideColumn(
-            state, onZoomIn, onZoomOut, onToggleAutoRange, onEndPan,
+            sideValues, onZoomIn, onZoomOut, onToggleAutoRange, onEndPan,
             Modifier.align(Alignment.TopEnd).offset { IntOffset(0, sideTop.roundToInt()) },
         )
         // 左の列（軌跡の操作）: 数値の下から。REPLAY は WP ボタン列の上まで
@@ -233,3 +243,7 @@ private fun profileHeight(size: ProfileSize): Dp? = when (size) {
     ProfileSize.MEDIUM -> Tuning.PROFILE_HEIGHT_MEDIUM_DP.dp
     ProfileSize.LARGE -> Tuning.PROFILE_HEIGHT_LARGE_DP.dp
 }
+
+/** 値が前と（equals で）同じなら前のものを返す（20261216-D06。部品が、中身の同じ値で組み直さないように） */
+@Composable
+private fun <T> rememberEqual(value: T): T = remember(value) { value }

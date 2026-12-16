@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,8 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.Tuning
-import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.view.RangeButtonFace
+import io.github.eightbrows.navhud.core.view.RebuildCounts
+import io.github.eightbrows.navhud.core.view.SideValues
 
 /**
  * 右の操作列（右下の WP ボタン列のすぐ上）。頻繁に押すので大きめ（52dp 角）。ボタンの地は少し透ける黒（Tuning.SIDE_BUTTON_BG_ALPHA）。上から −（広域へ）/ 縮尺の表示（自機から1つ目の距離環の距離。
@@ -39,23 +41,25 @@ import io.github.eightbrows.navhud.core.view.RangeButtonFace
  */
 @Composable
 internal fun SideColumn(
-    state: NavState,
+    values: SideValues,
     onZoomIn: () -> Unit,
     onZoomOut: () -> Unit,
     onToggleAutoRange: () -> Unit,
     onEndPan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // 組み直しの回数（開発者モードのログ。20261216-D06）
+    SideEffect { RebuildCounts.side.incrementAndGet() }
     Column(
         modifier.padding(vertical = SidePaddingV, horizontal = (SideColumnWidth - SideButtonSize) / 2),
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(SideButtonGap),
     ) {
-        val a = state.settings.buttonOpacityPct / 100f
+        val a = values.buttonOpacityPct / 100f
         SideButton("−", onZoomOut, fontSize = 22.sp, alpha = a, backdrop = true)
-        RangeButton(state, onToggleAutoRange, alpha = a)
+        RangeButton(values.face, onToggleAutoRange, alpha = a)
         Row(horizontalArrangement = Arrangement.spacedBy(SideButtonGap)) {
-            if (state.pan != null) SideButton(stringResource(R.string.side_here), onEndPan, color = HudColors.Caution, inverted = true, alpha = a, backdrop = true)
+            if (values.panning) SideButton(stringResource(R.string.side_here), onEndPan, color = HudColors.Caution, inverted = true, alpha = a, backdrop = true)
             SideButton("＋", onZoomIn, fontSize = 22.sp, alpha = a, backdrop = true)
         }
     }
@@ -68,8 +72,7 @@ internal fun SideColumn(
  * PAN 中は黄色で「PAN」と距離（§6.10）。
  */
 @Composable
-private fun RangeButton(state: NavState, onClick: () -> Unit, alpha: Float) {
-    val face = RangeButtonFace.of(state.rangeM, state.rangeAuto, state.pan != null)
+private fun RangeButton(face: RangeButtonFace, onClick: () -> Unit, alpha: Float) {
     if (face.pan) {
         SideButton(face.text, onClick, color = HudColors.Caution, alpha = alpha, backdrop = true)
         return
