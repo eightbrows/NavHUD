@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathFillType
@@ -33,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -168,7 +170,9 @@ fun HudCanvas(
         }
     }
     Box(modifier.clipToBounds().onSizeChanged { size = it }) {
-        Canvas(Modifier.fillMaxSize(), onDraw)
+        // HUD は描き終わった絵として持つ（20261216-D08。Offscreen の層）。HUD を描き直さない間は、ほかの部品（シークバーなど）が
+        // 描き直されても、その絵を重ねるだけで、線や文字を描き直さない
+        Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen), onDraw)
         // 地図の操作を受け付ける所: 描画の枠の全体ではなく、この枠だけに指の操作を付ける。
         // 上部バー・数値の欄・WP ボタン列などの上には地図の操作の部品がないので、そこのボタンは Android の標準の広さ（48dp）で押せる
         val area = gestureArea ?: HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat())

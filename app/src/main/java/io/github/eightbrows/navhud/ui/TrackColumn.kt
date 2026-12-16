@@ -15,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -24,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
@@ -34,6 +36,7 @@ import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.replay.AutoPauseNotice
 import io.github.eightbrows.navhud.core.replay.ReplaySpeed
+import io.github.eightbrows.navhud.core.replay.SeekDrag
 import io.github.eightbrows.navhud.core.view.MainLayout
 import io.github.eightbrows.navhud.core.view.RebuildCounts
 import kotlinx.coroutines.delay
@@ -64,7 +67,6 @@ internal fun TrackColumn(
     SideEffect { RebuildCounts.track.incrementAndGet() }
     val start = replay.startMs
     val end = replay.endMs
-    var dragging by remember { mutableStateOf<Float?>(null) }
     val a = state.settings.buttonOpacityPct / 100f
     val trackH = Tuning.TRACK_BUTTON_HEIGHT_DP.dp
     val speedH = Tuning.REPLAY_SPEED_BUTTON_HEIGHT_DP.dp
@@ -84,14 +86,9 @@ internal fun TrackColumn(
             // 再生位置のスライダー: FILE のすぐ下から、再生のボタンのすぐ上まで
             MainLayout.TrackControl.SEEK -> if (start != null && end != null && end > start) {
                 val now = (state.nowMs ?: start).coerceIn(start, end)
-                val frac = dragging ?: ((now - start).toFloat() / (end - start))
                 VerticalSeekBar(
-                    fraction = frac,
-                    onDrag = { dragging = it },
-                    onRelease = {
-                        dragging?.let { onSeek(start + ((end - start) * it).toLong()) }
-                        dragging = null
-                    },
+                    nowFraction = (now - start).toFloat() / (end - start),
+                    onRelease = { drag -> drag.release(start, end)?.let(onSeek) },
                     alpha = a,
                     modifier = Modifier.weight(1f).width(SideButtonSize),
                 )
@@ -118,18 +115,25 @@ internal fun TrackColumn(
 
 /**
  * 縦の再生位置のスライダー: 下が始まり（0）、上が終わり（1）。つまみを上へ動かすと先へ進む。触った所へすぐ動き、
- * 動かしている間は onDrag、指を離したら onRelease（そこでシークする）。幅いっぱいが触れる範囲（線は細く、つまみは大きめ）。
+ * 指を離したら onRelease（最後に動かした所でシークする。core の SeekDrag）。幅いっぱいが触れる範囲（線は細く、つまみは大きめ）。
+ * 指を動かしている間は、このスライダーを描き直すだけ（20261216-D08）: 指の位置は描くときに読むので、左の列もほかの部品も組み直さない
  */
 @Composable
 private fun VerticalSeekBar(
-    fraction: Float,
-    onDrag: (Float) -> Unit,
-    onRelease: () -> Unit,
+    nowFraction: Float,
+    onRelease: (SeekDrag) -> Unit,
     alpha: Float,
     modifier: Modifier = Modifier,
 ) {
-    val drag by rememberUpdatedState(onDrag)
+    val seek = remember { SeekDrag() }
+    // 指が動いた回数。描くときに読む（描き直すだけ）
+    var moved by remember { mutableIntStateOf(0) }
+    val drag: (Float) -> Unit = { f ->
+        seek.move(f)
+        moved++
+    }
     val release by rememberUpdatedState(onRelease)
+    val fraction = seek.shown(nowFraction)
     val density = LocalDensity.current
     val thumbR = with(density) { (Tuning.REPLAY_SEEK_THUMB_DP / 2).dp.toPx() }
     val track = with(density) { Tuning.REPLAY_SEEK_TRACK_DP.dp.toPx() }
@@ -138,6 +142,8 @@ private fun VerticalSeekBar(
     val off = HudColors.WpReached
     Canvas(
         modifier
+            // 自分の層: 指が動いて描き直すのは、このスライダーだけ（20261216-D08）
+            .graphicsLayer()
             // 「戻る」ジェスチャーを止める: スライダーの範囲だけ。Android が受け付けるのは片側の縦 200dp までなので、
             // 長いときはつまみを中心に 200dp（core の MainLayout.seekExclusion）
             .systemGestureExclusion { c ->
@@ -163,14 +169,17 @@ private fun VerticalSeekBar(
                     c.consume()
                     drag(fracAt(c.position.y))
                 }
-                release()
+                release(seek)
+                moved++
             }
         },
     ) {
+        // 指の位置（動かしている間）か今の再生位置。moved を読むので、指が動くと描き直す
+        val f = moved.let { seek.shown(nowFraction) }
         val x = size.width / 2
         val top = thumbR
         val bottom = size.height - thumbR
-        val y = bottom - (bottom - top) * fraction.coerceIn(0f, 1f)
+        val y = bottom - (bottom - top) * f.coerceIn(0f, 1f)
         // 線: 終わりまでの残りは暗いグレー、始まりから今までは UI の色。つまみは UI の色の丸
         drawLine(off.copy(alpha = off.alpha * alpha), Offset(x, top), Offset(x, bottom), strokeWidth = track, cap = StrokeCap.Round)
         drawLine(on.copy(alpha = on.alpha * alpha), Offset(x, y), Offset(x, bottom), strokeWidth = track, cap = StrokeCap.Round)
