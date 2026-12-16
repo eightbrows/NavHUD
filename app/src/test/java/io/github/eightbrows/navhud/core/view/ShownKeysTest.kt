@@ -1,10 +1,10 @@
 package io.github.eightbrows.navhud.core.view
 
+import io.github.eightbrows.navhud.core.TestSettings
 import io.github.eightbrows.navhud.core.FIX_T0
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.fixAt
 import io.github.eightbrows.navhud.core.model.HeadingSrc
-import io.github.eightbrows.navhud.core.nav.AltTapeConfig
 import io.github.eightbrows.navhud.core.nav.AltTapeState
 import io.github.eightbrows.navhud.core.nav.EtaMinutes
 import io.github.eightbrows.navhud.core.nav.FixStatus
@@ -16,7 +16,6 @@ import io.github.eightbrows.navhud.core.nav.PredictRingsState
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.StepsState
 import io.github.eightbrows.navhud.core.nav.TrackPoint
-import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.settings.editPreset
 import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
@@ -35,7 +34,8 @@ class ShownKeysTest {
     /** 時刻 12:00:00.100（ETA の残りは 16 分 10 秒） */
     private val now = FIX_T0 + 100
 
-    private val settings = NavSettings().editPreset { it.copy(altTape = AltTapeConfig.CAR.copy(on = true)) }
+    // 20261216-D10 までの初期値（高度の表示の部品が全部 ON）で確かめる
+    private val settings = TestSettings.BEFORE_D11.editPreset { it.copy(altTape = TestSettings.ALT_TAPE_CAR_BEFORE_D11.copy(on = true)) }
 
     /** HUD に描くものが多い状態: 自機・次の WP・ETA・高度の表示・軌跡 */
     private val base = NavState(

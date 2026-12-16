@@ -22,7 +22,8 @@ class SettingsFilterTest {
     @Test
     fun buttonsAndTagRules() {
         assertEquals(listOf(SettingsTag.LOOK, SettingsTag.WP, SettingsTag.ALT, SettingsTag.PREDICT), SettingsFilter.TAG_BUTTONS.map { it.tag })
-        assertEquals(listOf(SettingsState.CHANGED, SettingsState.EXPERIMENTAL, SettingsState.NEW), SettingsFilter.STATE_BUTTONS.map { it.state })
+        // 20261216-D11 に「試験・廃止予定」をなくした（当てはまる項目がなかった）
+        assertEquals(listOf(SettingsState.CHANGED, SettingsState.NEW), SettingsFilter.STATE_BUTTONS.map { it.state })
         val all = SettingsOutline.SECTIONS.flatMap { it.allItems }.toSet()
         for ((t, items) in SettingsFilter.TAG_ITEMS) {
             assertTrue("$t", items.isNotEmpty())
@@ -112,14 +113,9 @@ class SettingsFilterTest {
         assertEquals(setOf(SettingKey.UI_COLOR), SettingsFilter.changedItems(s.selectTravelMode(TravelMode.WALK), LanguageMode.SYSTEM, false))
         // 表示言語・開発者モードも、印と同じく変えた項目
         assertEquals(setOf(SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE), SettingsFilter.changedItems(NavSettings(), LanguageMode.ENGLISH, true))
-        // 試験・廃止予定: 20261216-D10 に予測の線（廃止予定）の囲みをなくしたので、今は 1 つもない（絞り込みのボタンは残す）
-        val ex = snap(state(SettingsState.EXPERIMENTAL))
-        assertEquals(emptySet<SettingKey>(), ex)
-        assertTrue(SettingsFilter.sections(ex).isEmpty())
-        // 名前に（廃止予定）が付いている項目はない（strings.xml）
+        // 名前に（廃止予定）が付いている項目はない（strings.xml。20261216-D11 に絞り込みのボタン「試験・廃止予定」もなくした）
         val deprecated = Regex("""<string name="([^"]+)">[^<]*廃止予定""").findAll(File("src/main/res/values-ja/strings.xml").readText()).map { it.groupValues[1] }.toList()
-        // （絞り込みのボタンの名前 filter_experimental は除く）
-        assertEquals(emptyList<String>(), deprecated.filter { !it.startsWith("filter_") })
+        assertEquals(emptyList<String>(), deprecated)
         // 新しい項目: NEW の項目だけ（開発者モードが OFF なら、開発者モードだけの項目は出さない）
         val new = SettingsFilter.newItems("20261212-R05")
         val alt3 = setOf(SettingKey.ALT_FILL, SettingKey.ALT_LABEL_SIZE, SettingKey.ALT_MARK_SIZE)
@@ -179,9 +175,12 @@ class SettingsFilterTest {
         // 覚えがない・知らない名前は数値の表示
         assertEquals(SettingsView.Section(SettingsSectionId.NUMBERS), SettingsFilter.decode(null))
         assertEquals(SettingsView.Section(SettingsSectionId.NUMBERS), SettingsFilter.decode("#nothing"))
+        // 20261216-D11 になくした絞り込み「試験・廃止予定」を選んだ覚えは、エラーにせず、初めて開いたときと同じ欄（数値の表示）
+        assertEquals(SettingsView.Section(SettingsOutline.DEFAULT_SECTION), SettingsFilter.decode("@experimental"))
+        assertEquals(SettingsView.Section(SettingsSectionId.NUMBERS), SettingsFilter.decode(" @experimental "))
         // 全部の選び方が行って戻る
         val all = SettingsSectionId.entries.map { SettingsView.Section(it) } + SettingsFilter.TAG_BUTTONS + SettingsFilter.STATE_BUTTONS
-        assertEquals(14 + 4 + 3, all.size)
+        assertEquals(14 + 4 + 2, all.size)
         for (v in all) assertEquals(v, SettingsFilter.decode(SettingsFilter.encode(v)))
         assertEquals(all.size, all.map { SettingsFilter.encode(it) }.toSet().size)
         assertEquals("#look", SettingsFilter.encode(tag(SettingsTag.LOOK)))

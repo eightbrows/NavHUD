@@ -1,5 +1,6 @@
 package io.github.eightbrows.navhud.core.nav
 
+import io.github.eightbrows.navhud.core.TestSettings
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.fixSec
 import io.github.eightbrows.navhud.core.model.Waypoint
@@ -17,6 +18,7 @@ import io.github.eightbrows.navhud.core.view.HudSceneBuilder
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.core.view.PredictRingKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -33,7 +35,8 @@ class PredictKeepWpRingTest {
     private val rect = HudRect(0f, 0f, 720f, 1280f)
 
     private fun engine(mode: TravelMode = TravelMode.CAR, display: DisplayMode = DisplayMode.ARC, f: (PresetValues) -> PresetValues = { it }): NavEngine =
-        NavEngine(NavSettings(displayMode = display).selectTravelMode(mode).editPreset { f(it.copy(predictRings = true)) }, zone, SourceKind.REPLAY)
+        // 20261216-D10 までの初期値（自動車 30・60・120 分・1 本残す環 ON）で確かめる（D11 に実機の設定を初期値にした）
+        NavEngine(TestSettings.BEFORE_D11.copy(displayMode = display).selectTravelMode(mode).editPreset { f(it.copy(predictRings = true)) }, zone, SourceKind.REPLAY)
 
     /** 東へ v [m/s] で n 秒 */
     private fun goEast(e: NavEngine, n: Int, v: Double): NavState {
@@ -222,15 +225,16 @@ class PredictKeepWpRingTest {
         assertEquals(PredictRing(true, 240), car.predictRingSlots[3])
         assertEquals(PredictRing(false, 600), car.predictRingSlots[4])
         assertEquals(PredictRings.CAR.drop(5), car.predictRingSlots.drop(5))
-        assertTrue(car.predictKeepRing)
-        assertEquals(WpRingMode.OFF, car.wpRing)
-        // 1 本残す（初期値 ON）・次の WP の環（初期値 OFF）・6〜10 本目を変えると保存する。変えた所は 1 つずつ
+        // 自動車の初期値（20261216-D11 に実機の設定にした）: 1 本残す環 OFF・WP の環 中点中心
+        assertFalse(car.predictKeepRing)
+        assertEquals(WpRingMode.MID, car.wpRing)
+        // 1 本残す（自動車の初期値 OFF）・WP の環（自動車の初期値 中点中心）・6〜10 本目を変えると保存する。変えた所は 1 つずつ
         val c = NavSettings().editPreset { p ->
-            p.copy(predictKeepRing = false, wpRing = WpRingMode.OWN, predictRingSlots = p.predictRingSlots.mapIndexed { i, r -> if (i == 9) PredictRing(true, 180) else r })
+            p.copy(predictKeepRing = true, wpRing = WpRingMode.OWN, predictRingSlots = p.predictRingSlots.mapIndexed { i, r -> if (i == 9) PredictRing(true, 180) else r })
         }
         assertEquals(3, c.changedCount(TravelMode.CAR))
         val enc = SettingsCodec.encode(c)
-        assertEquals("false", enc["car.predictKeepRing"])
+        assertEquals("true", enc["car.predictKeepRing"])
         assertEquals("OWN", enc["car.wpRing"])
         assertEquals("true", enc["car.predictRing10On"])
         assertNull(enc["car.predictRing10Min"])

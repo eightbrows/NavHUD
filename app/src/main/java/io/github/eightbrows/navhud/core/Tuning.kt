@@ -398,6 +398,9 @@ object Tuning {
     val AIR_PREDICT_RING_MIN = listOf(5, 10, 20, 30, 60, 1, 2, 3, 15, 40)
     val PREDICT_RING_DEFAULT_ON = listOf(true, true, true) + List(PREDICT_RING_SLOTS - 3) { false }
 
+    /** 自動車の予測の距離環の ON / OFF（20261216-D11 に実機の設定にした）: 6・7 本目（5・10 分）だけ ON。前は 1〜3 本目（30・60・120 分） */
+    val CAR_PREDICT_RING_ON = List(PREDICT_RING_SLOTS) { it == 5 || it == 6 }
+
     /** 予測の距離環の線の太さ [dp] と破線（線・すき間 [dp]）。WP の破線（6 / 5dp）・次の WP への長い破線（18 / 12dp）とは違う、短い線と長いすき間 */
     const val PREDICT_RING_LINE_DP = 1.5f
     const val PREDICT_RING_DASH_ON_DP = 3f
@@ -405,6 +408,9 @@ object Tuning {
 
     /** 予測の距離環の文字の大きさ [%]（プリセットの値。距離環の数字の大きさに掛ける）: 初期値と選べる値（80〜150 の 10 刻み） */
     const val PREDICT_TEXT_DEFAULT_PCT = 100
+
+    /** 自動車の予測の距離環の文字の大きさ [%]（20261216-D11 に実機の設定にした。前は PREDICT_TEXT_DEFAULT_PCT） */
+    const val CAR_PREDICT_TEXT_PCT = 120
     val PREDICT_TEXT_CHOICES_PCT: List<Int> = (80..150 step 10).toList()
 
     /** 距離環に分: 分の上限（これより長くても「999 min」） */
@@ -459,10 +465,10 @@ object Tuning {
      */
     val ALT_TAPE_MANUAL_SPAN_CHOICES_M = listOf(10) + ALT_TAPE_SPAN_CHOICES_M
 
-    /** 自動車の初期値: 最小の幅 50 m・自動の秒数 30 秒・手動の幅 100 m・V/S の振れ幅 2 m/s */
+    /** 自動車の初期値: 最小の幅 50 m・自動の秒数 30 秒・手動の幅 20 m（20261216-D11 に実機の設定にした。前は 100 m）・V/S の振れ幅 2 m/s */
     const val CAR_ALT_TAPE_MIN_SPAN_M = 50
     const val CAR_ALT_TAPE_AUTO_SEC = 30
-    const val CAR_ALT_TAPE_SPAN_M = 100
+    const val CAR_ALT_TAPE_SPAN_M = 20
     const val CAR_ALT_TAPE_VS_FULL_MPS = 2.0
 
     /** 歩行の初期値: 最小の幅 20 m・自動の秒数 60 秒・手動の幅 50 m・V/S の振れ幅 0.5 m/s */
@@ -729,6 +735,9 @@ object Tuning {
     /** WP ボタン列の上下の余白（ボタンの高さ = 列の高さ − 2 × これ） */
     const val WP_STRIP_PADDING_V_DP = 3f
 
+    /** WP ボタン列のボタンの文字の大きさ [sp]（20261216-D11 に 12sp の 1.15 倍にした。列とボタンの高さは同じ） */
+    const val WP_STRIP_TEXT_SP = 12f * 1.15f
+
     /**
      * 読み込んだ結果のひとこと: 出しておく時間 [ms]、WP ボタン列の上の余白 [dp]、左の列・画面の右端との間 [dp]、
      * NO FIX のときの案内（同じ所に出す）との間 [dp]
@@ -783,9 +792,6 @@ object Tuning {
 
     /** ON（反転）のボタンの塗りの不透明度 = ボタンの不透明度 × これ（裏の地図の線が透けて見える） */
     const val BUTTON_ON_FILL_ALPHA = 0.5f
-
-    /** WP ボタン列の次の WP の塗りの不透明度 = ボタンの不透明度 × これ（20261216-D10。マゼンタで塗り、文字は黒） */
-    const val WP_NEXT_FILL_ALPHA = 1f
 
     /** ON（反転）のボタンの黒の文字に付ける、ボタンの色の細い縁取りの線の太さ [dp]（外に見えるのは半分） */
     const val BUTTON_ON_TEXT_OUTLINE_DP = 2f
@@ -848,6 +854,9 @@ object Tuning {
 
     /** 図形の大きさ [dp]: WP の印（ひし形の半径）/ 自機（三角の基準 / 方位なしの丸の半径） */
     const val WP_MARK_DP = 6f
+
+    /** 次の WP の印（塗らないひし形）の半径 [dp]: ほかの WP の 1.4 倍（20261216-D11。線の太さは同じ） */
+    const val WP_NEXT_MARK_DP = WP_MARK_DP * 1.4f
     const val OWN_SHIP_DP = 11f
     const val OWN_SHIP_CIRCLE_DP = 7f
 

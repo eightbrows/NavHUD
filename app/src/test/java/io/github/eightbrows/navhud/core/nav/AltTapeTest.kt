@@ -1,6 +1,7 @@
 package io.github.eightbrows.navhud.core.nav
 
 import io.github.eightbrows.navhud.core.TestGeo
+import io.github.eightbrows.navhud.core.TestSettings
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.markText
 import io.github.eightbrows.navhud.core.model.Fix
@@ -57,8 +58,9 @@ class AltTapeTest {
     private val cy = (frameTop + frameBottom) / 2
     private val h = frameBottom - frameTop
 
-    private fun cfg(f: (AltTapeConfig) -> AltTapeConfig = { it }) = f(AltTapeConfig.CAR.copy(on = true))
-    private fun settings(c: AltTapeConfig = cfg()) = NavSettings().editPreset { it.copy(altTape = c) }
+    // 部品・目盛りは 20261216-D10 までの自動車の初期値（全部 ON・自動。D11 に初期値を実機の設定にした）
+    private fun cfg(f: (AltTapeConfig) -> AltTapeConfig = { it }) = f(TestSettings.ALT_TAPE_CAR_BEFORE_D11.copy(on = true))
+    private fun settings(c: AltTapeConfig = cfg()) = TestSettings.BEFORE_D11.editPreset { it.copy(altTape = c) }
 
     /** 高度 alt・V/S [m/s]・AGL・幅 span・WP の標高で描くもの */
     private fun draw(
@@ -513,16 +515,23 @@ class AltTapeTest {
 
     @Test
     fun defaultsAndSaving() {
-        // 初期値: 全体 OFF、部品は ON（地面に近づいたときの色だけ OFF）、目盛り 自動
-        for (c in listOf(PresetValues.CAR.altTape, PresetValues.WALK.altTape, NavSettings().activePreset.altTape)) {
+        // 歩行の初期値: 全体 OFF、部品は ON（地面に近づいたときの色だけ OFF）、目盛り 自動
+        for (c in listOf(PresetValues.WALK.altTape, NavSettings().selectTravelMode(TravelMode.WALK).activePreset.altTape)) {
             assertFalse(c.on)
             assertTrue(c.tape && c.vsBar && c.arrow && c.wpMark && c.ground && c.sea && c.auto)
             assertFalse(c.warn)
             assertEquals(10, c.arrowSec)
             assertEquals(30, c.warnM)
         }
+        // 自動車の初期値（20261216-D11 に実機の設定にした）: 全体 ON、V/S のバーと矢印は OFF、地面に近づいたときの色は ON、目盛り 手動 20 m
+        for (c in listOf(PresetValues.CAR.altTape, NavSettings().activePreset.altTape)) {
+            assertTrue(c.on && c.tape && c.wpMark && c.ground && c.sea && c.warn)
+            assertFalse(c.vsBar || c.arrow || c.auto)
+            assertEquals(10, c.arrowSec)
+            assertEquals(30, c.warnM)
+        }
         val car = PresetValues.CAR.altTape
-        assertEquals(listOf(50, 30, 100), listOf(car.minSpanM, car.autoSec, car.spanM))
+        assertEquals(listOf(50, 30, 20), listOf(car.minSpanM, car.autoSec, car.spanM))
         assertEquals(2.0, car.vsFullMps, 1e-9)
         val walk = PresetValues.WALK.altTape
         assertEquals(listOf(20, 60, 50), listOf(walk.minSpanM, walk.autoSec, walk.spanM))
@@ -556,7 +565,7 @@ class AltTapeTest {
         val ten = NavSettings().editPreset { it.copy(altTape = it.altTape.copy(on = true, auto = false, spanM = 10)) }
         assertEquals("10", SettingsCodec.encode(ten)["car.altTapeSpanM"])
         assertEquals(10, SettingsCodec.decode(SettingsCodec.encode(ten)).activePreset.altTape.spanM)
-        for ((v, want) in listOf("5" to 10, "1" to 10, "0" to 10, "-20" to 10, "30" to 100, "20" to 20, "x" to 100)) {
+        for ((v, want) in listOf("5" to 10, "1" to 10, "0" to 10, "-20" to 10, "30" to 20, "100" to 100, "x" to 20)) {
             assertEquals(v, want, SettingsCodec.decode(enc + mapOf("car.altTapeSpanM" to v)).activePreset.altTape.spanM)
         }
         // 自動の最小の幅には 10 m を足さない
@@ -573,7 +582,7 @@ class AltTapeTest {
         assertEquals(15, SettingsOutline.ALT_TAPE_ITEMS.size)
         assertTrue(display.presetItems.containsAll(SettingsOutline.ALT_TAPE_ITEMS))
         // 全体 OFF: 全体のスイッチのほかは薄い（押せる）
-        val off = AltTapeConfig.CAR
+        val off = TestSettings.ALT_TAPE_CAR_BEFORE_D11
         assertFalse(SettingsOutline.altTapeDimmed(SettingKey.ALT_TAPE, off))
         assertTrue(SettingsOutline.ALT_TAPE_ITEMS.drop(1).all { SettingsOutline.altTapeDimmed(it, off) })
         // 全体 ON: 部品は薄くしない。使っていない値は薄い（自動なら手動の幅、地面に近づいたときの色が OFF なら警告の高さ）

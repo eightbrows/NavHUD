@@ -73,7 +73,11 @@ class TravelModeTest {
         )
         val m = SettingsCodec.decode(old)
         assertEquals(TravelMode.CUSTOM1, m.travelMode)
-        val p1 = PresetValues(100.0, false, 200.0, 20.0, true, 300.0, 50.0, 5)
+        // 移した値のほかは自動車の初期値（20261216-D11 から予測の距離環などは実機の設定。前はコンストラクタの初期値と同じだった）
+        val p1 = PresetValues.CAR.copy(
+            reachRadiusM = 100.0, sidePass = false, sidePassMaxM = 200.0, sidePassDepartM = 20.0, passDetection = true,
+            passMaxApproachM = 300.0, passDepartM = 50.0, passHoldSec = 5,
+        )
         assertEquals(p1, m.activePreset)
         assertEquals(listOf(p1, car, car), m.customPresets)
         // D06・D07 の「自動車」はそのまま（保存してあった値に関わらず推奨値）

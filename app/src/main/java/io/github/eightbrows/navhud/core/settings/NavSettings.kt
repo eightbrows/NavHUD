@@ -164,6 +164,14 @@ data class PresetValues(
             maxBearingAccDeg = Tuning.CAR_MAX_BEARING_ACC_DEG,
             gsAverageSec = Tuning.CAR_GS_AVERAGE_SEC,
             etaAverageSec = Tuning.CAR_ETA_AVERAGE_SEC,
+            // 20261216-D11: 実機の設定にした。予測の距離環 ON（5・10 分。画面に 1 本残す環は OFF・文字 120%）・WP の環 中点中心・
+            // 高度の表示 ON（AltTapeConfig.CAR）。地図の項目（国道 R1 10 km・県道 R1 5 km まで）は DEFAULT_MAP_ITEMS
+            predictRings = true,
+            predictRingSlots = PredictRings.CAR,
+            predictKeepRing = false,
+            predictTextPct = Tuning.CAR_PREDICT_TEXT_PCT,
+            wpRing = WpRingMode.MID,
+            altTape = AltTapeConfig.CAR,
         )
 
         /** 歩行の初期値（20261121-D01。調べ 20261119-D03-WALK の案。20261121-D03 で足した値は自動車と同じ） */
@@ -196,6 +204,8 @@ data class PresetValues(
             etaFactor = Tuning.WALK_ETA_FACTOR,
             // 20261210-D03: 高度の表示（全体はオフ）。目盛りの最小の幅 20 m・自動の秒数 60 秒・手動の幅 50 m・振れ幅 0.5 m/s
             altTape = AltTapeConfig.WALK,
+            // 20261216-D11: 実機の設定にした。予測の距離環 ON（5・10・15 分は前のまま）。地図の項目は自動車と同じ DEFAULT_MAP_ITEMS
+            predictRings = true,
         )
 
         /**
@@ -221,6 +231,8 @@ data class PresetValues(
             etaAverageSec = Tuning.AIR_ETA_AVERAGE_SEC,
             etaFactor = Tuning.AIR_ETA_FACTOR,
             trackDistanceM = Tuning.TRACK_HEADING_DISTANCE_MAX_M,
+            // 20261216-D11: 実機の設定にした。予測の距離環 ON（5・10・20 分は前のまま）
+            predictRings = true,
             predictRingSlots = PredictRings.AIR,
             altTape = AltTapeConfig.AIR,
             trackStepM = Tuning.AIR_TRACK_STEP_M,
@@ -319,12 +331,15 @@ data class NavSettings(
      */
     val trackWidthPct: Int = TRACK_WIDTH_DEFAULT_PCT,
     /**
-     * 通った跡の色（20261216-D03）: LIVE の軌跡と、REPLAY の再生済みの部分の線。初期値は地図の色（薄い）（今までの色）。
-     * 読み込んだ軌跡の全体の線は trackColor のまま
+     * 通った跡の色（20261216-D03）: LIVE の軌跡と、REPLAY の再生済みの部分の線。初期値はオレンジ（20261216-D11 に実機の設定にした。
+     * 前は地図の色（薄い））。読み込んだ軌跡の全体の線は trackColor のまま
      */
-    val trailColor: TrackColor = TrackColor.MAP,
-    /** 通った跡の線の太さ [%]（20261216-D04）: REPLAY の再生済みの部分と LIVE の軌跡。選べる値は trackWidthPct と同じ */
-    val trailWidthPct: Int = TRACK_WIDTH_DEFAULT_PCT,
+    val trailColor: TrackColor = TrackColor.ORANGE,
+    /**
+     * 通った跡の線の太さ [%]（20261216-D04）: REPLAY の再生済みの部分と LIVE の軌跡。選べる値は trackWidthPct と同じ。
+     * 初期値は 150（太い。20261216-D11 に実機の設定にした。前は 100）
+     */
+    val trailWidthPct: Int = TRAIL_WIDTH_DEFAULT_PCT,
     /** 距離環の数字の大きさ [%]。Tuning.RING_LABEL_SP（10sp）を 100% として 100 / 125 / 150 / 175 / 200 */
     val ringLabelScalePct: Int = Tuning.RING_LABEL_SCALE_DEFAULT_PCT,
     /**
@@ -355,16 +370,17 @@ data class NavSettings(
 
     companion object {
         /**
-         * 背景地図の項目の初期値（20261025-D01 で実機の設定に合わせた）: 海岸線・県境・高速道路・新幹線・河川と湖沼・航路は「〜100k」、
-         * 国道は「〜25k」、市町村界は「〜5k」、その他の自動車専用道路・県道・在来線は OFF。
+         * 背景地図の項目の初期値（自動車・歩行。20261025-D01 で実機の設定に合わせた）: 海岸線・県境・高速道路・新幹線・河川と湖沼・航路は「〜100k」、
+         * 国道は「〜10k」、市町村界・県道は「〜5k」、その他の自動車専用道路・在来線は OFF。
+         * 20261216-D11 に実機の設定にした（国道は「〜25k」から「〜10k」、県道は OFF から「〜5k」）。
          * 前（20261021-D01〜20261024-D09）は高速道路・国道が「〜100k」、ほかは OFF
          */
         val DEFAULT_MAP_ITEMS: Map<MapItem, MapRange> = MapItem.entries.associateWith {
             when (it) {
                 MapItem.COASTLINE, MapItem.PREF_BOUNDARY, MapItem.MOTORWAY, MapItem.SHINKANSEN, MapItem.WATER, MapItem.FERRY -> MapRange.UPTO_100KM
-                MapItem.NATIONAL_ROAD -> MapRange.UPTO_25KM
-                MapItem.MUNI_BOUNDARY -> MapRange.UPTO_5KM
-                MapItem.OTHER_MOTORWAY, MapItem.PREF_ROAD, MapItem.RAILWAY -> MapRange.OFF
+                MapItem.NATIONAL_ROAD -> MapRange.UPTO_10KM
+                MapItem.MUNI_BOUNDARY, MapItem.PREF_ROAD -> MapRange.UPTO_5KM
+                MapItem.OTHER_MOTORWAY, MapItem.RAILWAY -> MapRange.OFF
             }
         }
         /**
@@ -375,9 +391,13 @@ data class NavSettings(
             if (it == LandmarkItem.AIRPORT_AREA) MapRange.UPTO_5KM else MapRange.UPTO_100KM
         }
 
-        /** 航空機の地図の線（20261212-D08）: 自動車の初期値から、市区町村の境・国道は詳細のときだけ（空から見て目印になる線を残す） */
+        /**
+         * 航空機の地図の線（20261212-D08）: 自動車の初期値から、市区町村の境・国道は詳細のときだけ（空から見て目印になる線を残す）。
+         * 県道は OFF（20261216-D11 に自動車の県道を「〜5k」にしたが、航空機は前のまま）
+         */
         val AIR_MAP_ITEMS: Map<MapItem, MapRange> = DEFAULT_MAP_ITEMS + mapOf(
             MapItem.NATIONAL_ROAD to MapRange.UPTO_10KM,
+            MapItem.PREF_ROAD to MapRange.OFF,
         )
 
         /** 航空機のランドマーク（20261212-D08）: 空港・滑走路・山頂は全部 R1 100 km まで、空港の敷地は R1 25 km まで */
@@ -388,8 +408,11 @@ data class NavSettings(
         val MAP_LINE_LEVELS = 1..Tuning.BASEMAP_WIDTH_FACTORS.size
         /** 背景地図の線の太さ・明るさ、ランドマークの明るさの、掛ける数が 1（もとの太さ・色）の段 */
         const val MAP_LINE_DEFAULT_LEVEL = 4
-        /** 設定の初期値（20261025-D01 で実機の設定に合わせた。前はどれも 4）: 線の太さ 2・線の明るさ 3・ランドマークの明るさ 3 */
-        const val DEFAULT_MAP_LINE_WIDTH = 2
+        /**
+         * 設定の初期値（20261025-D01 で実機の設定に合わせた。前はどれも 4）: 線の太さ 4・線の明るさ 3・ランドマークの明るさ 3
+         * （線の太さは 20261216-D11 に実機の設定の 4 にした。前は 2）
+         */
+        const val DEFAULT_MAP_LINE_WIDTH = 4
         const val DEFAULT_MAP_LINE_BRIGHTNESS = 3
         const val DEFAULT_LANDMARK_BRIGHTNESS = 3
         val WP_BUTTONS_MAX_RANGE = 3..6
@@ -478,6 +501,9 @@ data class NavSettings(
         /** 軌跡の線の太さ [%] の選べる値と初期値（20261216-D03。細い・ふつう・太い・とても太い。読み込んだ軌跡と通った跡で同じ） */
         val TRACK_WIDTH_CHOICES_PCT = listOf(70, 100, 150, 200)
         const val TRACK_WIDTH_DEFAULT_PCT = 100
+
+        /** 通った跡の線の太さの初期値（20261216-D11。読み込んだ軌跡は TRACK_WIDTH_DEFAULT_PCT のまま） */
+        const val TRAIL_WIDTH_DEFAULT_PCT = 150
 
         /** WP を通り過ぎてから縮尺を変えるまで [秒] の選べる値 */
         val AUTO_HOLD_AFTER_WP_CHOICES_SEC = listOf(0, 5, 10, 15, 20, 30, 60)

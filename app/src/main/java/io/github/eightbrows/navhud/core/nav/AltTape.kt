@@ -29,8 +29,19 @@ data class AltTapeConfig(
     val warnM: Int = Tuning.ALT_TAPE_WARN_M,
 ) {
     companion object {
-        /** 自動車の初期値: 全体 OFF・部品は ON（地面に近づいたときの色だけ OFF）・目盛り 自動・最小 50 m・30 秒・手動 100 m・矢印 10 秒・振れ幅 2 m/s・警告 30 m */
-        val CAR = AltTapeConfig()
+        /**
+         * 自動車の初期値（20261216-D11 に実機の設定にした）: 全体 ON・V/S のバーと矢印は OFF・ほかの部品と地面に近づいたときの色は ON・
+         * 目盛り 手動 20 m（自動の最小 50 m・30 秒）・矢印 10 秒・振れ幅 2 m/s・警告 30 m。
+         * 前は 全体 OFF・部品は ON（地面に近づいたときの色だけ OFF）・目盛り 自動・手動 100 m
+         */
+        val CAR = AltTapeConfig(
+            // 20261216-D11: 実機の設定にした（全体 ON・V/S のバーと矢印は OFF・地面に近づいたときの色 ON・目盛りは手動 20 m）
+            on = true,
+            vsBar = false,
+            arrow = false,
+            warn = true,
+            auto = false,
+        )
 
         /** 歩行の初期値: 自動車と同じで、最小 20 m・60 秒・手動 50 m・振れ幅 0.5 m/s */
         val WALK = AltTapeConfig(

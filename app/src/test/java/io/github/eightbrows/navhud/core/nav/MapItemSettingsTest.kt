@@ -22,11 +22,12 @@ class MapItemSettingsTest {
         val d = NavSettings()
         assertTrue(d.baseMap)
         // 線（20261025-D01 で実機の設定に合わせた）: 海岸線・県境・高速道路・新幹線・河川と湖沼・航路は「〜100k」、国道は「〜25k」、
-        // 市町村界は「〜5k」、その他の自動車専用道路・県道・在来線は OFF（前は高速道路・国道が「〜100k」、ほかは OFF）
+        // 市町村界は「〜5k」、その他の自動車専用道路・県道・在来線は OFF（前は高速道路・国道が「〜100k」、ほかは OFF）。
+        // 20261216-D11 に実機の設定にした: 国道は「〜10k」、県道は「〜5k」
         val expected = mapOf(
             MapItem.COASTLINE to MapRange.UPTO_100KM, MapItem.PREF_BOUNDARY to MapRange.UPTO_100KM, MapItem.MUNI_BOUNDARY to MapRange.UPTO_5KM,
-            MapItem.MOTORWAY to MapRange.UPTO_100KM, MapItem.OTHER_MOTORWAY to MapRange.OFF, MapItem.NATIONAL_ROAD to MapRange.UPTO_25KM,
-            MapItem.PREF_ROAD to MapRange.OFF, MapItem.SHINKANSEN to MapRange.UPTO_100KM, MapItem.RAILWAY to MapRange.OFF,
+            MapItem.MOTORWAY to MapRange.UPTO_100KM, MapItem.OTHER_MOTORWAY to MapRange.OFF, MapItem.NATIONAL_ROAD to MapRange.UPTO_10KM,
+            MapItem.PREF_ROAD to MapRange.UPTO_5KM, MapItem.SHINKANSEN to MapRange.UPTO_100KM, MapItem.RAILWAY to MapRange.OFF,
             MapItem.WATER to MapRange.UPTO_100KM, MapItem.FERRY to MapRange.UPTO_100KM,
         )
         assertEquals(MapItem.entries.toSet(), expected.keys)
@@ -48,8 +49,8 @@ class MapItemSettingsTest {
             assertEquals(item.name, if (item == LandmarkItem.AIRPORT_AREA) MapRange.UPTO_5KM else MapRange.UPTO_100KM, d.landmarkRangeOf(item))
         }
         assertEquals(3, d.landmarkBrightness)
-        // 線の太さは 2、明るさは 3（20261025-D01 から。前はどちらも掛ける数が 1 の段 4）。選べるのは 1〜6
-        assertEquals(2, d.mapLineWidth)
+        // 線の太さは 4（20261216-D11 に実機の設定にした。20261025-D01〜D10 は 2）、明るさは 3（20261025-D01 から。前はどちらも掛ける数が 1 の段 4）。選べるのは 1〜6
+        assertEquals(4, d.mapLineWidth)
         assertEquals(3, d.mapLineBrightness)
         assertEquals(4, NavSettings.MAP_LINE_DEFAULT_LEVEL)
         assertEquals(1..6, NavSettings.MAP_LINE_LEVELS)

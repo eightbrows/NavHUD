@@ -69,7 +69,8 @@ class NavEngineTest {
         assertEquals(RangeAuto.ALL_STEPS_KM, s.activePreset.rangeStepsKm)
         assertEquals(DisplayMode.ARC, s.displayMode)
         assertEquals(OwnshipPosition.NEAR_CENTER, s.ownshipPosition)
-        assertEquals(2, s.mapLineWidth)
+        // 線の太さは 20261216-D11 に実機の設定の 4 にした
+        assertEquals(4, s.mapLineWidth)
         assertEquals(3, s.mapLineBrightness)
         assertEquals(3, s.landmarkBrightness)
         assertEquals(5, s.wpButtonsMax)

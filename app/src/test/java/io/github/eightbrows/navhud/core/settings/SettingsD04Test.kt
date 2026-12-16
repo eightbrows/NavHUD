@@ -20,11 +20,11 @@ class SettingsD04Test {
             listOf("MAP", "WHITE", "YELLOW", "CYAN", "GREEN", "AMBER", "ORANGE", "BLUE", "LAVENDER"),
             TrackColor.entries.map { it.name },
         )
-        // 初期値は今のまま（読み込んだ軌跡は黄、通った跡は地図の色（薄い））。太さはどちらもふつう
+        // 初期値: 読み込んだ軌跡は黄・太さふつう。通った跡はオレンジ・太い（20261216-D11 に実機の設定にした。前は地図の色（薄い）・ふつう）
         assertEquals(TrackColor.YELLOW, def.trackColor)
-        assertEquals(TrackColor.MAP, def.trailColor)
+        assertEquals(TrackColor.ORANGE, def.trailColor)
         assertEquals(100, def.trackWidthPct)
-        assertEquals(100, def.trailWidthPct)
+        assertEquals(150, def.trailWidthPct)
         assertEquals(300, def.backgroundGpsSec)
         assertEquals(-1, NavSettings.BACKGROUND_GPS_UNLIMITED)
         assertTrue(NavSettings.BACKGROUND_GPS_UNLIMITED in NavSettings.BACKGROUND_GPS_CHOICES_SEC)
@@ -37,9 +37,10 @@ class SettingsD04Test {
             val read = SettingsCodec.decode(mapOf("trackColor" to old, "trackBrightnessPct" to "60"))
             assertEquals(old, read.trackColor.name)
             assertEquals(60, read.trackBrightnessPct)
-            assertEquals(TrackColor.MAP, read.trailColor)
+            // 保存のない通った跡は初期値（20261216-D11 からオレンジ・150%）
+            assertEquals(TrackColor.ORANGE, read.trailColor)
             assertEquals(100, read.trackWidthPct)
-            assertEquals(100, read.trailWidthPct)
+            assertEquals(150, read.trailWidthPct)
         }
     }
 
@@ -61,12 +62,12 @@ class SettingsD04Test {
         // 読めない値は初期値（D03 の名前も）
         val bad = SettingsCodec.decode(mapOf("trackWidthPct" to "120", "trailColor" to "PINK"))
         assertEquals(100, bad.trackWidthPct)
-        assertEquals(100, bad.trailWidthPct)
-        assertEquals(TrackColor.MAP, bad.trailColor)
+        assertEquals(150, bad.trailWidthPct)
+        assertEquals(TrackColor.ORANGE, bad.trailColor)
         // D03 の名前は設定の名前（保存のときに消す）。新しい保存には書かない
         assertTrue(SettingsCodec.isSettingsKey("trackWidthPct"))
-        val saved = SettingsCodec.encode(SettingsCodec.decode(mapOf("trackWidthPct" to "150")))
-        assertEquals(mapOf("trackLineWidthPct" to "150", "trailWidthPct" to "150"), saved.filterKeys { "Width" in it })
+        val saved = SettingsCodec.encode(SettingsCodec.decode(mapOf("trackWidthPct" to "200")))
+        assertEquals(mapOf("trackLineWidthPct" to "200", "trailWidthPct" to "200"), saved.filterKeys { "Width" in it })
     }
 
     @Test

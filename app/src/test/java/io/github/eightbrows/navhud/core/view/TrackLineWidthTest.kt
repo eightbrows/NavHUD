@@ -48,9 +48,9 @@ class TrackLineWidthTest {
             // 形は実線のまま
             assertEquals(setOf(LineDash.SOLID), (replay + live).map { it.dash }.toSet())
         }
-        // 初期値はちょうど今までの太さ（1・2・1.5 dp）
-        assertEquals(listOf(1f, 2f), trails(SourceKind.REPLAY, NavSettings()).map { it.widthDp })
-        assertEquals(listOf(1.5f), trails(SourceKind.LIVE, NavSettings()).map { it.widthDp })
+        // 初期値: 読み込んだ軌跡はちょうど今までの太さ（1 dp）、通った跡は 150%（20261216-D11 に実機の設定にした。前は 2・1.5 dp）
+        assertEquals(listOf(1f, 3f), trails(SourceKind.REPLAY, NavSettings()).map { it.widthDp })
+        assertEquals(listOf(2.25f), trails(SourceKind.LIVE, NavSettings()).map { it.widthDp })
     }
 
     @Test

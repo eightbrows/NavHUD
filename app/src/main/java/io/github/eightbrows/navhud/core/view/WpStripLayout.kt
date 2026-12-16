@@ -27,11 +27,11 @@ object WpStripLayout {
     fun trailingSlots(visible: Int): Int = (visible - 2).coerceAtLeast(0)
 
     /**
-     * ボタンの見た目（20261216-D10）。色は ui の HudColors で決める:
-     * - NEXT: 次の WP。マゼンタ（HudColors.Active）で塗り、文字は黒（塗りの不透明度 = ボタンの不透明度 × Tuning.WP_NEXT_FILL_ALPHA）
-     * - REACHED: 到達済み。UI の色の反転の塗り（前と同じ）
-     * - DISABLED: 無効。グレーの枠と文字（押せない）
-     * - ENABLED: そのほかの有効な WP。UI の色の枠と文字
+     * ボタンの種類（20261216-D10）。見た目は look、色は ui の HudColors で決める:
+     * - NEXT: 次の WP
+     * - REACHED: 到達済み
+     * - DISABLED: 無効（押せない）
+     * - ENABLED: そのほかの有効な WP
      */
     enum class Face { NEXT, REACHED, DISABLED, ENABLED }
 
@@ -40,5 +40,27 @@ object WpStripLayout {
         reached -> Face.REACHED
         index == next -> Face.NEXT
         else -> Face.ENABLED
+    }
+
+    /** ボタンの塗り: なし / ボタンの色をボタンの不透明度 × Tuning.BUTTON_ON_FILL_ALPHA で / 不透明（ボタンの不透明度によらない） */
+    enum class Fill { NONE, BUTTON, OPAQUE }
+
+    /** ボタンの文字: ボタンの色（黒の縁取り）/ 黒（ボタンの色の縁取り。反転）/ 白の太字（黒の縁取り） */
+    enum class TextLook { COLOR, DARK, WHITE_BOLD }
+
+    /** ボタンの見た目（枠はどれもボタンの色で、ボタンの不透明度に従う。文字もボタンの不透明度に従う） */
+    data class Look(val fill: Fill, val text: TextLook)
+
+    /**
+     * 種類ごとの見た目（20261216-D11）:
+     * - NEXT: 濃いマゼンタ（HudColors.WpNextFill）で不透明に塗り、枠はマゼンタ（HudColors.Active）、文字は白の太字
+     *   （D10 はマゼンタの塗りと黒の文字）
+     * - REACHED: UI の色の反転の塗り（前と同じ）
+     * - DISABLED: グレーの枠と文字、ENABLED: UI の色の枠と文字（前と同じ）
+     */
+    fun look(face: Face): Look = when (face) {
+        Face.NEXT -> Look(Fill.OPAQUE, TextLook.WHITE_BOLD)
+        Face.REACHED -> Look(Fill.BUTTON, TextLook.DARK)
+        Face.DISABLED, Face.ENABLED -> Look(Fill.NONE, TextLook.COLOR)
     }
 }

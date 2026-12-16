@@ -45,13 +45,14 @@ fun wpAt(
 
 /**
  * 基準点に自機がいる、HUD に描く状態（縮尺 2 km）。自機の位置は「標準」（24dp。座標をこの位置で確かめているため）。
- * settings を渡すと mode・position は使わない
+ * settings を渡すと mode・position は使わない。設定は 20261216-D10 までの初期値（TestSettings.BEFORE_D11。D11 に実機の設定を初期値にし、
+ * 自動車の高度の表示・予測の距離環・WP の環が ON になったので、描くものの位置を前と同じ値で確かめるため）
  */
 fun stateAt(
     wps: List<Waypoint> = emptyList(), next: Int? = null, mode: DisplayMode = DisplayMode.ARC,
     headingDeg: Float? = 0f, rangeM: Double = 2_000.0, noFix: Boolean = false, pan: PanView? = null,
     position: OwnshipPosition = OwnshipPosition.STANDARD,
-    settings: NavSettings = NavSettings(displayMode = mode, ownshipPosition = position),
+    settings: NavSettings = TestSettings.BEFORE_D11.copy(displayMode = mode, ownshipPosition = position),
 ) = NavState(
     nowMs = 0,
     fix = fixAt(0),

@@ -1,5 +1,6 @@
 package io.github.eightbrows.navhud.core.view
 
+import io.github.eightbrows.navhud.core.TestSettings
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.markText
@@ -39,7 +40,7 @@ class AltTapeTextTest {
         neg: AglNegative = AglNegative.ZERO, cfg: (AltTapeConfig) -> AltTapeConfig = { it },
     ) = NavState(
         fix = f, noFix = false, rangeM = 1000.0, altM = alt, aglM = agl, verticalSpeedMpm = vsMps * 60,
-        settings = NavSettings(altLabelPct = label, altMarkPct = mark, aglNegative = neg).editPreset { it.copy(altTape = cfg(AltTapeConfig.CAR.copy(on = true))) },
+        settings = NavSettings(altLabelPct = label, altMarkPct = mark, aglNegative = neg).editPreset { it.copy(altTape = cfg(TestSettings.ALT_TAPE_CAR_BEFORE_D11.copy(on = true))) },
         altTape = AltTapeState(span, agl?.let { alt - it }, wp),
     )
 

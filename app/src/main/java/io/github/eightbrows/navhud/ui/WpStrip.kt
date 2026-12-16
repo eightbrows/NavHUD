@@ -1,5 +1,7 @@
 package io.github.eightbrows.navhud.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +25,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,6 +34,9 @@ import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.view.RebuildCounts
 import io.github.eightbrows.navhud.core.view.WpStripLayout
 import io.github.eightbrows.navhud.core.view.WpStripLayout.Face
+import io.github.eightbrows.navhud.core.view.WpStripLayout.Fill
+import io.github.eightbrows.navhud.core.view.WpStripLayout.Look
+import io.github.eightbrows.navhud.core.view.WpStripLayout.TextLook
 import io.github.eightbrows.navhud.core.view.WpStripValues
 
 /**
@@ -37,7 +44,8 @@ import io.github.eightbrows.navhud.core.view.WpStripValues
  * WP の操作は FILE の WP タブ。WP リストがないときは空の列（高さは同じ）。
  * ボタンの幅は「見せる数」で決まる。次の WP が変わったら、それが中央に来るよう自動でスクロールする。
  * タップ = 到達済みの切替（到達済みは色反転、無効 WP はグレーで押せない）。長押し = その WP を地図の中心に（PAN）。
- * 次の WP はマゼンタで塗り、文字は黒（20261216-D10。前はマゼンタの枠と文字。見た目の決まりは core の WpStripLayout.face）。
+ * 次の WP は濃いマゼンタで不透明に塗り、枠はマゼンタ、文字は白の太字（20261216-D11。見た目の決まりは core の WpStripLayout.look）。
+ * 文字はどのボタンも Tuning.WP_STRIP_TEXT_SP（20261216-D11 に 12sp の 1.15 倍。列とボタンの高さは同じ）。
  */
 @Composable
 internal fun WpStrip(
@@ -86,8 +94,7 @@ internal fun WpStrip(
                     }
                     WpStripButton(
                         wp.name, itemWidth, color,
-                        inverted = face == Face.NEXT || face == Face.REACHED,
-                        fillAlpha = if (face == Face.NEXT) Tuning.WP_NEXT_FILL_ALPHA else Tuning.BUTTON_ON_FILL_ALPHA,
+                        look = WpStripLayout.look(face),
                         enabled = wp.enabled,
                         alpha = a,
                         onTap = { onToggleReached(i) },
@@ -106,10 +113,9 @@ internal fun WpStrip(
 private fun WpStripButton(
     text: String,
     width: Dp,
+    /** 枠（と COLOR の文字・BUTTON の塗り）の色 */
     color: Color,
-    inverted: Boolean,
-    /** 塗りの不透明度（ボタンの不透明度に掛ける。inverted のときだけ） */
-    fillAlpha: Float,
+    look: Look,
     enabled: Boolean,
     /** ボタンの不透明度（設定） */
     alpha: Float,
@@ -121,7 +127,16 @@ private fun WpStripButton(
         Modifier
             .width(width)
             .fillMaxHeight()
-            .overlayButton(color, inverted, alpha, shape, fillAlpha)
+            .then(
+                when (look.fill) {
+                    // 次の WP: 塗りはボタンの不透明度によらず不透明。枠はボタンの不透明度に従う
+                    Fill.OPAQUE -> Modifier
+                        .background(HudColors.WpNextFill, shape)
+                        .border(1.dp, color.copy(alpha = color.alpha * alpha), shape)
+                    Fill.BUTTON -> Modifier.overlayButton(color, inverted = true, alpha, shape)
+                    Fill.NONE -> Modifier.overlayButton(color, inverted = false, alpha, shape)
+                },
+            )
             .pointerInput(enabled, onTap, onLongPress) {
                 detectTapGestures(
                     onTap = { if (enabled) onTap() },
@@ -131,7 +146,13 @@ private fun WpStripButton(
             .padding(horizontal = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        OverlayButtonText(text, color, inverted, alpha, HudText.mono13.copy(fontSize = 12.sp))
+        val style = HudText.mono13.copy(fontSize = Tuning.WP_STRIP_TEXT_SP.sp)
+        when (look.text) {
+            // 白の太字（黒の縁取り）。ボタンの不透明度に従う
+            TextLook.WHITE_BOLD -> OutlinedText(AnnotatedString(text), style.copy(color = Color.White, fontWeight = FontWeight.Bold), Modifier.alpha(alpha))
+            TextLook.DARK -> OverlayButtonText(text, color, inverted = true, alpha, style)
+            TextLook.COLOR -> OverlayButtonText(text, color, inverted = false, alpha, style)
+        }
     }
 }
 

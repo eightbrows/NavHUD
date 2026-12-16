@@ -66,7 +66,7 @@ class PresetsTest {
         val s = NavSettings().editPreset {
             it.copy(
                 holdEnterKmh = 2, holdExitKmh = 8, trackDistanceM = 12,
-                mapItems = it.mapItems + (MapItem.RAILWAY to MapRange.UPTO_10KM) + (MapItem.PREF_ROAD to MapRange.UPTO_5KM),
+                mapItems = it.mapItems + (MapItem.RAILWAY to MapRange.UPTO_10KM) + (MapItem.PREF_ROAD to MapRange.UPTO_10KM),
                 landmarks = it.landmarks + (LandmarkItem.PEAK_LOW to MapRange.OFF),
             )
         }

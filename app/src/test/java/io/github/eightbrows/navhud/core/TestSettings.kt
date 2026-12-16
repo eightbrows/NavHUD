@@ -1,11 +1,16 @@
 package io.github.eightbrows.navhud.core
 
+import io.github.eightbrows.navhud.core.nav.AltTapeConfig
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
+import io.github.eightbrows.navhud.core.nav.PredictRing
+import io.github.eightbrows.navhud.core.nav.WpRingMode
 import io.github.eightbrows.navhud.core.settings.DisplayMode
 import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.settings.OwnshipPosition
+import io.github.eightbrows.navhud.core.settings.PresetValues
+import io.github.eightbrows.navhud.core.settings.TrackColor
 import io.github.eightbrows.navhud.core.settings.editPreset
 
 /** テスト用の設定。 */
@@ -55,4 +60,43 @@ object TestSettings {
         mapItems = MAP_ITEMS_BEFORE_1025_D01,
         landmarks = LANDMARKS_BEFORE_1025_D01,
     ) }
+    /** 20261216-D10 までの自動車の高度の表示（全体 OFF・部品は ON・目盛り 自動・手動の幅 100 m。D11 に実機の設定を初期値にした） */
+    val ALT_TAPE_CAR_BEFORE_D11 = AltTapeConfig(spanM = 100)
+
+    /** 20261216-D10 までの背景地図の項目の初期値（国道「〜25k」・県道 OFF） */
+    val MAP_ITEMS_BEFORE_D11: Map<MapItem, MapRange> = NavSettings.DEFAULT_MAP_ITEMS + mapOf(
+        MapItem.NATIONAL_ROAD to MapRange.UPTO_25KM,
+        MapItem.PREF_ROAD to MapRange.OFF,
+    )
+
+    /** 20261216-D10 までの自動車の予測の距離環の枠（30・60・120 分が ON） */
+    val CAR_RINGS_BEFORE_D11: List<PredictRing> =
+        Tuning.CAR_PREDICT_RING_MIN.zip(Tuning.PREDICT_RING_DEFAULT_ON) { m, on -> PredictRing(on, m) }
+
+    /**
+     * 20261216-D10 までの自動車・歩行・航空機の初期値（D11 に実機の設定を初期値にした。変わった項目だけ前の値に戻す）。
+     * 初期値を「ふつうの値」として使っていた動きのテストを、前と同じ値で確かめるために使う
+     */
+    val CAR_BEFORE_D11: PresetValues = PresetValues.CAR.copy(
+        predictRings = false,
+        predictRingSlots = CAR_RINGS_BEFORE_D11,
+        predictKeepRing = true,
+        predictTextPct = Tuning.PREDICT_TEXT_DEFAULT_PCT,
+        wpRing = WpRingMode.OFF,
+        altTape = ALT_TAPE_CAR_BEFORE_D11,
+        mapItems = MAP_ITEMS_BEFORE_D11,
+    )
+    val WALK_BEFORE_D11: PresetValues = PresetValues.WALK.copy(predictRings = false, mapItems = MAP_ITEMS_BEFORE_D11)
+    val AIR_BEFORE_D11: PresetValues = PresetValues.AIR.copy(predictRings = false)
+
+    /** 20261216-D10 までの初期値の設定（共通の値: 線の太さ 2・通った跡は地図の色で太さ 100%） */
+    val BEFORE_D11 = NavSettings(
+        mapLineWidth = 2,
+        trailColor = TrackColor.MAP,
+        trailWidthPct = 100,
+        carPreset = CAR_BEFORE_D11,
+        walkPreset = WALK_BEFORE_D11,
+        airPreset = AIR_BEFORE_D11,
+        customPresets = List(3) { CAR_BEFORE_D11 },
+    )
 }

@@ -602,7 +602,6 @@
     <string name="filter_tag_alt">#高度</string>
     <string name="filter_tag_predict">#予測</string>
     <string name="filter_changed">変えた項目</string>
-    <string name="filter_experimental">試験・廃止予定</string>
     <string name="filter_new">新しい項目</string>
     <string name="filter_none">当てはまる項目はありません</string>
     <string name="filter_count">絞り込み：%1$d 項目（値を変えても、選び直すまで出す項目は変わりません）</string>

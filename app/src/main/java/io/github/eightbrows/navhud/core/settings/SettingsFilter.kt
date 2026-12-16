@@ -1,7 +1,7 @@
 package io.github.eightbrows.navhud.core.settings
 
 /**
- * 設定画面の絞り込み（20261212-D09）。目次の下に、タグ（#見え方・#WP・#高度・#予測）と状態（変えた項目・試験・廃止予定・新しい項目）の
+ * 設定画面の絞り込み（20261212-D09）。目次の下に、タグ（#見え方・#WP・#高度・#予測）と状態（変えた項目・新しい項目）の
  * ボタンを並べる。目次の欄のボタンと絞り込みのボタンは、どれか 1 つだけを選ぶ（SettingsView）。最後に選んだものを覚える。
  * 絞り込みを選ぶと、合う項目だけを、もとの欄の名前の小見出しの下にまとめて出す（欄の並びは目次と同じ・欄の中の分けも今と同じ）。
  * 囲みの中は合う項目だけ。出す項目は選んだとき（画面を開いたときも）に決め（snapshot）、値を変えても選び直すまで変えない
@@ -12,9 +12,6 @@ enum class SettingsTag(val key: String) { LOOK("look"), WP("wp"), ALT("alt"), PR
 enum class SettingsState(val key: String) {
     /** 今の設定で初期値から変えている項目（共通の値と今のプリセットの値。「初期値から変えた」の印と同じ決まり） */
     CHANGED("changed"),
-
-    /** 小見出し「試験」の下の項目と、名前に（廃止予定）が付いた項目 */
-    EXPERIMENTAL("experimental"),
 
     /** NEW の印が付く項目（入った版が前に使っていた版より新しい） */
     NEW("new"),
@@ -48,16 +45,6 @@ object SettingsFilter {
 
     /** タグごとの項目（並びは設定画面のとおりでなくてよい。出すときは SECTIONS の並び） */
     val TAG_ITEMS: Map<SettingsTag, Set<SettingKey>> get() = SettingsTable.TAG_ITEMS
-
-    // ---- 試験・廃止予定 ----
-
-    /** 名前に（廃止予定）が付いた項目（20261216-D10 に予測の線の囲みをなくしたので、今はない） */
-    val DEPRECATED: Set<SettingKey> = emptySet()
-
-    /** 小見出し「試験」の下の項目（囲みの中も）と、廃止予定の項目 */
-    val EXPERIMENTAL: Set<SettingKey> by lazy {
-        SettingsOutline.SECTIONS.flatMap { s -> s.experimental.flatMap { listOf(it) + SettingsOutline.boxItems(it) } }.toSet() + DEPRECATED
-    }
 
     // ---- 入った版（NEW の印）----
 
@@ -130,7 +117,6 @@ object SettingsFilter {
         is SettingsView.Tag -> k in TAG_ITEMS.getValue(view.tag)
         is SettingsView.State -> when (view.state) {
             SettingsState.CHANGED -> k in changed
-            SettingsState.EXPERIMENTAL -> k in EXPERIMENTAL && k !in SettingsOutline.BOXES
             SettingsState.NEW -> k in newItems
         }
     }
@@ -166,7 +152,10 @@ object SettingsFilter {
 
     // ---- 最後に選んだものの覚え（20261212-D07 の「最後に選んだ欄」を広げた。保存の名前は前と同じ settingsSection）----
 
-    /** 保存の文字から読む（覚えがない・知らない名前なら SettingsOutline.DEFAULT_SECTION の欄） */
+    /**
+     * 保存の文字から読む（覚えがない・知らない名前なら SettingsOutline.DEFAULT_SECTION の欄）。
+     * 20261216-D11 になくした絞り込み「試験・廃止予定」（@experimental）も、知らない名前として DEFAULT_SECTION の欄にする
+     */
     fun decode(s: String?): SettingsView {
         val t = s?.trim().orEmpty()
         SettingsTag.entries.firstOrNull { "#" + it.key == t }?.let { return SettingsView.Tag(it) }

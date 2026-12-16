@@ -90,10 +90,24 @@ class SettingsFilesStoreTest {
         }
         lib.switchTo(SettingsLibrary.MINE, TravelMode.CAR)
         lib.save(lib.settingsOf(SettingsLibrary.MINE, TravelMode.CAR))
-        // 20261216-D10: なくした予測の線の値（walk.predictLine。見本の 3 つのファイルにある）だけは、書き直したときに消える。ほかは 1 バイトも変えない
-        val line = "    \"walk.predictLine\": \"true\",\n"
-        val expected = before.mapValues { (_, b) -> String(b, Charsets.UTF_8).replace(line, "").toByteArray(Charsets.UTF_8) }
-        assertEquals(3, before.count { (n, b) -> !b.contentEquals(expected.getValue(n)) })
+        // 20261216-D10: なくした予測の線の値（walk.predictLine。見本の 3 つのファイルにある）は、書き直したときに消える。
+        // 20261216-D11: 自動車の初期値を実機の設定にしたので、元が自動車のカスタムの 3 つ（予測の距離環 ON・文字 120%・WP の環 中点中心。
+        // 見本の 2 つのファイルにある）は初期値と同じになり、書き直したときに消える（読んだ値は同じ）。ほかは 1 バイトも変えない
+        val gone = listOf(
+            "    \"walk.predictLine\": \"true\",\n",
+            "    \"custom1.predictRings\": \"true\",\n",
+            "    \"custom1.predictTextPct\": \"120\",\n",
+            "    \"custom1.wpRing\": \"MID\",\n",
+        )
+        val expected = before.mapValues { (_, b) -> gone.fold(String(b, Charsets.UTF_8)) { t, l -> t.replace(l, "") }.toByteArray(Charsets.UTF_8) }
+        assertEquals(5, before.count { (n, b) -> !b.contentEquals(expected.getValue(n)) })
+        // 書き直しても、custom1 の値は前と同じ
+        for (id in listOf("f1797000004000", "f1797000007000")) {
+            val c1 = lib.settingsOf(id, TravelMode.CAR).presetOf(TravelMode.CUSTOM1)
+            assertTrue(c1.predictRings)
+            assertEquals(120, c1.predictTextPct)
+            assertEquals(io.github.eightbrows.navhud.core.nav.WpRingMode.MID, c1.wpRing)
+        }
         assertSameFiles(expected, bytesOf(root))
         assertEquals(mineBefore, b.mine)
         // 読み直しても同じ

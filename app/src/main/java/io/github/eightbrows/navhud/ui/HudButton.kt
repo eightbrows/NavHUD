@@ -92,9 +92,9 @@ internal fun hudButtonPadH(small: Boolean) = if (small) 8.dp else 10.dp
 internal fun hudButtonStyle(small: Boolean, textScale: Float = 1f) =
     HudText.mono13.copy(fontSize = (if (small) 12.sp else 13.sp) * textScale)
 
-internal fun Modifier.overlayButton(color: Color, inverted: Boolean, alpha: Float, shape: Shape, fillAlpha: Float = Tuning.BUTTON_ON_FILL_ALPHA): Modifier =
+internal fun Modifier.overlayButton(color: Color, inverted: Boolean, alpha: Float, shape: Shape): Modifier =
     border(1.dp, color.copy(alpha = color.alpha * alpha), shape)
-        .then(if (inverted) Modifier.background(color.copy(alpha = color.alpha * alpha * fillAlpha), shape) else Modifier)
+        .then(if (inverted) Modifier.background(color.copy(alpha = color.alpha * alpha * Tuning.BUTTON_ON_FILL_ALPHA), shape) else Modifier)
 
 /**
  * 地図に重ねるボタンの文字。ふだんは黒の縁取りを付けた文字。ON（反転）は黒の文字に、塗りが薄くても読めるよう

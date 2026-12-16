@@ -390,10 +390,10 @@ private fun HudPainter.drawScene(
         ),
     )
     // WP の印（ひし形）と文字（名前。次の WP は 距離・名前・方位）。文字は core が決めた位置（null なら描かない）。
-    // 次の WP は塗ったひし形 ◆（20261216-D10。大きさはほかの WP の ◇ と同じで、同じ縁の線も描く）
+    // 次の WP は塗らない ◇ のまま、ほかの WP の 1.4 倍の大きさ（20261216-D11。線の太さは同じ。D10 の塗った ◆ はやめた）
     fun wpMark(w: WpMark) {
         val c = HudColors.ofMap(w.ink)
-        val r = Tuning.WP_MARK_DP * density
+        val r = (if (w.next) Tuning.WP_NEXT_MARK_DP else Tuning.WP_MARK_DP) * density
         val path = HudPath().apply {
             moveTo(w.at.x, w.at.y - r)
             lineTo(w.at.x + r, w.at.y)
@@ -401,7 +401,6 @@ private fun HudPainter.drawScene(
             lineTo(w.at.x - r, w.at.y)
             close()
         }
-        if (w.next) drawPath(path, c)
         drawPath(path, c, st.stroke(bold, dash = if (w.dashed) st.dashed else null))
         w.nameAt?.let { drawLines(w.lines, it, w.linePx, c, WpLabelStyle) }
     }

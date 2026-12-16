@@ -52,13 +52,15 @@ class PredictRingsTest {
 
     @Test
     fun defaults() {
-        // 全体はどのプリセットも OFF。自動車 30・60・120 分（ON）・ほかは OFF、歩行 5・10・15 分（ON）・ほかは OFF（20261209-D03 から 10 本）
-        assertFalse(PresetValues.CAR.predictRings)
-        assertFalse(PresetValues.WALK.predictRings)
-        assertFalse(NavSettings().activePreset.predictRings)
+        // 全体はどのプリセットも ON（20261216-D11 に実機の設定にした。前は OFF）。自動車 5・10 分（6・7 本目。D11 から。前は 30・60・120 分）が ON・
+        // ほかは OFF、歩行 5・10・15 分（ON）・ほかは OFF（20261209-D03 から 10 本）
+        assertTrue(PresetValues.CAR.predictRings)
+        assertTrue(PresetValues.WALK.predictRings)
+        assertTrue(PresetValues.AIR.predictRings)
+        assertTrue(NavSettings().activePreset.predictRings)
         assertEquals(
-            listOf(PredictRing(true, 30), PredictRing(true, 60), PredictRing(true, 120), PredictRing(false, 240), PredictRing(false, 480))
-                + listOf(5, 10, 15, 90, 180).map { PredictRing(false, it) },
+            listOf(PredictRing(false, 30), PredictRing(false, 60), PredictRing(false, 120), PredictRing(false, 240), PredictRing(false, 480))
+                + listOf(PredictRing(true, 5), PredictRing(true, 10)) + listOf(15, 90, 180).map { PredictRing(false, it) },
             PresetValues.CAR.predictRingSlots,
         )
         assertEquals(
@@ -116,10 +118,10 @@ class PredictRingsTest {
         assertEquals(1.5 * 300 * 0.8, pr.rings[0].radiusM, 3.0)
         assertEquals(1.5 * 300, goEast(NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(predictRings = true, etaFactor = 1.0) }, zone, SourceKind.REPLAY), 30)
             .predictRings!!.rings[0].radiusM, 3.0)
-        // 全体が OFF（初期値）なら出さない
+        // 全体が OFF なら出さない
         assertNull(goEast(engine(on = false), 30).predictRings)
-        // 自動車: 30・60・120 分
-        assertEquals(listOf(30, 60, 120), goEast(engine(TravelMode.CAR), 30, 15.0).predictRings!!.rings.map { it.minutes })
+        // 自動車: 5・10 分（20261216-D11 から。前は 30・60・120 分）
+        assertEquals(listOf(5, 10), goEast(engine(TravelMode.CAR), 30, 15.0).predictRings!!.rings.map { it.minutes })
         // PAN 中も出す
         val e2 = engine()
         goEast(e2, 30)
@@ -188,13 +190,13 @@ class PredictRingsTest {
     fun settingsSaving() {
         // 初期値のままなら保存しない
         assertTrue(SettingsCodec.encode(NavSettings()).keys.none { "predictRing" in it })
-        // 変えた所: 全体 1・4 本目の ON と分で 3
+        // 変えた所: 全体 1・4 本目の ON と分で 3（全体は 20261216-D11 から初期値 ON なので OFF にする）
         val c = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { p ->
-            p.copy(predictRings = true, predictRingSlots = p.predictRingSlots.mapIndexed { k, r -> if (k == 3) PredictRing(true, 40) else r })
+            p.copy(predictRings = false, predictRingSlots = p.predictRingSlots.mapIndexed { k, r -> if (k == 3) PredictRing(true, 40) else r })
         }
         assertEquals(3, c.changedCount(TravelMode.WALK))
         val enc = SettingsCodec.encode(c)
-        assertEquals("true", enc["walk.predictRings"])
+        assertEquals("false", enc["walk.predictRings"])
         assertEquals("true", enc["walk.predictRing4On"])
         assertEquals("40", enc["walk.predictRing4Min"])
         assertNull(enc["walk.predictRing1Min"])

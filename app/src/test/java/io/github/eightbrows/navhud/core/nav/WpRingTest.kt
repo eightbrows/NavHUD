@@ -167,7 +167,8 @@ class WpRingTest {
         assertTrue(scene(settings(WpRingMode.OFF) { it.copy(predictRings = true) }, rings = PredictRingsState(10.0, emptyList())).wpRing.isEmpty())
         // エンジンから: 予測の距離環の全体が OFF のまま、どの形でも 1 つの環（1 本以上の弧）だけ。予測の距離環の中に WP の色の環はもうない
         fun engineScene(mode: WpRingMode): HudScene {
-            val s = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(wpRing = mode) }
+            // 予測の距離環は 20261216-D11 から初期値 ON なので OFF にする
+            val s = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(wpRing = mode, predictRings = false) }
             val e = NavEngine(s, zone, SourceKind.REPLAY)
             e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(400.0))))
             var st: NavState? = null
@@ -187,11 +188,13 @@ class WpRingTest {
 
     @Test
     fun defaultOffSavingAndSettingsScreen() {
-        // 初期値はどのプリセットも OFF
-        assertEquals(WpRingMode.OFF, PresetValues.CAR.wpRing)
+        // 初期値: 自動車は中点中心（20261216-D11 に実機の設定にした。前は OFF）、歩行・航空機は OFF
+        assertEquals(WpRingMode.MID, PresetValues.CAR.wpRing)
         assertEquals(WpRingMode.OFF, PresetValues.WALK.wpRing)
-        assertEquals(WpRingMode.OFF, NavSettings().activePreset.wpRing)
-        assertTrue(scene(NavSettings()).wpRing.isEmpty())
+        assertEquals(WpRingMode.OFF, PresetValues.AIR.wpRing)
+        assertEquals(WpRingMode.MID, NavSettings().activePreset.wpRing)
+        assertTrue(scene(NavSettings()).wpRing.isNotEmpty())
+        assertTrue(scene(NavSettings().selectTravelMode(TravelMode.WALK)).wpRing.isEmpty())
         // 保存して読み戻す（初期値から変えた所だけを書く）。プリセットの変えた所に 1 つ数える
         for (m in listOf(WpRingMode.OWN, WpRingMode.WP, WpRingMode.MID)) {
             val s = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(wpRing = m) }
@@ -222,9 +225,10 @@ class WpRingTest {
         // そうでなく WP 中心の環が ON → WP 中心
         assertEquals(WpRingMode.WP, read("walk.predictWpCenterRing" to "true").walkPreset.wpRing)
         assertEquals(WpRingMode.WP, read("walk.predictWpRing" to "false", "walk.predictWpCenterRing" to "true").walkPreset.wpRing)
-        // 両方 OFF → OFF。保存がない → 初期値（OFF）
+        // 両方 OFF → OFF。保存がない → 初期値（自動車は 20261216-D11 から中点中心、歩行は OFF）
         assertEquals(WpRingMode.OFF, read("car.predictWpRing" to "false", "car.predictWpCenterRing" to "false").carPreset.wpRing)
-        assertEquals(WpRingMode.OFF, read().carPreset.wpRing)
+        assertEquals(WpRingMode.MID, read().carPreset.wpRing)
+        assertEquals(WpRingMode.OFF, read().walkPreset.wpRing)
         // プリセットごと（カスタムも）
         assertEquals(WpRingMode.WP, read("custom1.predictWpCenterRing" to "true").customPresets[0].wpRing)
         // 新しい名前があれば、それを使う

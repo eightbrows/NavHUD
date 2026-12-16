@@ -21,8 +21,8 @@ object PredictRings {
     /** 何分後かの選べる値 [分] */
     val MIN_CHOICES: List<Int> = Tuning.PREDICT_RING_MIN_CHOICES
 
-    /** 自動車の初期値: 30・60・120 分を ON、ほか（240・480・5・10・15・90・180 分）は OFF */
-    val CAR: List<PredictRing> = Tuning.CAR_PREDICT_RING_MIN.zip(Tuning.PREDICT_RING_DEFAULT_ON) { m, on -> PredictRing(on, m) }
+    /** 自動車の初期値: 5・10 分（6・7 本目）を ON、ほか（30・60・120・240・480・15・90・180 分）は OFF（20261216-D11 に実機の設定にした。前は 30・60・120 分が ON） */
+    val CAR: List<PredictRing> = Tuning.CAR_PREDICT_RING_MIN.zip(Tuning.CAR_PREDICT_RING_ON) { m, on -> PredictRing(on, m) }
 
     /** 歩行の初期値: 5・10・15 分を ON、ほか（20・30・1・2・3・40・60 分）は OFF */
     val WALK: List<PredictRing> = Tuning.WALK_PREDICT_RING_MIN.zip(Tuning.PREDICT_RING_DEFAULT_ON) { m, on -> PredictRing(on, m) }

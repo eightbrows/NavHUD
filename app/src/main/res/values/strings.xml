@@ -604,7 +604,6 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="filter_tag_alt">#Altitude</string>
     <string name="filter_tag_predict">#Predict</string>
     <string name="filter_changed">Changed</string>
-    <string name="filter_experimental">Experimental / to be removed</string>
     <string name="filter_new">New</string>
     <string name="filter_none">No matching items</string>
     <string name="filter_count">Matching: %1$d (the list stays the same until you select again)</string>

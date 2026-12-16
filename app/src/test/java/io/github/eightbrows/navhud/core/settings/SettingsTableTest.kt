@@ -38,7 +38,7 @@ class SettingsTableTest {
     /** 値を変えた行は、読み書きしても同じ値に戻る（行の読み方と書き方が合っている） */
     @Test
     fun changedValueSurvivesWriteAndRead() {
-        val s = NavSettings().editPreset { it.copy(predictTextPct = 120, holdEnterKmh = 5, holdExitKmh = 9, etaFactor = 0.75) }
+        val s = NavSettings().editPreset { it.copy(predictTextPct = 130, holdEnterKmh = 5, holdExitKmh = 9, etaFactor = 0.75) }
             .copy(altLabelPct = 90, ringBrightnessPct = 40, displayMode = DisplayMode.NORTH_UP)
         val back = SettingsCodec.decode(SettingsCodec.encode(s))
         assertEquals(s, back)

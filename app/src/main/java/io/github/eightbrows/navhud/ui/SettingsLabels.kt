@@ -62,7 +62,6 @@ internal fun filterTitle(v: SettingsView): String = when (v) {
     is SettingsView.State -> stringResource(
         when (v.state) {
             SettingsState.CHANGED -> R.string.filter_changed
-            SettingsState.EXPERIMENTAL -> R.string.filter_experimental
             SettingsState.NEW -> R.string.filter_new
         },
     )

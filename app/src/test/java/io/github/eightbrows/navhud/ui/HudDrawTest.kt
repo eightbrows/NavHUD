@@ -1,5 +1,6 @@
 package io.github.eightbrows.navhud.ui
 
+import io.github.eightbrows.navhud.core.TestSettings
 import androidx.compose.ui.graphics.Color
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.fixAt
@@ -8,9 +9,7 @@ import io.github.eightbrows.navhud.core.io.baseMap
 import io.github.eightbrows.navhud.core.io.mapLine
 import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.nav.TrackPoint
-import io.github.eightbrows.navhud.core.nav.AltTapeConfig
 import io.github.eightbrows.navhud.core.nav.AltTapeState
-import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.settings.editPreset
 import io.github.eightbrows.navhud.core.stateAt
 import io.github.eightbrows.navhud.core.wpAt
@@ -117,7 +116,7 @@ class HudDrawTest {
      */
     @Test
     fun altitudeMarksAndTickLabelsAreDrawnLast() {
-        val settings = NavSettings().editPreset { it.copy(altTape = AltTapeConfig.CAR.copy(on = true)) }
+        val settings = TestSettings.BEFORE_D11.editPreset { it.copy(altTape = TestSettings.ALT_TAPE_CAR_BEFORE_D11.copy(on = true)) }
         val st = stateAt(listOf(wpAt("道の駅", 400.0, 300.0, ele = 520.0), wpAt("先", 900.0, -200.0)), next = 0, settings = settings)
             .copy(altM = 500.0, aglM = 80.0, verticalSpeedMpm = -120.0, altTape = AltTapeState(500, 420.0, 520.0))
         val s = HudSceneBuilder.build(st, rect, baseMap = map)

@@ -18,7 +18,8 @@ class SettingsD03Test {
     @Test
     fun defaults() {
         assertEquals(300, def.backgroundGpsSec)
-        assertEquals(TrackColor.MAP, def.trailColor)
+        // 通った跡の色は 20261216-D11 からオレンジ（実機の設定。前は地図の色）
+        assertEquals(TrackColor.ORANGE, def.trailColor)
         assertEquals(100, def.trackWidthPct)
         assertEquals(listOf(0, 300, 600, 1800, -1), NavSettings.BACKGROUND_GPS_CHOICES_SEC)
         assertEquals(listOf(70, 100, 150, 200), NavSettings.TRACK_WIDTH_CHOICES_PCT)
@@ -34,12 +35,12 @@ class SettingsD03Test {
         val read = SettingsCodec.decode(old)
         assertEquals(20, read.noFixTimeoutSec)
         assertEquals(300, read.backgroundGpsSec)
-        assertEquals(TrackColor.MAP, read.trailColor)
+        assertEquals(TrackColor.ORANGE, read.trailColor)
         assertEquals(100, read.trackWidthPct)
         // 読めない・選べない値は初期値（D04 からシアンは選べる）
         val bad = SettingsCodec.decode(old + mapOf("backgroundGpsSec" to "90", "trailColor" to "PINK", "trackWidthPct" to "120"))
         assertEquals(300, bad.backgroundGpsSec)
-        assertEquals(TrackColor.MAP, bad.trailColor)
+        assertEquals(TrackColor.ORANGE, bad.trailColor)
         assertEquals(100, bad.trackWidthPct)
     }
 
@@ -50,9 +51,9 @@ class SettingsD03Test {
             assertEquals("$sec $c $w", s, SettingsCodec.decode(SettingsCodec.encode(s)))
         }
         // 保存の名前と書き方
-        val m = SettingsCodec.encode(def.copy(backgroundGpsSec = 0, trailColor = TrackColor.ORANGE, trackWidthPct = 200))
+        val m = SettingsCodec.encode(def.copy(backgroundGpsSec = 0, trailColor = TrackColor.LAVENDER, trackWidthPct = 200))
         assertEquals("0", m["backgroundGpsSec"])
-        assertEquals("ORANGE", m["trailColor"])
+        assertEquals("LAVENDER", m["trailColor"])
         assertEquals("200", m["trackLineWidthPct"])
         assertEquals("-1", SettingsCodec.encode(def.copy(backgroundGpsSec = -1))["backgroundGpsSec"])
     }

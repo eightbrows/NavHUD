@@ -178,6 +178,12 @@ object HudColors {
     /** 次の WP とそこへの線 */
     val Active = Color(0xFFFF4FD8)
 
+    /**
+     * WP ボタン列の次の WP のボタンの塗り（20261216-D11）: 濃いマゼンタ。ボタンの不透明度によらず不透明に塗る
+     * （枠は Active、文字は白の太字で、どちらもボタンの不透明度に従う）
+     */
+    val WpNextFill = Color(0xFFA3007F)
+
     /** 有効な WP（テーマ）: UI の色（WP ボタン列） */
     val Wp: Color get() = palette.wp
 

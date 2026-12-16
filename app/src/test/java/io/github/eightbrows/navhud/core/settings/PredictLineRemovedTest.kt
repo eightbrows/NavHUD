@@ -56,7 +56,7 @@ class PredictLineRemovedTest {
         val json = """
             { "kind": "NavHUD-settings", "fileFormat": 2, "name": "前の版", "shortName": "前", "comment": "",
               "settings": { "settingsFormat": "2", "walk.etaFactor": "0.5", "walk.predictLine": "true", "car.predictLengthSec": "45",
-                "car.predictRings": "true" } }
+                "car.predictRings": "false" } }
         """.trimIndent()
         val r = SettingsFileJson.read(json.toByteArray())
         assertTrue("$r", r is SettingsFileRead.Ok)
@@ -64,10 +64,10 @@ class PredictLineRemovedTest {
         assertTrue(SettingsCodec.importIssues(doc.values).isEmpty())
         val s = SettingsCodec.decode(doc.values + ("settingsFormat" to "2"))
         assertEquals(0.5, s.walkPreset.etaFactor, 0.0)
-        assertTrue(s.carPreset.predictRings)
+        assertFalse(s.carPreset.predictRings)
         val again = SettingsFileJson.write(doc.copy(values = SettingsCodec.encode(s) - "settingsFormat" - "travelMode"))
         assertFalse(again.contains("predictLine"))
         assertFalse(again.contains("predictLengthSec"))
-        assertTrue(again.contains("\"car.predictRings\": \"true\""))
+        assertTrue(again.contains("\"car.predictRings\": \"false\""))
     }
 }
