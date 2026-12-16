@@ -986,8 +986,13 @@ object Tuning {
     /** 位置のサービスの通知の「あと 1:45 で停止」の刻み [秒]（20261216-D04。残りをこの刻みに切り上げ、変わるときだけ通知を直す） */
     const val GPS_NOTICE_STEP_SEC = 15
 
-    /** 上部バーの記録のボタンを押せないとき（REPLAY）の薄さ（ボタンの不透明度に掛ける。20261216-D04） */
-    const val REC_DISABLED_ALPHA = 0.4f
+    /** 上部バーの記録のボタンの印の大きさ（文字の大きさに掛ける）と、印と時間の間 [dp]（20261216-D05） */
+    const val REC_ICON_SCALE = 0.85f
+    const val REC_ICON_GAP_DP = 4f
+
+    /** 一時停止の印の縦線の太さと間（印の幅に掛ける。間は線の太さ以上。20261216-D05） */
+    const val REC_PAUSE_BAR = 0.3f
+    const val REC_PAUSE_GAP = 0.4f
 
     /** リプレイの刻み（この間に来た Fix をまとめて入れ、画面を1回更新する）[ms]。再生していない間は刻まない */
     const val REPLAY_POLL_MS = 50L

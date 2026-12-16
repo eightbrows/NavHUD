@@ -265,7 +265,7 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="track_smooth">Track smoothing</string>
     <string name="track_smooth_note">Averages nearby points on the drawn line only, to reduce GPS zigzag. Larger is smoother (corners round off a little). Your own trail settles three times this distance behind you. Not used for the log or any calculation</string>
     <string name="trail_color">Passed trail color</string>
-    <string name="trail_color_note">Your own trail in LIVE and the replayed part in REPLAY. Using the same color as the loaded track makes the replayed part hard to tell from the rest in REPLAY.</string>
+    <string name="trail_color_note">Your own trail in LIVE and the replayed part in REPLAY. Using the same color as the loaded track makes the replayed part hard to tell from the rest in REPLAY.\nCyan is hard to tell from the predicted range rings.</string>
     <string name="color_map_dim">Map color (dim)</string>
     <string name="trail_width">Passed trail width</string>
     <string name="trail_width_note">The replayed part in REPLAY and your own trail in LIVE</string>
@@ -278,9 +278,9 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="track_width_normal">Normal</string>
     <string name="track_width_thick">Thick</string>
     <string name="track_width_thicker">Extra thick</string>
-    <string name="background_gps">Keep position after leaving the app</string>
-    <string name="background_gps_note">Briefly switching apps (to check mail, say) keeps the position ready when you come back. Longer uses more battery.\nUnlimited keeps getting the position until you close the app, and uses battery.</string>
-    <string name="background_gps_off">Off</string>
+    <string name="background_gps">Position after leaving the screen</string>
+    <string name="background_gps_note">How long the position keeps being acquired after you switch to the home screen or another app.</string>
+    <string name="background_gps_off">None</string>
     <string name="track_smooth_off">Off</string>
     <string name="track_distance">Distance for the direction</string>
     <string name="track_distance_note">Direction from the point walked this far back to the current position. Lengthens automatically when position accuracy is poor (up to %1$d m)</string>
@@ -633,10 +633,14 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="dev_versions_none">none</string>
     <string name="dev_versions_first">none (first install)</string>
     <!-- Location service notification (20261216-D04) -->
-    <string name="notif_background_left">Getting position in background (stops in %1$s)</string>
-    <string name="notif_background_unlimited">Getting position in background (until you stop it)</string>
     <string name="notif_recording">Recording</string>
     <string name="notif_record_paused">Recording paused</string>
+    <string name="notif_no_record">Not recording</string>
+    <string name="notif_until_exit">until you tap Exit</string>
+    <string name="notif_left">stops in %1$s</string>
+    <string name="notif_separator">" · "</string>
+    <string name="rec_start">Start recording</string>
+    <string name="rec_live_only">Recording is available in LIVE only</string>
     <string name="notif_exit">Exit</string>
     <!-- Track recording (20261216-D04) -->
     <string name="rec_menu_title">Track recording</string>

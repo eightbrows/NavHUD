@@ -199,8 +199,8 @@ object HudColors {
     /** NO FIX 中の最後の値 */
     val Stale = Color(0xFF6E6E6E)
 
-    /** 上部バーの記録のボタンの、記録していないときの灰色（20261216-D04。記録中は Warning の赤、一時停止中は Caution の黄） */
-    val RecIdle = Color(0xFF9A9A9A)
+    /** 上部バーの記録のボタンの、記録していないときの暗い灰色（20261216-D04。D05 から暗く。記録中は Warning の赤、一時停止中は Caution の黄） */
+    val RecIdle = Color(0xFF6E6E6E)
 
     /** 数値の見出し（テーマ） */
     val Caption: Color get() = palette.caption

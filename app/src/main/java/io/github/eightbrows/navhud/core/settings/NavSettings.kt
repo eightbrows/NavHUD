@@ -277,8 +277,8 @@ data class NavSettings(
     /** NO FIX とみなす秒数（§5.5）。3 / 5 / 10 / 15 / 20 / 30 / 60 / 120 から選ぶ */
     val noFixTimeoutSec: Int = 10,
     /**
-     * LIVE で画面が裏に回ったあとも位置を取る秒数（20261216-D03。core/sensor の BackgroundGps）。0（しない）/ 60 / 120 / 300 / 600 /
-     * BACKGROUND_GPS_UNLIMITED（無制限。20261216-D04）。
+     * LIVE で画面を離れた後の位置取得の秒数（20261216-D03。core/sensor の BackgroundGps）。0（なし）/ 300 / 600 / 1800 /
+     * BACKGROUND_GPS_UNLIMITED（無制限。20261216-D04）。20261216-D05 から初期値は 5 分（前は 2 分）。
      * 初期値は 2 分（メールの確認などで少し裏に回しても、戻ってすぐ位置が使える）
      */
     val backgroundGpsSec: Int = BACKGROUND_GPS_DEFAULT_SEC,
@@ -474,12 +474,26 @@ data class NavSettings(
         /** NO FIX とみなす時間 [秒] の選べる値 */
         val NO_FIX_TIMEOUT_CHOICES_SEC = listOf(3, 5, 10, 15, 20, 30, 60, 120)
 
-        /** 裏に回ったあとも位置を取る秒数の選べる値と初期値（20261216-D03。0 は「しない」。20261216-D04 から -1 の「無制限」） */
-        val BACKGROUND_GPS_CHOICES_SEC = listOf(0, 60, 120, 300, 600, BACKGROUND_GPS_UNLIMITED)
+        /**
+         * 画面を離れた後の位置取得の秒数の選べる値（20261216-D03。0 は「なし」。20261216-D04 から -1 の「無制限」。
+         * 20261216-D05 から なし・5 分・10 分・30 分・無制限。1 分・2 分はなくし、前の保存は 5 分に読む: readBackgroundGpsSec）
+         */
+        val BACKGROUND_GPS_CHOICES_SEC = listOf(0, 300, 600, 1800, BACKGROUND_GPS_UNLIMITED)
+
+        /** なくした 1 分・2 分（20261216-D05）。前の保存にあれば 5 分に読む */
+        private val BACKGROUND_GPS_OLD_SEC = setOf(60, 120)
+
+        /** 保存の秒数を読む: 選べる値ならそのまま、なくした 1 分・2 分は 5 分、ほかは初期値（def） */
+        fun readBackgroundGpsSec(v: Int?, def: Int): Int = when {
+            v == null -> def
+            v in BACKGROUND_GPS_CHOICES_SEC -> v
+            v in BACKGROUND_GPS_OLD_SEC -> 300
+            else -> def
+        }
 
         /** 裏に回ったあとも位置を取る時間の「無制限」（20261216-D04。閉じる・REPLAY に切り替える・通知の「終了」まで続ける） */
         const val BACKGROUND_GPS_UNLIMITED = -1
-        const val BACKGROUND_GPS_DEFAULT_SEC = 120
+        const val BACKGROUND_GPS_DEFAULT_SEC = 300
 
         /** 軌跡の線の太さ [%] の選べる値と初期値（20261216-D03。細い・ふつう・太い・とても太い。読み込んだ軌跡と通った跡で同じ） */
         val TRACK_WIDTH_CHOICES_PCT = listOf(70, 100, 150, 200)

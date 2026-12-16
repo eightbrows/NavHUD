@@ -36,7 +36,7 @@
 
     <!-- 通知（LIVE で位置を取っている間） -->
     <string name="notif_channel">動作中の表示</string>
-    <string name="notif_running">位置を取得中</string>
+    <string name="notif_running">位置取得中</string>
 
     <!-- 到達の理由（WP 一覧） -->
     <string name="reach_radius">半径</string>
@@ -263,7 +263,7 @@
     <string name="track_smooth">軌跡のなめらかさ</string>
     <string name="track_smooth_note">描く線だけ、前後の点の位置を平均して GPS のジグザグを減らす。大きいほどなめらか（角は少し丸くなる）。走った跡は、その 3 倍の距離だけ後ろから決まる。記録と計算には使わない</string>
     <string name="trail_color">通った跡の色</string>
-    <string name="trail_color_note">LIVE の走った跡と、REPLAY の再生した所の線。読み込んだ軌跡と同じ色にすると、REPLAY で走った所とこれからの所が見分けにくくなります。</string>
+    <string name="trail_color_note">LIVE の走った跡と、REPLAY の再生した所の線。読み込んだ軌跡と同じ色にすると、REPLAY で走った所とこれからの所が見分けにくくなります。\nシアンにすると、予測の距離環と見分けにくくなります。</string>
     <string name="color_map_dim">地図の色（薄い）</string>
     <string name="trail_width">通った跡の太さ</string>
     <string name="trail_width_note">REPLAY の再生した所と、LIVE の走った跡の線</string>
@@ -276,9 +276,9 @@
     <string name="track_width_normal">ふつう</string>
     <string name="track_width_thick">太い</string>
     <string name="track_width_thicker">とても太い</string>
-    <string name="background_gps">裏に回ったあとも位置を取る時間</string>
-    <string name="background_gps_note">メールの確認などで少し裏に回しても、戻ってすぐ位置が使えます。長くすると電池を使います。\n無制限にすると、アプリを閉じるまで位置を取り続け、電池を使います。</string>
-    <string name="background_gps_off">しない</string>
+    <string name="background_gps">画面を離れた後の位置取得</string>
+    <string name="background_gps_note">ホーム画面や他のアプリに切り替えた後、位置を取り続ける時間です。</string>
+    <string name="background_gps_off">なし</string>
     <string name="track_smooth_off">なし</string>
     <string name="track_distance">向きを求める距離</string>
     <string name="track_distance_note">直前にこの距離を歩いた所と、今の位置を結ぶ向き。位置の精度が悪いときは自動で長くなる（最長 %1$d m）</string>
@@ -631,10 +631,14 @@
     <string name="dev_versions_none">なし</string>
     <string name="dev_versions_first">なし（初めて入れた）</string>
     <!-- 位置のサービスの通知（20261216-D04） -->
-    <string name="notif_background_left">裏で位置を取得中（あと %1$s で停止）</string>
-    <string name="notif_background_unlimited">裏で位置を取得中（止めるまで続けます）</string>
     <string name="notif_recording">記録中</string>
     <string name="notif_record_paused">記録を一時停止中</string>
+    <string name="notif_no_record">記録なし</string>
+    <string name="notif_until_exit">終了を押すまで</string>
+    <string name="notif_left">あと %1$s で停止</string>
+    <string name="notif_separator">" ・ "</string>
+    <string name="rec_start">記録を開始</string>
+    <string name="rec_live_only">LIVE の時だけ記録できます</string>
     <string name="notif_exit">終了</string>
     <!-- 軌跡の記録（20261216-D04） -->
     <string name="rec_menu_title">軌跡の記録</string>

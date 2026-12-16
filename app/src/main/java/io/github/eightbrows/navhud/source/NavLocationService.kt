@@ -17,10 +17,9 @@ import androidx.core.content.ContextCompat
 import io.github.eightbrows.navhud.MainActivity
 import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.model.Fix
-import io.github.eightbrows.navhud.core.record.RecState
 import io.github.eightbrows.navhud.core.sensor.GpsNotice
 import io.github.eightbrows.navhud.core.sensor.GpsNoticeState
-import io.github.eightbrows.navhud.core.sensor.GpsNoticeText
+import io.github.eightbrows.navhud.core.sensor.GpsNoticePart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -88,9 +87,9 @@ enum class CloseCause {
 }
 
 /**
- * 位置の取得をするフォアグラウンドサービス（§6.8）。通知は位置を取っている間ずっと出し、文は状態で変える（20261216-D04。
- * 「位置を取得中」・「裏で位置を取得中（あと 1:45 で停止）」・「裏で位置を取得中（止めるまで続けます）」、記録中・一時停止中は 2 行目に足す。
- * 文の決まりは core の GpsNotice、状態は LiveLocationBus.notice）。通知の「終了」で、「戻る」2 回と同じようにアプリを閉じる
+ * 位置の取得をするフォアグラウンドサービス（§6.8）。通知は位置を取っている間ずっと出す（20261216-D04）。20261216-D05 から 2 行:
+ * 1 行目はいつも「位置取得中」、2 行目は記録の状態と、裏で時間を決めて取っているときの残りの時間（決まりは core の GpsNotice.line、
+ * 状態は LiveLocationBus.notice）。通知の「終了」で、「戻る」2 回と同じようにアプリを閉じる
  * （記録を止めて保存し、位置のサービスと GPS を止め、画面を閉じる。NavViewModel）。通知を押すとアプリに戻る。
  * 画面が前面にあるときに始める（MainActivity の onStart。裏からは始めない）。画面が裏に回ったら、設定の「裏に回ったあとも位置を取る時間」
  * だけ続けてから止める（20261216-D03。NavViewModel と core の BackgroundGps）。最近のアプリの一覧から消したときは、すぐ止める（onTaskRemoved）。
@@ -176,21 +175,20 @@ class NavLocationService : Service() {
             Intent(this, NavLocationService::class.java).setAction(ACTION_EXIT),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val main = when (val t = GpsNotice.text(st, SystemClock.elapsedRealtime())) {
-            GpsNoticeText.Foreground -> text.getString(R.string.notif_running)
-            is GpsNoticeText.Background -> text.getString(R.string.notif_background_left, GpsNotice.minSec(t.leftSec))
-            GpsNoticeText.Unlimited -> text.getString(R.string.notif_background_unlimited)
-        }
-        // 記録中・一時停止中は 2 行目に足す（1 行目が狭い画面で切れても見える）
-        val rec = when (st.rec) {
-            RecState.IDLE -> null
-            RecState.RECORDING -> text.getString(R.string.notif_recording)
-            RecState.PAUSED -> text.getString(R.string.notif_record_paused)
+        // 1 行目はいつも「位置取得中」、2 行目は記録の状態と残りの時間（20261216-D05。決まりは core の GpsNotice.line）
+        val line = GpsNotice.line(st, SystemClock.elapsedRealtime()).joinToString(text.getString(R.string.notif_separator)) { part ->
+            when (part) {
+                GpsNoticePart.NoRecord -> text.getString(R.string.notif_no_record)
+                GpsNoticePart.Recording -> text.getString(R.string.notif_recording)
+                GpsNoticePart.Paused -> text.getString(R.string.notif_record_paused)
+                GpsNoticePart.UntilExit -> text.getString(R.string.notif_until_exit)
+                is GpsNoticePart.Left -> text.getString(R.string.notif_left, GpsNotice.minSec(part.leftSec))
+            }
         }
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_navhud)
-            .setContentTitle(main)
-            .setContentText(rec)
+            .setContentTitle(text.getString(R.string.notif_running))
+            .setContentText(line)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setShowWhen(false)

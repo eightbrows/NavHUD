@@ -17,10 +17,10 @@ class SettingsD03Test {
 
     @Test
     fun defaults() {
-        assertEquals(120, def.backgroundGpsSec)
+        assertEquals(300, def.backgroundGpsSec)
         assertEquals(TrackColor.MAP, def.trailColor)
         assertEquals(100, def.trackWidthPct)
-        assertEquals(listOf(0, 60, 120, 300, 600, -1), NavSettings.BACKGROUND_GPS_CHOICES_SEC)
+        assertEquals(listOf(0, 300, 600, 1800, -1), NavSettings.BACKGROUND_GPS_CHOICES_SEC)
         assertEquals(listOf(70, 100, 150, 200), NavSettings.TRACK_WIDTH_CHOICES_PCT)
         // 初期値なら保存に書かない（前の版と同じ保存）
         val saved = SettingsCodec.encode(def)
@@ -33,12 +33,12 @@ class SettingsD03Test {
         val old = SettingsCodec.encode(def.copy(noFixTimeoutSec = 20, trackColor = TrackColor.CYAN))
         val read = SettingsCodec.decode(old)
         assertEquals(20, read.noFixTimeoutSec)
-        assertEquals(120, read.backgroundGpsSec)
+        assertEquals(300, read.backgroundGpsSec)
         assertEquals(TrackColor.MAP, read.trailColor)
         assertEquals(100, read.trackWidthPct)
         // 読めない・選べない値は初期値（D04 からシアンは選べる）
         val bad = SettingsCodec.decode(old + mapOf("backgroundGpsSec" to "90", "trailColor" to "PINK", "trackWidthPct" to "120"))
-        assertEquals(120, bad.backgroundGpsSec)
+        assertEquals(300, bad.backgroundGpsSec)
         assertEquals(TrackColor.MAP, bad.trailColor)
         assertEquals(100, bad.trackWidthPct)
     }
@@ -60,7 +60,7 @@ class SettingsD03Test {
     @Test
     fun countedAndMarked() {
         val keys = mapOf(
-            SettingKey.BACKGROUND_GPS to def.copy(backgroundGpsSec = 300),
+            SettingKey.BACKGROUND_GPS to def.copy(backgroundGpsSec = 600),
             SettingKey.TRAIL_COLOR to def.copy(trailColor = TrackColor.WHITE),
             SettingKey.TRACK_WIDTH to def.copy(trackWidthPct = 150),
         )

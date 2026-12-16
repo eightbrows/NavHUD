@@ -149,10 +149,11 @@ object SettingsTable {
             "noFixTimeoutSec", SettingKey.NO_FIX_TIMEOUT, { it.noFixTimeoutSec }, { s, v -> s.copy(noFixTimeoutSec = v) },
             read = { k, d -> NavSettings.nearestInt(NavSettings.NO_FIX_TIMEOUT_CHOICES_SEC, int(k, d)) },
         ),
-        // 裏に回ったあとも位置を取る秒数（20261216-D03）: 選べる値（0 / 60 / 120 / 300 / 600 / -1 の無制限（D04））でなければ初期値
+        // 画面を離れた後の位置取得の秒数（20261216-D03）: 選べる値（D05 から 0 / 300 / 600 / 1800 / -1 の無制限）はそのまま、
+        // なくした 1 分・2 分（60 / 120）は 5 分、ほかは初期値
         SettingField<NavSettings, Int>(
             "backgroundGpsSec", SettingKey.BACKGROUND_GPS, { it.backgroundGpsSec }, { s, v -> s.copy(backgroundGpsSec = v) },
-            read = { k, d -> pick(int(k, d), NavSettings.BACKGROUND_GPS_CHOICES_SEC, d) }, since = SINCE_D03,
+            read = { k, d -> NavSettings.readBackgroundGpsSec(str(k)?.toIntOrNull(), d) }, since = SINCE_D03,
         ),
         SettingField<NavSettings, Double>(
             "altOffsetM", SettingKey.ALT_OFFSET, { it.altOffsetM }, { s, v -> s.copy(altOffsetM = v) },

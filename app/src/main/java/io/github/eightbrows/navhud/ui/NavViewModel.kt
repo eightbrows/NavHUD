@@ -294,8 +294,8 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- 軌跡の記録（20261216-D04） ----
 
-    /** 上部バーの記録のボタン: 記録していなければ始める（LIVE のときだけ）。記録中・一時停止中は画面が一覧を出す */
-    fun startRecording() {
+    /** 記録を始める（記録のボタンの一覧の「記録を開始」。LIVE のときだけ） */
+    private fun startRecording() {
         if (!recording.canStart(core.kind == SourceKind.LIVE)) return
         recording.start(elapsedMs(), System.currentTimeMillis())
         recFirstFixMs = null
@@ -305,6 +305,11 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     /** 記録のボタンの一覧で選んだ */
     fun onRecMenu(choice: RecMenu) {
         when (choice) {
+            RecMenu.START -> {
+                startRecording()
+                return
+            }
+            RecMenu.LIVE_ONLY -> Unit
             RecMenu.PAUSE -> recording.pause(elapsedMs())
             RecMenu.RESUME -> recording.resume(elapsedMs())
             RecMenu.STOP_SAVE -> stopRecording()

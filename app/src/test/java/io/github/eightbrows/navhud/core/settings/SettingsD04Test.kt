@@ -25,7 +25,7 @@ class SettingsD04Test {
         assertEquals(TrackColor.MAP, def.trailColor)
         assertEquals(100, def.trackWidthPct)
         assertEquals(100, def.trailWidthPct)
-        assertEquals(120, def.backgroundGpsSec)
+        assertEquals(300, def.backgroundGpsSec)
         assertEquals(-1, NavSettings.BACKGROUND_GPS_UNLIMITED)
         assertTrue(NavSettings.BACKGROUND_GPS_UNLIMITED in NavSettings.BACKGROUND_GPS_CHOICES_SEC)
     }

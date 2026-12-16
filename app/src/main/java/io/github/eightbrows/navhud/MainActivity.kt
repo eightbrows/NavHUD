@@ -278,7 +278,7 @@ class MainActivity : ComponentActivity() {
                             replay = replay,
                             autoPause = vm.replay.autoPause,
                             autoPauseSince = autoPauseSince,
-                            rec = RecButtonUi(recState, vm.recording, state.sourceKind == SourceKind.LIVE, vm::startRecording, vm::onRecMenu),
+                            rec = RecButtonUi(recState, vm.recording, state.sourceKind == SourceKind.LIVE, vm::onRecMenu),
                             onPickTrack = onFileButton,
                             onTogglePlay = vm.replay::togglePlay,
                             onToggleDisplay = vm.settings::toggleDisplayMode,

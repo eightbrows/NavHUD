@@ -17,8 +17,11 @@ enum class RecState {
     PAUSED,
 }
 
-/** 記録のボタンを押したときに出す一覧の行 */
-enum class RecMenu { PAUSE, RESUME, STOP_SAVE, CANCEL }
+/**
+ * 記録のボタンを押したときに出す一覧の行。START は記録していないとき（20261216-D05）。
+ * LIVE_ONLY は REPLAY のときに出す知らせの行（「LIVE の時だけ記録できます」。押しても何もしない）
+ */
+enum class RecMenu { START, PAUSE, RESUME, STOP_SAVE, CANCEL, LIVE_ONLY }
 
 /** 記録を止めた結果: 点があれば保存（points は書いた点の数）、なければファイルを残さない */
 sealed interface RecStop {
@@ -30,7 +33,7 @@ sealed interface RecStop {
  * 軌跡の記録の決まり（20261216-D04）。Android に依存しない。時刻は端末の経過時間 [ms]（眠っている間も進む時計）を渡す。
  *
  * - 記録できるのは LIVE のときだけ（REPLAY ではボタンを押せない。canStart）
- * - 「■」（記録していない）を押すと始める。記録中・一時停止中に押すと一覧（menu）を出す
+ * - どの状態でもボタンを押すと一覧（menu）を出す（20261216-D05 から、記録していないときも「記録を開始」の一覧。REPLAY では知らせの行だけ）
  * - 記録中は受け取った位置を 1 点ずつ書く（accepts）。一時停止の間は書かず、時間（elapsedMs）も数えない
  * - 位置のサービス（GPS）が止まるときは、記録も止めて保存する（stopsWith）。LIVE から REPLAY に切り替えた・「戻る」2 回で閉じた・
  *   最近のアプリの一覧から消した・通知の「終了」・裏の時間が過ぎた、はどれも GPS が止まるときなので、ここで 1 つにまとめる
@@ -110,9 +113,9 @@ class TrackRecording {
     /** 記録を始めてからの時間 [ms]（一時停止の間は数えない） */
     fun elapsedMs(nowMs: Long): Long = doneMs + (runSinceMs?.let { (nowMs - it).coerceAtLeast(0L) } ?: 0L)
 
-    /** 記録のボタンを押したときの一覧（記録していなければ空。押すと始める） */
-    fun menu(): List<RecMenu> = when (state) {
-        RecState.IDLE -> emptyList()
+    /** 記録のボタンを押したときの一覧（live は LIVE か。記録していなければ LIVE は「記録を開始」だけ、REPLAY は知らせの行だけ） */
+    fun menu(live: Boolean): List<RecMenu> = when (state) {
+        RecState.IDLE -> listOf(if (live) RecMenu.START else RecMenu.LIVE_ONLY)
         RecState.RECORDING -> listOf(RecMenu.PAUSE, RecMenu.STOP_SAVE, RecMenu.CANCEL)
         RecState.PAUSED -> listOf(RecMenu.RESUME, RecMenu.STOP_SAVE, RecMenu.CANCEL)
     }
@@ -122,18 +125,7 @@ class TrackRecording {
         if (state == RecState.RECORDING) 1000L - elapsedMs(nowMs) % 1000L else null
 
     companion object {
-        /** 記録のボタンの記号 */
-        const val MARK_IDLE = "■"
-        const val MARK_RECORDING = "●"
-        const val MARK_PAUSED = "‖"
-
-        fun mark(state: RecState): String = when (state) {
-            RecState.IDLE -> MARK_IDLE
-            RecState.RECORDING -> MARK_RECORDING
-            RecState.PAUSED -> MARK_PAUSED
-        }
-
-        /** 記録の時間の文字（「12:34」。1 時間からは「1:02:03」） */
+        /** 記録の時間の文字（1 時間未満は分:秒「12:34」、1 時間からは時:分:秒「1:02:34」） */
         fun duration(ms: Long): String {
             val s = (ms / 1000L).coerceAtLeast(0L)
             val h = s / 3600
@@ -142,12 +134,11 @@ class TrackRecording {
             return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
         }
 
-        /**
-         * 記録のボタンの文字: 記録していなければ「■」、記録中・一時停止中は「● 12:34」「‖ 12:34」。
-         * withTime が false（狭い画面で時間が入らない）なら記号だけ
-         */
-        fun label(state: RecState, elapsedMs: Long, withTime: Boolean): String =
-            if (state == RecState.IDLE || !withTime) mark(state) else "${mark(state)} ${duration(elapsedMs)}"
+        /** 記録していないときの時間の文字（20261216-D05） */
+        const val NO_TIME = "--:--"
+
+        /** 記録のボタンの時間の文字: 記録していなければ「--:--」、記録中・一時停止中は記録の時間（「12:34」。1 時間からは「1:02:34」） */
+        fun timeText(state: RecState, elapsedMs: Long): String = if (state == RecState.IDLE) NO_TIME else duration(elapsedMs)
 
         private val FILE_TIME: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")
 

@@ -2,6 +2,7 @@ package io.github.eightbrows.navhud.ui
 
 import android.os.SystemClock
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -26,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
@@ -53,7 +57,8 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
- * 上部バー: 「プリセット ｜ 識別名 ｜（まん中）｜ 記録 ｜ ARC ｜ ⚙」（記録のボタンは 20261216-D04。時間は、並べて入るときだけ出す）。
+ * 上部バー: 「プリセット ｜ 識別名 ｜ 記録 ｜（まん中）｜ ARC ｜ ⚙」（記録のボタンは 20261216-D04。20261216-D05 から 3 番目。
+ * 時間は、並べて入るときだけ出す）。
  * まん中には位置の状態（いつも。緑の FIX・黄の WEAK・赤の NO FIX。枠の幅は 3 つとも NO FIX の幅）。
  * ボタンは全部同じ見た目（高さ Tuning.TOP_BAR_BUTTON_HEIGHT_DP・角・枠・文字の大きさ）。状態の枠も同じ高さ。
  * 状態の枠は左（プリセット・識別名）と右（ARC・⚙）の間で右に寄せる（core の MainLayout.statusStart）。
@@ -101,7 +106,7 @@ internal fun TopBar(
             val widths = MainLayout.topBarWidths(
                 presetDp = textDp(widest), shortDp = textDp(widestShort), statusDp = textDp(MainLayout.NO_FIX_LABEL),
                 displayDp = textDp(MainLayout.LONGEST_DISPLAY), gearDp = gearDp, buttonPadDp = buttonPadDp,
-                recDp = RecState.entries.maxOf { textDp(TrackRecording.mark(it)) },
+                recDp = textDp(REC_ICON_REFERENCE),
             )
             MainLayout.gearWidthDp(gearDp, buttonPadDp).dp to
                 TopBarFit.textScale(with(density) { maxWidthPx.toDp().value }, widths.scaledTextDp, widths.fixedDp)
@@ -167,9 +172,9 @@ internal fun TopBar(
                     // ⚙ は 1.5 倍の幅。文字は縮めない
                     HudButton(MainLayout.SETTINGS_LABEL, onOpenSettings, onLongClick = onOpenDebug, swallowLongClick = true, overlayAlpha = a, padScale = pad, height = h, width = gearW)
                 }
-                // 軌跡の記録（20261216-D04）: 時間つきと記号だけの 2 つを測り、時間つきが入れば時間つきを置く（置かない方は描かない）。
-                // 一覧は、置いたボタンの下に出す（大きさ 0 の所に付ける）
-                val onRec = { if (rec.state == RecState.IDLE) rec.onStart() else recMenu = true }
+                // 軌跡の記録（20261216-D04。D05 から識別名の右）: 時間つきと記号だけの 2 つを測り、時間つきが入れば時間つきを置く
+                // （置かない方は描かない）。押すといつも一覧を出す。一覧は、置いたボタンの下に出す（大きさ 0 の所に付ける）
+                val onRec = { recMenu = true }
                 RecBadge(rec, recElapsed, withTime = true, scale, h, pad, a, onRec)
                 RecBadge(rec, recElapsed, withTime = false, scale, h, pad, a, onRec)
                 Box { RecMenuList(rec, recMenu) { recMenu = false } }
@@ -195,10 +200,11 @@ internal fun TopBar(
             layout(barW, height) {
                 left.place(0, (height - left.height) / 2)
                 right.place(barW - right.width, (height - right.height) / 2)
-                val recX = barW - right.width - gapI - rec.width
+                // 記録のボタンは識別名の右（3 番目）。位置の状態は、記録のボタンと表示モードの間で右に寄せる
+                val recX = left.width + gapI
                 rec.place(recX, (height - rec.height) / 2)
                 menuAnchor.place(recX, (height + rec.height) / 2)
-                val x = MainLayout.statusStart(left.width.toFloat(), recX.toFloat(), center.width.toFloat(), gapPx)
+                val x = MainLayout.statusStart((recX + rec.width).toFloat(), (barW - right.width).toFloat(), center.width.toFloat(), gapPx)
                 center.place(x.roundToInt(), (height - center.height) / 2)
             }
         }
@@ -207,20 +213,22 @@ internal fun TopBar(
 
 /**
  * 上部バーの記録のボタンに渡すもの（20261216-D04）。recording は記録の決まり（時間を読む）、state はその状態（変わったときだけ変わる）、
- * enabled は押せるか（LIVE のとき）。onStart は「■」を押したとき、onMenu は一覧で選んだとき
+ * live は LIVE か（REPLAY では一覧に「LIVE の時だけ記録できます」を出す）。onMenu は一覧で選んだとき
  */
 class RecButtonUi(
     val state: RecState,
     val recording: TrackRecording,
-    val enabled: Boolean,
-    val onStart: () -> Unit,
+    val live: Boolean,
     val onMenu: (RecMenu) -> Unit,
 )
 
+/** 記録のボタンの印の幅の見積もりに使う文字（印は文字の大きさに合わせて描く。幅は全角 1 文字ほど） */
+private const val REC_ICON_REFERENCE = "■"
+
 /**
- * 記録のボタン（20261216-D04）: 記録していなければ灰色の「■」、記録中は赤の「● 12:34」、一時停止中は黄の「‖ 12:34」
- * （記録を始めてからの時間。一時停止の間は数えない）。withTime が false なら記号だけ（時間が入らない狭い画面）。
- * REPLAY では押せない（薄くする）
+ * 記録のボタン（20261216-D04。D05 から印を描く）: 記録していなければ暗い灰色の四角と「--:--」、記録中は赤の丸と時間、
+ * 一時停止中は黄の太い縦線 2 本と時間（記録を始めてからの時間。一時停止の間は数えない。1 時間未満は「12:34」、1 時間からは「1:02:34」）。
+ * 印は絵文字ではなく、文字の色で描く。withTime が false なら印だけ（時間が入らない狭い画面）。REPLAY でも同じ所に出す
  */
 @Composable
 private fun RecBadge(
@@ -231,21 +239,66 @@ private fun RecBadge(
         RecState.RECORDING -> HudColors.Warning
         RecState.PAUSED -> HudColors.Caution
     }
-    val text = TrackRecording.label(rec.state, elapsedMs, withTime)
-    TopBadge(text, color, textScale, height, padScale, if (rec.enabled) alpha else alpha * Tuning.REC_DISABLED_ALPHA, enabled = rec.enabled, onClick = onClick)
+    val shape = RoundedCornerShape(4.dp)
+    val style = hudButtonStyle(false, textScale)
+    val iconDp = with(LocalDensity.current) { (style.fontSize * Tuning.REC_ICON_SCALE).toDp() }
+    Row(
+        Modifier
+            .height(height)
+            .overlayButton(color, false, alpha, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = hudButtonPadH(false) * padScale),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Tuning.REC_ICON_GAP_DP.dp),
+    ) {
+        RecIcon(rec.state, color.copy(alpha = color.alpha * alpha), Modifier.size(iconDp))
+        if (withTime) OverlayButtonText(TrackRecording.timeText(rec.state, elapsedMs), color, false, alpha, style)
+    }
 }
 
-/** 記録のボタンを押したときの一覧（記録中: 一時停止・停止して保存・やめる / 一時停止中: 再開・停止して保存・やめる） */
+/**
+ * 記録の印（20261216-D05）: 記録していない = 四角、記録中 = 丸、一時停止中 = 太い縦線 2 本（線の太さは印の幅の 0.3、間は 0.4 で、
+ * 線の太さ以上空ける）
+ */
+@Composable
+private fun RecIcon(state: RecState, color: Color, modifier: Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        when (state) {
+            RecState.IDLE -> drawRect(color, topLeft = Offset(w * 0.1f, h * 0.1f), size = Size(w * 0.8f, h * 0.8f))
+            RecState.RECORDING -> drawCircle(color, radius = minOf(w, h) * 0.45f, center = center)
+            RecState.PAUSED -> {
+                val bar = w * Tuning.REC_PAUSE_BAR
+                val gap = w * Tuning.REC_PAUSE_GAP
+                val x0 = (w - bar * 2 - gap) / 2
+                drawRect(color, topLeft = Offset(x0, h * 0.05f), size = Size(bar, h * 0.9f))
+                drawRect(color, topLeft = Offset(x0 + bar + gap, h * 0.05f), size = Size(bar, h * 0.9f))
+            }
+        }
+    }
+}
+
+/**
+ * 記録のボタンを押したときの一覧: 記録していない = 記録を開始（REPLAY では「LIVE の時だけ記録できます」の知らせだけ）、
+ * 記録中 = 一時停止・停止して保存・やめる、一時停止中 = 再開・停止して保存・やめる
+ */
 @Composable
 private fun RecMenuList(rec: RecButtonUi, expanded: Boolean, onDismiss: () -> Unit) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         MenuTitle(stringResource(R.string.rec_menu_title))
-        for (m in rec.recording.menu()) {
+        for (m in rec.recording.menu(rec.live)) {
+            if (m == RecMenu.LIVE_ONLY) {
+                // 知らせの行（押せない）
+                MenuTitle(stringResource(R.string.rec_live_only))
+                continue
+            }
             val (label, c) = when (m) {
+                RecMenu.START -> stringResource(R.string.rec_start) to HudColors.Warning
                 RecMenu.PAUSE -> stringResource(R.string.rec_pause) to HudColors.Caution
                 RecMenu.RESUME -> stringResource(R.string.rec_resume) to HudColors.Warning
                 RecMenu.STOP_SAVE -> stringResource(R.string.rec_stop_save) to HudColors.Scale
-                RecMenu.CANCEL -> stringResource(R.string.quit) to HudColors.ScaleDim
+                else -> stringResource(R.string.quit) to HudColors.ScaleDim
             }
             MenuRow(label, c, current = null) {
                 onDismiss()
@@ -261,15 +314,13 @@ private fun RecMenuList(rec: RecButtonUi, expanded: Boolean, onDismiss: () -> Un
  * 押すと一覧を出す。不透明度はボタンと同じ（設定）
  */
 @Composable
-private fun TopBadge(
-    text: String, color: Color, textScale: Float, height: Dp, padScale: Float, alpha: Float, enabled: Boolean = true, onClick: () -> Unit,
-) {
+private fun TopBadge(text: String, color: Color, textScale: Float, height: Dp, padScale: Float, alpha: Float, onClick: () -> Unit) {
     val shape = RoundedCornerShape(4.dp)
     Box(
         Modifier
             .height(height)
             .overlayButton(color, false, alpha, shape)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(onClick = onClick)
             .padding(horizontal = hudButtonPadH(false) * padScale),
         contentAlignment = Alignment.Center,
     ) {

@@ -20,12 +20,14 @@ class TrackRecordingTest {
         // REPLAY では始められない
         assertFalse(r.canStart(live = false))
         assertTrue(r.canStart(live = true))
-        assertTrue(r.menu().isEmpty())
+        // 記録していない: LIVE は「記録を開始」だけ、REPLAY は「LIVE の時だけ記録できます」の知らせだけ（20261216-D05）
+        assertEquals(listOf(RecMenu.START), r.menu(live = true))
+        assertEquals(listOf(RecMenu.LIVE_ONLY), r.menu(live = false))
         assertTrue(r.start(t0, 1_797_000_000_000L))
         assertEquals(RecState.RECORDING, r.state)
         assertFalse(r.canStart(live = true))
         assertFalse(r.start(t0, 0L))
-        assertEquals(listOf(RecMenu.PAUSE, RecMenu.STOP_SAVE, RecMenu.CANCEL), r.menu())
+        assertEquals(listOf(RecMenu.PAUSE, RecMenu.STOP_SAVE, RecMenu.CANCEL), r.menu(live = true))
         // 記録中は書く
         assertTrue(r.accepts())
         r.onWritten()
@@ -35,7 +37,7 @@ class TrackRecordingTest {
         r.pause(t0 + 65_000)
         assertEquals(RecState.PAUSED, r.state)
         assertFalse(r.accepts())
-        assertEquals(listOf(RecMenu.RESUME, RecMenu.STOP_SAVE, RecMenu.CANCEL), r.menu())
+        assertEquals(listOf(RecMenu.RESUME, RecMenu.STOP_SAVE, RecMenu.CANCEL), r.menu(live = true))
         assertEquals(65_000L, r.elapsedMs(t0 + 300_000))
         assertNull(r.nextChangeInMs(t0 + 300_000))
         // 再開: 続きから数える
@@ -90,13 +92,14 @@ class TrackRecordingTest {
 
     @Test
     fun labelsAndFileName() {
-        assertEquals("■", TrackRecording.label(RecState.IDLE, 0, withTime = true))
-        assertEquals("● 12:34", TrackRecording.label(RecState.RECORDING, 754_999, withTime = true))
-        assertEquals("‖ 0:05", TrackRecording.label(RecState.PAUSED, 5_000, withTime = true))
-        assertEquals("● 1:02:03", TrackRecording.label(RecState.RECORDING, 3_723_000, withTime = true))
-        // 狭い画面では記号だけ
-        assertEquals("●", TrackRecording.label(RecState.RECORDING, 754_999, withTime = false))
-        assertEquals("‖", TrackRecording.label(RecState.PAUSED, 5_000, withTime = false))
+        // 記録していない: 「--:--」。記録中・一時停止中: 1 時間未満は分:秒、1 時間からは時:分:秒（20261216-D05）
+        assertEquals("--:--", TrackRecording.timeText(RecState.IDLE, 754_999))
+        assertEquals("12:34", TrackRecording.timeText(RecState.RECORDING, 754_999))
+        assertEquals("0:05", TrackRecording.timeText(RecState.PAUSED, 5_000))
+        assertEquals("59:59", TrackRecording.timeText(RecState.RECORDING, 3_599_999))
+        assertEquals("1:00:00", TrackRecording.timeText(RecState.RECORDING, 3_600_000))
+        assertEquals("1:02:34", TrackRecording.timeText(RecState.PAUSED, 3_754_000))
+        assertEquals("10:00:00", TrackRecording.timeText(RecState.RECORDING, 36_000_000))
         // 記録を始めた日時（端末のタイムゾーン）
         val ms = java.time.ZonedDateTime.of(2026, 12, 16, 9, 41, 5, 0, ZoneId.of("Asia/Tokyo")).toInstant().toEpochMilli()
         assertEquals("navhud_20261216_094105.csv", TrackRecording.fileName(ms, ZoneId.of("Asia/Tokyo")))
