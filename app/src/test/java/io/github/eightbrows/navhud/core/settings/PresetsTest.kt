@@ -203,9 +203,9 @@ class PresetsTest {
         assertEquals(50.0, s.activePreset.reachRadiusM, 0.0)
         assertEquals(TravelMode.CUSTOM1, s.travelMode)
         // 変えた所の数: 全体の値（縮尺 8・表 2 行。標高プロファイルは 20261216-D09 になくしたので数えない）＋ カスタム1 は到着半径も。
-        // 20261217-D01 から、前の版の保存の予測の距離環は前の並び（30〜480 分）を並べ直して読むので、新しい初期値と違う枠の 14（分 10・ON 4）も入る
-        assertEquals(10 + 14, s.changedCount(TravelMode.CAR))
-        assertEquals(11 + 14, s.changedCount(TravelMode.CUSTOM1))
+        // 前の版の保存の予測の距離環は、ON の分（5・10 分）だけを新しい初期値に移すので、変えた所に入らない（20261218-D01）
+        assertEquals(10, s.changedCount(TravelMode.CAR))
+        assertEquals(11, s.changedCount(TravelMode.CUSTOM1))
         // 書き直すと新しい形になり、読み直して同じ。共通の値は初期値と違う所だけ
         val enc = SettingsCodec.encode(s)
         assertEquals("2", enc["settingsFormat"])
@@ -354,7 +354,7 @@ class PresetsTest {
         // 20261121-D05 の保存（形 2）。歩行は到着半径だけ変えてある。カスタム1 は元が歩行で何も変えていない
         val unchanged = mapOf("settingsFormat" to "2", "travelMode" to "WALK", "walk.reachRadiusM" to "20",
             "custom1.base" to "WALK", "custom2.base" to "CAR", "custom3.base" to "CAR")
-        // 前の版の保存なので、歩行の予測の距離環は前の並び（5・10・15 分が ON）を並べ直して読み、15 分の枠が変えた所に 1 つ入る（20261217-D01）
+        // 前の版の保存なので、歩行の予測の距離環は前に ON だった 5・10・15 分を ON にして読み、15 分の枠が変えた所に 1 つ入る（20261218-D01）
         val a = SettingsCodec.decode(unchanged)
         assertEquals(HeadingMethod.TRACK_ONLY, a.walkPreset.headingMethod)
         assertEquals(HeadingMethod.TRACK_ONLY, a.activePreset.headingMethod)
@@ -388,7 +388,7 @@ class PresetsTest {
         // 20261121-D06 の保存（形 2）。歩行は到着半径だけ変えてある。カスタム1 は元が歩行、カスタム2 は元が自動車で何も変えていない
         val d06 = mapOf("settingsFormat" to "2", "travelMode" to "WALK", "walk.reachRadiusM" to "20",
             "custom1.base" to "WALK", "custom2.base" to "CAR", "custom3.base" to "CAR")
-        // 前の版の保存なので、歩行の予測の距離環は前の並び（5・10・15 分が ON）を並べ直して読み、15 分の枠が変えた所に 1 つ入る（20261217-D01）
+        // 前の版の保存なので、歩行の予測の距離環は前に ON だった 5・10・15 分を ON にして読み、15 分の枠が変えた所に 1 つ入る（20261218-D01）
         val a = SettingsCodec.decode(d06)
         assertEquals(4, a.walkPreset.trackDistanceM)
         assertEquals(4, a.activePreset.trackDistanceM)

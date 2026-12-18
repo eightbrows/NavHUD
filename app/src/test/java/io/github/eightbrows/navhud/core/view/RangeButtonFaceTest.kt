@@ -26,6 +26,18 @@ class RangeButtonFaceTest {
     }
 
     @Test
+    fun markOnlyWhileTheAutoLimitIsWidened() {
+        // 広域側にしていなければ印はない。1 段は ▲、2 段からは段数を添える。文字・塗りは変えない（PAN 中も）
+        for (pan in listOf(false, true)) {
+            val plain = RangeButtonFace.of(1_000.0, auto = true, pan = pan)
+            assertEquals(null, plain.mark)
+            for ((n, mark) in listOf(0 to null, 1 to "▲", 2 to "▲2", 3 to "▲3")) {
+                assertEquals(plain.copy(mark = mark), RangeButtonFace.of(1_000.0, auto = true, pan = pan, widenedSteps = n))
+            }
+        }
+    }
+
+    @Test
     fun panKeepsTheLabel() {
         // PAN 中は今までどおり「PAN」と距離（黄色、塗らない）
         val pan = RangeButtonFace.of(1_000.0, auto = true, pan = true)

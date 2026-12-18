@@ -143,11 +143,14 @@ data class PresetValues(
     val autoHoldAfterWpSec: Int = Tuning.AUTO_HOLD_AFTER_WP_SEC,
     val autoZoomInDistRatio: Double = Tuning.AUTO_ZOOM_IN_DIST_RATIO,
     /**
-     * 速いときに自動縮尺の広域の上限を 1 段広域側にする（20261217-D01。core/nav の AutoWiden）: 切り替える速さ [km/h]（0 は OFF）と続ける時間 [秒]。
-     * 戻すのは、切り替える速さの 8 割（Tuning.AUTO_WIDEN_BACK_RATIO）を下回る状態が同じ時間続いたとき
+     * 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01。core/nav の AutoWiden）: 広域を広げる速さ [km/h]（0 は OFF）・広げる段数・
+     * 広げるまでの時間 [秒]・戻すまでの時間 [秒]（段数と戻すまでの時間は 20261218-D01 から。前は 1 段・広げるまでと同じ時間）。
+     * 戻すのは、速さの 8 割（Tuning.AUTO_WIDEN_BACK_RATIO）を下回る状態が、戻すまでの時間続いたとき
      */
     val autoWidenKmh: Int = Tuning.CAR_AUTO_WIDEN_KMH,
+    val autoWidenSteps: Int = Tuning.AUTO_WIDEN_STEPS,
     val autoWidenSec: Int = Tuning.AUTO_WIDEN_SEC,
+    val autoWidenBackSec: Int = Tuning.AUTO_WIDEN_BACK_SEC,
     /** 地図の項目の表・ランドマークの表（20261121-D03 からプリセットの値） */
     val mapItems: Map<MapItem, MapRange> = NavSettings.DEFAULT_MAP_ITEMS,
     val landmarks: Map<LandmarkItem, MapRange> = NavSettings.DEFAULT_LANDMARKS,
@@ -216,7 +219,7 @@ data class PresetValues(
             wpRing = WpRingMode.MID,
             initialRangeKm = Tuning.WALK_INITIAL_RANGE_KM,
             autoMaxRangeKm = Tuning.WALK_AUTO_MAX_RANGE_KM,
-            // 20261217-D01: 速いとき（15 km/h 以上が 20 秒）に自動縮尺の広域の上限を 1 段広域側にする
+            // 20261217-D01: 速いとき（15 km/h 以上が 20 秒）に自動縮尺の広域の上限を広域側にする
             autoWidenKmh = Tuning.WALK_AUTO_WIDEN_KMH,
         )
 
@@ -254,7 +257,7 @@ data class PresetValues(
             autoMaxRangeKm = Tuning.AIR_AUTO_MAX_RANGE_KM,
             autoRangeZoomInDelaySec = Tuning.AIR_AUTO_RANGE_ZOOM_IN_DELAY_SEC,
             autoHoldAfterWpSec = Tuning.AIR_AUTO_HOLD_AFTER_WP_SEC,
-            // 20261217-D01: 速いとき（150 km/h 以上が 20 秒）に自動縮尺の広域の上限を 1 段広域側にする
+            // 20261217-D01: 速いとき（150 km/h 以上が 20 秒）に自動縮尺の広域の上限を広域側にする
             autoWidenKmh = Tuning.AIR_AUTO_WIDEN_KMH,
             mapItems = NavSettings.AIR_MAP_ITEMS,
             landmarks = NavSettings.AIR_LANDMARKS,
@@ -517,12 +520,15 @@ data class NavSettings(
         const val TRAIL_WIDTH_DEFAULT_PCT = 150
 
         /**
-         * 速いときに自動縮尺の広域の上限を 1 段切り替える速さ [km/h] の選べる値（20261217-D01。0 は OFF。5〜300 km/h。
+         * 速いときに自動縮尺の広域の上限を広域側にする速さ（広域を広げる速さ）[km/h] の選べる値（20261217-D01。0 は OFF。5〜300 km/h。
          * 30 km/h までは 5 刻み、100 km/h までは 10 刻み、そこから 120・150・200・250・300）
          */
         val AUTO_WIDEN_KMH_CHOICES: List<Int> = listOf(0) + (5..30 step 5) + (40..100 step 10) + listOf(120, 150, 200, 250, 300)
 
-        /** 続ける時間 [秒] の範囲と刻み（20261217-D01。5〜60 秒、5 秒刻み） */
+        /** 広げる段数の選べる値（20261218-D01） */
+        val AUTO_WIDEN_STEPS_CHOICES: List<Int> = listOf(1, 2, 3)
+
+        /** 広げるまでの時間・戻すまでの時間 [秒] の範囲と刻み（20261217-D01。5〜60 秒、5 秒刻み） */
         val AUTO_WIDEN_SEC_RANGE = 5..60
         const val AUTO_WIDEN_SEC_STEP = 5
 

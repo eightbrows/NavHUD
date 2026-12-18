@@ -55,6 +55,12 @@ class MainPartsTest {
         assertNotEquals(side, SideValues.of(base.copy(rangeAuto = false)))
         assertNotEquals(side, SideValues.of(base.copy(pan = PanView(0.0, 0.0, 0.0))))
         assertEquals(RangeButtonFace.of(base.rangeM, base.rangeAuto, false), side.face)
+        // 自動縮尺の広域の上限を広域側にしている段数（20261218-D01）: ボタンの右上の ▲ だけが変わる
+        for ((n, mark) in listOf(1 to "▲", 2 to "▲2", 3 to "▲3")) {
+            val w = SideValues.of(base.copy(rangeWidenedSteps = n))
+            assertNotEquals(side, w)
+            assertEquals(side.face.copy(mark = mark), w.face)
+        }
         // WP ボタン列: WP の一覧（到達の印）・次の WP・見せる数
         val strip = WpStripValues.of(base)
         assertNotEquals(strip, WpStripValues.of(base.copy(nextWpIndex = 2)))

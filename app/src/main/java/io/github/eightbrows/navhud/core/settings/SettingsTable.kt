@@ -92,8 +92,11 @@ object SettingsTable {
     /** 20261216-D04 に入った設定（読み込んだ軌跡の太さ・通った跡の太さ。D03 の「軌跡の線の太さ」を 2 つに分けた） */
     private const val SINCE_D04 = "20261216-D04"
 
-    /** 20261217-D01 に入った設定（速いときに自動縮尺の広域の上限を 1 段切り替える速さ・続ける時間） */
+    /** 20261217-D01 に入った設定（速いときに自動縮尺の広域の上限を広域側にする: 広域を広げる速さ・広げるまでの時間） */
     private const val SINCE_1217_D01 = "20261217-D01"
+
+    /** 20261218-D01 に入った設定（同じく、広げる段数・戻すまでの時間） */
+    private const val SINCE_1218_D01 = "20261218-D01"
 
     // ---- 行を作る道具（値の形ごと）----
 
@@ -120,6 +123,13 @@ object SettingsTable {
     private fun altInt(name: String, key: SettingKey, choices: List<Int>, get: (AltTapeConfig) -> Int, set: (AltTapeConfig, Int) -> AltTapeConfig) =
         SettingField<PresetValues, Int>(
             name, key, { get(it.altTape) }, { p, v -> p.copy(altTape = set(p.altTape, v)) }, read = { k, d -> pick(int(k, d), choices, d) }, tags = ALT,
+        )
+
+    /** 広げるまでの時間・戻すまでの時間（5〜60 秒の 5 秒刻み。ほかの値は初期値） */
+    private fun widenSecRow(name: String, key: SettingKey, get: (PresetValues) -> Int, set: (PresetValues, Int) -> PresetValues, since: String) =
+        SettingField(
+            name, key, get, set,
+            read = { k, d -> int(k, d).takeIf { it in NavSettings.AUTO_WIDEN_SEC_RANGE && it % NavSettings.AUTO_WIDEN_SEC_STEP == 0 } ?: d }, since = since,
         )
 
     /** 予測の距離環の枠 i（1〜）の ON / OFF と分（枠がないプリセットは null で、読まない） */
@@ -400,17 +410,18 @@ object SettingsTable {
                 "autoMaxRangeKm", SettingKey.AUTO_MAX, { it.autoMaxRangeKm }, { p, v -> p.copy(autoMaxRangeKm = v) },
                 read = { k, d -> pick(dbl(k, d), RangeAuto.ALL_STEPS_KM, d) },
             ),
-            // 速いときに自動縮尺の広域の上限を 1 段広域側にする（20261217-D01）: 速さ（0 = OFF。選べる値にない値は初期値）・続ける時間（5〜60 秒の 5 秒刻み）。
-            // 前の保存・設定ファイルにはないので、そのプリセットの初期値
+            // 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01）: 広域を広げる速さ（0 = OFF）・広げる段数（1〜3）・広げるまでの時間・
+            // 戻すまでの時間（5〜60 秒の 5 秒刻み）。選べない値・保存にない値は、そのプリセットの初期値
             SettingField<PresetValues, Int>(
                 "autoWidenKmh", SettingKey.AUTO_WIDEN_SPEED, { it.autoWidenKmh }, { p, v -> p.copy(autoWidenKmh = v) },
                 read = { k, d -> pick(int(k, d), NavSettings.AUTO_WIDEN_KMH_CHOICES, d) }, since = SINCE_1217_D01,
             ),
             SettingField<PresetValues, Int>(
-                "autoWidenSec", SettingKey.AUTO_WIDEN_SEC, { it.autoWidenSec }, { p, v -> p.copy(autoWidenSec = v) },
-                read = { k, d -> int(k, d).takeIf { it in NavSettings.AUTO_WIDEN_SEC_RANGE && it % NavSettings.AUTO_WIDEN_SEC_STEP == 0 } ?: d },
-                since = SINCE_1217_D01,
+                "autoWidenSteps", SettingKey.AUTO_WIDEN_STEPS, { it.autoWidenSteps }, { p, v -> p.copy(autoWidenSteps = v) },
+                read = { k, d -> pick(int(k, d), NavSettings.AUTO_WIDEN_STEPS_CHOICES, d) }, since = SINCE_1218_D01,
             ),
+            widenSecRow("autoWidenSec", SettingKey.AUTO_WIDEN_SEC, { it.autoWidenSec }, { p, v -> p.copy(autoWidenSec = v) }, SINCE_1217_D01),
+            widenSecRow("autoWidenBackSec", SettingKey.AUTO_WIDEN_BACK_SEC, { it.autoWidenBackSec }, { p, v -> p.copy(autoWidenBackSec = v) }, SINCE_1218_D01),
             SettingField<PresetValues, Int>(
                 "autoHoldAfterWpSec", SettingKey.HOLD_AFTER_WP, { it.autoHoldAfterWpSec }, { p, v -> p.copy(autoHoldAfterWpSec = v) },
                 read = { k, d -> NavSettings.nearestInt(NavSettings.AUTO_HOLD_AFTER_WP_CHOICES_SEC, int(k, d)) }, tags = WP,

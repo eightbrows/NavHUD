@@ -112,7 +112,7 @@ internal fun landmarkLabel(item: LandmarkItem): Int = when (item) {
 
 internal fun kmh(kmh: Int) = "$kmh km/h"
 
-/** 自動縮尺の広域の上限を 1 段切り替える速さ（20261217-D01。0 は OFF） */
+/** 「広域を広げる速さ」の値（速いときに自動縮尺の広域の上限を広域側にする。20261217-D01。0 は OFF） */
 @Composable
 internal fun widenKmh(v: Int) = if (v <= 0) stringResource(R.string.auto_widen_off) else kmh(v)
 

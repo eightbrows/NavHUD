@@ -92,6 +92,7 @@ class ShownKeysTest {
         "settings" to { s -> s.copy(settings = s.settings.copy(buttonOpacityPct = s.settings.buttonOpacityPct - 10)) },
         "rangeM" to { s -> s.copy(rangeM = 5_000.0) },
         "rangeAuto" to { s -> s.copy(rangeAuto = false) },
+        "rangeWidenedSteps" to { s -> s.copy(rangeWidenedSteps = 1) },
         "pan" to { s -> s.copy(pan = PanView(TestGeo.lat(300.0), TestGeo.lon(0.0), 0.0)) },
         "liveTrail" to { s -> s.copy(liveTrail = s.liveTrail.drop(1)) },
         "replayTrack" to { s -> s.copy(replayTrack = s.liveTrail) },

@@ -17,8 +17,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * 調べ用（20261217-D01）: 車の記録（track.csv）を自動車の初期値（切り替える速さ 60 km/h・続ける時間 20 秒）で REPLAY に流し、
- * 自動縮尺の広域の上限を 1 段広域側にした時刻・戻した時刻と、そのときの GS・縮尺を書き出す（build/auto_widen/car.txt）。
+ * 調べ用（20261217-D01）: 車の記録（track.csv）を自動車の初期値（広域を広げる速さ 60 km/h・1 段・広げるまで 20 秒・戻すまで 10 秒。
+ * 20261218-D01 から）で REPLAY に流し、自動縮尺の広域の上限を広域側にした時刻・戻した時刻と、そのときの GS・縮尺を書き出す（build/auto_widen/car.txt）。
  * 画面はエミュレータで測った寸法（REPLAY）、WP は wp_profile.csv。Fix の間も 1 秒ごとに時計を進める。track.csv がなければスキップする
  */
 @Category(StudyTest::class)
@@ -43,10 +43,10 @@ class AutoWidenSampleTest {
         var prevT: Long? = null
         fun check(t: Long) {
             val st = e.state
-            if (e.autoMaxWidened && st.rangeM > settings.activePreset.autoMaxRangeKm * 1000 + 1e-6) prevT?.let { widenedRangeMs += t - it }
+            if (st.rangeWidenedSteps > 0 && st.rangeM > settings.activePreset.autoMaxRangeKm * 1000 + 1e-6) prevT?.let { widenedRangeMs += t - it }
             maxRange = maxOf(maxRange, st.rangeM)
-            if (e.autoMaxWidened != widened) {
-                widened = e.autoMaxWidened
+            if ((st.rangeWidenedSteps > 0) != widened) {
+                widened = st.rangeWidenedSteps > 0
                 events++
                 val gs = st.groundSpeedMps?.let { "%.1f".format(Locale.US, it * 3.6) } ?: ""
                 sb.append(fmt.format(Instant.ofEpochMilli(t))).append('\t').append(if (widened) "widen" else if (st.noFix) "back(NO FIX)" else if (!st.rangeAuto) "back(AUTO OFF)" else "back(slow)").append('\t').append(gs)

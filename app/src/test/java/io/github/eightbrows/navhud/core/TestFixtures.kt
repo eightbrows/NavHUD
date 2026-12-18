@@ -81,10 +81,10 @@ val SettingsSectionDef.presetItems: List<SettingKey>
 
 /**
  * 予測の距離環の枠が前の並び（20261216-D11 まで）の保存を読んだときの 10 本（20261217-D01）: 書いていない枠は、元（base）の前の並びの初期値を
- * 分の小さい順に並べ直したもの。前の版の保存を読むテストで、期待する値を作るのに使う
+ * 新しい初期値の 10 本に移したもの（PredictRings.fromOldOrder。20261218-D01）。前の版の保存を読むテストで、期待する値を作るのに使う
  */
 fun PresetValues.withOldRingOrder(base: TravelMode): PresetValues = copy(
-    predictRingSlots = PredictRings.reorder(
+    predictRingSlots = PredictRings.fromOldOrder(
         when (base) {
             TravelMode.WALK -> PredictRings.OLD_ORDER_WALK
             TravelMode.AIR -> PredictRings.OLD_ORDER_AIR

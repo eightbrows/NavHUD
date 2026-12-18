@@ -109,7 +109,8 @@ internal fun ItemScope.SettingItem() {
         SettingKey.OWNSHIP_POSITION, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE,
         SettingKey.ETA_FACTOR -> NumbersItems()
         SettingKey.PAN_RETURN, SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN,
-        SettingKey.AUTO_MAX, SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_SEC, SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP,
+        SettingKey.AUTO_MAX, SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC,
+        SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP,
         SettingKey.ZOOM_IN_RATIO -> RangeItems()
         SettingKey.BASE_MAP, SettingKey.MAP_TABLE -> MapItems()
         SettingKey.LANDMARK_TABLE -> LandmarksItems()
@@ -234,18 +235,27 @@ private fun ItemScope.RangeItems() {
             isOn = { it == hi }, isDefault = { abs(it - def.activePreset.autoMaxRangeKm) < 1e-9 },
             defaultText = r1Label(def.activePreset.autoMaxRangeKm * 1000), changed = changed,
         ) { km -> onPreset { it.copy(autoMaxRangeKm = km) } }
-        // 速いときに自動縮尺の広域の上限を 1 段広域側にする（20261217-D01）: 速さ（OFF・5〜300 km/h の決まった値）と続ける時間（5〜60 秒、5 秒刻み）
+        // 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01）: 広域を広げる速さ（OFF・5〜300 km/h の決まった値）・広げる段数（1〜3）・
+        // 広げるまでの時間・戻すまでの時間（5〜60 秒、5 秒刻み）。速さが OFF なら、ほかの 3 つは薄く出す
         SettingKey.AUTO_WIDEN_SPEED -> Stepper(
-            title(), widenKmh(s.activePreset.autoWidenKmh), note = stringResource(R.string.auto_widen_speed_note),
+            title(), widenKmh(s.activePreset.autoWidenKmh), note = stringResource(R.string.auto_widen_speed_note, Tuning.AUTO_WIDEN_NO_FIX_KEEP_SEC),
             defaultText = widenKmh(def.activePreset.autoWidenKmh), changed = changed,
         ) { d -> onPreset { it.copy(autoWidenKmh = stepChoice(NavSettings.AUTO_WIDEN_KMH_CHOICES, it.autoWidenKmh, d)) } }
+        SettingKey.AUTO_WIDEN_STEPS -> Choice(
+            title(), NavSettings.AUTO_WIDEN_STEPS_CHOICES.map { stringResource(R.string.auto_widen_steps_value, it) to it }, s.activePreset.autoWidenSteps,
+            note = stringResource(R.string.auto_widen_steps_note), default = def.activePreset.autoWidenSteps, changed = changed,
+            enabled = s.activePreset.autoWidenKmh > 0,
+        ) { v -> onPreset { it.copy(autoWidenSteps = v) } }
         SettingKey.AUTO_WIDEN_SEC -> Stepper(
             title(), seconds(s.activePreset.autoWidenSec), note = stringResource(R.string.auto_widen_sec_note),
             defaultText = seconds(def.activePreset.autoWidenSec), changed = changed,
             enabled = s.activePreset.autoWidenKmh > 0,
-        ) { d ->
-            onPreset { it.copy(autoWidenSec = (it.autoWidenSec + d * NavSettings.AUTO_WIDEN_SEC_STEP).coerceIn(NavSettings.AUTO_WIDEN_SEC_RANGE)) }
-        }
+        ) { d -> onPreset { it.copy(autoWidenSec = stepWidenSec(it.autoWidenSec, d)) } }
+        SettingKey.AUTO_WIDEN_BACK_SEC -> Stepper(
+            title(), seconds(s.activePreset.autoWidenBackSec), note = stringResource(R.string.auto_widen_back_sec_note),
+            defaultText = seconds(def.activePreset.autoWidenBackSec), changed = changed,
+            enabled = s.activePreset.autoWidenKmh > 0,
+        ) { d -> onPreset { it.copy(autoWidenBackSec = stepWidenSec(it.autoWidenBackSec, d)) } }
         SettingKey.ZOOM_IN_DELAY -> Stepper(
             title(), seconds(s.activePreset.autoRangeZoomInDelaySec),
             note = stringResource(R.string.zoom_in_delay_note), defaultText = seconds(def.activePreset.autoRangeZoomInDelaySec),
@@ -782,6 +792,9 @@ private fun <T : Comparable<T>> stepChoice(choices: List<T>, current: T, d: Int)
     val i = choices.indexOfFirst { it >= current }.let { if (it < 0) choices.lastIndex else it }
     return choices[(i + d).coerceIn(0, choices.lastIndex)]
 }
+
+/** 広げるまでの時間・戻すまでの時間の ＋ / −（5 秒ずつ、5〜60 秒で止まる） */
+private fun stepWidenSec(sec: Int, d: Int): Int = (sec + d * NavSettings.AUTO_WIDEN_SEC_STEP).coerceIn(NavSettings.AUTO_WIDEN_SEC_RANGE)
 
 /** 高度の表示の ON / OFF の項目: 説明・値の読み方・書き方（名前は SETTING_TITLES） */
 private data class AltToggle(

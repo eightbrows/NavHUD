@@ -309,14 +309,18 @@ object Tuning {
     const val WALK_AUTO_MAX_RANGE_KM = 0.2
 
     /**
-     * 速いときに自動縮尺の広域の上限を 1 段広域側にする（20261217-D01。core/nav の AutoWiden）: 切り替える速さ [km/h] の初期値（0 は OFF）と、
-     * 続ける時間 [秒] の初期値。戻すのは、切り替える速さのこの割合を下回る状態が同じ時間続いたとき（設定にしない）
+     * 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01。core/nav の AutoWiden）: 広域を広げる速さ [km/h] の初期値（0 は OFF）と、
+     * 広げる段数・広げるまでの時間 [秒]・戻すまでの時間 [秒] の初期値（段数と戻すまでの時間は 20261218-D01 から）。
+     * 設定にしない決まり: 戻すのは速さがこの割合（BACK_RATIO）を下回ったとき、NO FIX でもこの秒数（NO_FIX_KEEP_SEC）までは広域側のまま
      */
     const val CAR_AUTO_WIDEN_KMH = 60
     const val WALK_AUTO_WIDEN_KMH = 15
     const val AIR_AUTO_WIDEN_KMH = 150
+    const val AUTO_WIDEN_STEPS = 1
     const val AUTO_WIDEN_SEC = 20
+    const val AUTO_WIDEN_BACK_SEC = 10
     const val AUTO_WIDEN_BACK_RATIO = 0.8
+    const val AUTO_WIDEN_NO_FIX_KEEP_SEC = 60
 
     // ---- 地図の描画（HudMetrics の既定値。dp） ----
 
@@ -848,6 +852,15 @@ object Tuning {
     /** 縮尺のボタン（操作列の真ん中）: 距離の文字の大きさの上限 [sp]（ボタンの幅に収まるよう縮める）と、文字の左右の余白 [dp] */
     const val RANGE_BUTTON_MAX_SP = 22f
     const val RANGE_BUTTON_TEXT_PAD_DP = 4f
+
+    /**
+     * 縮尺のボタンの右上の ▲（20261218-D01。自動縮尺の広域の上限を広域側にしている間）: 文字の大きさ [sp]、黒い地の左右の余白 [dp]、
+     * ボタンの右上の隅から外へ出す量 [dp]（右・上）
+     */
+    const val RANGE_WIDEN_MARK_SP = 10f
+    const val RANGE_WIDEN_MARK_PAD_DP = 2f
+    const val RANGE_WIDEN_MARK_OUT_X_DP = 3f
+    const val RANGE_WIDEN_MARK_OUT_Y_DP = 5f
 
     /** 数値の表示: 欄の間のすき間 [dp]、見出しと値の間 [dp] */
     const val NUMBERS_CELL_GAP_DP = 10f

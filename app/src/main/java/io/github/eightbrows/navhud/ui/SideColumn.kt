@@ -8,9 +8,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
@@ -73,6 +75,38 @@ internal fun SideColumn(
  */
 @Composable
 private fun RangeButton(face: RangeButtonFace, onClick: () -> Unit, alpha: Float) {
+    // 印はボタンに重ねるだけで、ボタンの大きさ・文字・押す所は変えない（印を押してもボタンを押したことになる）
+    Box(Modifier.width(SideButtonSize).height(SideButtonSize)) {
+        RangeButtonBody(face, onClick, alpha)
+        face.mark?.let { RangeWidenMark(it, alpha, Modifier.align(Alignment.TopEnd)) }
+    }
+}
+
+/**
+ * 縮尺のボタンの右上の ▲（20261218-D01）: 自動縮尺の広域の上限を広域側にしている間だけ。2 段からは段数を添える。
+ * AUTO のボタンは UI の色で塗ってあるので、黒い地に UI の色で書き、右上の隅から少し外へ出す
+ */
+@Composable
+private fun RangeWidenMark(text: String, alpha: Float, modifier: Modifier) {
+    val c = HudColors.Scale
+    val shape = RoundedCornerShape(3.dp)
+    val size = Tuning.RANGE_WIDEN_MARK_SP.sp
+    Text(
+        text,
+        modifier
+            .offset(x = Tuning.RANGE_WIDEN_MARK_OUT_X_DP.dp, y = -Tuning.RANGE_WIDEN_MARK_OUT_Y_DP.dp)
+            .alpha(alpha)
+            .background(HudColors.Background, shape)
+            .border(1.dp, c, shape)
+            .padding(horizontal = Tuning.RANGE_WIDEN_MARK_PAD_DP.dp),
+        style = HudText.mono13.copy(color = c, fontWeight = FontWeight.Bold, fontSize = size, lineHeight = size * 1.2f),
+        maxLines = 1,
+    )
+}
+
+/** 縮尺のボタンの本体（枠・塗り・文字・押す所） */
+@Composable
+private fun RangeButtonBody(face: RangeButtonFace, onClick: () -> Unit, alpha: Float) {
     if (face.pan) {
         SideButton(face.text, onClick, color = HudColors.Caution, alpha = alpha, backdrop = true)
         return

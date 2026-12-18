@@ -5,7 +5,7 @@
 
 ## ビルド・テスト
 - 単体テスト: `./gradlew test`（Windows では `gradlew.bat test`）
-- 調べ用のテスト（20261213-D01）: `./gradlew testDebugUnitTest -Pstudy`。記録全体を細かく見る・調べの道具（tools/）のために書き出す・時間を測るテストで、JUnit の印 `@Category(StudyTest::class)`（app/src/test の core/StudyTest.kt）を付ける。ふだんの `test` では動かず、`-Pstudy` を付けると調べ用だけが動く（分け方は app/build.gradle.kts の testOptions）。今は PredictSampleTest・BaseMapSampleTest・HudDrawSampleTest・SettingsCodecDumpTest（どれも全部）と ReachDecouplingSampleTest の細かい形（WP 90 点ごと。ふだんは 270 点ごと）
+- 調べ用のテスト（20261213-D01）: `./gradlew testDebugUnitTest -Pstudy`。記録全体を細かく見る・調べの道具（tools/）のために書き出す・時間を測るテストで、JUnit の印 `@Category(StudyTest::class)`（app/src/test の core/StudyTest.kt）を付ける。ふだんの `test` では動かず、`-Pstudy` を付けると調べ用だけが動く（分け方は app/build.gradle.kts の testOptions）。今は PredictSampleTest・BaseMapSampleTest・HudDrawSampleTest・SettingsCodecDumpTest・AutoWidenSampleTest（どれも全部）と ReachDecouplingSampleTest の細かい形（WP 90 点ごと。ふだんは 270 点ごと）
 - **リリース（R の版）の前は、ふだんのテストと調べ用のテストの両方を動かして、全部通ることを確かめる**
 - テストでよく使う準備の関数（fixAt・fixSec・wpAt・stateAt など）は core/TestFixtures.kt、基準点と記録の読み込みは core/TestData.kt、背景地図の線を作る・ファイルを書く部品は core/io/BaseMapFixtures.kt（どれも app/src/test）。新しいテストではこれを使う
 - テストで使う画面の大きさは core/TestData.kt の MeasuredScreen（NavHUD_Shots のメイン画面で測った HUD の描く範囲。20261216-D09 に測り直した）。AUTO の枠・矢印などの決まりを手で計算した値で確かめるテスト（HudViewportTest・OverlayFrameTest・OmegaCurveAutoRangeTest）は、前に測った画面 EarlierScreen のまま
@@ -41,8 +41,8 @@
   - 地図: MapItems（地図とランドマークの項目と縮尺）
   - 方位と動き: HeadingSelector・TrackHeading（方位。位置から求める向き）、RateTracker（GS・ETA の平均）、VerticalSpeed（V/S）、Trail（軌跡）、StepsTimeline（歩数）、FixStatus・NoFix（位置の状態）、LastPosition
   - WP と到達: WaypointNav、PassDetector・SidePassDetector（到達の判定）、WaypointTimes（逆順・時刻の一括調整）、EtaMinutes、TemporaryWaypoints（開発用）
-  - 縮尺と地図の操作: RangeSelector（段と AUTO）、AutoWiden（速いときに AUTO の広域の上限を 1 段広域側にする。GS が設定の速さ以上の状態が続いたら。速さの 8 割を下回る状態が同じ時間続く・手動・NO FIX・シークで元に戻す）、Pan
-  - 見た目だけの計算: PredictRings（予測の距離環・距離環に分。前の並びの 10 本を分の小さい順に並べ直す決まりもここ。予測の線 PredictLine は 20261216-D10 になくした）、WpRingMode（WP の環）、AltTape（高度の表示）
+  - 縮尺と地図の操作: RangeSelector（段と AUTO）、AutoWiden（速いときに AUTO の広域の上限を、設定の段数だけ広域側にする。GS が設定の速さ以上の状態が「広げるまでの時間」続いたら。速さの 8 割を下回る状態が「戻すまでの時間」続く・手動・60 秒を超える NO FIX・シークで元に戻す。実際の段数は NavState.rangeWidenedSteps で、縮尺のボタンの ▲ に出す）、Pan
+  - 見た目だけの計算: PredictRings（予測の距離環・距離環に分。前の並びの保存の ON の分を新しい初期値の 10 本に移す決まり fromOldOrder もここ。予測の線 PredictLine は 20261216-D10 になくした）、WpRingMode（WP の環）、AltTape（高度の表示）
 - `view` 画面に描くものの位置と文字
   - HUD: HudSceneBuilder → HudScene（描くもの）、HudSceneCache（背景地図と軌跡の覚え。条件が同じなら作り直さない。作り直し・NavState を出した・HUD を描いた回数 RebuildCounts もここ）、TrackPlane（REPLAY の読み込んだ軌跡の平面の座標。軌跡・縮尺・画面の大きさ・基準点が変わったときだけ作り、画面には平行移動と回転で置く）、HudDrawPace（速い再生の HUD の描き直しを 1 秒に 5 回までにする。計算は全部の点）、ShownKeys（画面に出る値・HUD に使う値が前と変わったかの比べ方。比べない値だけを一覧にする）、BaseMapBuilder（背景地図。地図の点を画面に移すのは MapProjector だけ）、AltTapeBuilder（高度の表示。目盛りの刻みと数字の置き方もここ）、RingLabelPlacement（距離環の数字）、CircleClip（環の弧）、TargetFrame（画面外の矢印と AUTO の枠）、HudViewport、HudGeometry（点・四角。重なりと隅の計算はここ）、HudFormat（文字と時刻の形はここ）
   - メイン画面の部品: MainParts（上部バー・右の操作列・WP ボタン列に渡す、NavState のうち使う値だけ）、MainLayout（ボタンの置き場所）、TopBarFit、NumberRows（数値の欄）、RangeButtonFace、WpStripLayout（WP ボタン列の並べ方と、ボタンの種類 face・見た目 look。次の WP は濃いマゼンタで不透明に塗り、文字は白の太字）、LoadSummary（読み込んだひとこと）、BackExit（戻るを 2 回で閉じる）
@@ -61,7 +61,7 @@
 - `NavViewModel` LIVE と INPUT の切り替え・時計の tick（画面が前にある間だけ。画面に出る値が変わらない tick では NavState を出さない）・位置のサービスを始める・止める（BackgroundGps）と通知の状態・軌跡の記録（TrackRecording。GPS が止まるときは止めて保存する）・縮尺と PAN。ほかは次の係に分ける
   - NavCore（係が共有するもの: NavEngine・NavState・知らせ・背景地図）、OpenedFiles（前回・最近のファイルと許可を返す決まり）
   - ReplayController（軌跡の読み込みと再生）、WaypointController（WP の読み書きと編集）、SettingsController（設定と設定ファイル）、PickerController・PickerFavorites（軌跡と WP を選ぶ画面とお気に入り）
-- メイン画面: MainScreen（重ね方。上部バー・右の操作列・WP ボタン列には NavState を丸ごと渡さず、core の MainParts の値だけを渡す。値が変わらなければ組み直さない）、TopBar（3 番目に軌跡の記録のボタン。印は描く）、NumbersPanel、TrackColumn（左の列と再生のバー。自動で止まったときの再生ボタンの点滅も。スライダーを動かしている間は、スライダーだけを描き直す）、SideColumn（右の操作列）、WpStrip（次の WP のボタンは濃いマゼンタで不透明に塗り、枠はマゼンタ、文字は白の太字。文字の大きさは Tuning.WP_STRIP_TEXT_SP）、MainNotices（知らせと案内）、HudCanvas（HUD の部品。指の操作も。HUD に使う値が変わらなければ描き直さない。速い再生は HudDrawPace で描く回数を抑える。HUD は描き終わった絵の層（Offscreen）に持ち、ほかの部品が描き直されても線や文字を描き直さない）、HudDraw（HUD に描く中身。線の描き方と背景地図・軌跡の道筋の作り置きは HudDrawCache。REPLAY の軌跡は平面の道筋を平行移動と回転で描く。WP の印は ◇。次の WP の ◇ はほかの 1.4 倍の大きさ）、HudPainter（描く先の決まり。アプリは Compose の Canvas、テストは描いたものを書き出す HudDrawRecorder）
+- メイン画面: MainScreen（重ね方。上部バー・右の操作列・WP ボタン列には NavState を丸ごと渡さず、core の MainParts の値だけを渡す。値が変わらなければ組み直さない）、TopBar（3 番目に軌跡の記録のボタン。印は描く）、NumbersPanel、TrackColumn（左の列と再生のバー。自動で止まったときの再生ボタンの点滅も。スライダーを動かしている間は、スライダーだけを描き直す）、SideColumn（右の操作列。縮尺のボタンの右上の ▲ も）、WpStrip（次の WP のボタンは濃いマゼンタで不透明に塗り、枠はマゼンタ、文字は白の太字。文字の大きさは Tuning.WP_STRIP_TEXT_SP）、MainNotices（知らせと案内）、HudCanvas（HUD の部品。指の操作も。HUD に使う値が変わらなければ描き直さない。速い再生は HudDrawPace で描く回数を抑える。HUD は描き終わった絵の層（Offscreen）に持ち、ほかの部品が描き直されても線や文字を描き直さない）、HudDraw（HUD に描く中身。線の描き方と背景地図・軌跡の道筋の作り置きは HudDrawCache。REPLAY の軌跡は平面の道筋を平行移動と回転で描く。WP の印は ◇。次の WP の ◇ はほかの 1.4 倍の大きさ）、HudPainter（描く先の決まり。アプリは Compose の Canvas、テストは描いたものを書き出す HudDrawRecorder）
 - 設定画面: SettingsScreen（目次・絞り込み・欄の枠）、SettingsItems（欄ごとの項目）、SettingsParts（選ぶボタン・±・ON/OFF・表・囲み）、SettingsPresets（上の固定の部分（題・プリセットの一覧・閉じる／プリセットと共通の状態の札。「変えた所」の札の長押しで初期値に戻す）と確かめ）、SettingsInfo（権限・情報・データの出典）、SettingsLabels（欄と値の文字）、SettingTitles（設定の値の項目の名前。設定画面と設定ファイルの違いの画面の両方が使う）、SettingsFilesUi（設定ファイル）、PresetLabels
 - 軌跡と WP を選ぶ画面（FILE）: TrackPickerSheet（上から 見出しの行（「読み込む」「閉じる」）・プレビュー・中央のブロック（選んでいる軌跡と WP・☆）・タブと一覧）、PickerUi（画面の状態と行の型）、ZipSessionDialog
 - WP設定: WaypointSettingsScreen（FILE の WP タブのいちばん下から開く）
@@ -115,8 +115,8 @@
 - 調整値（設定画面で変えられないしきい値・時間・寸法）は `core/Tuning.kt` に集めてある。設定画面で変えられる値の初期値は、プリセットの値（方位・到達の判定・縮尺・地図とランドマークの表・GS / ETA の平均・進み具合の係数・予測・高度の表示）が `PresetValues.CAR` / `WALK` / `AIR`（カスタム1〜3 も）、共通の値が `NavSettings` の既定値（開発者の実機の設定に合わせてある）。前の保存・設定ファイルにプリセットの値がなければ初期値にする。
 - 設定に出さない決まり（全プリセット）: 向きを求める距離を水平精度に合わせて伸ばす（× 1.0・最長 15 m）、向きを変えるのは 5 秒前の位置から 4.2 m 離れたときだけ。
 - 20261216-D11 に、開発者の実機の保存の値を初期値にした（共通の値と自動車・歩行・航空機。カスタムと端末ごとの値は入れない）。予測の距離環はどのプリセットも初期値 ON、高度の表示は自動車と航空機が ON（予測の線は 20261216-D10 になくした。前の保存・設定ファイルの値は読み飛ばす）。
-- 20261217-D01 に初期値を見直した: 予測の距離環の 10 本はどのプリセットも 1・2・3・5・10・15・20・30・40・60 分で、5・10 分だけ ON（文字 120%・画面に 1 本残す ON）。WP の環はどのプリセットも中点中心。速いときに AUTO の広域の上限を 1 段広域側にする速さは 自動車 60・歩行 15・航空機 150 km/h（続ける時間 20 秒）。
-- 予測の距離環の並びの印（保存・設定ファイルの predictRingOrder=2。20261217-D01 から書く）がない前の保存・設定ファイルは、20261216-D11 までの初期値と枠の並びで 10 本を組み立ててから、分の小さい順に並べ直して読む（同じ分は前の枠の順。描く分は前と同じ）。カスタムは元のプリセットの前の並び。保存は次に書くときに新しい並びになる
+- 20261217-D01 に初期値を見直した: 予測の距離環の 10 本はどのプリセットも 1・2・3・5・10・15・20・30・40・60 分で、5・10 分だけ ON（文字 120%・画面に 1 本残す ON）。WP の環はどのプリセットも中点中心。速いときに AUTO の広域の上限を広域側にする速さは 自動車 60・歩行 15・航空機 150 km/h で、どのプリセットも 1 段・広げるまで 20 秒・戻すまで 10 秒（段数と戻すまでの時間は 20261218-D01 から。保存の名前は autoWidenKmh・autoWidenSteps・autoWidenSec・autoWidenBackSec）。戻す速さの 8 割と、NO FIX でも広域側のままにする 60 秒は Tuning。
+- 予測の距離環の並びの印（保存・設定ファイルの predictRingOrder=2。20261217-D01 から書く）がない前の保存・設定ファイルは、20261216-D11 までの初期値と枠の並びで 10 本を組み立ててから、ON の分だけを新しい初期値の 10 本に移して読む（20261218-D01 から。新しい 10 本にない分は、いちばん大きい OFF の枠と入れ替える。描く分は前と同じ）。カスタムは元のプリセットの前の並び。端末の保存は読んだときに新しい並びで書き直す。印のある保存（20261217-D01 が 10 本の分をそのまま並べて書き直したものも）はそのまま読む
 - 歩数（GpsLogger の steps.csv）は、zip から読み込んで知らせに合計を出し、REPLAY で流すだけで、今は向き・到達の判定などの計算には使っていない（SPEC §6.7。LIVE の歩数のセンサーはまだ作っていない）。
 - 設定は、初期値から変えた所だけを保存する（SettingsCodec の形 2。`settingsFormat=2`）。初期値を変えると、変えていない端末はその値に付いていく（SPEC §5.6）。
 - 設定ファイル（SPEC §5.7）: 端末の保存の設定が「自端末の設定」で、ほかの設定ファイル（10 個まで）はアプリの領域の files/settings_files に JSON で置く。自端末の設定はどの操作でも書き換えない（自端末の設定を使っているときの設定画面の変更だけ。識別名・コメントは値ではないので変えられる）。書き出しの JSON に入るのは変えた所・設定を変えた回数・設定ファイル名・識別名・コメント・アプリの版・端末の機種・Android の版だけ（位置や記録は入れない。docs/formats.html）。形式は 2（識別名 shortName が要る）。まだ公開前なので形式 1 の読み込みはしない（アプリの領域に残っている形式 1 だけ書き直す）。

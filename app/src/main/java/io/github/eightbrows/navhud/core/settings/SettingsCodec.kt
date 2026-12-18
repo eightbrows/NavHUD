@@ -29,7 +29,8 @@ object SettingsCodec {
     /**
      * 予測の距離環の 10 本の枠の並びの印（20261217-D01）。保存・設定ファイルにいつも書く（"2" = 分の小さい順の新しい並び）。
      * これがない前の保存・設定ファイルは、20261216-D11 までの並び（PredictRings.OLD_ORDER_*）で 10 本の分と ON / OFF を組み立ててから、
-     * 分の小さい順に並べ直して読む（ON の環の分が前と同じになる）。保存し直すと、新しい初期値と違う枠だけを書く。
+     * ON の分だけを新しい初期値の 10 本に移して読む（PredictRings.fromOldOrder。20261218-D01 から。描く環の分は前と同じ）。
+     * 保存し直すと、新しい初期値と違う枠だけを書く。印のある保存（20261217-D01 が書き直したものも）はそのまま読む。
      * 何も保存していない（新しく入れた端末）ときは新しい並び
      */
     const val KEY_RING_ORDER = "predictRingOrder"
@@ -208,14 +209,14 @@ object SettingsCodec {
     }
 
     /**
-     * @param reorder 前の並びの保存を、分の小さい順に並べ直すか（読めない項目を探すときは並べ直さずに、保存の枠のまま比べる）
+     * @param reorder 前の並びの保存を、新しい並びに移すか（読めない項目を探すときは移さずに、保存の枠のまま比べる）
      */
     private fun decode(m: Map<String, String?>, d: SettingsDefaults, reorder: Boolean): NavSettings {
         val r = SettingsReader(m)
         val common = readCommon(r, d.common)
         val format2 = r.str(KEY_FORMAT) == FORMAT
         val savedMode = r.str("travelMode")
-        // 予測の距離環（20261217-D01）: 前の並びの保存は、読む元（書いていない枠の値）を前の並びの初期値にし、読んだあと並べ直す
+        // 予測の距離環（20261217-D01）: 前の並びの保存は、読む元（書いていない枠の値）を前の並びの初期値にし、読んだあと新しい並びに移す
         val old = oldRingOrder(m)
         val ring = RingOrder(old, reorder)
         val s = if (format2) {
@@ -223,13 +224,13 @@ object SettingsCodec {
             val bases = (0..2).map { i -> r.enum(customPrefix(i) + "base", TravelMode.FIXED.toTypedArray(), TravelMode.CAR) }
             common.copy(
                 travelMode = travelMode,
-                carPreset = ring.after(readPreset(r, CAR, ring.base(d.car, TravelMode.CAR))),
-                walkPreset = ring.after(readPreset(r, WALK, ring.base(d.walk, TravelMode.WALK))),
+                carPreset = ring.after(readPreset(r, CAR, ring.base(d.car, TravelMode.CAR)), d.car),
+                walkPreset = ring.after(readPreset(r, WALK, ring.base(d.walk, TravelMode.WALK)), d.walk),
                 // 航空機（20261212-D08）: 前の版の保存・設定ファイルには「air.」がないので初期値
-                airPreset = ring.after(readPreset(r, AIR, ring.base(d.air, TravelMode.AIR))),
+                airPreset = ring.after(readPreset(r, AIR, ring.base(d.air, TravelMode.AIR)), d.air),
                 customBase = bases,
                 customCopied = (0..2).map { i -> r.bool(customPrefix(i) + "copied", false) },
-                customPresets = (0..2).map { i -> ring.after(readPreset(r, customPrefix(i), ring.base(d.of(bases[i]), bases[i]))) },
+                customPresets = (0..2).map { i -> ring.after(readPreset(r, customPrefix(i), ring.base(d.of(bases[i]), bases[i])), d.of(bases[i])) },
             )
         } else {
             decodeLegacy(r, m, common, d, savedMode, ring)
@@ -237,13 +238,14 @@ object SettingsCodec {
         return s.selectTravelMode(s.travelMode)
     }
 
-    /** 予測の距離環の枠の読み替え（20261217-D01）。old: 前の並びの保存、reorder: 読んだあと分の小さい順に並べ直す */
+    /** 予測の距離環の枠の読み替え（20261217-D01）。old: 前の並びの保存、reorder: 読んだあと新しい並びに移す */
     private class RingOrder(val old: Boolean, val reorder: Boolean) {
         /** 読む元: 前の並びの保存なら、そのプリセットの元の前の並びの 10 本 */
         fun base(p: PresetValues, mode: TravelMode): PresetValues = if (old) p.copy(predictRingSlots = SettingsCodec.oldOrder(mode)) else p
 
-        /** 読んだあと: 前の並びの保存なら、分の小さい順に並べ直す（PredictRings.reorder） */
-        fun after(p: PresetValues): PresetValues = if (old && reorder) p.copy(predictRingSlots = PredictRings.reorder(p.predictRingSlots)) else p
+        /** 読んだあと: 前の並びの保存なら、ON の分を新しい初期値 def の 10 本に移す（PredictRings.fromOldOrder） */
+        fun after(p: PresetValues, def: PresetValues): PresetValues =
+            if (old && reorder) p.copy(predictRingSlots = PredictRings.fromOldOrder(p.predictRingSlots, def.predictRingSlots)) else p
     }
 
     /**
@@ -267,13 +269,13 @@ object SettingsCodec {
         val noSlots = travelMode == TravelMode.CUSTOM1 && m.keys.none { it.startsWith("custom") }
         return common.copy(
             travelMode = travelMode,
-            carPreset = ring.after(global(car)),
-            walkPreset = ring.after(global(ring.base(d.walk, TravelMode.WALK))),
+            carPreset = ring.after(global(car), d.car),
+            walkPreset = ring.after(global(ring.base(d.walk, TravelMode.WALK)), d.walk),
             // 航空機は前の形のころはなかったので初期値（全体の値も入れない）
-            airPreset = ring.after(ring.base(d.air, TravelMode.AIR)),
+            airPreset = ring.after(ring.base(d.air, TravelMode.AIR), d.air),
             customBase = List(3) { TravelMode.CAR },
             customCopied = List(3) { false },
-            customPresets = (0..2).map { i -> ring.after(readPreset(r, customPrefix(i), if (i == 0 && noSlots) flat else global(car))) },
+            customPresets = (0..2).map { i -> ring.after(readPreset(r, customPrefix(i), if (i == 0 && noSlots) flat else global(car)), d.car) },
         )
     }
 
@@ -362,7 +364,7 @@ object SettingsCodec {
      * 表は行ごと（「car.mapItems.MOTORWAY」の名前で）に見る
      */
     fun importIssues(m: Map<String, String>): List<ImportIssue> {
-        // 予測の距離環の枠は、前の並びのファイルでも並べ直さずに、ファイルの枠のまま比べる（20261217-D01）
+        // 予測の距離環の枠は、前の並びのファイルでも新しい並びに移さずに、ファイルの枠のまま比べる（20261217-D01）
         val full = fullValues(decode(m + (KEY_FORMAT to FORMAT), SettingsDefaults.CURRENT, reorder = false))
         val out = mutableListOf<ImportIssue>()
         for ((k, v) in m) {

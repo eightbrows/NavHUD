@@ -151,17 +151,22 @@ class RangeSelector(
     }
 
     /**
-     * 広域の限度を 1 段広域側にする（20261217-D01。速いとき。AutoWiden が決める）。使う段のうち、広域の限度の 1 つ広域側の段まで使う
-     * （いちばん広域の段なら変わらない）。縮尺そのものは今までどおり AUTO の規則で決める
+     * 広域の限度を何段広域側にするか（0 はしない。速いとき。AutoWiden が決める。20261217-D01。20261218-D01 から段数）。使う段のうち、
+     * 広域の限度より広域の段をこの数まで使う（いちばん広域の段は超えない）。縮尺そのものは今までどおり AUTO の規則で決める
      */
-    var widenMax: Boolean = false
+    var widenSteps: Int = 0
 
-    /** AUTO で使う段（詳細の限度〜広域の限度。widenMax なら広域の限度の 1 つ広域側の段まで）[m]。 */
+    /** 広域の限度より広域の、使う段のうち、今 AUTO で使える段 [m] */
+    private fun widenedSteps(hiKm: Double): List<Double> = steps.filter { it > hiKm * 1000 + EPS }.take(widenSteps)
+
+    /** 実際に広域側にしている段数（上にある段の数まで。いちばん広域の段が限度なら 0）。AUTO でなければ 0 */
+    val widenedSteps: Int get() = if (auto) widenedSteps(RangeAuto.limitsKm(stepsKm, minKm, maxKm).second).size else 0
+
+    /** AUTO で使う段（詳細の限度〜広域の限度。widenSteps があれば、その数だけ広域側の段まで）[m]。 */
     val autoSteps: List<Double>
         get() {
-            val (lo, hi0) = RangeAuto.limitsKm(stepsKm, minKm, maxKm)
-            val hi = if (widenMax) steps.firstOrNull { it > hi0 * 1000 + EPS }?.let { it / 1000 } ?: hi0 else hi0
-            return steps.filter { it >= lo * 1000 - EPS && it <= hi * 1000 + EPS }.ifEmpty { listOf(steps.first()) }
+            val (lo, hi) = RangeAuto.limitsKm(stepsKm, minKm, maxKm)
+            return (steps.filter { it >= lo * 1000 - EPS && it <= hi * 1000 + EPS } + widenedSteps(hi)).ifEmpty { listOf(steps.first()) }
         }
 
     /** 今より詳細な段があるか（いちばん詳細な段でなければ true。ダブルタップで使う。20261023-D02） */

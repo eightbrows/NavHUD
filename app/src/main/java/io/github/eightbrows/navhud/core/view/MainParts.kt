@@ -20,13 +20,13 @@ data class TopBarValues(val fixStatus: FixStatus, val settings: NavSettings) {
     }
 }
 
-/** 右の操作列: 縮尺の R1・AUTO か・PAN 中か・ボタンの不透明度 */
-data class SideValues(val rangeM: Double, val rangeAuto: Boolean, val panning: Boolean, val buttonOpacityPct: Int) {
+/** 右の操作列: 縮尺の R1・AUTO か・PAN 中か・ボタンの不透明度・自動縮尺の広域の上限を広域側にしている段数（▲） */
+data class SideValues(val rangeM: Double, val rangeAuto: Boolean, val panning: Boolean, val buttonOpacityPct: Int, val widenedSteps: Int = 0) {
     /** 縮尺のボタンの見た目 */
-    val face: RangeButtonFace get() = RangeButtonFace.of(rangeM, rangeAuto, panning)
+    val face: RangeButtonFace get() = RangeButtonFace.of(rangeM, rangeAuto, panning, widenedSteps)
 
     companion object {
-        fun of(s: NavState) = SideValues(s.rangeM, s.rangeAuto, s.pan != null, s.settings.buttonOpacityPct)
+        fun of(s: NavState) = SideValues(s.rangeM, s.rangeAuto, s.pan != null, s.settings.buttonOpacityPct, s.rangeWidenedSteps)
     }
 }
 

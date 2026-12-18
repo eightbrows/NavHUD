@@ -43,11 +43,8 @@ class NavEngine(
     /** 高度の表示の目盛りの自動の幅 */
     private val altTapeSpan = AltTapeSpan()
 
-    /** 速いときに自動縮尺の広域の上限を 1 段広域側にする（20261217-D01） */
+    /** 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01） */
     private val autoWiden = AutoWiden()
-
-    /** 自動縮尺の広域の上限を 1 段広域側にしているか（20261217-D01。NavState には入れない。調べと、あとで表示に使う） */
-    val autoMaxWidened: Boolean get() = autoWiden.widened
 
     /** 画面の GS の平均に使う、直前の Fix（GS の平均の選べる値のいちばん長い秒数まで持つ） */
     private val gsHistory = ArrayDeque<Fix>()
@@ -141,6 +138,7 @@ class NavEngine(
 
     fun onFix(fix: Fix, nowMs: Long): NavState {
         ingest(fix)
+        widenFix(fix, nowMs)
         this.nowMs = nowMs
         lastFixAtMs = nowMs
         if (pan == null) leaveIdleRange()
@@ -151,12 +149,19 @@ class NavEngine(
      * 何点かの Fix をまとめて入れる（リプレイの倍速）。1点ずつ onFix したのと同じ判定をし、NavState は最後に1回だけ作る。
      */
     fun onFixes(fixes: List<Fix>, nowMs: Long): NavState {
-        fixes.forEach(::ingest)
+        fixes.forEach {
+            ingest(it)
+            widenFix(it, nowMs)
+        }
         this.nowMs = nowMs
         if (fixes.isNotEmpty()) lastFixAtMs = nowMs
         if (pan == null) leaveIdleRange()
         return recompute()
     }
+
+    /** AutoWiden に Fix の時刻を渡す（NO FIX の判定と同じ時刻: LIVE は受け取った時刻、REPLAY は Fix の時刻） */
+    private fun widenFix(fix: Fix, nowMs: Long) =
+        autoWiden.onFix(if (sourceKind == SourceKind.LIVE) nowMs else fix.timeMs, settings.noFixTimeoutSec * 1000L)
 
     private fun ingest(fix: Fix) {
         // リプレイの巻き戻し・別ファイルなどで時刻が戻ったら、位置に関する履歴を捨てる
@@ -630,6 +635,7 @@ class NavEngine(
         keepRing.reset()
         altTapeSpan.reset()
         autoWiden.reset()
+        rangeSelector.widenSteps = 0
         gsHistory.clear()
         passDetector.reset()
         sidePassDetector.reset()
@@ -662,13 +668,15 @@ class NavEngine(
             rangeSelector.holdForWpChange(now)
             wpChanged = false
         }
-        // 速いときに自動縮尺の広域の上限を 1 段広域側にする（20261217-D01）: GS（画面と同じ平均した速さ）で決める。AUTO でないとき・
-        // NO FIX のときは元に戻して数え直す。時刻はトラックの時刻（REPLAY）・端末の時刻（LIVE）
+        // 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01）: GS（画面と同じ平均した速さ）で決める。AUTO でないときは元に戻す。
+        // NO FIX は 60 秒までそのまま（20261218-D01）。時刻はトラックの時刻（REPLAY）・端末の時刻（LIVE）
         if (now != null) {
-            rangeSelector.widenMax = autoWiden.update(
-                now, if (noFix) null else groundSpeed(fix)?.toDouble(), active = rangeSelector.auto && !noFix,
-                kmh = settings.activePreset.autoWidenKmh, holdSec = settings.activePreset.autoWidenSec,
+            val p = settings.activePreset
+            val widened = autoWiden.update(
+                now, groundSpeed(fix)?.toDouble(), active = rangeSelector.auto, noFixTimeoutMs = settings.noFixTimeoutSec * 1000L,
+                kmh = p.autoWidenKmh, holdSec = p.autoWidenSec, backSec = p.autoWidenBackSec,
             )
+            rangeSelector.widenSteps = if (widened) p.autoWidenSteps else 0
         }
         // 縮尺の AUTO（§6.1）: 次の WP を収める段を基本に、[詳細の限度, 広域の限度] の中で1段ずつ。WP を区別できる幅を優先する
         val rangeM = when {
@@ -712,6 +720,7 @@ class NavEngine(
             settings = settings,
             rangeM = rangeM,
             rangeAuto = rangeSelector.auto,
+            rangeWidenedSteps = rangeSelector.widenedSteps,
             pan = pan,
             liveTrail = liveTrail.points,
             replayTrack = replayTrack,

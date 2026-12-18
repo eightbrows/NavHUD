@@ -31,7 +31,7 @@ object PredictRings {
 
     /**
      * 20261216-D11 までの枠の並びと初期値（途中で枠を足したので、分が小さい順でない）。前の保存・設定ファイル（並びの印
-     * SettingsCodec.KEY_RING_ORDER がない）を読むときに、この並びで 10 本を組み立ててから、分の小さい順に並べ直す（reorder）
+     * SettingsCodec.KEY_RING_ORDER がない）を読むときに、この並びで 10 本を組み立ててから、ON の分だけを新しい並びに移す（fromOldOrder）
      * - 自動車: 30・60・120・240・480・5・10・15・90・180 分（5・10 分の 6・7 本目が ON）
      * - 歩行: 5・10・15・20・30・1・2・3・40・60 分（1〜3 本目が ON）
      * - 航空機: 5・10・20・30・60・1・2・3・15・40 分（1〜3 本目が ON）
@@ -41,10 +41,21 @@ object PredictRings {
     val OLD_ORDER_AIR: List<PredictRing> = listOf(5, 10, 20, 30, 60, 1, 2, 3, 15, 40).mapIndexed { i, m -> PredictRing(i < 3, m) }
 
     /**
-     * 前の並びで組み立てた 10 本を、分の小さい順に並べ直す（20261217-D01）。同じ分の枠が 2 本以上あるときは、前の枠の番号の順のまま
-     * （安定な並べ替え。どの枠も消さず、ON / OFF はそれぞれの枠のまま。描く環は ON の分なので、前と同じになる）
+     * 前の並びで組み立てた 10 本（old）を、新しい並びに移す（20261218-D01。20261217-D01 は 10 本の分をそのまま分の順に並べていたので、
+     * 使っていない OFF の枠の分も残り、何も変えていなくても「変えた所」になった）:
+     * 新しい初期値の 10 本（defaults）の分から始め、前に ON だった分だけを ON にする（初期値で ON の分も、前に OFF なら OFF）。
+     * ON の分が 10 本の中になければ、いちばん大きい OFF の枠と入れ替える。最後に分の小さい順に並べる。描く環の分は前と同じになる
      */
-    fun reorder(slots: List<PredictRing>): List<PredictRing> = slots.sortedBy { it.min }
+    fun fromOldOrder(old: List<PredictRing>, defaults: List<PredictRing> = DEFAULT): List<PredictRing> {
+        val on = minutesToDraw(old)
+        val slots = defaults.map { PredictRing(it.min in on, it.min) }.toMutableList()
+        for (min in on) {
+            if (slots.any { it.min == min }) continue
+            val i = slots.indices.filter { !slots[it].on }.maxByOrNull { slots[it].min } ?: break
+            slots[i] = PredictRing(true, min)
+        }
+        return slots.sortedBy { it.min }
+    }
 
     /** 描く分（ON の枠の分。同じ分が重なったら 1 本だけ。小さい順） */
     fun minutesToDraw(slots: List<PredictRing>): List<Int> = slots.filter { it.on }.map { it.min }.distinct().sorted()

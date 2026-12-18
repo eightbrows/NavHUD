@@ -64,6 +64,11 @@ data class NavState(
     val rangeM: Double = 1_000.0,
     /** 縮尺の AUTO が ON */
     val rangeAuto: Boolean = true,
+    /**
+     * 速いときに自動縮尺の広域の上限を広域側にしている段数（20261218-D01。0 はしていない。上限より広域の使う段の数まで）。
+     * 切り替わるときだけ変わる。縮尺のボタンの ▲ に使う（HUD には使わない）
+     */
+    val rangeWidenedSteps: Int = 0,
     /** PAN（ドラッグで地図を動かしている）なら、その表示。null なら通常（自機が基準） */
     val pan: PanView? = null,
     /** LIVE の軌跡（起動してからの分、間引き済み） */

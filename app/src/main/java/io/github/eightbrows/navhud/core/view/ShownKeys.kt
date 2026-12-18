@@ -47,11 +47,11 @@ object ShownKeys {
 
     /**
      * HUD の鍵で比べない NavState の値: 時刻（nowMs。次の WP の文字の分は etaMinutes で見る）・ETA（etaMs。同じ）と、
-     * HUD に使わない値（数値の欄の GS・WP の方位と距離・カウントダウン、上部バーの位置の状態、左の列の再生中か、AUTO の文字、歩数）
+     * HUD に使わない値（数値の欄の GS・WP の方位と距離・カウントダウン、上部バーの位置の状態、左の列の再生中か、AUTO の文字、縮尺のボタンの ▲、歩数）
      */
     val HUD_NOT_COMPARED: Set<String> = setOf(
         "nowMs", "etaMs", "fixStatus", "groundSpeedMps", "nextWpBearingDeg", "nextWpDistanceM",
-        "targetCountdownSec", "deadlineCountdownSec", "playing", "rangeAuto", "steps",
+        "targetCountdownSec", "deadlineCountdownSec", "playing", "rangeAuto", "rangeWidenedSteps", "steps",
     )
 
     /** HUD の鍵。rest は HUD_NOT_COMPARED を初めの値にした NavState、etaMinutes は次の WP の文字の分 */
@@ -71,6 +71,7 @@ object ShownKeys {
             deadlineCountdownSec = BLANK.deadlineCountdownSec,
             playing = BLANK.playing,
             rangeAuto = BLANK.rangeAuto,
+            rangeWidenedSteps = BLANK.rangeWidenedSteps,
             steps = BLANK.steps,
         ),
         etaMinutes = EtaMinutes.label(s.etaMs, s.nowMs),

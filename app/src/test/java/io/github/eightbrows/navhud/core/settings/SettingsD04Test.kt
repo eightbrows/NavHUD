@@ -114,7 +114,8 @@ class SettingsD04Test {
             assertEquals(k.name, 1, SettingsCodec.commonChanges(s).size)
             assertTrue(k.name, k in SettingsFilter.changedItems(s, LanguageMode.SYSTEM, false))
         }
-        // 20261217-D01 の 2 つ（速いときに自動縮尺の広域の上限を 1 段広域側にする）も
-        assertEquals(setOf(SettingKey.TRACK_WIDTH, SettingKey.TRAIL_WIDTH, SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_SEC), SettingsFilter.newItems("20261216-D03"))
+        // 20261217-D01・20261218-D01 の 4 つ（速いときに自動縮尺の広域の上限を広域側にする）も
+        val widen = setOf(SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC)
+        assertEquals(setOf(SettingKey.TRACK_WIDTH, SettingKey.TRAIL_WIDTH) + widen, SettingsFilter.newItems("20261216-D03"))
     }
 }

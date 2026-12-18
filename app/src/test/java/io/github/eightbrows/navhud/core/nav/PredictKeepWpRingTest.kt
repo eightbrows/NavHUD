@@ -215,16 +215,16 @@ class PredictKeepWpRingTest {
 
     @Test
     fun tenSlotsAndSaving() {
-        // 前の並び（20261216-D11 まで）の保存: 保存してある枠と、前の並びの初期値で 10 本を組み立て、分の小さい順に並べ直す（20261217-D01）
+        // 前の並び（20261216-D11 まで）の保存: 保存してある枠と、前の並びの初期値で 10 本を組み立て、ON の分を新しい初期値の 10 本に移す（20261218-D01）
         val old = mapOf(
             SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT,
             "car.predictRings" to "true", "car.predictRing4On" to "true", "car.predictRing5Min" to "600",
         )
         val car = SettingsCodec.decode(old).carPreset
         assertEquals(10, car.predictRingSlots.size)
-        // 前の並び: 30・60・120・240（ON）・600・5（ON）・10（ON）・15・90・180 分 → 分の小さい順
+        // 前の並び: 30・60・120・240（ON）・600・5（ON）・10（ON）・15・90・180 分 → 新しい 10 本にない 240 分は、いちばん大きい OFF の 60 分と入れ替わる
         assertEquals(
-            listOf(5 to true, 10 to true, 15 to false, 30 to false, 60 to false, 90 to false, 120 to false, 180 to false, 240 to true, 600 to false),
+            listOf(1 to false, 2 to false, 3 to false, 5 to true, 10 to true, 15 to false, 20 to false, 30 to false, 40 to false, 240 to true),
             car.predictRingSlots.map { it.min to it.on },
         )
         // 自動車の初期値: 1 本残す環 ON（20261217-D01 に戻した）・WP の環 中点中心

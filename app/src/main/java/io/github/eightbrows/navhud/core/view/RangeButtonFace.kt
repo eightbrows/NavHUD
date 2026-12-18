@@ -5,12 +5,21 @@ package io.github.eightbrows.navhud.core.view
  * - AUTO: R1 の距離だけ（例「500m」）を塗りつぶしで
  * - 手動: R1 の距離だけを枠だけで
  * - PAN 中: 黄色で「PAN」と距離の2行（§6.10。塗らない）
+ * mark はボタンの右上の小さな印（20261218-D01）: 自動縮尺の広域の上限を広域側にしている間の「▲」。2 段からは段数を添える（「▲2」）。なければ null
  */
-data class RangeButtonFace(val text: String, val filled: Boolean, val pan: Boolean) {
+data class RangeButtonFace(val text: String, val filled: Boolean, val pan: Boolean, val mark: String? = null) {
     companion object {
-        fun of(rangeM: Double, auto: Boolean, pan: Boolean): RangeButtonFace {
+        fun of(rangeM: Double, auto: Boolean, pan: Boolean, widenedSteps: Int = 0): RangeButtonFace {
             val r1 = HudFormat.rangeLabel(rangeM)
-            return if (pan) RangeButtonFace("PAN\n$r1", filled = false, pan = true) else RangeButtonFace(r1, filled = auto, pan = false)
+            val mark = widenMark(widenedSteps)
+            return if (pan) RangeButtonFace("PAN\n$r1", filled = false, pan = true, mark) else RangeButtonFace(r1, filled = auto, pan = false, mark)
+        }
+
+        /** 広域側にしている段数の印（0 はなし） */
+        fun widenMark(steps: Int): String? = when {
+            steps <= 0 -> null
+            steps == 1 -> "▲"
+            else -> "▲$steps"
         }
     }
 }
