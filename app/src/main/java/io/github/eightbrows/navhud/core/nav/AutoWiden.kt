@@ -3,25 +3,29 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.Tuning
 
 /**
- * 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01。20261218-D01 から、段数と、戻すまでの時間を別に持つ）。Android に依存しない。
- * 設定はプリセットの値（autoWidenKmh・autoWidenSteps・autoWidenSec・autoWidenBackSec）。ここは「広域側にしているか」だけを決め、
- * 段数は RangeSelector.widenSteps に渡す。
- * - GS（画面の GS と同じ平均した速さ）が「広域を広げる速さ」以上の状態が「広げるまでの時間」続いたら、広域側にする（widened）。
- * - 広域側にしている間、GS がその速さの Tuning.AUTO_WIDEN_BACK_RATIO（8 割）を下回る状態が「戻すまでの時間」続いたら、元に戻す。
- *   続けている間に条件を外れたら、続けた時間は数え直す（境目の速さで行ったり来たりしない）。
- * - NO FIX の間は、広域側にしているかはそのまま、続けた時間は数えずに止める（測位が戻ったら続きから）。NO FIX が
+ * 速いときに自動縮尺の広域の上限を、1 段ずつ広域側にする（20261217-D01。1 段ずつは 20261218-D02 から）。Android に依存しない。
+ * 設定はプリセットの値（autoWidenKmh・autoWidenSteps・autoWidenSec・autoWidenBackSec）。ここは「今、何段広域側にしているか」（steps）だけを決め、
+ * RangeSelector.widenSteps に渡す。
+ * - GS（画面の GS と同じ平均した速さ）が「広域を広げる速さ」以上の状態が「広げるまでの時間」続いたら、1 段広域側にする。そこから数え直して、
+ *   もう一度「広げるまでの時間」続いたら、さらに 1 段。「広げる段数」（と、使う段の一番上まで）に届いたら、それより先は数えない。
+ * - 広域側にしている間、GS がその速さの Tuning.AUTO_WIDEN_BACK_RATIO（8 割）を下回る状態が「戻すまでの時間」続いたら、一度に元の上限まで戻す。
+ * - 続けている間に条件を外れたら、続けた時間は数え直す（8 割と 100% の間では段を保ち、どちらの時間も数えない。境目の速さで行ったり来たりしない）。
+ * - NO FIX の間は、段はそのまま、続けた時間は数えずに止める（測位が戻ったら続きから）。NO FIX が
  *   Tuning.AUTO_WIDEN_NO_FIX_KEEP_SEC（60 秒）を超えたら、元に戻して数え直す。NO FIX の始まりは「最後の Fix ＋ 途切れたとみなす時間」
  *   （tick が来ない間に過ぎた分も、次の Fix との間から数える）。
- * - 自動縮尺でないとき（手動で縮尺を選んだ・自動縮尺が OFF）・速さが OFF のときは、元に戻して数え直す。
+ * - 自動縮尺でないとき（手動で縮尺を選んだ・自動縮尺が OFF）・速さが OFF のときは、元に戻して数え直す。PAN 中は、自動縮尺のままなら今までどおり動かす。
  * - 時刻は Fix・時計の時刻（REPLAY は再生の時刻）。シーク・新しい軌跡では reset で数え直す。過去の点だけを使う。
  * 変えるのは上限だけで、縮尺そのものは今までどおり RangeSelector が決める
  */
 class AutoWiden {
-    /** 広域側にしているか */
-    var widened: Boolean = false
+    /** 広域側にしている段数（0 は元の上限） */
+    var steps: Int = 0
         private set
 
-    /** 切り替える条件（広域側にしていないなら速い、広域側にしているなら遅い）が始まった時刻（NO FIX の長さだけ後ろにずらす） */
+    /** 数えている向き: 1 は次の段へ（速い）、-1 は戻す（遅い）、0 は数えていない */
+    private var counting = 0
+
+    /** 数え始めた時刻（NO FIX の長さだけ後ろにずらす） */
     private var since: Long? = null
 
     /** 最後に Fix が来た時刻 [ms]（NO FIX の判定と同じ時計） */
@@ -34,7 +38,13 @@ class AutoWiden {
     }
 
     private fun back() {
-        widened = false
+        steps = 0
+        count(0)
+    }
+
+    /** 数える向きを変える（数え直す） */
+    private fun count(dir: Int) {
+        counting = dir
         since = null
     }
 
@@ -50,42 +60,45 @@ class AutoWiden {
     }
 
     /**
-     * 判定を進める。
+     * 判定を進める。1 回で動かすのは 1 段だけ。
      * @param nowMs 今の時刻 [ms]
      * @param gsMps 今の GS [m/s]（分からなければ null。そのときは続けた時間を数え直す）
      * @param active 判定するか（自動縮尺か）。false なら元に戻す
      * @param noFixTimeoutMs 測位が途切れたとみなす時間 [ms]（最後の Fix からこれを超えたら NO FIX）
      * @param kmh 広域を広げる速さ [km/h]（0 は OFF）
-     * @param holdSec 広げるまでの時間 [秒]
+     * @param maxSteps 広げる段数（上限より広域の、使う段の数まで）
+     * @param holdSec 広げるまでの時間 [秒]（1 段ごと）
      * @param backSec 戻すまでの時間 [秒]
-     * @return 広域側にしているか
+     * @return 広域側にしている段数
      */
-    fun update(nowMs: Long, gsMps: Double?, active: Boolean, noFixTimeoutMs: Long, kmh: Int, holdSec: Int, backSec: Int): Boolean {
+    fun update(nowMs: Long, gsMps: Double?, active: Boolean, noFixTimeoutMs: Long, kmh: Int, maxSteps: Int, holdSec: Int, backSec: Int): Int {
         val fixMs = lastFixMs
         if (!active || kmh <= 0 || fixMs == null) {
             back()
-            return false
+            return steps
         }
+        // 設定の段数・使う段を少なくしたとき
+        steps = steps.coerceAtMost(maxSteps)
         if (isNoFix(nowMs, fixMs, noFixTimeoutMs)) {
             if (nowMs - fixMs - noFixTimeoutMs > KEEP_MS) back()
-            return widened
+            return steps
         }
-        if (gsMps == null) {
-            since = null
-            return widened
+        val v = gsMps?.let { it * 3.6 }
+        val dir = when {
+            v == null -> 0
+            v >= kmh && steps < maxSteps -> 1
+            v < kmh * Tuning.AUTO_WIDEN_BACK_RATIO && steps > 0 -> -1
+            else -> 0
         }
-        val v = gsMps * 3.6
-        val switching = if (widened) v < kmh * Tuning.AUTO_WIDEN_BACK_RATIO else v >= kmh
-        if (!switching) {
-            since = null
-            return widened
-        }
+        if (dir != counting) count(dir)
+        if (dir == 0) return steps
         val start = since ?: nowMs.also { since = it }
-        if (nowMs - start >= (if (widened) backSec else holdSec) * 1000L) {
-            widened = !widened
-            since = null
+        val need = (if (dir > 0) holdSec else backSec) * 1000L
+        if (nowMs - start >= need) {
+            // 次の段は、この段の時間が過ぎた所から数え直す（速い再生で判定の間があいても、段ごとの時間が延びないように）
+            if (dir > 0) { steps++; since = start + need } else back()
         }
-        return widened
+        return steps
     }
 
     private companion object {

@@ -16,6 +16,11 @@ class SeekDrag {
         latest = fraction.coerceIn(0f, 1f)
     }
 
+    /** やめる（シークしない。コマ送りを終えたとき） */
+    fun clear() {
+        latest = null
+    }
+
     /** つまみの位置: 動かしている間は指の位置、ほかは今の再生位置 nowFraction */
     fun shown(nowFraction: Float): Float = latest ?: nowFraction
 

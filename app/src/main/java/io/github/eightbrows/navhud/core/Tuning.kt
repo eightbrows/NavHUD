@@ -310,7 +310,7 @@ object Tuning {
 
     /**
      * 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01。core/nav の AutoWiden）: 広域を広げる速さ [km/h] の初期値（0 は OFF）と、
-     * 広げる段数・広げるまでの時間 [秒]・戻すまでの時間 [秒] の初期値（段数と戻すまでの時間は 20261218-D01 から）。
+     * 広げる段数・広げるまでの時間 [秒]（1 段ごと。20261218-D02 から 1 段ずつ）・戻すまでの時間 [秒] の初期値（段数と戻すまでの時間は 20261218-D01 から）。
      * 設定にしない決まり: 戻すのは速さがこの割合（BACK_RATIO）を下回ったとき、NO FIX でもこの秒数（NO_FIX_KEEP_SEC）までは広域側のまま
      */
     const val CAR_AUTO_WIDEN_KMH = 60
@@ -738,6 +738,19 @@ object Tuning {
     const val TRACK_BUTTON_HEIGHT_DP = 40f
     const val REPLAY_SEEK_TRACK_DP = 8f
     const val REPLAY_SEEK_THUMB_DP = 26f
+
+    /**
+     * スライダーの長押しでコマ送り（20261218-D02。core/replay の SeekSteps）: 長押しとみなす時間 [ms]、その間に指がこれより動いたら
+     * ふつうのドラッグ [dp]、時間が来たあと長押しと決める前に、まだ届いていない指の動きを待つ時間 [ms]（画面の処理が詰まっていたときのため）、つまみの中心からこの中を押したら今の時刻から始める（外なら触った所の時刻から）[dp]、
+     * 1 コマの指の量 [dp] と記録の時間 [ms]、シークの間隔の下限 [ms]（1 秒に 12.5 回まで。最後の位置は必ずシークする）
+     */
+    const val SEEK_STEP_LONG_PRESS_MS = 400L
+    const val SEEK_STEP_SLOP_DP = 8f
+    const val SEEK_STEP_CONFIRM_MS = 50L
+    const val SEEK_STEP_GRAB_DP = 24f
+    const val SEEK_STEP_DP = 8f
+    const val SEEK_STEP_MS = 5_000L
+    const val SEEK_STEP_MIN_GAP_MS = 80L
 
     /**
      * 左の列のスライダーで「戻る」ジェスチャーを止める範囲の上限 [dp]（systemGestureExclusion）。Android が受け付けるのは

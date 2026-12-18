@@ -60,6 +60,10 @@ class MainPartsTest {
             val w = SideValues.of(base.copy(rangeWidenedSteps = n))
             assertNotEquals(side, w)
             assertEquals(side.face.copy(mark = mark), w.face)
+            // PAN 中は ▲ を出さない。段数は持ったままなので、PAN が終わればすぐ出る（20261218-D02）
+            val p = SideValues.of(base.copy(rangeWidenedSteps = n, pan = PanView(0.0, 0.0, 0.0)))
+            assertEquals(null, p.face.mark)
+            assertEquals(n, p.widenedSteps)
         }
         // WP ボタン列: WP の一覧（到達の印）・次の WP・見せる数
         val strip = WpStripValues.of(base)

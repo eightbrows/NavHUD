@@ -82,6 +82,7 @@ fun MainScreen(
     onSlower: () -> Unit,
     onFaster: () -> Unit,
     onSeek: (Long) -> Unit,
+    onSeekSteps: (Boolean) -> Unit,
     onEndPan: () -> Unit,
     onOpenSettings: () -> Unit,
     onViewport: (HudViewport) -> Unit,
@@ -191,7 +192,7 @@ fun MainScreen(
         )
         // 左の列（軌跡の操作）: 数値の下から。REPLAY は WP ボタン列の上まで
         TrackColumn(
-            state, replay, onToggleSourceKind, onPickTrack, onTogglePlay, onSlower, onFaster, onSeek,
+            state, replay, onToggleSourceKind, onPickTrack, onTogglePlay, onSlower, onFaster, onSeek, onSeekSteps,
             autoPause, autoPauseSince,
             Modifier
                 .align(Alignment.TopStart)

@@ -1,21 +1,28 @@
 package io.github.eightbrows.navhud.core.nav
 
 import io.github.eightbrows.navhud.core.FIX_T0
+import io.github.eightbrows.navhud.core.MeasuredScreen
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.fixSec
 import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.settings.PresetValues
 import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.view.HudMetrics
+import io.github.eightbrows.navhud.core.view.HudViewport
+import io.github.eightbrows.navhud.core.view.SideValues
 import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 
 /**
  * 速いときに自動縮尺の広域の上限を広域側にする（AutoWiden・RangeSelector.widenSteps・NavEngine。20261217-D01）。
- * 20261218-D01: 段数（1〜3）、広げるまでの時間と戻すまでの時間を別に、NO FIX は 60 秒までそのまま
+ * 20261218-D01: 段数（1〜3）、広げるまでの時間と戻すまでの時間を別に、NO FIX は 60 秒までそのまま。
+ * 20261218-D02: 広げるまでの時間ごとに 1 段ずつ（戻すのは一度に）
  */
 class AutoWidenTest {
 
@@ -23,9 +30,17 @@ class AutoWidenTest {
     private val timeout = 3_000L
     private fun mps(k: Double) = k / 3.6
 
-    /** 時刻だけを進める（Fix は来ない） */
+    /** 時刻だけを進める（Fix は来ない）。広域側にしている段数を返す */
+    private fun AutoWiden.level(sec: Double, v: Double?, max: Int, active: Boolean = true, k: Int = kmh, hold: Int = 20, back: Int = 10): Int =
+        update((sec * 1000).toLong(), v?.let(::mps), active, timeout, k, max, hold, back)
+
+    /** 1 秒ごとに速さ v [km/h] の Fix を入れて、広域側にしている段数を返す */
+    private fun AutoWiden.levels(fromSec: Int, toSec: Int, v: Double?, max: Int = 3): List<Int> =
+        (fromSec..toSec).map { onFix(it * 1000L, timeout); level(it.toDouble(), v, max) }
+
+    /** 1 段だけのとき: 広域側にしているか */
     private fun AutoWiden.tick(sec: Double, v: Double?, active: Boolean = true, k: Int = kmh, hold: Int = 20, back: Int = 10): Boolean =
-        update((sec * 1000).toLong(), v?.let(::mps), active, timeout, k, hold, back)
+        level(sec, v, 1, active, k, hold, back) > 0
 
     /** 1 秒ごとに速さ v [km/h] の Fix を入れて、広域側にしているかを返す */
     private fun AutoWiden.feed(fromSec: Int, toSec: Int, v: Double?, active: Boolean = true, k: Int = kmh, hold: Int = 20, back: Int = 10): List<Boolean> =
@@ -49,6 +64,51 @@ class AutoWidenTest {
         val x = AutoWiden()
         assertEquals(5, x.feed(0, 30, 70.0, hold = 5, back = 60).indexOf(true))
         assertEquals(60, x.feed(31, 120, 10.0, hold = 5, back = 60).indexOf(false))
+    }
+
+    @Test
+    fun widensOneStepAtATimeAndGoesBackAtOnce() {
+        // 段数 3・20 秒: 20 秒で 1 段、40 秒で 2 段、60 秒で 3 段。段数に届いたら、それより先は広域側にしない
+        val w = AutoWiden()
+        val up = w.levels(0, 200, 70.0)
+        assertEquals(listOf(20, 40, 60), (1..3).map { up.indexOf(it) })
+        assertEquals(3, up.max())
+        assertEquals(up.sorted(), up)
+        // 戻すのは一度に（47.9 km/h が 10 秒続いたら 3 段 → 0 段）。そのあとは 1 段目から数え直す
+        val down = w.levels(201, 211, 47.9)
+        assertEquals(List(10) { 3 } + 0, down)
+        assertEquals(listOf(20, 40), w.levels(212, 260, 60.0).let { l -> listOf(l.indexOf(1), l.indexOf(2)) })
+        // 段数 2 なら 2 段まで。段数 1 は今までどおり
+        assertEquals(2, AutoWiden().levels(0, 200, 70.0, max = 2).max())
+        assertEquals(1, AutoWiden().levels(0, 200, 70.0, max = 1).max())
+        // 使う段がない（上限がいちばん広域の段）なら 0 のまま
+        assertEquals(0, AutoWiden().levels(0, 200, 70.0, max = 0).max())
+        // 広域側にしている間に段数を少なくしたら、その段数まで戻す
+        val x = AutoWiden()
+        x.levels(0, 60, 70.0)
+        assertEquals(1, x.levels(61, 61, 70.0, max = 1).single())
+        // 判定の間が 6 秒あく速い再生でも、段ごとの時間は延びない（24・42・60 秒で気づく）
+        val f = AutoWiden()
+        val seen = (0..60 step 6).map { s -> f.onFix(s * 1000L, 10_000); s to f.level(s.toDouble(), 70.0, 3) }
+        assertEquals(listOf(24, 42, 60), (1..3).map { n -> seen.first { it.second == n }.first })
+    }
+
+    @Test
+    fun betweenBackAndWidenSpeedsTheStepIsKeptAndCountingRestarts() {
+        // 70 km/h を 35 秒（1 段。2 段目は 15 秒ぶん数えた）→ 55 km/h（8 割と 100% の間）でも 1 段のまま
+        val w = AutoWiden()
+        assertEquals(1, w.levels(0, 35, 70.0).last())
+        assertTrue(w.levels(36, 100, 55.0).all { it == 1 })
+        // また 70 km/h: 数え直すので、20 秒たってから 2 段目
+        assertEquals(20, w.levels(101, 130, 70.0).indexOf(2))
+        // 2 段から遅くなって 8 秒、また速くなったら: 戻さず、2 段のまま。次の段は数え直す（2 段目は 121 秒、そこから 130 秒まで数えていた）
+        assertTrue(w.levels(131, 138, 30.0).all { it == 2 })
+        assertEquals(20, w.levels(139, 170, 70.0).indexOf(3))
+        // NO FIX の間は数えずに止め、測位が戻ったら続きから（3 秒は途切れたとみなすまで）: 25 秒まで数えて 1 段＋5 秒、28〜58 秒は NO FIX
+        val k = AutoWiden()
+        k.levels(0, 25, 70.0)
+        for (s in 26..57) assertEquals(1, k.level(s.toDouble(), 70.0, 3))
+        assertEquals(12, k.levels(58, 90, 70.0).indexOf(2))
     }
 
     @Test
@@ -88,9 +148,9 @@ class AutoWidenTest {
         // 広域側にしている間に速さを OFF にしても戻す
         assertFalse(w.feed(43, 43, 70.0, k = 0).single())
         w.feed(44, 70, 70.0)
-        assertTrue(w.widened)
+        assertEquals(1, w.steps)
         w.reset()
-        assertFalse(w.widened)
+        assertEquals(0, w.steps)
     }
 
     @Test
@@ -198,24 +258,49 @@ class AutoWidenTest {
 
     @Test
     fun widenedStepsInNavStateChangeOnlyWhenSwitching() {
-        // 段数 1〜3: NavState の段数は切り替わるときだけ変わる（0 → n → 0）。遠い WP なら、縮尺はその段まで広域にする
+        // 段数 1〜3: NavState の段数は切り替わるときだけ変わる（1 段ずつ上がり、一度に 0 へ）。遠い WP なら、縮尺はその段まで広域にする
         for ((n, top) in listOf(1 to 1000.0, 2 to 2000.0, 3 to 5000.0)) {
             val e = engine(wpNorthM = 30_000.0) { it.copy(autoWidenSteps = n) }
             val seen = mutableListOf(e.state.rangeWidenedSteps)
             var max = 0.0
             for (i in 0..120) {
-                val f = fix(i, if (i < 60) 70.0 else 20.0)
+                val f = fix(i, if (i < 75) 70.0 else 20.0)
                 for (st in listOf(e.onFix(f, f.timeMs), e.onTick(f.timeMs + 500))) {
                     if (st.rangeWidenedSteps != seen.last()) seen += st.rangeWidenedSteps
                     max = maxOf(max, st.rangeM)
                 }
             }
-            assertEquals(listOf(0, n, 0), seen)
+            assertEquals((0..n).toList() + 0, seen)
             assertEquals(top, max, 1e-6)
         }
         // 上限がいちばん広域の段なら、広域側にする段がないので 0
         val top = engine { it.copy(autoMaxRangeKm = 200.0) }
         assertEquals(0, top.drive(0, 60, 70.0).rangeWidenedSteps)
+    }
+
+    @Test
+    fun panHidesTheMarkButKeepsCounting() {
+        val e = engine { it.copy(autoWidenSteps = 3) }
+        e.setViewport(HudViewport(MeasuredScreen.RECT, HudMetrics().scaled(MeasuredScreen.DENSITY), MeasuredScreen.REPLAY))
+        e.drive(0, 25, 70.0)
+        assertEquals("▲", SideValues.of(e.state).face.mark)
+        // PAN 中: ▲ は出さない。段数と数えている時間は今までどおり動く（40 秒で 2 段）。縮尺は動かない
+        val range = e.state.rangeM
+        val p = e.panBy(40f, 40f)
+        assertNotNull(p.pan)
+        assertEquals(1, p.rangeWidenedSteps)
+        assertNull(SideValues.of(p).face.mark)
+        val q = e.drive(26, 45, 70.0)
+        assertNotNull(q.pan)
+        assertEquals(2, q.rangeWidenedSteps)
+        assertEquals(range, q.rangeM, 1e-6)
+        assertNull(SideValues.of(q).face.mark)
+        // PAN が終わったら、その時の段数で出す
+        assertEquals("▲2", SideValues.of(e.endPan()).face.mark)
+        // PAN 中に遅くなって戻したら、終わっても出ない
+        e.panBy(40f, 40f)
+        e.drive(46, 75, 20.0)
+        assertNull(SideValues.of(e.endPan()).face.mark)
     }
 
     @Test

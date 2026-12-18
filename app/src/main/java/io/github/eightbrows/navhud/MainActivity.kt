@@ -309,6 +309,7 @@ class MainActivity : ComponentActivity() {
                             onSlower = vm.replay::slower,
                             onFaster = vm.replay::faster,
                             onSeek = vm.replay::seek,
+                            onSeekSteps = { on -> if (on) vm.replay.startSteps() else vm.replay.endSteps() },
                             onOpenSettings = { screen = Screen.SETTINGS },
                             // 上部バーの移動のプリセットと設定ファイルの一覧（選ぶとすぐ切り替わる）
                             onSelectTravelMode = vm.settings::selectTravelMode,

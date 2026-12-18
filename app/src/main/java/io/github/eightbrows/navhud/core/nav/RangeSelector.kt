@@ -151,10 +151,13 @@ class RangeSelector(
     }
 
     /**
-     * 広域の限度を何段広域側にするか（0 はしない。速いとき。AutoWiden が決める。20261217-D01。20261218-D01 から段数）。使う段のうち、
+     * 広域の限度を何段広域側にするか（0 はしない。速いとき。AutoWiden が 1 段ずつ決める。20261217-D01）。使う段のうち、
      * 広域の限度より広域の段をこの数まで使う（いちばん広域の段は超えない）。縮尺そのものは今までどおり AUTO の規則で決める
      */
     var widenSteps: Int = 0
+
+    /** 広域の限度より広域の、使う段の数（広域側にできる段数はここまで） */
+    val stepsAboveMax: Int get() = RangeAuto.limitsKm(stepsKm, minKm, maxKm).second.let { hi -> steps.count { it > hi * 1000 + EPS } }
 
     /** 広域の限度より広域の、使う段のうち、今 AUTO で使える段 [m] */
     private fun widenedSteps(hiKm: Double): List<Double> = steps.filter { it > hiKm * 1000 + EPS }.take(widenSteps)

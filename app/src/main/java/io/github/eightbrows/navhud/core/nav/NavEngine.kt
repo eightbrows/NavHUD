@@ -669,14 +669,13 @@ class NavEngine(
             wpChanged = false
         }
         // 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01）: GS（画面と同じ平均した速さ）で決める。AUTO でないときは元に戻す。
-        // NO FIX は 60 秒までそのまま（20261218-D01）。時刻はトラックの時刻（REPLAY）・端末の時刻（LIVE）
+        // 1 段ずつ（20261218-D02）。NO FIX は 60 秒までそのまま（20261218-D01）。PAN 中も数える。時刻はトラックの時刻（REPLAY）・端末の時刻（LIVE）
         if (now != null) {
             val p = settings.activePreset
-            val widened = autoWiden.update(
+            rangeSelector.widenSteps = autoWiden.update(
                 now, groundSpeed(fix)?.toDouble(), active = rangeSelector.auto, noFixTimeoutMs = settings.noFixTimeoutSec * 1000L,
-                kmh = p.autoWidenKmh, holdSec = p.autoWidenSec, backSec = p.autoWidenBackSec,
+                kmh = p.autoWidenKmh, maxSteps = minOf(p.autoWidenSteps, rangeSelector.stepsAboveMax), holdSec = p.autoWidenSec, backSec = p.autoWidenBackSec,
             )
-            rangeSelector.widenSteps = if (widened) p.autoWidenSteps else 0
         }
         // 縮尺の AUTO（§6.1）: 次の WP を収める段を基本に、[詳細の限度, 広域の限度] の中で1段ずつ。WP を区別できる幅を優先する
         val rangeM = when {

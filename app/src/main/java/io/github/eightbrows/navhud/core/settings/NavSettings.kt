@@ -145,7 +145,8 @@ data class PresetValues(
     /**
      * 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01。core/nav の AutoWiden）: 広域を広げる速さ [km/h]（0 は OFF）・広げる段数・
      * 広げるまでの時間 [秒]・戻すまでの時間 [秒]（段数と戻すまでの時間は 20261218-D01 から。前は 1 段・広げるまでと同じ時間）。
-     * 戻すのは、速さの 8 割（Tuning.AUTO_WIDEN_BACK_RATIO）を下回る状態が、戻すまでの時間続いたとき
+     * 広域側にするのは、広げるまでの時間ごとに 1 段ずつ、広げる段数まで（20261218-D02 から。前は一度に）。
+     * 戻すのは、速さの 8 割（Tuning.AUTO_WIDEN_BACK_RATIO）を下回る状態が、戻すまでの時間続いたとき（一度に元の上限まで）
      */
     val autoWidenKmh: Int = Tuning.CAR_AUTO_WIDEN_KMH,
     val autoWidenSteps: Int = Tuning.AUTO_WIDEN_STEPS,

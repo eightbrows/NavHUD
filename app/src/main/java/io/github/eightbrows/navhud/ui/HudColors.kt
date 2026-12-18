@@ -175,6 +175,9 @@ object HudColors {
         TrackColor.LAVENDER -> Color(0xFFC3A6FF)
     }
 
+    /** 再生位置のスライダーの、コマ送りの間のつまみ（20261218-D02）: 設定画面の選んでいる値の印と同じ水色（UI の白・緑・琥珀のどれとも見分けられる） */
+    val SeekStep = SettingsSelected
+
     /** 次の WP とそこへの線 */
     val Active = Color(0xFFFF4FD8)
 

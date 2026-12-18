@@ -70,7 +70,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
 
     /** 画面が裏に回った: 一時停止にする（今までどおり）。再生していたら、戻ったときに知らせる */
     fun onBackground(nowMs: Long) {
-        autoPause.onBackground(wasPlaying = clock.playing && source != null && core.kind == SourceKind.REPLAY, nowMs = nowMs)
+        autoPause.onBackground(wasPlaying = (clock.playing || held) && source != null && core.kind == SourceKind.REPLAY, nowMs = nowMs)
         _autoPauseSince.value = autoPause.sinceMs
         pause()
     }
@@ -85,6 +85,25 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
     fun clearAutoPause() {
         autoPause.clear()
         _autoPauseSince.value = null
+    }
+
+    /** 再生中にコマ送り（スライダーの長押し。20261218-D02）を始めたので、指を離すまで時計だけ止めている（画面の再生ボタンは再生中のまま） */
+    private var held = false
+
+    /** コマ送りを始めた: 再生中なら、指を離すまで時計を止める */
+    fun startSteps() {
+        if (!clock.playing) return
+        clock.pause()
+        held = true
+    }
+
+    /** コマ送りを終えた: 再生中だったら、今の時刻から再生を続ける（最後の点にいれば、再生の終わりと同じく止める） */
+    fun endSteps() {
+        if (!held) return
+        if (source?.finished != false) pause() else {
+            held = false
+            clock.play()
+        }
     }
 
     /** 読み込んでいる軌跡の点（なければ空） */
@@ -258,7 +277,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
     fun togglePlay() {
         val src = source ?: return
         if (core.kind != SourceKind.REPLAY || src.finished) return
-        if (clock.playing) pause() else play()
+        if (clock.playing || held) pause() else play()
     }
 
     /** 倍速を1段遅く / 速く（×1 / ×2 / ×5 / ×10 / ×30。端では変えない。保存しない）。 */
@@ -300,6 +319,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
 
     /** リプレイを止める。LIVE の「動作中」には影響しない。 */
     fun pause() {
+        held = false
         clock.pause()
         if (core.kind == SourceKind.REPLAY) core.publish(core.engine.setPlaying(false))
     }
