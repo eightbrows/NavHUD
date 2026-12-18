@@ -43,6 +43,12 @@ class NavEngine(
     /** 高度の表示の目盛りの自動の幅 */
     private val altTapeSpan = AltTapeSpan()
 
+    /** 速いときに自動縮尺の広域の上限を 1 段広域側にする（20261217-D01） */
+    private val autoWiden = AutoWiden()
+
+    /** 自動縮尺の広域の上限を 1 段広域側にしているか（20261217-D01。NavState には入れない。調べと、あとで表示に使う） */
+    val autoMaxWidened: Boolean get() = autoWiden.widened
+
     /** 画面の GS の平均に使う、直前の Fix（GS の平均の選べる値のいちばん長い秒数まで持つ） */
     private val gsHistory = ArrayDeque<Fix>()
     private val rangeSelector = RangeSelector(
@@ -623,6 +629,7 @@ class NavEngine(
         trackHeading.reset()
         keepRing.reset()
         altTapeSpan.reset()
+        autoWiden.reset()
         gsHistory.clear()
         passDetector.reset()
         sidePassDetector.reset()
@@ -654,6 +661,14 @@ class NavEngine(
         if (wpChanged && now != null) {
             rangeSelector.holdForWpChange(now)
             wpChanged = false
+        }
+        // 速いときに自動縮尺の広域の上限を 1 段広域側にする（20261217-D01）: GS（画面と同じ平均した速さ）で決める。AUTO でないとき・
+        // NO FIX のときは元に戻して数え直す。時刻はトラックの時刻（REPLAY）・端末の時刻（LIVE）
+        if (now != null) {
+            rangeSelector.widenMax = autoWiden.update(
+                now, if (noFix) null else groundSpeed(fix)?.toDouble(), active = rangeSelector.auto && !noFix,
+                kmh = settings.activePreset.autoWidenKmh, holdSec = settings.activePreset.autoWidenSec,
+            )
         }
         // 縮尺の AUTO（§6.1）: 次の WP を収める段を基本に、[詳細の限度, 広域の限度] の中で1段ずつ。WP を区別できる幅を優先する
         val rangeM = when {

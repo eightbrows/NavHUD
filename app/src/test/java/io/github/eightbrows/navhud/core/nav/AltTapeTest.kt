@@ -531,10 +531,12 @@ class AltTapeTest {
             assertEquals(30, c.warnM)
         }
         val car = PresetValues.CAR.altTape
-        assertEquals(listOf(50, 30, 20), listOf(car.minSpanM, car.autoSec, car.spanM))
+        // 最小の幅は 20261217-D01 から 20 m（前は 50 m）
+        assertEquals(listOf(20, 30, 20), listOf(car.minSpanM, car.autoSec, car.spanM))
         assertEquals(2.0, car.vsFullMps, 1e-9)
         val walk = PresetValues.WALK.altTape
-        assertEquals(listOf(20, 60, 50), listOf(walk.minSpanM, walk.autoSec, walk.spanM))
+        // 自動の秒数 30 秒・手動の幅 20 m（20261217-D01 から。前は 60 秒・50 m）
+        assertEquals(listOf(20, 30, 20), listOf(walk.minSpanM, walk.autoSec, walk.spanM))
         assertEquals(0.5, walk.vsFullMps, 1e-9)
         assertEquals(walk, NavSettings().selectTravelMode(TravelMode.WALK).activePreset.altTape)
         // 範囲: 最小の幅 20〜5000、手動の幅 10〜5000（20261215-D01 から 10 m を足した。小さい順）、自動の秒数 10〜120、矢印 5〜30、
@@ -558,7 +560,7 @@ class AltTapeTest {
         val enc = SettingsCodec.encode(NavSettings().editPreset { it.copy(altTape = it.altTape.copy(on = true)) })
         val bad = SettingsCodec.decode(enc + mapOf("car.altTapeMinSpanM" to "30", "car.altTapeVsFullMps" to "x", "car.altTapeWarnM" to "999"))
         assertTrue(bad.activePreset.altTape.on)
-        assertEquals(50, bad.activePreset.altTape.minSpanM)
+        assertEquals(20, bad.activePreset.altTape.minSpanM)
         assertEquals(2.0, bad.activePreset.altTape.vsFullMps, 1e-9)
         assertEquals(30, bad.activePreset.altTape.warnM)
         // 手動の幅: 10 m を選べて保存・読み込みで戻る。10 m より小さい値は 10 m として読む。選べない値（30 m）は初期値（20261215-D01）
@@ -569,7 +571,7 @@ class AltTapeTest {
             assertEquals(v, want, SettingsCodec.decode(enc + mapOf("car.altTapeSpanM" to v)).activePreset.altTape.spanM)
         }
         // 自動の最小の幅には 10 m を足さない
-        assertEquals(50, SettingsCodec.decode(enc + mapOf("car.altTapeMinSpanM" to "10")).activePreset.altTape.minSpanM)
+        assertEquals(20, SettingsCodec.decode(enc + mapOf("car.altTapeMinSpanM" to "10")).activePreset.altTape.minSpanM)
     }
 
     @Test

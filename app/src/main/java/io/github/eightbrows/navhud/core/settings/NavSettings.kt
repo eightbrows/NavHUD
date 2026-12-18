@@ -109,7 +109,7 @@ data class PresetValues(
     // 予測の線（試験の表示。20261208-D01）は 20261216-D10 になくした（前の保存・設定ファイルの値は読み飛ばす。SettingsCodec）
     /**
      * 予測の距離環（20261209-D01）: 全体の ON / OFF と、10 本の枠（ON / OFF・何分後か。20261209-D03 に 5 本から 10 本にした）。見た目だけ（PredictRings）。
-     * 初期値は全体が OFF、自動車 30・60・120 分（ON）・ほかは OFF、歩行 5・10・15 分（ON）・ほかは OFF（Tuning.CAR_PREDICT_RING_MIN）。
+     * 初期値（PresetValues.CAR など）は全体が ON、10 本は 1・2・3・5・10・15・20・30・40・60 分で 5・10 分だけ ON（20261217-D01 から。PredictRings.DEFAULT）。
      * 画面に 1 本残す環（predictKeepRing。初期値 ON）は 20261209-D03（次の WP の環は 20261211-D02 から wpRing）
      */
     val predictRings: Boolean = false,
@@ -142,6 +142,12 @@ data class PresetValues(
     val autoRangeZoomInDelaySec: Int = Tuning.AUTO_RANGE_ZOOM_IN_DELAY_SEC,
     val autoHoldAfterWpSec: Int = Tuning.AUTO_HOLD_AFTER_WP_SEC,
     val autoZoomInDistRatio: Double = Tuning.AUTO_ZOOM_IN_DIST_RATIO,
+    /**
+     * 速いときに自動縮尺の広域の上限を 1 段広域側にする（20261217-D01。core/nav の AutoWiden）: 切り替える速さ [km/h]（0 は OFF）と続ける時間 [秒]。
+     * 戻すのは、切り替える速さの 8 割（Tuning.AUTO_WIDEN_BACK_RATIO）を下回る状態が同じ時間続いたとき
+     */
+    val autoWidenKmh: Int = Tuning.CAR_AUTO_WIDEN_KMH,
+    val autoWidenSec: Int = Tuning.AUTO_WIDEN_SEC,
     /** 地図の項目の表・ランドマークの表（20261121-D03 からプリセットの値） */
     val mapItems: Map<MapItem, MapRange> = NavSettings.DEFAULT_MAP_ITEMS,
     val landmarks: Map<LandmarkItem, MapRange> = NavSettings.DEFAULT_LANDMARKS,
@@ -164,12 +170,12 @@ data class PresetValues(
             maxBearingAccDeg = Tuning.CAR_MAX_BEARING_ACC_DEG,
             gsAverageSec = Tuning.CAR_GS_AVERAGE_SEC,
             etaAverageSec = Tuning.CAR_ETA_AVERAGE_SEC,
-            // 20261216-D11: 実機の設定にした。予測の距離環 ON（5・10 分。画面に 1 本残す環は OFF・文字 120%）・WP の環 中点中心・
-            // 高度の表示 ON（AltTapeConfig.CAR）。地図の項目（国道 R1 10 km・県道 R1 5 km まで）は DEFAULT_MAP_ITEMS
+            // 20261216-D11: 実機の設定にした。予測の距離環 ON・WP の環 中点中心・高度の表示 ON（AltTapeConfig.CAR）。
+            // 地図の項目（国道 R1 10 km・県道 R1 5 km まで）は DEFAULT_MAP_ITEMS。
+            // 20261217-D01: 予測の距離環の 10 本は 3 つのプリセットで同じ（PredictRings.DEFAULT）、文字 120%（Tuning.PREDICT_TEXT_DEFAULT_PCT）、
+            // 画面に 1 本残す環は ON に戻した（D11 は OFF）
             predictRings = true,
             predictRingSlots = PredictRings.CAR,
-            predictKeepRing = false,
-            predictTextPct = Tuning.CAR_PREDICT_TEXT_PCT,
             wpRing = WpRingMode.MID,
             altTape = AltTapeConfig.CAR,
         )
@@ -195,21 +201,27 @@ data class PresetValues(
             trackStepM = Tuning.WALK_TRACK_STEP_M,
             // 20261122-D04: 軌跡のなめらかさ 3 m（調べ 20261122-WALK3）
             trackSmoothM = Tuning.WALK_TRACK_SMOOTH_M,
-            // 20261209-D01: 予測の距離環は 5・10・15 分（全体はオフ）。20261209-D03 から 10 本の枠（6〜10 本目は 1・2・3・40・60 分で OFF）
+            // 予測の距離環の 10 本は 20261217-D01 から自動車と同じ（前は 5・10・15 分が ON）
             predictRingSlots = PredictRings.WALK,
             maxBearingAccDeg = Tuning.WALK_MAX_BEARING_ACC_DEG,
             gsAverageSec = Tuning.WALK_GS_AVERAGE_SEC,
             etaAverageSec = Tuning.WALK_ETA_AVERAGE_SEC,
             // 20261209-D02: 進み具合の係数 0.8
             etaFactor = Tuning.WALK_ETA_FACTOR,
-            // 20261210-D03: 高度の表示（全体はオフ）。目盛りの最小の幅 20 m・自動の秒数 60 秒・手動の幅 50 m・振れ幅 0.5 m/s
+            // 20261210-D03: 高度の表示（全体はオフ）。目盛りの最小の幅 20 m・自動の秒数 30 秒・手動の幅 20 m（20261217-D01 から。前は 60 秒・50 m）・振れ幅 0.5 m/s
             altTape = AltTapeConfig.WALK,
-            // 20261216-D11: 実機の設定にした。予測の距離環 ON（5・10・15 分は前のまま）。地図の項目は自動車と同じ DEFAULT_MAP_ITEMS
+            // 20261216-D11: 実機の設定にした。予測の距離環 ON。地図の項目は自動車と同じ DEFAULT_MAP_ITEMS
             predictRings = true,
+            // 20261217-D01: WP の環 中点中心、起動時の縮尺・自動縮尺の広域の上限 R1 100 m（前は OFF・R1 250 m）
+            wpRing = WpRingMode.MID,
+            initialRangeKm = Tuning.WALK_INITIAL_RANGE_KM,
+            autoMaxRangeKm = Tuning.WALK_AUTO_MAX_RANGE_KM,
+            // 20261217-D01: 速いとき（15 km/h 以上が 20 秒）に自動縮尺の広域の上限を 1 段広域側にする
+            autoWidenKmh = Tuning.WALK_AUTO_WIDEN_KMH,
         )
 
         /**
-         * 航空機の初期値（20261212-D08）。空を飛ぶ・地上を走る（タキシング）前提: 縮尺は広域まで（自動縮尺の広域の上限 R1 100 km）、
+         * 航空機の初期値（20261212-D08）。空を飛ぶ・地上を走る（タキシング）前提: 縮尺は広域まで（自動縮尺の広域の上限 R1 2.5 km。20261217-D01 から。前は R1 100 km）、
          * 到着半径・真横通過・通過判定は大きく、方位は GPS（止める / 戻す速度は地上を動く速さ）、進み具合の係数 1.0、
          * 高度の表示 ON（20261210-D03 のおすすめの値）、空港の敷地は R1 25 km まで。値は Tuning.AIR_*
          */
@@ -231,9 +243,10 @@ data class PresetValues(
             etaAverageSec = Tuning.AIR_ETA_AVERAGE_SEC,
             etaFactor = Tuning.AIR_ETA_FACTOR,
             trackDistanceM = Tuning.TRACK_HEADING_DISTANCE_MAX_M,
-            // 20261216-D11: 実機の設定にした。予測の距離環 ON（5・10・20 分は前のまま）
+            // 20261216-D11: 実機の設定にした。予測の距離環 ON。20261217-D01: 10 本は自動車と同じ（前は 5・10・20 分が ON）・WP の環 中点中心
             predictRings = true,
             predictRingSlots = PredictRings.AIR,
+            wpRing = WpRingMode.MID,
             altTape = AltTapeConfig.AIR,
             trackStepM = Tuning.AIR_TRACK_STEP_M,
             initialRangeKm = Tuning.AIR_INITIAL_RANGE_KM,
@@ -241,6 +254,8 @@ data class PresetValues(
             autoMaxRangeKm = Tuning.AIR_AUTO_MAX_RANGE_KM,
             autoRangeZoomInDelaySec = Tuning.AIR_AUTO_RANGE_ZOOM_IN_DELAY_SEC,
             autoHoldAfterWpSec = Tuning.AIR_AUTO_HOLD_AFTER_WP_SEC,
+            // 20261217-D01: 速いとき（150 km/h 以上が 20 秒）に自動縮尺の広域の上限を 1 段広域側にする
+            autoWidenKmh = Tuning.AIR_AUTO_WIDEN_KMH,
             mapItems = NavSettings.AIR_MAP_ITEMS,
             landmarks = NavSettings.AIR_LANDMARKS,
         )
@@ -392,13 +407,9 @@ data class NavSettings(
         }
 
         /**
-         * 航空機の地図の線（20261212-D08）: 自動車の初期値から、市区町村の境・国道は詳細のときだけ（空から見て目印になる線を残す）。
-         * 県道は OFF（20261216-D11 に自動車の県道を「〜5k」にしたが、航空機は前のまま）
+         * 航空機の地図の線（20261212-D08）: 20261217-D01 から自動車・歩行と同じ（国道「〜10k」・県道「〜5k」。D11 までは県道 OFF）
          */
-        val AIR_MAP_ITEMS: Map<MapItem, MapRange> = DEFAULT_MAP_ITEMS + mapOf(
-            MapItem.NATIONAL_ROAD to MapRange.UPTO_10KM,
-            MapItem.PREF_ROAD to MapRange.OFF,
-        )
+        val AIR_MAP_ITEMS: Map<MapItem, MapRange> = DEFAULT_MAP_ITEMS
 
         /** 航空機のランドマーク（20261212-D08）: 空港・滑走路・山頂は全部 R1 100 km まで、空港の敷地は R1 25 km まで */
         val AIR_LANDMARKS: Map<LandmarkItem, MapRange> = LandmarkItem.entries.associateWith {
@@ -504,6 +515,16 @@ data class NavSettings(
 
         /** 通った跡の線の太さの初期値（20261216-D11。読み込んだ軌跡は TRACK_WIDTH_DEFAULT_PCT のまま） */
         const val TRAIL_WIDTH_DEFAULT_PCT = 150
+
+        /**
+         * 速いときに自動縮尺の広域の上限を 1 段切り替える速さ [km/h] の選べる値（20261217-D01。0 は OFF。5〜300 km/h。
+         * 30 km/h までは 5 刻み、100 km/h までは 10 刻み、そこから 120・150・200・250・300）
+         */
+        val AUTO_WIDEN_KMH_CHOICES: List<Int> = listOf(0) + (5..30 step 5) + (40..100 step 10) + listOf(120, 150, 200, 250, 300)
+
+        /** 続ける時間 [秒] の範囲と刻み（20261217-D01。5〜60 秒、5 秒刻み） */
+        val AUTO_WIDEN_SEC_RANGE = 5..60
+        const val AUTO_WIDEN_SEC_STEP = 5
 
         /** WP を通り過ぎてから縮尺を変えるまで [秒] の選べる値 */
         val AUTO_HOLD_AFTER_WP_CHOICES_SEC = listOf(0, 5, 10, 15, 20, 30, 60)

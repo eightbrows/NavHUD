@@ -92,6 +92,9 @@ object SettingsTable {
     /** 20261216-D04 に入った設定（読み込んだ軌跡の太さ・通った跡の太さ。D03 の「軌跡の線の太さ」を 2 つに分けた） */
     private const val SINCE_D04 = "20261216-D04"
 
+    /** 20261217-D01 に入った設定（速いときに自動縮尺の広域の上限を 1 段切り替える速さ・続ける時間） */
+    private const val SINCE_1217_D01 = "20261217-D01"
+
     // ---- 行を作る道具（値の形ごと）----
 
     private fun <S, E : Enum<E>> enumRow(
@@ -396,6 +399,17 @@ object SettingsTable {
             SettingField<PresetValues, Double>(
                 "autoMaxRangeKm", SettingKey.AUTO_MAX, { it.autoMaxRangeKm }, { p, v -> p.copy(autoMaxRangeKm = v) },
                 read = { k, d -> pick(dbl(k, d), RangeAuto.ALL_STEPS_KM, d) },
+            ),
+            // 速いときに自動縮尺の広域の上限を 1 段広域側にする（20261217-D01）: 速さ（0 = OFF。選べる値にない値は初期値）・続ける時間（5〜60 秒の 5 秒刻み）。
+            // 前の保存・設定ファイルにはないので、そのプリセットの初期値
+            SettingField<PresetValues, Int>(
+                "autoWidenKmh", SettingKey.AUTO_WIDEN_SPEED, { it.autoWidenKmh }, { p, v -> p.copy(autoWidenKmh = v) },
+                read = { k, d -> pick(int(k, d), NavSettings.AUTO_WIDEN_KMH_CHOICES, d) }, since = SINCE_1217_D01,
+            ),
+            SettingField<PresetValues, Int>(
+                "autoWidenSec", SettingKey.AUTO_WIDEN_SEC, { it.autoWidenSec }, { p, v -> p.copy(autoWidenSec = v) },
+                read = { k, d -> int(k, d).takeIf { it in NavSettings.AUTO_WIDEN_SEC_RANGE && it % NavSettings.AUTO_WIDEN_SEC_STEP == 0 } ?: d },
+                since = SINCE_1217_D01,
             ),
             SettingField<PresetValues, Int>(
                 "autoHoldAfterWpSec", SettingKey.HOLD_AFTER_WP, { it.autoHoldAfterWpSec }, { p, v -> p.copy(autoHoldAfterWpSec = v) },

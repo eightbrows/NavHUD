@@ -114,6 +114,7 @@ class SettingsD04Test {
             assertEquals(k.name, 1, SettingsCodec.commonChanges(s).size)
             assertTrue(k.name, k in SettingsFilter.changedItems(s, LanguageMode.SYSTEM, false))
         }
-        assertEquals(setOf(SettingKey.TRACK_WIDTH, SettingKey.TRAIL_WIDTH), SettingsFilter.newItems("20261216-D03"))
+        // 20261217-D01 の 2 つ（速いときに自動縮尺の広域の上限を 1 段広域側にする）も
+        assertEquals(setOf(SettingKey.TRACK_WIDTH, SettingKey.TRAIL_WIDTH, SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_SEC), SettingsFilter.newItems("20261216-D03"))
     }
 }

@@ -135,6 +135,11 @@
     <string name="initial_range">Range at start</string>
     <string name="auto_min">Auto range Detail limit</string>
     <string name="auto_max">Auto range Wide limit</string>
+    <string name="auto_widen_speed">Speed to widen one step</string>
+    <string name="auto_widen_speed_note">When GS stays at or above this speed for the duration, the auto range Wide limit moves one step toward Wide (auto range still picks the range). It goes back when GS stays below 0.8 × this speed for the same duration, with a manual range, or with NO FIX</string>
+    <string name="auto_widen_sec">Duration</string>
+    <string name="auto_widen_sec_note">How long the speed must last before the limit moves or goes back</string>
+    <string name="auto_widen_off">OFF</string>
     <string name="auto_max_note">If the next WP does not fit, an arrow at the screen edge</string>
     <string name="auto_on_start">Auto range at start</string>
     <string name="zoom_in_delay">Auto range wait before Detail</string>

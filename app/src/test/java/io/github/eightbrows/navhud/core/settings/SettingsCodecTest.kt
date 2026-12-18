@@ -1,5 +1,6 @@
 package io.github.eightbrows.navhud.core.settings
 
+import io.github.eightbrows.navhud.core.withOldRingOrder
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
@@ -54,8 +55,9 @@ class SettingsCodecTest {
             customPresets = listOf(p1, p2, p3),
         )
         // 20261121-D03: 保存は初期値から変えた所だけ。初期値のままなら、保存の形・移動のプリセット・カスタムの元だけ
+        // （20261217-D01 から予測の距離環の並びの印 predictRingOrder もいつも書く）
         assertEquals(
-            setOf("settingsFormat", "travelMode", "custom1.base", "custom2.base", "custom3.base"),
+            setOf("settingsFormat", "travelMode", "predictRingOrder", "custom1.base", "custom2.base", "custom3.base"),
             SettingsCodec.encode(NavSettings()).keys,
         )
         // 共通の値は、全部初期値と違うので全部書く
@@ -240,8 +242,9 @@ class SettingsCodecTest {
     @Test
     fun missingValuesAreDefaults() {
         assertEquals(NavSettings(), SettingsCodec.decode(emptyMap()))
-        // D06 より前に保存した設定（移動手段の項目がない）はカスタム1 として読む（値は保存してあったもの = ここでは既定値）
-        assertEquals(NavSettings(uiTheme = ColorTheme.GREEN, travelMode = TravelMode.CUSTOM1), SettingsCodec.decode(mapOf("uiTheme" to "GREEN")))
+        // D06 より前に保存した設定（移動手段の項目がない）はカスタム1 として読む（値は保存してあったもの = ここでは既定値。
+        // 予測の距離環は前の並びの保存として読む。20261217-D01）
+        assertEquals(NavSettings(uiTheme = ColorTheme.GREEN, travelMode = TravelMode.CUSTOM1).withOldRingOrder(), SettingsCodec.decode(mapOf("uiTheme" to "GREEN")))
     }
 
     @Test
@@ -386,7 +389,8 @@ class SettingsCodecTest {
                 "initialRangeKm" to "3.0",
             ),
         )
-        assertEquals(d, s)
+        // 前の版の保存なので、予測の距離環は前の並びの保存として読む（20261217-D01）
+        assertEquals(d.withOldRingOrder(), s)
         // 範囲内なら使う（決まった値から選ぶ項目は valuesNotInTheChoicesGoToTheNearestChoice）
         val ok = SettingsCodec.decode(mapOf("travelMode" to "CUSTOM1", "custom1.maxBearingAccDeg" to "42", "altOffsetM" to "-200", "initialRangeKm" to "50.0"))
         assertEquals(42f, ok.activePreset.maxBearingAccDeg, 0f)
@@ -489,8 +493,8 @@ class SettingsCodecTest {
                 "custom2.passHoldSec" to "0",
             ),
         )
-        assertEquals(car.copy(sidePassDepartM = 40.0), s.customPresets[1])
-        assertEquals(car.copy(sidePassDepartM = 40.0), s.activePreset)
+        assertEquals(car.copy(sidePassDepartM = 40.0).withOldRingOrder(TravelMode.CAR), s.customPresets[1])
+        assertEquals(car.copy(sidePassDepartM = 40.0).withOldRingOrder(TravelMode.CAR), s.activePreset)
         assertEquals(40.0, s.activePreset.sidePassDepartM, 0.0)
         // 範囲内の値（到着半径 200m、通過判定 1000m・+20m・10 秒）はそのまま
         val ok = SettingsCodec.decode(
@@ -499,7 +503,7 @@ class SettingsCodecTest {
                 "custom3.passDepartM" to "20.0", "custom3.passHoldSec" to "10",
             ),
         )
-        assertEquals(car.copy(reachRadiusM = 200.0, passMaxApproachM = 1000.0, passDepartM = 20.0, passHoldSec = 10), ok.customPresets[2])
+        assertEquals(car.copy(reachRadiusM = 200.0, passMaxApproachM = 1000.0, passDepartM = 20.0, passHoldSec = 10).withOldRingOrder(TravelMode.CAR), ok.customPresets[2])
     }
 
     @Test
@@ -524,7 +528,7 @@ class SettingsCodecTest {
         assertTrue(SettingsCodec.OBSOLETE_KEYS.none { it in keys })
         for (mode in listOf("HYBRID", "COMPASS", "GPS")) {
             val s = SettingsCodec.decode(mapOf("travelMode" to "CAR", "sourceMode" to mode, "maxGpsBearingAccDeg" to "45.0"))
-            assertEquals(NavSettings(), s)
+            assertEquals(NavSettings().withOldRingOrder(), s)
             assertEquals(HeadingMethod.GPS, s.activePreset.headingMethod)
             assertEquals(20f, s.activePreset.maxBearingAccDeg)
         }
@@ -554,7 +558,7 @@ class SettingsCodecTest {
         assertEquals(listOf(10, 20, 30, 60, 120), NavSettings.ETA_AVERAGE_CHOICES_SEC)
         // 歩行は保存に何があっても歩行の値
         val w = SettingsCodec.decode(mapOf("travelMode" to "WALK", "custom1.maxBearingAccDeg" to "45"))
-        assertEquals(PresetValues.WALK, w.activePreset)
+        assertEquals(PresetValues.WALK.withOldRingOrder(TravelMode.WALK), w.activePreset)
     }
 
     /** 20261121-D01: 到着半径の選択肢に 10・15・20 m を足した（自動車は 30 m のまま） */

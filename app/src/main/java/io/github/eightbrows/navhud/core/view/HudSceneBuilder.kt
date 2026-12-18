@@ -740,8 +740,10 @@ object HudSceneBuilder {
             val nameAt = when {
                 i == next && seen.contains(pts[i]) -> {
                     val at = keepVisible(wpTextBox(lines, placed ?: wpLinesAbove(lines, pts[i], m), m), visibleFrame)
-                    // ずらすときは、自分の印（ひし形）にもかけない
-                    avoidAltMarks(wpTextBox(lines, at, m), altMarks, visibleFrame, numberBoxes + ownShipBox + Box(pts[i], m.pointerSize * 0.6f, m.pointerSize * 0.6f), m)
+                    // ずらすときは、自分の印（ひし形）にもかけない。避ける大きさは次の WP の ◇ の線の外の端
+                    // （半径 Tuning.WP_NEXT_MARK_DP ＋ 太い線の半分。20261217-D01。前は pointerSize × 0.6 = 8.4dp で線の太さを入れていなかった）
+                    val markHalf = (Tuning.WP_NEXT_MARK_DP + Tuning.LINE_BOLD_DP / 2) * m.density
+                    avoidAltMarks(wpTextBox(lines, at, m), altMarks, visibleFrame, numberBoxes + ownShipBox + Box(pts[i], markHalf, markHalf), m)
                 }
                 // 矢印を出す次の WP: 文字は矢印の文字だけ（印の文字と2つ出さない）
                 i == next -> null

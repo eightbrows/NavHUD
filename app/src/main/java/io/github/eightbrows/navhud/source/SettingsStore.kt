@@ -21,8 +21,10 @@ class SettingsStore(context: Context) {
         val obsolete = prefs.all.keys.filter(SettingsCodec::isObsoleteKey)
         // 20261212-D07: 設定画面のスクロール位置・閉じた欄の覚えはなくした（選んだ欄だけを出す）。残っていれば消す
         if (OLD_SCREEN_KEYS.any(prefs::contains)) prefs.edit { OLD_SCREEN_KEYS.forEach { remove(it) } }
-        val s = SettingsCodec.decode(prefs.all.mapValues { it.value?.toString() })
-        if (obsolete.isNotEmpty()) {
+        val saved = prefs.all.mapValues { it.value?.toString() }
+        val s = SettingsCodec.decode(saved)
+        // 20261217-D01: 予測の距離環の枠が前の並びの保存は、並べ直して読んだ値を新しい並びで保存し直す（並びの印も書く）
+        if (obsolete.isNotEmpty() || SettingsCodec.oldRingOrder(saved)) {
             prefs.edit { obsolete.forEach { remove(it) } }
             save(s)
         }

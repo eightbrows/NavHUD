@@ -215,31 +215,33 @@ class PredictKeepWpRingTest {
 
     @Test
     fun tenSlotsAndSaving() {
-        // 保存してある 1〜5 本目はそのまま引き継ぐ。6〜10 本目は初期値（OFF）
+        // 前の並び（20261216-D11 まで）の保存: 保存してある枠と、前の並びの初期値で 10 本を組み立て、分の小さい順に並べ直す（20261217-D01）
         val old = mapOf(
             SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT,
             "car.predictRings" to "true", "car.predictRing4On" to "true", "car.predictRing5Min" to "600",
         )
         val car = SettingsCodec.decode(old).carPreset
         assertEquals(10, car.predictRingSlots.size)
-        assertEquals(PredictRing(true, 240), car.predictRingSlots[3])
-        assertEquals(PredictRing(false, 600), car.predictRingSlots[4])
-        assertEquals(PredictRings.CAR.drop(5), car.predictRingSlots.drop(5))
-        // 自動車の初期値（20261216-D11 に実機の設定にした）: 1 本残す環 OFF・WP の環 中点中心
-        assertFalse(car.predictKeepRing)
+        // 前の並び: 30・60・120・240（ON）・600・5（ON）・10（ON）・15・90・180 分 → 分の小さい順
+        assertEquals(
+            listOf(5 to true, 10 to true, 15 to false, 30 to false, 60 to false, 90 to false, 120 to false, 180 to false, 240 to true, 600 to false),
+            car.predictRingSlots.map { it.min to it.on },
+        )
+        // 自動車の初期値: 1 本残す環 ON（20261217-D01 に戻した）・WP の環 中点中心
+        assertTrue(car.predictKeepRing)
         assertEquals(WpRingMode.MID, car.wpRing)
-        // 1 本残す（自動車の初期値 OFF）・WP の環（自動車の初期値 中点中心）・6〜10 本目を変えると保存する。変えた所は 1 つずつ
+        // 1 本残す（初期値 ON）・WP の環（初期値 中点中心）・6〜10 本目を変えると保存する。変えた所は 1 つずつ
         val c = NavSettings().editPreset { p ->
-            p.copy(predictKeepRing = true, wpRing = WpRingMode.OWN, predictRingSlots = p.predictRingSlots.mapIndexed { i, r -> if (i == 9) PredictRing(true, 180) else r })
+            p.copy(predictKeepRing = false, wpRing = WpRingMode.OWN, predictRingSlots = p.predictRingSlots.mapIndexed { i, r -> if (i == 9) PredictRing(true, 60) else r })
         }
         assertEquals(3, c.changedCount(TravelMode.CAR))
         val enc = SettingsCodec.encode(c)
-        assertEquals("true", enc["car.predictKeepRing"])
+        assertEquals("false", enc["car.predictKeepRing"])
         assertEquals("OWN", enc["car.wpRing"])
         assertEquals("true", enc["car.predictRing10On"])
         assertNull(enc["car.predictRing10Min"])
         assertEquals(c, SettingsCodec.decode(enc))
-        // 初期値のままなら書かない
-        assertTrue(SettingsCodec.encode(NavSettings()).keys.none { "predict" in it })
+        // 初期値のままなら書かない（並びの印 predictRingOrder のほか）
+        assertTrue(SettingsCodec.encode(NavSettings()).keys.none { "predict" in it && it != SettingsCodec.KEY_RING_ORDER })
     }
 }

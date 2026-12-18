@@ -294,13 +294,29 @@ object Tuning {
     const val AIR_ETA_FACTOR = 1.0
     /** 軌跡の点の間隔 [m] */
     const val AIR_TRACK_STEP_M = 20
-    /** 縮尺: 起動時 R1 2.5 km・自動縮尺の詳細の下限 R1 250 m・広域の上限 R1 100 km（いちばん広域の段） */
+    /**
+     * 縮尺: 起動時 R1 2.5 km・自動縮尺の詳細の下限 R1 250 m・広域の上限 R1 2.5 km（20261217-D01 から。前は R1 100 km（いちばん広域の段））
+     */
     const val AIR_INITIAL_RANGE_KM = 5.0
     const val AIR_AUTO_MIN_RANGE_KM = 0.5
-    const val AIR_AUTO_MAX_RANGE_KM = 200.0
-    /** 自動縮尺: 詳細に切り替える待機時間 [秒]・WP を過ぎてから縮尺を保つ時間 [秒] */
-    const val AIR_AUTO_RANGE_ZOOM_IN_DELAY_SEC = 10
-    const val AIR_AUTO_HOLD_AFTER_WP_SEC = 20
+    const val AIR_AUTO_MAX_RANGE_KM = 5.0
+    /** 自動縮尺: 詳細に切り替える待機時間 [秒]・WP を過ぎてから縮尺を保つ時間 [秒]（20261217-D01 から自動車と同じ 5 秒・10 秒。前は 10 秒・20 秒） */
+    const val AIR_AUTO_RANGE_ZOOM_IN_DELAY_SEC = 5
+    const val AIR_AUTO_HOLD_AFTER_WP_SEC = 10
+
+    /** 歩行の縮尺（20261217-D01）: 起動時 R1 100 m・自動縮尺の広域の上限 R1 100 m（前は自動車と同じ R1 250 m） */
+    const val WALK_INITIAL_RANGE_KM = 0.2
+    const val WALK_AUTO_MAX_RANGE_KM = 0.2
+
+    /**
+     * 速いときに自動縮尺の広域の上限を 1 段広域側にする（20261217-D01。core/nav の AutoWiden）: 切り替える速さ [km/h] の初期値（0 は OFF）と、
+     * 続ける時間 [秒] の初期値。戻すのは、切り替える速さのこの割合を下回る状態が同じ時間続いたとき（設定にしない）
+     */
+    const val CAR_AUTO_WIDEN_KMH = 60
+    const val WALK_AUTO_WIDEN_KMH = 15
+    const val AIR_AUTO_WIDEN_KMH = 150
+    const val AUTO_WIDEN_SEC = 20
+    const val AUTO_WIDEN_BACK_RATIO = 0.8
 
     // ---- 地図の描画（HudMetrics の既定値。dp） ----
 
@@ -389,28 +405,22 @@ object Tuning {
     val PREDICT_RING_MIN_CHOICES: List<Int> = (1..10).toList() + listOf(15, 20, 25, 30, 40, 50, 60, 90, 120, 150, 180) + (240..600 step 60)
 
     /**
-     * 予測の距離環の初期値: 自動車 30・60・120 分（ON）、240・480 分（OFF）。歩行 5・10・15 分（ON）、20・30 分（OFF）。
-     * 6〜10 本目（どれも OFF）: 自動車 5・10・15・90・180 分、歩行 1・2・3・40・60 分
-     * （1〜5 本目の間と外を埋める値。10 本を並べると 自動車 5〜480 分・歩行 1〜60 分）
+     * 予測の距離環の初期値（20261217-D01 から、どのプリセットも同じ）: 10 本の分は小さい順に 1・2・3・5・10・15・20・30・40・60 分で、
+     * 4 本目（5 分）と 5 本目（10 分）だけ ON。前の並び（分が小さい順でない）は PredictRings.OLD_ORDER_*（前の保存の読み替えに使う）
      */
-    val CAR_PREDICT_RING_MIN = listOf(30, 60, 120, 240, 480, 5, 10, 15, 90, 180)
-    val WALK_PREDICT_RING_MIN = listOf(5, 10, 15, 20, 30, 1, 2, 3, 40, 60)
-    val AIR_PREDICT_RING_MIN = listOf(5, 10, 20, 30, 60, 1, 2, 3, 15, 40)
-    val PREDICT_RING_DEFAULT_ON = listOf(true, true, true) + List(PREDICT_RING_SLOTS - 3) { false }
-
-    /** 自動車の予測の距離環の ON / OFF（20261216-D11 に実機の設定にした）: 6・7 本目（5・10 分）だけ ON。前は 1〜3 本目（30・60・120 分） */
-    val CAR_PREDICT_RING_ON = List(PREDICT_RING_SLOTS) { it == 5 || it == 6 }
+    val PREDICT_RING_MIN = listOf(1, 2, 3, 5, 10, 15, 20, 30, 40, 60)
+    val PREDICT_RING_DEFAULT_ON = List(PREDICT_RING_SLOTS) { it == 3 || it == 4 }
 
     /** 予測の距離環の線の太さ [dp] と破線（線・すき間 [dp]）。WP の破線（6 / 5dp）・次の WP への長い破線（18 / 12dp）とは違う、短い線と長いすき間 */
     const val PREDICT_RING_LINE_DP = 1.5f
     const val PREDICT_RING_DASH_ON_DP = 3f
     const val PREDICT_RING_DASH_OFF_DP = 7f
 
-    /** 予測の距離環の文字の大きさ [%]（プリセットの値。距離環の数字の大きさに掛ける）: 初期値と選べる値（80〜150 の 10 刻み） */
-    const val PREDICT_TEXT_DEFAULT_PCT = 100
-
-    /** 自動車の予測の距離環の文字の大きさ [%]（20261216-D11 に実機の設定にした。前は PREDICT_TEXT_DEFAULT_PCT） */
-    const val CAR_PREDICT_TEXT_PCT = 120
+    /**
+     * 予測の距離環の文字の大きさ [%]（プリセットの値。距離環の数字の大きさに掛ける）: 初期値と選べる値（80〜150 の 10 刻み）。
+     * 初期値は 20261217-D01 からどのプリセットも 120%（D11 は自動車だけ 120%、前は 100%）
+     */
+    const val PREDICT_TEXT_DEFAULT_PCT = 120
     val PREDICT_TEXT_CHOICES_PCT: List<Int> = (80..150 step 10).toList()
 
     /** 距離環に分: 分の上限（これより長くても「999 min」） */
@@ -465,22 +475,25 @@ object Tuning {
      */
     val ALT_TAPE_MANUAL_SPAN_CHOICES_M = listOf(10) + ALT_TAPE_SPAN_CHOICES_M
 
-    /** 自動車の初期値: 最小の幅 50 m・自動の秒数 30 秒・手動の幅 20 m（20261216-D11 に実機の設定にした。前は 100 m）・V/S の振れ幅 2 m/s */
-    const val CAR_ALT_TAPE_MIN_SPAN_M = 50
+    /**
+     * 自動車の初期値: 最小の幅 20 m（20261217-D01 から。前は 50 m）・自動の秒数 30 秒・手動の幅 20 m（20261216-D11 に実機の設定にした。前は 100 m）・
+     * V/S の振れ幅 2 m/s
+     */
+    const val CAR_ALT_TAPE_MIN_SPAN_M = 20
     const val CAR_ALT_TAPE_AUTO_SEC = 30
     const val CAR_ALT_TAPE_SPAN_M = 20
     const val CAR_ALT_TAPE_VS_FULL_MPS = 2.0
 
-    /** 歩行の初期値: 最小の幅 20 m・自動の秒数 60 秒・手動の幅 50 m・V/S の振れ幅 0.5 m/s */
+    /** 歩行の初期値: 最小の幅 20 m・自動の秒数 30 秒・手動の幅 20 m（20261217-D01 から。前は 60 秒・50 m）・V/S の振れ幅 0.5 m/s */
     const val WALK_ALT_TAPE_MIN_SPAN_M = 20
-    const val WALK_ALT_TAPE_AUTO_SEC = 60
-    const val WALK_ALT_TAPE_SPAN_M = 50
+    const val WALK_ALT_TAPE_AUTO_SEC = 30
+    const val WALK_ALT_TAPE_SPAN_M = 20
     const val WALK_ALT_TAPE_VS_FULL_MPS = 0.5
 
     /** 航空機の高度の表示の初期値 */
     const val AIR_ALT_TAPE_MIN_SPAN_M = 200
     const val AIR_ALT_TAPE_AUTO_SEC = 30
-    const val AIR_ALT_TAPE_SPAN_M = 1000
+    const val AIR_ALT_TAPE_SPAN_M = 200
     const val AIR_ALT_TAPE_VS_FULL_MPS = 10.0
     const val AIR_ALT_TAPE_WARN_M = 150
 

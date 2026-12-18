@@ -85,9 +85,11 @@ class AutoRangeSampleTest {
         write("replay", replay)
         // 記録が取れていること（段は少なくとも一度は決まる）
         assertTrue(live.isNotEmpty() && replay.isNotEmpty())
-        // どの段も、今の既定の AUTO の範囲（詳細の限度〜広域の限度）の中。
+        // どの段も、今の既定の AUTO の範囲（詳細の限度〜広域の限度。速いときは広域の限度の 1 つ広域側の段まで。20261217-D01）の中。
         // 範囲は数字で書かず、流すのに使った既定の設定から取る（既定が変わってもずれない）
-        val autoRangeM = settings.activePreset.autoMinRangeKm * 1000..settings.activePreset.autoMaxRangeKm * 1000
+        val p = settings.activePreset
+        val widened = p.rangeStepsKm.sorted().firstOrNull { it > p.autoMaxRangeKm + 1e-9 } ?: p.autoMaxRangeKm
+        val autoRangeM = p.autoMinRangeKm * 1000..widened * 1000
         assertTrue((live + replay).all { it.toM in autoRangeM })
     }
 

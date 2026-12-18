@@ -1,5 +1,6 @@
 package io.github.eightbrows.navhud.core.settings
 
+import io.github.eightbrows.navhud.core.withOldRingOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -77,14 +78,16 @@ class TravelModeTest {
         val p1 = PresetValues.CAR.copy(
             reachRadiusM = 100.0, sidePass = false, sidePassMaxM = 200.0, sidePassDepartM = 20.0, passDetection = true,
             passMaxApproachM = 300.0, passDepartM = 50.0, passHoldSec = 5,
-        )
+        ).withOldRingOrder(TravelMode.CAR)
+        // 前の版の保存なので、予測の距離環は前の並びの保存として読む（20261217-D01）
+        val oldCar = car.withOldRingOrder(TravelMode.CAR)
         assertEquals(p1, m.activePreset)
-        assertEquals(listOf(p1, car, car), m.customPresets)
+        assertEquals(listOf(p1, oldCar, oldCar), m.customPresets)
         // D06・D07 の「自動車」はそのまま（保存してあった値に関わらず推奨値）
         val c = SettingsCodec.decode(old + ("travelMode" to "CAR"))
         assertEquals(TravelMode.CAR, c.travelMode)
-        assertEquals(car, c.activePreset)
-        assertEquals(listOf(car, car, car), c.customPresets)
+        assertEquals(oldCar, c.activePreset)
+        assertEquals(listOf(oldCar, oldCar, oldCar), c.customPresets)
         // D06 より前（移動手段の項目がない）: 到達半径 100m などをカスタム1 に
         val pre = SettingsCodec.decode(mapOf("reachRadiusM" to "100.0", "uiTheme" to "GREEN"))
         assertEquals(TravelMode.CUSTOM1, pre.travelMode)

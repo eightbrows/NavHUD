@@ -6,9 +6,13 @@ import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.nav.Heading
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.PanView
+import io.github.eightbrows.navhud.core.nav.PredictRings
 import io.github.eightbrows.navhud.core.settings.DisplayMode
 import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.settings.OwnshipPosition
+import io.github.eightbrows.navhud.core.settings.PresetValues
+import io.github.eightbrows.navhud.core.settings.SettingsCodec
+import io.github.eightbrows.navhud.core.settings.TravelMode
 import io.github.eightbrows.navhud.core.settings.SettingKey
 import io.github.eightbrows.navhud.core.settings.SettingsFilter
 import io.github.eightbrows.navhud.core.settings.SettingsOutline
@@ -74,3 +78,28 @@ fun SettingsFilter.tagsOf(k: SettingKey): Set<SettingsTag> = TAG_ITEMS.filterVal
 /** 欄のプリセットの値の項目（試験の表示も。囲みの中の項目も入れ、囲みそのものは入れない） */
 val SettingsSectionDef.presetItems: List<SettingKey>
     get() = (preset + presetFine + experimental).flatMap { k -> listOf(k) + SettingsOutline.boxItems(k) }.filter { it !in SettingsOutline.BOXES }
+
+/**
+ * 予測の距離環の枠が前の並び（20261216-D11 まで）の保存を読んだときの 10 本（20261217-D01）: 書いていない枠は、元（base）の前の並びの初期値を
+ * 分の小さい順に並べ直したもの。前の版の保存を読むテストで、期待する値を作るのに使う
+ */
+fun PresetValues.withOldRingOrder(base: TravelMode): PresetValues = copy(
+    predictRingSlots = PredictRings.reorder(
+        when (base) {
+            TravelMode.WALK -> PredictRings.OLD_ORDER_WALK
+            TravelMode.AIR -> PredictRings.OLD_ORDER_AIR
+            else -> PredictRings.OLD_ORDER_CAR
+        },
+    ),
+)
+
+/** 全部のプリセットを withOldRingOrder にした設定（カスタムは元で） */
+fun NavSettings.withOldRingOrder(): NavSettings = copy(
+    carPreset = carPreset.withOldRingOrder(TravelMode.CAR),
+    walkPreset = walkPreset.withOldRingOrder(TravelMode.WALK),
+    airPreset = airPreset.withOldRingOrder(TravelMode.AIR),
+    customPresets = customPresets.mapIndexed { i, p -> p.withOldRingOrder(customBase.getOrNull(i) ?: TravelMode.CAR) },
+)
+
+/** 新しい並びの印（SettingsCodec.KEY_RING_ORDER）を付けた保存（20261217-D01。予測の距離環を読み替えない） */
+fun Map<String, String>.withRingOrder(): Map<String, String> = this + (SettingsCodec.KEY_RING_ORDER to SettingsCodec.RING_ORDER)

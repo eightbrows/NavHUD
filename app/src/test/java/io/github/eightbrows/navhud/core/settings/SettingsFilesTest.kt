@@ -85,7 +85,7 @@ class SettingsFilesTest {
         assertFalse(keys.any { it.contains("uri", true) || it.contains("recent", true) || it.contains("path", true) })
         // 初期値から変えた所だけ（変えていない設定は settingsFormat とカスタムの元だけ）
         val plain = (MiniJson.parse(json(SettingsFileDoc("b", "識別", "", SettingsLibrary.valuesOf(NavSettings())))) as Map<*, *>)["settings"] as Map<*, *>
-        assertEquals(setOf("settingsFormat", "custom1.base", "custom2.base", "custom3.base"), plain.keys)
+        assertEquals(setOf("settingsFormat", "predictRingOrder", "custom1.base", "custom2.base", "custom3.base"), plain.keys)
     }
 
     @Test

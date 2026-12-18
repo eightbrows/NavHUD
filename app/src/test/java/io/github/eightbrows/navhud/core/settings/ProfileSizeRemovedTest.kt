@@ -64,7 +64,8 @@ class ProfileSizeRemovedTest {
         assertTrue(SettingsCodec.importIssues(doc.values).isEmpty())
         val s = SettingsCodec.decode(doc.values + ("settingsFormat" to "2"))
         assertEquals(50.0, s.carPreset.reachRadiusM, 0.0)
-        assertEquals(mapOf("car.reachRadiusM" to "50.0"), SettingsCodec.encode(s).filterKeys { it.startsWith("car.") })
+        // （前の版のファイルなので、予測の距離環の枠は並べ直した値を書く。20261217-D01）
+        assertEquals(mapOf("car.reachRadiusM" to "50.0"), SettingsCodec.encode(s).filterKeys { it.startsWith("car.") && !it.startsWith("car.predictRing") })
         // 書き直した設定ファイルには入らない
         val again = SettingsFileJson.write(doc.copy(values = SettingsCodec.encode(s) - "settingsFormat" - "travelMode"))
         assertFalse(again.contains("profileSize"))

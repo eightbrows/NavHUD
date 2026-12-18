@@ -21,14 +21,30 @@ object PredictRings {
     /** 何分後かの選べる値 [分] */
     val MIN_CHOICES: List<Int> = Tuning.PREDICT_RING_MIN_CHOICES
 
-    /** 自動車の初期値: 5・10 分（6・7 本目）を ON、ほか（30・60・120・240・480・15・90・180 分）は OFF（20261216-D11 に実機の設定にした。前は 30・60・120 分が ON） */
-    val CAR: List<PredictRing> = Tuning.CAR_PREDICT_RING_MIN.zip(Tuning.CAR_PREDICT_RING_ON) { m, on -> PredictRing(on, m) }
+    /**
+     * 初期値（20261217-D01 から、自動車・歩行・航空機とも同じ）: 1・2・3・5・10・15・20・30・40・60 分（分の小さい順）で、5・10 分（4・5 本目）だけ ON
+     */
+    val DEFAULT: List<PredictRing> = Tuning.PREDICT_RING_MIN.zip(Tuning.PREDICT_RING_DEFAULT_ON) { m, on -> PredictRing(on, m) }
+    val CAR: List<PredictRing> = DEFAULT
+    val WALK: List<PredictRing> = DEFAULT
+    val AIR: List<PredictRing> = DEFAULT
 
-    /** 歩行の初期値: 5・10・15 分を ON、ほか（20・30・1・2・3・40・60 分）は OFF */
-    val WALK: List<PredictRing> = Tuning.WALK_PREDICT_RING_MIN.zip(Tuning.PREDICT_RING_DEFAULT_ON) { m, on -> PredictRing(on, m) }
+    /**
+     * 20261216-D11 までの枠の並びと初期値（途中で枠を足したので、分が小さい順でない）。前の保存・設定ファイル（並びの印
+     * SettingsCodec.KEY_RING_ORDER がない）を読むときに、この並びで 10 本を組み立ててから、分の小さい順に並べ直す（reorder）
+     * - 自動車: 30・60・120・240・480・5・10・15・90・180 分（5・10 分の 6・7 本目が ON）
+     * - 歩行: 5・10・15・20・30・1・2・3・40・60 分（1〜3 本目が ON）
+     * - 航空機: 5・10・20・30・60・1・2・3・15・40 分（1〜3 本目が ON）
+     */
+    val OLD_ORDER_CAR: List<PredictRing> = listOf(30, 60, 120, 240, 480, 5, 10, 15, 90, 180).mapIndexed { i, m -> PredictRing(i == 5 || i == 6, m) }
+    val OLD_ORDER_WALK: List<PredictRing> = listOf(5, 10, 15, 20, 30, 1, 2, 3, 40, 60).mapIndexed { i, m -> PredictRing(i < 3, m) }
+    val OLD_ORDER_AIR: List<PredictRing> = listOf(5, 10, 20, 30, 60, 1, 2, 3, 15, 40).mapIndexed { i, m -> PredictRing(i < 3, m) }
 
-    /** 航空機の初期値（20261212-D08）: 5・10・20 分が ON、ほかは OFF */
-    val AIR: List<PredictRing> = Tuning.AIR_PREDICT_RING_MIN.zip(Tuning.PREDICT_RING_DEFAULT_ON) { m, on -> PredictRing(on, m) }
+    /**
+     * 前の並びで組み立てた 10 本を、分の小さい順に並べ直す（20261217-D01）。同じ分の枠が 2 本以上あるときは、前の枠の番号の順のまま
+     * （安定な並べ替え。どの枠も消さず、ON / OFF はそれぞれの枠のまま。描く環は ON の分なので、前と同じになる）
+     */
+    fun reorder(slots: List<PredictRing>): List<PredictRing> = slots.sortedBy { it.min }
 
     /** 描く分（ON の枠の分。同じ分が重なったら 1 本だけ。小さい順） */
     fun minutesToDraw(slots: List<PredictRing>): List<Int> = slots.filter { it.on }.map { it.min }.distinct().sorted()

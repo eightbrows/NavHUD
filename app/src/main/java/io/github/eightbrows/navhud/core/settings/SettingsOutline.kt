@@ -61,6 +61,8 @@ enum class SettingKey {
 
     // 縮尺（プリセットの値。地図を動かしたあと戻るまでは共通）
     RANGE_STEPS, INITIAL_RANGE, AUTO_ON_START, AUTO_MIN, AUTO_MAX,
+    // 縮尺: 速いときに自動縮尺の広域の上限を 1 段切り替える速さ・続ける時間（20261217-D01。プリセットの値）
+    AUTO_WIDEN_SPEED, AUTO_WIDEN_SEC,
     ZOOM_IN_DELAY, HOLD_AFTER_WP, ZOOM_IN_RATIO, PAN_RETURN,
 
     // 地図（表はプリセットの値、背景地図・線の太さ・明るさは共通）
@@ -218,7 +220,10 @@ object SettingsOutline {
         SettingsSectionDef(
             SettingsSectionId.RANGE,
             common = listOf(SettingKey.PAN_RETURN),
-            preset = listOf(SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX),
+            preset = listOf(
+                SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX,
+                SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_SEC,
+            ),
             presetFine = listOf(SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO),
         ),
         // D 地図（線の太さ・明るさは見え方の欄）

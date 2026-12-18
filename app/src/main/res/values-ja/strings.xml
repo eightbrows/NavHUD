@@ -133,6 +133,11 @@
     <string name="initial_range">起動時の縮尺</string>
     <string name="auto_min">自動縮尺での詳細の下限</string>
     <string name="auto_max">自動縮尺での広域の上限</string>
+    <string name="auto_widen_speed">広域を1段広げる速さ</string>
+    <string name="auto_widen_speed_note">GS がこの速さ以上の状態が「続ける時間」続いたら、自動縮尺の広域の上限を 1 段広域側にします（縮尺そのものは自動縮尺が決めます）。この速さの 8 割を下回る状態が同じ時間続いたら元に戻します。手動の縮尺・NO FIX のときも元に戻します</string>
+    <string name="auto_widen_sec">続ける時間</string>
+    <string name="auto_widen_sec_note">上限を広域側にする・元に戻すまでに、速さの状態が続く時間</string>
+    <string name="auto_widen_off">OFF</string>
     <string name="auto_max_note">次の WP が入らなければ画面の端に矢印</string>
     <string name="auto_on_start">起動時に自動縮尺にする</string>
     <string name="zoom_in_delay">自動縮尺で詳細に切り替える待機時間</string>

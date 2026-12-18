@@ -109,7 +109,8 @@ internal fun ItemScope.SettingItem() {
         SettingKey.OWNSHIP_POSITION, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE,
         SettingKey.ETA_FACTOR -> NumbersItems()
         SettingKey.PAN_RETURN, SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN,
-        SettingKey.AUTO_MAX, SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO -> RangeItems()
+        SettingKey.AUTO_MAX, SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_SEC, SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP,
+        SettingKey.ZOOM_IN_RATIO -> RangeItems()
         SettingKey.BASE_MAP, SettingKey.MAP_TABLE -> MapItems()
         SettingKey.LANDMARK_TABLE -> LandmarksItems()
         SettingKey.WP_BUTTONS, SettingKey.HUD_WP_COUNT, SettingKey.WP_RING -> WpItems()
@@ -233,6 +234,18 @@ private fun ItemScope.RangeItems() {
             isOn = { it == hi }, isDefault = { abs(it - def.activePreset.autoMaxRangeKm) < 1e-9 },
             defaultText = r1Label(def.activePreset.autoMaxRangeKm * 1000), changed = changed,
         ) { km -> onPreset { it.copy(autoMaxRangeKm = km) } }
+        // 速いときに自動縮尺の広域の上限を 1 段広域側にする（20261217-D01）: 速さ（OFF・5〜300 km/h の決まった値）と続ける時間（5〜60 秒、5 秒刻み）
+        SettingKey.AUTO_WIDEN_SPEED -> Stepper(
+            title(), widenKmh(s.activePreset.autoWidenKmh), note = stringResource(R.string.auto_widen_speed_note),
+            defaultText = widenKmh(def.activePreset.autoWidenKmh), changed = changed,
+        ) { d -> onPreset { it.copy(autoWidenKmh = stepChoice(NavSettings.AUTO_WIDEN_KMH_CHOICES, it.autoWidenKmh, d)) } }
+        SettingKey.AUTO_WIDEN_SEC -> Stepper(
+            title(), seconds(s.activePreset.autoWidenSec), note = stringResource(R.string.auto_widen_sec_note),
+            defaultText = seconds(def.activePreset.autoWidenSec), changed = changed,
+            enabled = s.activePreset.autoWidenKmh > 0,
+        ) { d ->
+            onPreset { it.copy(autoWidenSec = (it.autoWidenSec + d * NavSettings.AUTO_WIDEN_SEC_STEP).coerceIn(NavSettings.AUTO_WIDEN_SEC_RANGE)) }
+        }
         SettingKey.ZOOM_IN_DELAY -> Stepper(
             title(), seconds(s.activePreset.autoRangeZoomInDelaySec),
             note = stringResource(R.string.zoom_in_delay_note), defaultText = seconds(def.activePreset.autoRangeZoomInDelaySec),

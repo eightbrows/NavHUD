@@ -65,7 +65,14 @@ class SettingsOutlineTest {
         // D 縮尺: 共通（地図を動かしたあと戻るまで）が先
         with(sec(SettingsSectionId.RANGE)) {
             assertEquals(listOf(SettingKey.PAN_RETURN), common)
-            assertEquals(listOf(SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX), preset)
+            // 20261217-D01: 広域の上限のすぐ後に、速いときに広域を 1 段切り替える速さ・続ける時間
+            assertEquals(
+                listOf(
+                    SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX,
+                    SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_SEC,
+                ),
+                preset,
+            )
             assertEquals(listOf(SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO), presetFine)
         }
         // E 地図・F ランドマーク（線の太さ・明るさは L へ）
@@ -162,6 +169,7 @@ class SettingsOutlineTest {
                 SettingKey.ARRIVAL_RADIUS, SettingKey.SIDE_PASS, SettingKey.SIDE_PASS_MAX, SettingKey.SIDE_PASS_DEPART, SettingKey.SIDE_PASS_MIN_SPEED,
                 SettingKey.PASS_DETECTION, SettingKey.PASS_MAX, SettingKey.PASS_DEPART, SettingKey.PASS_HOLD,
                 SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX,
+                SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_SEC,
                 SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO,
                 SettingKey.MAP_TABLE, SettingKey.LANDMARK_TABLE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE,
                 SettingKey.ETA_FACTOR,

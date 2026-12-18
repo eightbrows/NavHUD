@@ -1,5 +1,6 @@
 package io.github.eightbrows.navhud.core.settings
 
+import io.github.eightbrows.navhud.core.withOldRingOrder
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
 import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
@@ -22,13 +23,13 @@ class PresetsTest {
     fun onlyChangedValuesAreSaved() {
         // 初期値のままなら、保存の形・移動のプリセット・カスタムの元だけ
         assertEquals(
-            mapOf("settingsFormat" to "2", "travelMode" to "CAR", "custom1.base" to "CAR", "custom2.base" to "CAR", "custom3.base" to "CAR"),
+            mapOf("settingsFormat" to "2", "travelMode" to "CAR", "predictRingOrder" to "2", "custom1.base" to "CAR", "custom2.base" to "CAR", "custom3.base" to "CAR"),
             SettingsCodec.encode(NavSettings()),
         )
         // 自動車の到着半径・地図の表 1 行・共通の値（色）を変える → その 3 つだけ
         val s = NavSettings(uiTheme = ColorTheme.GREEN)
             .editPreset { it.copy(reachRadiusM = 50.0, mapItems = it.mapItems + (MapItem.RAILWAY to MapRange.UPTO_10KM)) }
-        val enc = SettingsCodec.encode(s) - setOf("settingsFormat", "travelMode", "custom1.base", "custom2.base", "custom3.base")
+        val enc = SettingsCodec.encode(s) - setOf("settingsFormat", "travelMode", "predictRingOrder", "custom1.base", "custom2.base", "custom3.base")
         assertEquals(mapOf("uiTheme" to "GREEN", "car.reachRadiusM" to "50.0", "car.mapItems" to "RAILWAY:UPTO_10KM"), enc)
         assertEquals(s, SettingsCodec.decode(SettingsCodec.encode(s)))
         assertEquals(2, s.changedCount(TravelMode.CAR))
@@ -180,7 +181,7 @@ class PresetsTest {
         )
         val s = SettingsCodec.decode(legacy)
         // 全体の値は全部のプリセットに入る（20261212-D08 の航空機は前の版になかったので初期値のまま）
-        assertEquals(PresetValues.AIR, s.airPreset)
+        assertEquals(PresetValues.AIR.withOldRingOrder(TravelMode.AIR), s.airPreset)
         for (m in TravelMode.entries - TravelMode.AIR) {
             val p = s.presetOf(m)
             assertEquals(m.name, listOf(0.1, 0.2, 0.5, 1.0, 2.0), p.rangeStepsKm)
@@ -201,9 +202,10 @@ class PresetsTest {
         assertEquals(TravelMode.CAR, s.baseOf(TravelMode.CUSTOM1))
         assertEquals(50.0, s.activePreset.reachRadiusM, 0.0)
         assertEquals(TravelMode.CUSTOM1, s.travelMode)
-        // 変えた所の数: 全体の値（縮尺 8・表 2 行。標高プロファイルは 20261216-D09 になくしたので数えない）＋ カスタム1 は到着半径も
-        assertEquals(10, s.changedCount(TravelMode.CAR))
-        assertEquals(11, s.changedCount(TravelMode.CUSTOM1))
+        // 変えた所の数: 全体の値（縮尺 8・表 2 行。標高プロファイルは 20261216-D09 になくしたので数えない）＋ カスタム1 は到着半径も。
+        // 20261217-D01 から、前の版の保存の予測の距離環は前の並び（30〜480 分）を並べ直して読むので、新しい初期値と違う枠の 14（分 10・ON 4）も入る
+        assertEquals(10 + 14, s.changedCount(TravelMode.CAR))
+        assertEquals(11 + 14, s.changedCount(TravelMode.CUSTOM1))
         // 書き直すと新しい形になり、読み直して同じ。共通の値は初期値と違う所だけ
         val enc = SettingsCodec.encode(s)
         assertEquals("2", enc["settingsFormat"])
@@ -352,23 +354,24 @@ class PresetsTest {
         // 20261121-D05 の保存（形 2）。歩行は到着半径だけ変えてある。カスタム1 は元が歩行で何も変えていない
         val unchanged = mapOf("settingsFormat" to "2", "travelMode" to "WALK", "walk.reachRadiusM" to "20",
             "custom1.base" to "WALK", "custom2.base" to "CAR", "custom3.base" to "CAR")
+        // 前の版の保存なので、歩行の予測の距離環は前の並び（5・10・15 分が ON）を並べ直して読み、15 分の枠が変えた所に 1 つ入る（20261217-D01）
         val a = SettingsCodec.decode(unchanged)
         assertEquals(HeadingMethod.TRACK_ONLY, a.walkPreset.headingMethod)
         assertEquals(HeadingMethod.TRACK_ONLY, a.activePreset.headingMethod)
         assertEquals(HeadingMethod.TRACK_ONLY, a.presetOf(TravelMode.CUSTOM1).headingMethod)
         assertEquals(HeadingMethod.GPS, a.carPreset.headingMethod)
         assertEquals(20.0, a.walkPreset.reachRadiusM, 0.0)
-        assertEquals(1, a.changedCount(TravelMode.WALK))
+        assertEquals(2, a.changedCount(TravelMode.WALK))
         // 歩行の方位の出し方を GPS に変えていた端末は GPS のまま（変えた所として残る）
         val gps = SettingsCodec.decode(unchanged + ("walk.headingMethod" to "GPS"))
         assertEquals(HeadingMethod.GPS, gps.walkPreset.headingMethod)
         assertEquals(HeadingMethod.GPS, gps.activePreset.headingMethod)
-        assertEquals(2, gps.changedCount(TravelMode.WALK))
+        assertEquals(3, gps.changedCount(TravelMode.WALK))
         assertEquals("GPS", SettingsCodec.encode(gps)["walk.headingMethod"])
         // 前に位置だけを選んでいた端末は、新しい初期値と同じになるので変えた所から外れ、次の保存で書かれない
         val trk = SettingsCodec.decode(unchanged + ("walk.headingMethod" to "TRACK_ONLY"))
         assertEquals(HeadingMethod.TRACK_ONLY, trk.walkPreset.headingMethod)
-        assertEquals(1, trk.changedCount(TravelMode.WALK))
+        assertEquals(2, trk.changedCount(TravelMode.WALK))
         assertEquals(null, SettingsCodec.encode(trk)["walk.headingMethod"])
         // 前の初期値（GPS ＋ 位置）に戻したい端末は、選べば変えた所として保存される
         val back = a.editPreset { it.copy(headingMethod = HeadingMethod.GPS_TRACK) }
@@ -385,6 +388,7 @@ class PresetsTest {
         // 20261121-D06 の保存（形 2）。歩行は到着半径だけ変えてある。カスタム1 は元が歩行、カスタム2 は元が自動車で何も変えていない
         val d06 = mapOf("settingsFormat" to "2", "travelMode" to "WALK", "walk.reachRadiusM" to "20",
             "custom1.base" to "WALK", "custom2.base" to "CAR", "custom3.base" to "CAR")
+        // 前の版の保存なので、歩行の予測の距離環は前の並び（5・10・15 分が ON）を並べ直して読み、15 分の枠が変えた所に 1 つ入る（20261217-D01）
         val a = SettingsCodec.decode(d06)
         assertEquals(4, a.walkPreset.trackDistanceM)
         assertEquals(4, a.activePreset.trackDistanceM)
@@ -392,16 +396,16 @@ class PresetsTest {
         assertEquals(8, a.presetOf(TravelMode.CUSTOM2).trackDistanceM)
         assertEquals(8, a.carPreset.trackDistanceM)
         assertEquals(HeadingMethod.TRACK_ONLY, a.walkPreset.headingMethod)
-        assertEquals(1, a.changedCount(TravelMode.WALK))
+        assertEquals(2, a.changedCount(TravelMode.WALK))
         // 歩行の距離を 10 m に変えていた端末は 10 m のまま（変えた所として残る）
         val ten = SettingsCodec.decode(d06 + ("walk.trackDistanceM" to "10"))
         assertEquals(10, ten.walkPreset.trackDistanceM)
-        assertEquals(2, ten.changedCount(TravelMode.WALK))
+        assertEquals(3, ten.changedCount(TravelMode.WALK))
         assertEquals("10", SettingsCodec.encode(ten)["walk.trackDistanceM"])
         // 前に 4 m を選んでいた端末は、新しい初期値と同じになるので変えた所から外れ、次の保存で書かれない
         val four = SettingsCodec.decode(d06 + ("walk.trackDistanceM" to "4"))
         assertEquals(4, four.walkPreset.trackDistanceM)
-        assertEquals(1, four.changedCount(TravelMode.WALK))
+        assertEquals(2, four.changedCount(TravelMode.WALK))
         assertEquals(null, SettingsCodec.encode(four)["walk.trackDistanceM"])
         // 前の初期値（8 m）に戻したい端末は、選べば変えた所として保存される
         val eight = a.editPreset { it.copy(trackDistanceM = 8) }

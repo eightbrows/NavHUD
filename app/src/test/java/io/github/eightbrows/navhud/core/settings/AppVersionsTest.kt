@@ -67,23 +67,26 @@ class AppVersionsTest {
         // 20261216-D03: 裏に回ったあとも位置を取る時間・通った跡の色。20261216-D04: 読み込んだ軌跡の太さ（D03 の軌跡の線の太さを分けた）・通った跡の太さ
         val d1216 = setOf(SettingKey.BACKGROUND_GPS, SettingKey.TRAIL_COLOR, SettingKey.TRACK_WIDTH, SettingKey.TRAIL_WIDTH)
         val d1216d04 = setOf(SettingKey.TRACK_WIDTH, SettingKey.TRAIL_WIDTH)
+        // 20261217-D01: 速いときに自動縮尺の広域の上限を 1 段切り替える速さ・続ける時間
+        val d1217 = setOf(SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_SEC)
         // 初めて入れた: 付けない
         assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems(null))
         // 前の版を覚えていない（なし）: 入った版が書いてある項目に全部
-        assertEquals(d07 + d09 + d10 + d1216, SettingsFilter.newItems(VersionMemory.NONE))
+        assertEquals(d07 + d09 + d10 + d1216 + d1217, SettingsFilter.newItems(VersionMemory.NONE))
         // R05 から上げた: D07・D09・D10・20261216-D03 の項目
-        assertEquals(d07 + d09 + d10 + d1216, SettingsFilter.newItems("20261212-R05"))
+        assertEquals(d07 + d09 + d10 + d1216 + d1217, SettingsFilter.newItems("20261212-R05"))
         // D07 から上げた: D09・D10 の項目だけ（D07 の項目は前の版で入っていた）。D09 からは D10 の項目だけ
-        assertEquals(d09 + d10 + d1216, SettingsFilter.newItems("20261212-D07"))
-        assertEquals(d09 + d10 + d1216, SettingsFilter.newItems("20261212-D08"))
-        assertEquals(d10 + d1216, SettingsFilter.newItems("20261212-D09"))
+        assertEquals(d09 + d10 + d1216 + d1217, SettingsFilter.newItems("20261212-D07"))
+        assertEquals(d09 + d10 + d1216 + d1217, SettingsFilter.newItems("20261212-D08"))
+        assertEquals(d10 + d1216 + d1217, SettingsFilter.newItems("20261212-D09"))
         // 20261216-D02 から上げた: 20261216-D03・D04 の 4 つだけ
-        assertEquals(d1216, SettingsFilter.newItems("20261212-D10"))
+        assertEquals(d1216 + d1217, SettingsFilter.newItems("20261212-D10"))
         // 20261216-D03 から上げた: D04 の 2 つだけ
-        assertEquals(d1216d04, SettingsFilter.newItems("20261216-D03"))
-        assertEquals(d1216, SettingsFilter.newItems("20261216-D02"))
+        assertEquals(d1216d04 + d1217, SettingsFilter.newItems("20261216-D03"))
+        assertEquals(d1216 + d1217, SettingsFilter.newItems("20261216-D02"))
         // 同じ版・新しい版から: 付けない
-        assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems("20261216-D04"))
+        assertEquals(d1217, SettingsFilter.newItems("20261216-D04"))
+        assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems("20261217-D01"))
         assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems("20270101-D01"))
         // 前からある項目（入った版なし）には付かない
         assertFalse(AppVersions.isNew(null, VersionMemory.NONE))

@@ -188,23 +188,24 @@ class WpRingTest {
 
     @Test
     fun defaultOffSavingAndSettingsScreen() {
-        // 初期値: 自動車は中点中心（20261216-D11 に実機の設定にした。前は OFF）、歩行・航空機は OFF
+        // 初期値: どのプリセットも中点中心（自動車は 20261216-D11、歩行・航空機は 20261217-D01 から。前は OFF）
         assertEquals(WpRingMode.MID, PresetValues.CAR.wpRing)
-        assertEquals(WpRingMode.OFF, PresetValues.WALK.wpRing)
-        assertEquals(WpRingMode.OFF, PresetValues.AIR.wpRing)
+        assertEquals(WpRingMode.MID, PresetValues.WALK.wpRing)
+        assertEquals(WpRingMode.MID, PresetValues.AIR.wpRing)
         assertEquals(WpRingMode.MID, NavSettings().activePreset.wpRing)
         assertTrue(scene(NavSettings()).wpRing.isNotEmpty())
-        assertTrue(scene(NavSettings().selectTravelMode(TravelMode.WALK)).wpRing.isEmpty())
+        assertTrue(scene(NavSettings().selectTravelMode(TravelMode.WALK)).wpRing.isNotEmpty())
+        assertTrue(scene(NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(wpRing = WpRingMode.OFF) }).wpRing.isEmpty())
         // 保存して読み戻す（初期値から変えた所だけを書く）。プリセットの変えた所に 1 つ数える
-        for (m in listOf(WpRingMode.OWN, WpRingMode.WP, WpRingMode.MID)) {
+        for (m in listOf(WpRingMode.OWN, WpRingMode.WP, WpRingMode.OFF)) {
             val s = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(wpRing = m) }
             val enc = SettingsCodec.encode(s)
             assertEquals(m.name, enc["walk.wpRing"])
             assertEquals(m, SettingsCodec.decode(enc).activePreset.wpRing)
             assertEquals(listOf("wpRing"), s.activePreset.changesFrom(PresetValues.WALK))
             assertEquals(1, s.changedCount(TravelMode.WALK))
-            // 読めない値はそのプリセットの初期値（OFF）
-            assertEquals(WpRingMode.OFF, SettingsCodec.decode(enc + mapOf("walk.wpRing" to "maybe")).activePreset.wpRing)
+            // 読めない値はそのプリセットの初期値（中点中心）
+            assertEquals(WpRingMode.MID, SettingsCodec.decode(enc + mapOf("walk.wpRing" to "maybe")).activePreset.wpRing)
         }
         assertNull(SettingsCodec.encode(NavSettings())["car.wpRing"])
         // 前の 2 つの名前は書かない
@@ -225,10 +226,10 @@ class WpRingTest {
         // そうでなく WP 中心の環が ON → WP 中心
         assertEquals(WpRingMode.WP, read("walk.predictWpCenterRing" to "true").walkPreset.wpRing)
         assertEquals(WpRingMode.WP, read("walk.predictWpRing" to "false", "walk.predictWpCenterRing" to "true").walkPreset.wpRing)
-        // 両方 OFF → OFF。保存がない → 初期値（自動車は 20261216-D11 から中点中心、歩行は OFF）
+        // 両方 OFF → OFF。保存がない → 初期値（自動車は 20261216-D11、歩行は 20261217-D01 から中点中心）
         assertEquals(WpRingMode.OFF, read("car.predictWpRing" to "false", "car.predictWpCenterRing" to "false").carPreset.wpRing)
         assertEquals(WpRingMode.MID, read().carPreset.wpRing)
-        assertEquals(WpRingMode.OFF, read().walkPreset.wpRing)
+        assertEquals(WpRingMode.MID, read().walkPreset.wpRing)
         // プリセットごと（カスタムも）
         assertEquals(WpRingMode.WP, read("custom1.predictWpCenterRing" to "true").customPresets[0].wpRing)
         // 新しい名前があれば、それを使う

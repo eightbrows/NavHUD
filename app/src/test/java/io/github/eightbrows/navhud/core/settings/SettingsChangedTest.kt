@@ -28,6 +28,8 @@ class SettingsChangedTest {
         SettingKey.AUTO_ON_START to { s.activePreset.autoRange != def.activePreset.autoRange },
         SettingKey.AUTO_MIN to { s.activePreset.autoMinRangeKm != def.activePreset.autoMinRangeKm },
         SettingKey.AUTO_MAX to { s.activePreset.autoMaxRangeKm != def.activePreset.autoMaxRangeKm },
+        SettingKey.AUTO_WIDEN_SPEED to { s.activePreset.autoWidenKmh != def.activePreset.autoWidenKmh },
+        SettingKey.AUTO_WIDEN_SEC to { s.activePreset.autoWidenSec != def.activePreset.autoWidenSec },
         SettingKey.ZOOM_IN_DELAY to { s.activePreset.autoRangeZoomInDelaySec != def.activePreset.autoRangeZoomInDelaySec },
         SettingKey.HOLD_AFTER_WP to { s.activePreset.autoHoldAfterWpSec != def.activePreset.autoHoldAfterWpSec },
         SettingKey.ZOOM_IN_RATIO to { kotlin.math.abs(s.activePreset.autoZoomInDistRatio - def.activePreset.autoZoomInDistRatio) > 1e-9 },

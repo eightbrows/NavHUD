@@ -112,6 +112,10 @@ internal fun landmarkLabel(item: LandmarkItem): Int = when (item) {
 
 internal fun kmh(kmh: Int) = "$kmh km/h"
 
+/** 自動縮尺の広域の上限を 1 段切り替える速さ（20261217-D01。0 は OFF） */
+@Composable
+internal fun widenKmh(v: Int) = if (v <= 0) stringResource(R.string.auto_widen_off) else kmh(v)
+
 internal fun deg(d: Float) = "%.0f°".format(Locale.US, d)
 
 /** m/s（高度の表示の V/S の振れ幅。0.2 → 「0.2 m/s」、2.0 → 「2 m/s」） */

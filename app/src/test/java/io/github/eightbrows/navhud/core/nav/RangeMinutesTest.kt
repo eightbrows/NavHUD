@@ -294,10 +294,10 @@ class RangeMinutesTest {
     @Test
     fun textSizeChoicesDefaultAndSaving() {
         assertEquals(listOf(80, 90, 100, 110, 120, 130, 140, 150), NavSettings.PREDICT_TEXT_CHOICES_PCT)
-        // 自動車は 120%（20261216-D11 に実機の設定にした。前は 100%）。歩行・航空機は 100%
+        // どのプリセットも 120%（自動車は 20261216-D11、歩行・航空機は 20261217-D01 から。前は 100%）
         assertEquals(120, PresetValues.CAR.predictTextPct)
-        assertEquals(100, PresetValues.WALK.predictTextPct)
-        assertEquals(100, PresetValues.AIR.predictTextPct)
+        assertEquals(120, PresetValues.WALK.predictTextPct)
+        assertEquals(120, PresetValues.AIR.predictTextPct)
         assertEquals(PredictRingStyle.TIME, PresetValues.CAR.predictRingStyle)
         assertEquals(PredictRingStyle.TIME, PresetValues.WALK.predictRingStyle)
         // 保存して読み戻す（初期値から変えた所だけを書く）

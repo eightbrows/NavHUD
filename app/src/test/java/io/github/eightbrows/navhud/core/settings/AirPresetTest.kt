@@ -1,5 +1,6 @@
 package io.github.eightbrows.navhud.core.settings
 
+import io.github.eightbrows.navhud.core.withOldRingOrder
 import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.nav.AltTapeConfig
 import io.github.eightbrows.navhud.core.nav.LandmarkItem
@@ -32,11 +33,10 @@ class AirPresetTest {
     @Test
     fun defaults() {
         val a = PresetValues.AIR
-        // 広域の縮尺: 初期 5 km・AUTO の詳細側 0.5 km・広域側 200 km（いちばん広域の段）
+        // 広域の縮尺: 初期 5 km・AUTO の詳細側 0.5 km・広域側 5 km（R1 2.5 km。20261217-D01 から。前は 200 km（いちばん広域の段））
         assertEquals(5.0, a.initialRangeKm, 0.0)
         assertEquals(0.5, a.autoMinRangeKm, 0.0)
-        assertEquals(200.0, a.autoMaxRangeKm, 0.0)
-        assertEquals(a.rangeStepsKm.max(), a.autoMaxRangeKm, 0.0)
+        assertEquals(5.0, a.autoMaxRangeKm, 0.0)
         assertTrue(a.autoRange)
         assertTrue(a.autoMaxRangeKm > PresetValues.CAR.autoMaxRangeKm)
         // 到着半径 1000 m（20261212-D09。選べる値のいちばん大きい値）・横の通過・通過の判定
@@ -48,7 +48,7 @@ class AirPresetTest {
         assertEquals(HeadingMethod.GPS, a.headingMethod)
         assertEquals(8, a.holdEnterKmh)
         assertEquals(12, a.holdExitKmh)
-        // 高度の表示 ON（前に挙げた航空機の値: 目盛り 自動・最小の幅 200 m・自動 30 秒・手動 1000 m・矢印 10 秒・V/S 10 m/s・警告 150 m）
+        // 高度の表示 ON（前に挙げた航空機の値: 目盛り 自動・最小の幅 200 m・自動 30 秒・手動 200 m（20261217-D01 から。前は 1000 m）・矢印 10 秒・V/S 10 m/s・警告 150 m）
         val t = a.altTape
         assertTrue(t.on)
         assertEquals(AltTapeConfig.AIR, t)
@@ -56,7 +56,7 @@ class AirPresetTest {
         assertTrue(t.tape && t.vsBar && t.arrow && t.wpMark && t.ground && t.sea)
         assertEquals(200, t.minSpanM)
         assertEquals(30, t.autoSec)
-        assertEquals(1000, t.spanM)
+        assertEquals(200, t.spanM)
         assertEquals(10, t.arrowSec)
         assertEquals(10.0, t.vsFullMps, 0.0)
         assertTrue(t.warn)
@@ -66,9 +66,9 @@ class AirPresetTest {
         assertEquals(MapRange.UPTO_100KM, a.landmarks[LandmarkItem.RUNWAY])
         assertTrue(a.landmarks.getValue(LandmarkItem.RUNWAY).ordinal >= PresetValues.CAR.landmarks.getValue(LandmarkItem.RUNWAY).ordinal)
         assertEquals(MapRange.UPTO_10KM, a.mapItems[MapItem.NATIONAL_ROAD])
-        // 予測の距離環は ON（20261216-D11 に実機の設定にした。自動車・歩行と同じ）、WP の環は OFF（予測の線は 20261216-D10 になくした）
+        // 予測の距離環は ON（20261216-D11 に実機の設定にした。自動車・歩行と同じ）、WP の環は中点中心（20261217-D01 から。前は OFF）
         assertTrue(a.predictRings)
-        assertEquals(WpRingMode.OFF, a.wpRing)
+        assertEquals(WpRingMode.MID, a.wpRing)
         // 自動車・歩行とは違う
         assertNotEquals(PresetValues.CAR, a)
         assertNotEquals(PresetValues.WALK, a)
@@ -93,7 +93,8 @@ class AirPresetTest {
         val json = """{"kind":"NavHUD-settings","fileFormat":2,"name":"旧","shortName":"旧","comment":"","settings":{"settingsFormat":"2","car.reachRadiusM":"50.0"}}"""
         val read = SettingsFileJson.read(json.toByteArray()) as SettingsFileRead.Ok
         val fs = SettingsLibrary.settingsOf(read.doc.values, TravelMode.AIR)
-        assertEquals(PresetValues.AIR, fs.airPreset)
+        // 前の版のファイルなので、予測の距離環は前の並びの保存として読む（20261217-D01）
+        assertEquals(PresetValues.AIR.withOldRingOrder(TravelMode.AIR), fs.airPreset)
         assertEquals(50.0, fs.carPreset.reachRadiusM, 0.0)
         assertTrue(SettingsCodec.importIssues(read.doc.values).isEmpty())
         // 形式は 2 のまま

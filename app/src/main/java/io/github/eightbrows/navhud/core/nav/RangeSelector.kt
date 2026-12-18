@@ -150,10 +150,17 @@ class RangeSelector(
         this.maxKm = maxKm
     }
 
-    /** AUTO で使う段（詳細の限度〜広域の限度）[m]。 */
+    /**
+     * 広域の限度を 1 段広域側にする（20261217-D01。速いとき。AutoWiden が決める）。使う段のうち、広域の限度の 1 つ広域側の段まで使う
+     * （いちばん広域の段なら変わらない）。縮尺そのものは今までどおり AUTO の規則で決める
+     */
+    var widenMax: Boolean = false
+
+    /** AUTO で使う段（詳細の限度〜広域の限度。widenMax なら広域の限度の 1 つ広域側の段まで）[m]。 */
     val autoSteps: List<Double>
         get() {
-            val (lo, hi) = RangeAuto.limitsKm(stepsKm, minKm, maxKm)
+            val (lo, hi0) = RangeAuto.limitsKm(stepsKm, minKm, maxKm)
+            val hi = if (widenMax) steps.firstOrNull { it > hi0 * 1000 + EPS }?.let { it / 1000 } ?: hi0 else hi0
             return steps.filter { it >= lo * 1000 - EPS && it <= hi * 1000 + EPS }.ifEmpty { listOf(steps.first()) }
         }
 
