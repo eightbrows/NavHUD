@@ -87,7 +87,7 @@ object TestSettings {
         altTape = ALT_TAPE_CAR_BEFORE_D11,
         mapItems = MAP_ITEMS_BEFORE_D11,
         // 速いときに広域の上限を広域側にする（20261217-D01 に足した）は、前はなかったので OFF
-        autoWidenKmh = 0,
+        autoWiden = false,
     )
     // 歩行・航空機は 20261217-D01 にも初期値を変えたので、D10 の値を全部書く
     val WALK_BEFORE_D11: PresetValues = PresetValues.WALK.copy(
@@ -99,7 +99,7 @@ object TestSettings {
         altTape = AltTapeConfig.WALK.copy(autoSec = 60, spanM = 50),
         initialRangeKm = 0.5,
         autoMaxRangeKm = 0.5,
-        autoWidenKmh = 0,
+        autoWiden = false,
     )
     val AIR_BEFORE_D11: PresetValues = PresetValues.AIR.copy(
         predictRings = false,
@@ -111,7 +111,7 @@ object TestSettings {
         autoRangeZoomInDelaySec = 10,
         autoHoldAfterWpSec = 20,
         mapItems = NavSettings.DEFAULT_MAP_ITEMS + (MapItem.PREF_ROAD to MapRange.OFF),
-        autoWidenKmh = 0,
+        autoWiden = false,
     )
 
     /** 20261216-D10 までの初期値の設定（共通の値: 線の太さ 2・通った跡は地図の色で太さ 100%） */

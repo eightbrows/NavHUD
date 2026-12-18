@@ -109,7 +109,7 @@ internal fun ItemScope.SettingItem() {
         SettingKey.OWNSHIP_POSITION, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE,
         SettingKey.ETA_FACTOR -> NumbersItems()
         SettingKey.PAN_RETURN, SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN,
-        SettingKey.AUTO_MAX, SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC,
+        SettingKey.AUTO_MAX, SettingKey.AUTO_WIDEN, SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC,
         SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP,
         SettingKey.ZOOM_IN_RATIO -> RangeItems()
         SettingKey.BASE_MAP, SettingKey.MAP_TABLE -> MapItems()
@@ -129,6 +129,7 @@ internal fun ItemScope.SettingItem() {
         SettingKey.ALT_TAPE_VS_FULL, SettingKey.ALT_TAPE_WARN_M -> AltItems()
         SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH, SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS, SettingKey.TRACK_WIDTH,
         SettingKey.TRAIL_COLOR, SettingKey.TRAIL_WIDTH -> TrackItems()
+        SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC -> ReplayItems()
         SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY,
         SettingKey.MAP_LINE_BRIGHTNESS, SettingKey.LANDMARK_BRIGHTNESS, SettingKey.RING_BRIGHTNESS,
         SettingKey.MAP_LINE_WIDTH, SettingKey.RING_LABEL_SIZE -> LookItems()
@@ -137,7 +138,7 @@ internal fun ItemScope.SettingItem() {
         SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS,
         SettingKey.DEV_VERSIONS -> OtherItems()
         SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES -> InfoItems()
-        SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_RINGS_GROUP, SettingKey.ALT_TAPE_GROUP -> Unit
+        SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.AUTO_WIDEN_GROUP, SettingKey.PREDICT_RINGS_GROUP, SettingKey.ALT_TAPE_GROUP -> Unit
     }
 }
 
@@ -235,26 +236,26 @@ private fun ItemScope.RangeItems() {
             isOn = { it == hi }, isDefault = { abs(it - def.activePreset.autoMaxRangeKm) < 1e-9 },
             defaultText = r1Label(def.activePreset.autoMaxRangeKm * 1000), changed = changed,
         ) { km -> onPreset { it.copy(autoMaxRangeKm = km) } }
-        // 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01）: 広域を広げる速さ（OFF・5〜300 km/h の決まった値）・広げる段数（1〜3）・
-        // 広げるまでの時間・戻すまでの時間（5〜60 秒、5 秒刻み）。速さが OFF なら、ほかの 3 つは薄く出す
+        // 巡航時の広域拡張の囲みの中（20261217-D01。ON / OFF は 20261219-D01）: 広域を広げる速さ（5〜300 km/h の決まった値）・広げる段数（1〜3）・
+        // 広げるまでの時間・戻すまでの時間（5〜60 秒、5 秒刻み）。OFF のとき薄くするのは SettingsScreen
+        SettingKey.AUTO_WIDEN -> Toggle(
+            title(), s.activePreset.autoWiden, note = stringResource(R.string.auto_widen_note), default = def.activePreset.autoWiden, changed = changed,
+        ) { v -> onPreset { it.copy(autoWiden = v) } }
         SettingKey.AUTO_WIDEN_SPEED -> Stepper(
-            title(), widenKmh(s.activePreset.autoWidenKmh), note = stringResource(R.string.auto_widen_speed_note, Tuning.AUTO_WIDEN_NO_FIX_KEEP_SEC),
-            defaultText = widenKmh(def.activePreset.autoWidenKmh), changed = changed,
+            title(), kmh(s.activePreset.autoWidenKmh), note = stringResource(R.string.auto_widen_speed_note),
+            defaultText = kmh(def.activePreset.autoWidenKmh), changed = changed,
         ) { d -> onPreset { it.copy(autoWidenKmh = stepChoice(NavSettings.AUTO_WIDEN_KMH_CHOICES, it.autoWidenKmh, d)) } }
         SettingKey.AUTO_WIDEN_STEPS -> Choice(
             title(), NavSettings.AUTO_WIDEN_STEPS_CHOICES.map { stringResource(R.string.auto_widen_steps_value, it) to it }, s.activePreset.autoWidenSteps,
             note = stringResource(R.string.auto_widen_steps_note), default = def.activePreset.autoWidenSteps, changed = changed,
-            enabled = s.activePreset.autoWidenKmh > 0,
         ) { v -> onPreset { it.copy(autoWidenSteps = v) } }
         SettingKey.AUTO_WIDEN_SEC -> Stepper(
             title(), seconds(s.activePreset.autoWidenSec), note = stringResource(R.string.auto_widen_sec_note),
             defaultText = seconds(def.activePreset.autoWidenSec), changed = changed,
-            enabled = s.activePreset.autoWidenKmh > 0,
         ) { d -> onPreset { it.copy(autoWidenSec = stepWidenSec(it.autoWidenSec, d)) } }
         SettingKey.AUTO_WIDEN_BACK_SEC -> Stepper(
-            title(), seconds(s.activePreset.autoWidenBackSec), note = stringResource(R.string.auto_widen_back_sec_note),
+            title(), seconds(s.activePreset.autoWidenBackSec), note = stringResource(R.string.auto_widen_back_sec_note, Tuning.AUTO_WIDEN_NO_FIX_KEEP_SEC),
             defaultText = seconds(def.activePreset.autoWidenBackSec), changed = changed,
-            enabled = s.activePreset.autoWidenKmh > 0,
         ) { d -> onPreset { it.copy(autoWidenBackSec = stepWidenSec(it.autoWidenBackSec, d)) } }
         SettingKey.ZOOM_IN_DELAY -> Stepper(
             title(), seconds(s.activePreset.autoRangeZoomInDelaySec),
@@ -278,6 +279,22 @@ private fun ItemScope.RangeItems() {
                 it.copy(autoZoomInDistRatio = c[(i + d).coerceIn(0, c.lastIndex)])
             }
         }
+        else -> Unit
+    }
+}
+
+/** 再生（20261219-D01）: シークバーの長押しからのコマ送り */
+@Composable
+private fun ItemScope.ReplayItems() {
+    when (key) {
+        SettingKey.SEEK_STEP_PRESS -> Choice(
+            title(), NavSettings.SEEK_STEP_PRESS_CHOICES_MS.map { secondsOf(it) to it }, s.seekStepPressMs,
+            note = stringResource(R.string.seek_step_press_note), default = def.seekStepPressMs, changed = changed,
+        ) { v -> onChange { it.copy(seekStepPressMs = v) } }
+        SettingKey.SEEK_STEP_SEC -> Choice(
+            title(), NavSettings.SEEK_STEP_CHOICES_SEC.map { seconds(it) to it }, s.seekStepSec,
+            note = stringResource(R.string.seek_step_sec_note), default = def.seekStepSec, changed = changed,
+        ) { v -> onChange { it.copy(seekStepSec = v) } }
         else -> Unit
     }
 }

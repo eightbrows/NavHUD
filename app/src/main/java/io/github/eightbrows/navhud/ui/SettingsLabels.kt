@@ -25,6 +25,7 @@ internal fun sectionTitle(id: SettingsSectionId): String = stringResource(
         SettingsSectionId.WP -> R.string.sec_wp
         SettingsSectionId.NUMBERS -> R.string.sec_numbers
         SettingsSectionId.TRACK -> R.string.sec_track
+        SettingsSectionId.REPLAY -> R.string.sec_replay
         SettingsSectionId.MAP -> R.string.sec_map
         SettingsSectionId.LANDMARKS -> R.string.sec_landmarks
         SettingsSectionId.ALT -> R.string.sec_alt
@@ -112,10 +113,6 @@ internal fun landmarkLabel(item: LandmarkItem): Int = when (item) {
 
 internal fun kmh(kmh: Int) = "$kmh km/h"
 
-/** 「広域を広げる速さ」の値（速いときに自動縮尺の広域の上限を広域側にする。20261217-D01。0 は OFF） */
-@Composable
-internal fun widenKmh(v: Int) = if (v <= 0) stringResource(R.string.auto_widen_off) else kmh(v)
-
 internal fun deg(d: Float) = "%.0f°".format(Locale.US, d)
 
 /** m/s（高度の表示の V/S の振れ幅。0.2 → 「0.2 m/s」、2.0 → 「2 m/s」） */
@@ -123,6 +120,10 @@ internal fun mps(v: Double) = (if (v % 1.0 == 0.0) v.toInt().toString() else v.t
 
 @Composable
 internal fun seconds(sec: Int) = stringResource(R.string.value_seconds, sec.toString())
+
+/** ミリ秒の値を秒で（コマ送りに入る長押しの時間。800 → 「0.8 秒」） */
+@Composable
+internal fun secondsOf(ms: Int) = stringResource(R.string.value_seconds, "%.1f".format(Locale.US, ms / 1000f))
 
 /** 分（予測の距離環。「30 分」「30 min」） */
 @Composable

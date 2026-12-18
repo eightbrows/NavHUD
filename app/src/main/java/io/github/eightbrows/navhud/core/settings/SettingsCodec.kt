@@ -392,6 +392,8 @@ object SettingsCodec {
             if (f == OLD_FIELD_PROFILE_SIZE || k == OLD_FIELD_PROFILE_SIZE) continue
             // 20261216-D10: なくした予測の線も読み飛ばす
             if (f in OLD_PREDICT_LINE_FIELDS) continue
+            // 20261219-D01: 前の「広域を広げる速さ」の OFF（0）は、巡航時の広域拡張の OFF に移して読む
+            if (f == SettingsTable.KEY_AUTO_WIDEN_KMH && SettingsTable.autoWidenSpeedOff(v) && "$pre${SettingsTable.KEY_AUTO_WIDEN}" !in m) continue
             val used = full[k]
             if (used == null) out += ImportIssue(k, v, null) else if (!sameValue(v, used)) out += ImportIssue(k, v, used)
         }

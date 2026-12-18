@@ -74,6 +74,7 @@ class SettingsCodecDumpTest {
     private fun names(): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         for ((k, v) in SettingsCodec.fullValues(NavSettings())) {
+            if (isNew1219(k)) continue
             val i = k.indexOf("mapItems.")
             if (i > 0) k.substring(0, i).let { pre -> if ("${pre}profileSize" !in out) out["${pre}profileSize"] = "OFF" }
             // 20261216-D10 でなくした予測の線の 5 つ（前は予測の距離環の前。初期値は前の版の値）
@@ -89,6 +90,9 @@ class SettingsCodecDumpTest {
         }
         return out
     }
+
+    /** 20261219-D01 に足した保存の名前か */
+    private fun isNew1219(k: String) = k.endsWith(".autoWiden") || k.startsWith("seekStep")
 
     @Test
     fun dumpReadAndWriteBack() {
@@ -118,6 +122,13 @@ class SettingsCodecDumpTest {
         out.appendLine(line("old-wp-ring", mapOf("car.predictWpRing" to "true", "walk.predictWpCenterRing" to "true", "travelMode" to "WALK"), true))
         out.appendLine(line("legacy-custom", mapOf("travelMode" to "CUSTOM", "reachRadiusM" to "30", "rangeStepsKm" to "1,5,25"), false))
         out.appendLine(line("legacy-flat", mapOf("reachRadiusM" to "30", "rangeStepsKm" to "1,5,25", "colorTheme" to "AMBER"), false))
+        // 20261219-D01 に足した名前（巡航時の広域拡張の ON / OFF・コマ送りの 2 つ）と、前の「広域を広げる速さ」の OFF の読み替え: 前の版の行とそろえるため、いちばん後ろ
+        for ((k, def) in SettingsCodec.fullValues(NavSettings()).filterKeys(::isNew1219)) for (v in candidates(k, def)) {
+            out.appendLine(line("$k=$v", mapOf(k to v, "travelMode" to (SettingsCodec.splitKey(k).first ?: TravelMode.CAR).name), true))
+        }
+        for ((pre, mode) in listOf("car." to "CAR", "walk." to "WALK", "air." to "AIR", "custom1." to "CUSTOM1")) for (v in listOf("0", "100")) {
+            out.appendLine(line("${pre}autoWidenKmh=$v (1219)", mapOf("${pre}autoWidenKmh" to v, "travelMode" to mode), true))
+        }
         val dir = File("build/settings_codec_dump").apply { mkdirs() }
         File(dir, "dump.txt").writeText(out.toString())
         println("settings codec dump: ${out.lines().size - 1} lines")

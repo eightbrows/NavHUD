@@ -58,8 +58,12 @@ class ReplayPositionSource(
         }
     }
 
-    /** シーク: トラック時刻を trackMs にする。シーク先の Fix と、前方へのシークで飛ばした Fix を返す。 */
+    /**
+     * シーク: トラック時刻を trackMs にする。シーク先の Fix と、前方へのシークで飛ばした Fix を返す。
+     * 最後の点までシークしたら、再生中でも時計を止める（もう出す点がないのに時計だけ進んで NO FIX にならないように。20261219-D01）
+     */
     fun seek(trackMs: Long): SeekResult {
+        if (endMs.let { it != null && trackMs >= it }) clock.pause()
         clock.seek(trackMs)
         return player.seek(trackMs)
     }

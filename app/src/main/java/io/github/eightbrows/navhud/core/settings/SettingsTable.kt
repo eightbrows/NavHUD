@@ -98,6 +98,9 @@ object SettingsTable {
     /** 20261218-D01 に入った設定（同じく、広げる段数・戻すまでの時間） */
     private const val SINCE_1218_D01 = "20261218-D01"
 
+    /** 20261219-D01 に入った設定（巡航時の広域拡張の ON / OFF・コマ送りに入る長押しの時間・コマ送りの秒数） */
+    private const val SINCE_1219_D01 = "20261219-D01"
+
     // ---- 行を作る道具（値の形ごと）----
 
     private fun <S, E : Enum<E>> enumRow(
@@ -238,6 +241,15 @@ object SettingsTable {
         SettingField<NavSettings, Int>(
             "trailWidthPct", SettingKey.TRAIL_WIDTH, { it.trailWidthPct }, { s, v -> s.copy(trailWidthPct = v) },
             read = { k, d -> pick(int(k, int(OLD_KEY_TRACK_WIDTH, d)), NavSettings.TRACK_WIDTH_CHOICES_PCT, d) }, tags = LOOK, since = SINCE_D04,
+        ),
+        // 再生の欄（20261219-D01）: シークバーのコマ送りに入る長押しの時間 [ms]・コマ送りの秒数（指を 8dp 動かすごと）
+        SettingField<NavSettings, Int>(
+            "seekStepPressMs", SettingKey.SEEK_STEP_PRESS, { it.seekStepPressMs }, { s, v -> s.copy(seekStepPressMs = v) },
+            read = { k, d -> pick(int(k, d), NavSettings.SEEK_STEP_PRESS_CHOICES_MS, d) }, since = SINCE_1219_D01,
+        ),
+        SettingField<NavSettings, Int>(
+            "seekStepSec", SettingKey.SEEK_STEP_SEC, { it.seekStepSec }, { s, v -> s.copy(seekStepSec = v) },
+            read = { k, d -> pick(int(k, d), NavSettings.SEEK_STEP_CHOICES_SEC, d) }, since = SINCE_1219_D01,
         ),
         // 距離環の数字の大きさ: 選べる値（100〜200 の 25 刻み）にない数は一番近い段に読み替える（前の版の 250 は 200）
         SettingField<NavSettings, Int>(
@@ -410,10 +422,16 @@ object SettingsTable {
                 "autoMaxRangeKm", SettingKey.AUTO_MAX, { it.autoMaxRangeKm }, { p, v -> p.copy(autoMaxRangeKm = v) },
                 read = { k, d -> pick(dbl(k, d), RangeAuto.ALL_STEPS_KM, d) },
             ),
-            // 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01）: 広域を広げる速さ（0 = OFF）・広げる段数（1〜3）・広げるまでの時間・
+            // 巡航時の広域拡張の ON / OFF（20261219-D01）: 保存がなければ、前の版の「広域を広げる速さ」が 0（OFF）なら OFF、ほかは初期値（ON）。
+            // 速さの 0 は選べない値になったので、下の行で初期値の速さに読む
+            SettingField<PresetValues, Boolean>(
+                KEY_AUTO_WIDEN, SettingKey.AUTO_WIDEN, { it.autoWiden }, { p, v -> p.copy(autoWiden = v) },
+                read = { k, d -> bool(k, d && !autoWidenSpeedOff(str(k.removeSuffix(KEY_AUTO_WIDEN) + KEY_AUTO_WIDEN_KMH))) }, since = SINCE_1219_D01,
+            ),
+            // 巡航時の広域拡張の値（20261217-D01）: 広域を広げる速さ・広げる段数（1〜3）・広げるまでの時間・
             // 戻すまでの時間（5〜60 秒の 5 秒刻み）。選べない値・保存にない値は、そのプリセットの初期値
             SettingField<PresetValues, Int>(
-                "autoWidenKmh", SettingKey.AUTO_WIDEN_SPEED, { it.autoWidenKmh }, { p, v -> p.copy(autoWidenKmh = v) },
+                KEY_AUTO_WIDEN_KMH, SettingKey.AUTO_WIDEN_SPEED, { it.autoWidenKmh }, { p, v -> p.copy(autoWidenKmh = v) },
                 read = { k, d -> pick(int(k, d), NavSettings.AUTO_WIDEN_KMH_CHOICES, d) }, since = SINCE_1217_D01,
             ),
             SettingField<PresetValues, Int>(
@@ -437,6 +455,13 @@ object SettingsTable {
 
     /** AUTO で詳細へ切り替える距離の倍率（今の段の R1 が基準。D10 から） */
     const val KEY_ZOOM_IN_RATIO = "autoZoomInR1Ratio"
+
+    /** 巡航時の広域拡張の ON / OFF と、広域を広げる速さ */
+    const val KEY_AUTO_WIDEN = "autoWiden"
+    const val KEY_AUTO_WIDEN_KMH = "autoWidenKmh"
+
+    /** 前の版（20261218-D02 まで）の「広域を広げる速さ」の保存の文字が OFF（0）か。OFF なら、巡航時の広域拡張を OFF・速さを初期値に読む */
+    fun autoWidenSpeedOff(saved: String?): Boolean = saved?.trim()?.toIntOrNull() == 0
 
     /** 古い版の「色テーマ」（1 つ）。UI・地図の色の初期値として引き継ぐ */
     const val OLD_KEY_COLOR_THEME = "colorTheme"

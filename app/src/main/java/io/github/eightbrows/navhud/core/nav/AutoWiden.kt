@@ -3,8 +3,8 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.Tuning
 
 /**
- * 速いときに自動縮尺の広域の上限を、1 段ずつ広域側にする（20261217-D01。1 段ずつは 20261218-D02 から）。Android に依存しない。
- * 設定はプリセットの値（autoWidenKmh・autoWidenSteps・autoWidenSec・autoWidenBackSec）。ここは「今、何段広域側にしているか」（steps）だけを決め、
+ * 巡航時の広域拡張（20261219-D01 からの名前）: 速いときに自動縮尺の広域の上限を、1 段ずつ広域側にする（20261217-D01。1 段ずつは 20261218-D02 から）。
+ * Android に依存しない。設定はプリセットの値（autoWiden（ON / OFF）・autoWidenKmh・autoWidenSteps・autoWidenSec・autoWidenBackSec）。ここは「今、何段広域側にしているか」（steps）だけを決め、
  * RangeSelector.widenSteps に渡す。
  * - GS（画面の GS と同じ平均した速さ）が「広域を広げる速さ」以上の状態が「広げるまでの時間」続いたら、1 段広域側にする。そこから数え直して、
  *   もう一度「広げるまでの時間」続いたら、さらに 1 段。「広げる段数」（と、使う段の一番上まで）に届いたら、それより先は数えない。
@@ -13,7 +13,7 @@ import io.github.eightbrows.navhud.core.Tuning
  * - NO FIX の間は、段はそのまま、続けた時間は数えずに止める（測位が戻ったら続きから）。NO FIX が
  *   Tuning.AUTO_WIDEN_NO_FIX_KEEP_SEC（60 秒）を超えたら、元に戻して数え直す。NO FIX の始まりは「最後の Fix ＋ 途切れたとみなす時間」
  *   （tick が来ない間に過ぎた分も、次の Fix との間から数える）。
- * - 自動縮尺でないとき（手動で縮尺を選んだ・自動縮尺が OFF）・速さが OFF のときは、元に戻して数え直す。PAN 中は、自動縮尺のままなら今までどおり動かす。
+ * - 自動縮尺でないとき（手動で縮尺を選んだ・自動縮尺が OFF）・巡航時の広域拡張が OFF のときは、元に戻して数え直す。PAN 中は、自動縮尺のままなら今までどおり動かす。
  * - 時刻は Fix・時計の時刻（REPLAY は再生の時刻）。シーク・新しい軌跡では reset で数え直す。過去の点だけを使う。
  * 変えるのは上限だけで、縮尺そのものは今までどおり RangeSelector が決める
  */
@@ -63,9 +63,9 @@ class AutoWiden {
      * 判定を進める。1 回で動かすのは 1 段だけ。
      * @param nowMs 今の時刻 [ms]
      * @param gsMps 今の GS [m/s]（分からなければ null。そのときは続けた時間を数え直す）
-     * @param active 判定するか（自動縮尺か）。false なら元に戻す
+     * @param active 判定するか（自動縮尺で、巡航時の広域拡張が ON か）。false なら元に戻す
      * @param noFixTimeoutMs 測位が途切れたとみなす時間 [ms]（最後の Fix からこれを超えたら NO FIX）
-     * @param kmh 広域を広げる速さ [km/h]（0 は OFF）
+     * @param kmh 広域を広げる速さ [km/h]
      * @param maxSteps 広げる段数（上限より広域の、使う段の数まで）
      * @param holdSec 広げるまでの時間 [秒]（1 段ごと）
      * @param backSec 戻すまでの時間 [秒]
@@ -73,7 +73,7 @@ class AutoWiden {
      */
     fun update(nowMs: Long, gsMps: Double?, active: Boolean, noFixTimeoutMs: Long, kmh: Int, maxSteps: Int, holdSec: Int, backSec: Int): Int {
         val fixMs = lastFixMs
-        if (!active || kmh <= 0 || fixMs == null) {
+        if (!active || fixMs == null) {
             back()
             return steps
         }

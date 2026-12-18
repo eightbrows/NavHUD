@@ -1,6 +1,7 @@
 package io.github.eightbrows.navhud.core.replay
 
 import io.github.eightbrows.navhud.core.Tuning
+import io.github.eightbrows.navhud.core.settings.NavSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -15,13 +16,12 @@ class SeekStepsTest {
     private val base = start + 1_800_000L
 
     /** 1dp = 2px の画面（8dp = 16px）。指は 500px の所から */
-    private fun steps(baseMs: Long = base, shownMs: Long = baseMs) = SeekSteps(start, end, baseMs, shownMs, 500f, 16f)
+    private fun steps(baseMs: Long = base, shownMs: Long = baseMs, sec: Int = 5) = SeekSteps(start, end, baseMs, shownMs, 500f, 16f, sec * 1000L)
 
     @Test
     fun eightDpIsFiveSeconds() {
         assertEquals(8f, Tuning.SEEK_STEP_DP)
-        assertEquals(5_000L, Tuning.SEEK_STEP_MS)
-        assertEquals(400L, Tuning.SEEK_STEP_LONG_PRESS_MS)
+        assertEquals(5, NavSettings().seekStepSec)
         val s = steps()
         // 8dp に届くまでは変わらない。上へ 8dp で 5 秒進む
         assertFalse(s.move(500f - 15.9f))
@@ -119,8 +119,8 @@ class SeekStepsTest {
 
     @Test
     fun longPressIsDecidedByTheTimeOfEachMove() {
-        // 0.4 秒までに 8dp（16px）より動いたらドラッグ。それまでに動かなければ長押し
-        fun press() = SeekPress(downMs = 1_000, downX = 50f, downY = 500f, slopPx = 16f)
+        // 0.4 秒にしたとき: 0.4 秒までに 8dp（16px）より動いたらドラッグ。それまでに動かなければ長押し
+        fun press() = SeekPress(downMs = 1_000, downX = 50f, downY = 500f, slopPx = 16f, longPressMs = 400)
         assertEquals(1_400L, press().deadlineMs)
         val still = press()
         assertEquals(SeekPress.Kind.WAITING, still.move(1_100, 50f, 510f))
@@ -147,6 +147,35 @@ class SeekStepsTest {
         // 途中の点が届かず、時間の前と後の 2 点だけのときは、来た時刻（1,400）の位置を間から決める（1,450 で 54px なら 48px、17px なら 15.1px）
         assertEquals(SeekPress.Kind.DRAG, press().move(1_450, 50f, 446f))
         assertEquals(SeekPress.Kind.STEPS, press().move(1_450, 50f, 483f))
+    }
+
+    @Test
+    fun longPressTimeOfTheSettingIsUsed() {
+        // 設定「コマ送りに入る長押しの時間」（20261219-D01）: その時間まではふつうのドラッグ、過ぎてから動いたら長押し
+        assertEquals(800, NavSettings().seekStepPressMs)
+        assertEquals(listOf(400, 600, 800, 1000, 1500), NavSettings.SEEK_STEP_PRESS_CHOICES_MS)
+        for (ms in NavSettings.SEEK_STEP_PRESS_CHOICES_MS) {
+            fun press() = SeekPress(1_000, 50f, 500f, 16f, ms.toLong()).also { it.move(1_000L + ms - 10, 50f, 500f) }
+            assertEquals(1_000L + ms, press().deadlineMs)
+            assertEquals("$ms", SeekPress.Kind.WAITING, press().move(1_000L + ms, 50f, 500f))
+            assertEquals("$ms", SeekPress.Kind.DRAG, press().move(1_000L + ms, 50f, 540f))
+            assertEquals("$ms", SeekPress.Kind.STEPS, press().move(1_000L + ms + 200, 50f, 540f))
+        }
+    }
+
+    @Test
+    fun secondsOfTheSettingAreUsed() {
+        // 設定「コマ送りの秒数」（20261219-D01）: 8dp ごとにその秒数。始めと終わりで止まるのも同じ
+        assertEquals(listOf(1, 2, 5, 10, 15, 30, 60), NavSettings.SEEK_STEP_CHOICES_SEC)
+        for (sec in NavSettings.SEEK_STEP_CHOICES_SEC) {
+            val s = steps(sec = sec)
+            assertTrue(s.move(500f - 16f * 3))
+            assertEquals(base + sec * 3_000L, s.timeMs)
+            assertTrue(s.move(500f + 16f))
+            assertEquals(base - sec * 1_000L, s.timeMs)
+            s.move(500f - 16f * 5_000)
+            assertEquals(end, s.timeMs)
+        }
     }
 
     @Test

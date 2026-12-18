@@ -19,14 +19,14 @@ class SettingsOutlineTest {
 
     private val sections = SettingsOutline.SECTIONS
 
-    /** 20261212-D07: 14 の欄（A〜N）の並び（D06 から並べ直した）。目次は同じ並び（セクションの enum の並びとも同じ） */
+    /** 欄の並び（20261212-D07 に並べ直した 14 の欄と、20261219-D01 に軌跡のすぐ後ろへ足した再生）。目次は同じ並び（セクションの enum の並びとも同じ） */
     @Test
-    fun fourteenSectionsInOrder() {
+    fun sectionsInOrder() {
         assertEquals(
             listOf(
                 SettingsSectionId.FILES, SettingsSectionId.NUMBERS, SettingsSectionId.RANGE, SettingsSectionId.MAP, SettingsSectionId.LANDMARKS,
                 SettingsSectionId.WP, SettingsSectionId.REACH, SettingsSectionId.PREDICT, SettingsSectionId.ALT, SettingsSectionId.TRACK,
-                SettingsSectionId.LOOK, SettingsSectionId.POSITION_HEADING, SettingsSectionId.OTHER, SettingsSectionId.INFO,
+                SettingsSectionId.REPLAY, SettingsSectionId.LOOK, SettingsSectionId.POSITION_HEADING, SettingsSectionId.OTHER, SettingsSectionId.INFO,
             ),
             sections.map { it.id },
         )
@@ -65,11 +65,11 @@ class SettingsOutlineTest {
         // D 縮尺: 共通（地図を動かしたあと戻るまで）が先
         with(sec(SettingsSectionId.RANGE)) {
             assertEquals(listOf(SettingKey.PAN_RETURN), common)
-            // 広域の上限のすぐ後に、広域を広げる速さ・広げる段数・広げるまでの時間・戻すまでの時間（20261217-D01・20261218-D01）
+            // 広域の上限のすぐ後に、巡航時の広域拡張の囲み（20261219-D01）
             assertEquals(
                 listOf(
                     SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX,
-                    SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC,
+                    SettingKey.AUTO_WIDEN_GROUP,
                 ),
                 preset,
             )
@@ -121,6 +121,11 @@ class SettingsOutlineTest {
             )
             assertEquals(listOf(SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH), preset)
         }
+        // 再生（20261219-D01）: コマ送りの 2 つ（共通の値だけ）
+        with(sec(SettingsSectionId.REPLAY)) {
+            assertEquals(listOf(SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC), common)
+            assertEquals(common, allItems)
+        }
         // K 数値の表示
         with(sec(SettingsSectionId.NUMBERS)) {
             assertEquals(listOf(SettingKey.OWNSHIP_POSITION), common)
@@ -169,7 +174,7 @@ class SettingsOutlineTest {
                 SettingKey.ARRIVAL_RADIUS, SettingKey.SIDE_PASS, SettingKey.SIDE_PASS_MAX, SettingKey.SIDE_PASS_DEPART, SettingKey.SIDE_PASS_MIN_SPEED,
                 SettingKey.PASS_DETECTION, SettingKey.PASS_MAX, SettingKey.PASS_DEPART, SettingKey.PASS_HOLD,
                 SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX,
-                SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC,
+                SettingKey.AUTO_WIDEN, SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC,
                 SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO,
                 SettingKey.MAP_TABLE, SettingKey.LANDMARK_TABLE, SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE,
                 SettingKey.ETA_FACTOR,
@@ -225,7 +230,7 @@ class SettingsOutlineTest {
         assertEquals(SettingsSectionId.ALT, SettingsOutline.decodeSection(" alt "))
         // 保存の名前は変えない（名前を変えた欄も前の名前）
         assertEquals(
-            listOf("files", "display", "range", "map", "landmarks", "wp", "reach", "predict", "alt", "ringsTrack", "look", "position", "other", "info"),
+            listOf("files", "display", "range", "map", "landmarks", "wp", "reach", "predict", "alt", "ringsTrack", "replay", "look", "position", "other", "info"),
             SettingsSectionId.entries.map { it.key },
         )
         // 設定の保存（NavSettings）とは別: 設定を初期値に戻しても変わらない（SettingsCodec の保存の名前に入っていない）

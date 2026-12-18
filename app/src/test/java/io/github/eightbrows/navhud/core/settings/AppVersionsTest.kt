@@ -67,8 +67,10 @@ class AppVersionsTest {
         // 20261216-D03: 裏に回ったあとも位置を取る時間・通った跡の色。20261216-D04: 読み込んだ軌跡の太さ（D03 の軌跡の線の太さを分けた）・通った跡の太さ
         val d1216 = setOf(SettingKey.BACKGROUND_GPS, SettingKey.TRAIL_COLOR, SettingKey.TRACK_WIDTH, SettingKey.TRAIL_WIDTH)
         val d1216d04 = setOf(SettingKey.TRACK_WIDTH, SettingKey.TRAIL_WIDTH)
-        // 20261217-D01: 広域を広げる速さ・広げるまでの時間、20261218-D01: 広げる段数・戻すまでの時間
-        val d1218 = setOf(SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_BACK_SEC)
+        // 20261217-D01: 広域を広げる速さ・広げるまでの時間、20261218-D01: 広げる段数・戻すまでの時間、
+        // 20261219-D01: 巡航時の広域拡張の ON / OFF・コマ送りの 2 つ
+        val d1219 = setOf(SettingKey.AUTO_WIDEN, SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC)
+        val d1218 = setOf(SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_BACK_SEC) + d1219
         val d1217 = setOf(SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_SEC) + d1218
         // 初めて入れた: 付けない
         assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems(null))
@@ -88,7 +90,8 @@ class AppVersionsTest {
         // 同じ版・新しい版から: 付けない
         assertEquals(d1217, SettingsFilter.newItems("20261216-D04"))
         assertEquals(d1218, SettingsFilter.newItems("20261217-D01"))
-        assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems("20261218-D01"))
+        assertEquals(d1219, SettingsFilter.newItems("20261218-D02"))
+        assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems("20261219-D01"))
         assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems("20270101-D01"))
         // 前からある項目（入った版なし）には付かない
         assertFalse(AppVersions.isNew(null, VersionMemory.NONE))

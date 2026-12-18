@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,6 +26,43 @@ class ReplayPositionSourceTest {
         val emitted = source.fixes.toList()
         assertEquals(track, emitted)
         assertTrue(source.finished)
+    }
+
+    /** 再生中に終わりまでシークしたら、終わりの時刻で時計を止める（20261219-D01。前は進み続けて NO FIX になった）。終わりより前なら再生を続ける */
+    @Test
+    fun seekToTheEndStopsTheClock() {
+        val track = (0..9).map { Fix(timeMs = 1_000L + it * 1_000L, lat = 33.0, lon = 133.0) }
+        for (speed in listOf(1, 30)) for (to in listOf(10_000L, 99_000L)) {
+            var real = 0L
+            val clock = ReplayClock { real }
+            val source = ReplayPositionSource(track, clock)
+            clock.setSpeed(speed)
+            clock.play()
+            // 途中: 再生を続ける（終わりの 1 点前も）
+            assertEquals(4_000L, source.seek(4_000L).last?.timeMs)
+            assertTrue(clock.playing)
+            source.seek(9_999L)
+            assertTrue(clock.playing)
+            // 終わり（と、その先）: 止まる。最後の点が出ていて、時間がたっても時刻は進まない
+            val r = source.seek(to)
+            assertEquals(10_000L, r.last?.timeMs)
+            assertFalse(clock.playing)
+            assertTrue(source.finished)
+            real += 60_000
+            assertEquals(to, clock.nowMs())
+            // 戻せば、また再生できる
+            source.seek(5_000L)
+            assertFalse(source.finished)
+            clock.play()
+            real += 100
+            assertEquals(5_000L + 100L * speed, clock.nowMs())
+        }
+        // 一時停止中はそのまま
+        val clock = ReplayClock { 0L }
+        val paused = ReplayPositionSource(track, clock)
+        paused.seek(10_000L)
+        assertFalse(clock.playing)
+        assertTrue(paused.finished)
     }
 
     /**

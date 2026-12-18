@@ -30,6 +30,8 @@ enum class SettingsSectionId(val key: String) {
     ALT("alt"),
     /** J 軌跡（20261212-D06 に「距離環と軌跡」から名前を変えた。key は前のまま） */
     TRACK("ringsTrack"),
+    /** 再生（20261219-D01。シークバーのコマ送り。再生するのは読み込んだ軌跡なので、軌跡のすぐ後ろ） */
+    REPLAY("replay"),
     /** K 見え方（20261212-D06。色・不透明度・明るさ・大きさと太さの共通の値） */
     LOOK("look"),
     /** L 測位と方位 */
@@ -61,9 +63,9 @@ enum class SettingKey {
 
     // 縮尺（プリセットの値。地図を動かしたあと戻るまでは共通）
     RANGE_STEPS, INITIAL_RANGE, AUTO_ON_START, AUTO_MIN, AUTO_MAX,
-    // 縮尺: 速いときに自動縮尺の広域の上限を広域側にする（プリセットの値）: 広域を広げる速さ・広げる段数・広げるまでの時間・戻すまでの時間
+    // 縮尺: 巡航時の広域拡張の囲みと ON / OFF（20261219-D01。プリセットの値）・広域を広げる速さ・広げる段数・広げるまでの時間・戻すまでの時間
     // （速さと広げるまでの時間は 20261217-D01、段数と戻すまでの時間は 20261218-D01）
-    AUTO_WIDEN_SPEED, AUTO_WIDEN_STEPS, AUTO_WIDEN_SEC, AUTO_WIDEN_BACK_SEC,
+    AUTO_WIDEN_GROUP, AUTO_WIDEN, AUTO_WIDEN_SPEED, AUTO_WIDEN_STEPS, AUTO_WIDEN_SEC, AUTO_WIDEN_BACK_SEC,
     ZOOM_IN_DELAY, HOLD_AFTER_WP, ZOOM_IN_RATIO, PAN_RETURN,
 
     // 地図（表はプリセットの値、背景地図・線の太さ・明るさは共通）
@@ -94,6 +96,9 @@ enum class SettingKey {
     TRACK_STEP, TRACK_SMOOTH,
     // 軌跡の共通の値（20261216-D03）: 通った跡の色・軌跡の線の太さ（20261216-D04 から TRACK_WIDTH は読み込んだ軌跡の太さ、TRAIL_WIDTH は通った跡の太さ）
     TRAIL_COLOR, TRACK_WIDTH, TRAIL_WIDTH,
+
+    // 再生（20261219-D01。共通の値）: コマ送りに入る長押しの時間・コマ送りの秒数
+    SEEK_STEP_PRESS, SEEK_STEP_SEC,
 
     // その他（20261212-D07 から開発者モードと、ON のときの「回数を 0 に戻す」。端末の設定で、設定ファイルには入れない）
     // 20261212-D09 から、開発者モードが ON のときの版の表示（前に使っていた版・最後に起動した版。見るだけ）
@@ -194,12 +199,21 @@ object SettingsOutline {
         }
     }
 
-    val BOXES = setOf(SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.PREDICT_RINGS_GROUP, SettingKey.ALT_TAPE_GROUP)
+    /** 巡航時の広域拡張の囲み（20261219-D01。縮尺の欄のプリセットの値）: ON / OFF と、広域を広げる速さ・広げる段数・広げるまでの時間・戻すまでの時間 */
+    val AUTO_WIDEN_ITEMS = listOf(
+        SettingKey.AUTO_WIDEN, SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC,
+    )
+
+    /** 巡航時の広域拡張の囲みの中で薄く出す項目か（変えることはできる）: OFF なら ON / OFF のほかを薄くする */
+    fun autoWidenDimmed(k: SettingKey, on: Boolean): Boolean = k != SettingKey.AUTO_WIDEN && !on
+
+    val BOXES = setOf(SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.AUTO_WIDEN_GROUP, SettingKey.PREDICT_RINGS_GROUP, SettingKey.ALT_TAPE_GROUP)
 
     /** 囲みの中の項目（囲みでなければ空） */
     fun boxItems(k: SettingKey): List<SettingKey> = when (k) {
         SettingKey.GPS_BOX -> GPS_BOX_ITEMS
         SettingKey.TRK_BOX -> TRK_BOX_ITEMS
+        SettingKey.AUTO_WIDEN_GROUP -> AUTO_WIDEN_ITEMS
         SettingKey.PREDICT_RINGS_GROUP -> PREDICT_RINGS_ITEMS
         SettingKey.ALT_TAPE_GROUP -> ALT_TAPE_ITEMS
         else -> emptyList()
@@ -223,7 +237,7 @@ object SettingsOutline {
             common = listOf(SettingKey.PAN_RETURN),
             preset = listOf(
                 SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX,
-                SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC,
+                SettingKey.AUTO_WIDEN_GROUP,
             ),
             presetFine = listOf(SettingKey.ZOOM_IN_DELAY, SettingKey.HOLD_AFTER_WP, SettingKey.ZOOM_IN_RATIO),
         ),
@@ -263,6 +277,8 @@ object SettingsOutline {
             common = listOf(SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS, SettingKey.TRACK_WIDTH, SettingKey.TRAIL_COLOR, SettingKey.TRAIL_WIDTH),
             preset = listOf(SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH),
         ),
+        // 再生（20261219-D01）: シークバーのコマ送りの 2 つ（共通の値）
+        SettingsSectionDef(SettingsSectionId.REPLAY, common = listOf(SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC)),
         // K 見え方（20261212-D06）: 共通の値を 色・不透明度・明るさ・大きさと太さ の小さな見出しで分ける（20261216-D04 から軌跡の色・明るさは軌跡の欄）
         SettingsSectionDef(
             SettingsSectionId.LOOK,

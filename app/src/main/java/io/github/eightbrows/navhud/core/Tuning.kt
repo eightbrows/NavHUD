@@ -309,7 +309,7 @@ object Tuning {
     const val WALK_AUTO_MAX_RANGE_KM = 0.2
 
     /**
-     * 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01。core/nav の AutoWiden）: 広域を広げる速さ [km/h] の初期値（0 は OFF）と、
+     * 巡航時の広域拡張（速いときに自動縮尺の広域の上限を広域側にする。20261217-D01。core/nav の AutoWiden）: 広域を広げる速さ [km/h] の初期値と、
      * 広げる段数・広げるまでの時間 [秒]（1 段ごと。20261218-D02 から 1 段ずつ）・戻すまでの時間 [秒] の初期値（段数と戻すまでの時間は 20261218-D01 から）。
      * 設定にしない決まり: 戻すのは速さがこの割合（BACK_RATIO）を下回ったとき、NO FIX でもこの秒数（NO_FIX_KEEP_SEC）までは広域側のまま
      */
@@ -740,16 +740,17 @@ object Tuning {
     const val REPLAY_SEEK_THUMB_DP = 26f
 
     /**
-     * スライダーの長押しでコマ送り（20261218-D02。core/replay の SeekSteps）: 長押しとみなす時間 [ms]、その間に指がこれより動いたら
+     * スライダーの長押しでコマ送り（20261218-D02。core/replay の SeekSteps）: 長押しとみなす時間 [ms] の初期値（設定の
+     * 「再生」の欄で選ぶ。20261219-D01 から。前は 400）、その間に指がこれより動いたら
      * ふつうのドラッグ [dp]、時間が来たあと長押しと決める前に、まだ届いていない指の動きを待つ時間 [ms]（画面の処理が詰まっていたときのため）、つまみの中心からこの中を押したら今の時刻から始める（外なら触った所の時刻から）[dp]、
-     * 1 コマの指の量 [dp] と記録の時間 [ms]、シークの間隔の下限 [ms]（1 秒に 12.5 回まで。最後の位置は必ずシークする）
+     * 1 コマの指の量 [dp] と記録の時間 [秒] の初期値（時間は設定の「再生」の欄で選ぶ）、シークの間隔の下限 [ms]（1 秒に 12.5 回まで。最後の位置は必ずシークする）
      */
-    const val SEEK_STEP_LONG_PRESS_MS = 400L
+    const val SEEK_STEP_LONG_PRESS_MS = 800
     const val SEEK_STEP_SLOP_DP = 8f
     const val SEEK_STEP_CONFIRM_MS = 50L
     const val SEEK_STEP_GRAB_DP = 24f
     const val SEEK_STEP_DP = 8f
-    const val SEEK_STEP_MS = 5_000L
+    const val SEEK_STEP_SEC = 5
     const val SEEK_STEP_MIN_GAP_MS = 80L
 
     /**

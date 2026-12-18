@@ -143,11 +143,13 @@ data class PresetValues(
     val autoHoldAfterWpSec: Int = Tuning.AUTO_HOLD_AFTER_WP_SEC,
     val autoZoomInDistRatio: Double = Tuning.AUTO_ZOOM_IN_DIST_RATIO,
     /**
-     * 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01。core/nav の AutoWiden）: 広域を広げる速さ [km/h]（0 は OFF）・広げる段数・
+     * 巡航時の広域拡張（速いときに自動縮尺の広域の上限を広域側にする。20261217-D01。core/nav の AutoWiden）: ON / OFF（20261219-D01 から。
+     * 前は速さ 0 が OFF）・広域を広げる速さ [km/h]・広げる段数・
      * 広げるまでの時間 [秒]・戻すまでの時間 [秒]（段数と戻すまでの時間は 20261218-D01 から。前は 1 段・広げるまでと同じ時間）。
      * 広域側にするのは、広げるまでの時間ごとに 1 段ずつ、広げる段数まで（20261218-D02 から。前は一度に）。
      * 戻すのは、速さの 8 割（Tuning.AUTO_WIDEN_BACK_RATIO）を下回る状態が、戻すまでの時間続いたとき（一度に元の上限まで）
      */
+    val autoWiden: Boolean = true,
     val autoWidenKmh: Int = Tuning.CAR_AUTO_WIDEN_KMH,
     val autoWidenSteps: Int = Tuning.AUTO_WIDEN_STEPS,
     val autoWidenSec: Int = Tuning.AUTO_WIDEN_SEC,
@@ -359,6 +361,9 @@ data class NavSettings(
      * 初期値は 150（太い。20261216-D11 に実機の設定にした。前は 100）
      */
     val trailWidthPct: Int = TRAIL_WIDTH_DEFAULT_PCT,
+    /** シークバーのコマ送りに入る長押しの時間 [ms] と、コマ送りの秒数（指を 8dp 動かすごと）（20261219-D01。core/replay の SeekSteps） */
+    val seekStepPressMs: Int = Tuning.SEEK_STEP_LONG_PRESS_MS,
+    val seekStepSec: Int = Tuning.SEEK_STEP_SEC,
     /** 距離環の数字の大きさ [%]。Tuning.RING_LABEL_SP（10sp）を 100% として 100 / 125 / 150 / 175 / 200 */
     val ringLabelScalePct: Int = Tuning.RING_LABEL_SCALE_DEFAULT_PCT,
     /**
@@ -520,11 +525,15 @@ data class NavSettings(
         /** 通った跡の線の太さの初期値（20261216-D11。読み込んだ軌跡は TRACK_WIDTH_DEFAULT_PCT のまま） */
         const val TRAIL_WIDTH_DEFAULT_PCT = 150
 
+        /** コマ送りに入る長押しの時間 [ms] と、コマ送りの秒数の選べる値（20261219-D01） */
+        val SEEK_STEP_PRESS_CHOICES_MS = listOf(400, 600, 800, 1000, 1500)
+        val SEEK_STEP_CHOICES_SEC = listOf(1, 2, 5, 10, 15, 30, 60)
+
         /**
-         * 速いときに自動縮尺の広域の上限を広域側にする速さ（広域を広げる速さ）[km/h] の選べる値（20261217-D01。0 は OFF。5〜300 km/h。
-         * 30 km/h までは 5 刻み、100 km/h までは 10 刻み、そこから 120・150・200・250・300）
+         * 速いときに自動縮尺の広域の上限を広域側にする速さ（広域を広げる速さ）[km/h] の選べる値（20261217-D01。5〜300 km/h。0 = OFF は
+         * 20261219-D01 になくし、巡航時の広域拡張の ON / OFF にした。         * 30 km/h までは 5 刻み、100 km/h までは 10 刻み、そこから 120・150・200・250・300）
          */
-        val AUTO_WIDEN_KMH_CHOICES: List<Int> = listOf(0) + (5..30 step 5) + (40..100 step 10) + listOf(120, 150, 200, 250, 300)
+        val AUTO_WIDEN_KMH_CHOICES: List<Int> = (5..30 step 5) + (40..100 step 10) + listOf(120, 150, 200, 250, 300)
 
         /** 広げる段数の選べる値（20261218-D01） */
         val AUTO_WIDEN_STEPS_CHOICES: List<Int> = listOf(1, 2, 3)

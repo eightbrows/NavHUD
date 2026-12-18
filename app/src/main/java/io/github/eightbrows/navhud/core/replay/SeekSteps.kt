@@ -15,7 +15,8 @@ class SeekPress(
     private val downX: Float,
     private val downY: Float,
     private val slopPx: Float,
-    longPressMs: Long = Tuning.SEEK_STEP_LONG_PRESS_MS,
+    /** 長押しの時間 [ms]（設定「コマ送りに入る長押しの時間」） */
+    longPressMs: Long,
 ) {
     enum class Kind { WAITING, DRAG, STEPS }
 
@@ -73,7 +74,8 @@ class SeekSteps(
     shownMs: Long,
     y: Float,
     private val stepPx: Float,
-    private val stepMs: Long = Tuning.SEEK_STEP_MS,
+    /** 1 コマの記録の時間 [ms]（設定「コマ送りの秒数」） */
+    private val stepMs: Long,
     private val minGapMs: Long = Tuning.SEEK_STEP_MIN_GAP_MS,
 ) {
     /** 今のコマの時刻 [ms] */

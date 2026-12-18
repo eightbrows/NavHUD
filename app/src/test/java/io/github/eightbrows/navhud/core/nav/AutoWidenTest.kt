@@ -136,18 +136,16 @@ class AutoWidenTest {
 
     @Test
     fun offInactiveAndReset() {
-        // OFF（0 km/h）なら何もしない
+        // 判定しない（巡航時の広域拡張が OFF・自動縮尺でない）なら何もしない
         val off = AutoWiden()
-        assertTrue(off.feed(0, 100, 200.0, k = 0).none { it })
-        // 自動縮尺でないときは元に戻し、数え直す
+        assertTrue(off.feed(0, 100, 200.0, active = false).none { it })
+        // 自動縮尺でないとき・OFF にしたときは元に戻し、数え直す
         val w = AutoWiden()
         assertTrue(w.feed(0, 20, 70.0).last())
         assertFalse(w.feed(21, 21, 70.0, active = false).single())
         assertTrue(w.feed(22, 41, 70.0).none { it })
         assertTrue(w.feed(42, 42, 70.0).single())
-        // 広域側にしている間に速さを OFF にしても戻す
-        assertFalse(w.feed(43, 43, 70.0, k = 0).single())
-        w.feed(44, 70, 70.0)
+        w.feed(43, 70, 70.0)
         assertEquals(1, w.steps)
         w.reset()
         assertEquals(0, w.steps)
@@ -304,6 +302,31 @@ class AutoWidenTest {
     }
 
     @Test
+    fun offDoesNothingAndShowsNoMark() {
+        // 巡航時の広域拡張が OFF（20261219-D01）: 段数 3・速い状態が続いても、上限も縮尺も動かさず、▲ も出さない
+        fun far(on: Boolean) = engine(wpNorthM = 30_000.0) { it.copy(autoWiden = on, autoWidenSteps = 3) }
+        val off = far(false)
+        for (i in 0..120) {
+            val st = fix(i, 90.0).let { off.onFix(it, it.timeMs) }
+            assertEquals("$i", 0, st.rangeWidenedSteps)
+            assertNull("$i", SideValues.of(st).face.mark)
+            assertTrue("$i", st.rangeM <= 500.0 + 1e-6)
+        }
+        // ON なら 3 段・▲3。途中で OFF にしたら、次の点ですぐ元の上限に戻り、▲ も消える。ON に戻したら数え直す
+        val e = far(true)
+        e.drive(0, 65, 90.0)
+        assertEquals("▲3", SideValues.of(e.state).face.mark)
+        e.updateSettings(e.settings.editPreset { it.copy(autoWiden = false) })
+        val st = e.drive(66, 67, 90.0)
+        assertEquals(0, st.rangeWidenedSteps)
+        assertNull(SideValues.of(st).face.mark)
+        assertEquals(500.0, st.rangeM, 1e-6)
+        e.updateSettings(e.settings.editPreset { it.copy(autoWiden = true) })
+        assertEquals(0, e.drive(68, 86, 90.0).rangeWidenedSteps)
+        assertEquals(1, e.drive(87, 90, 90.0).rangeWidenedSteps)
+    }
+
+    @Test
     fun fastReplayBatchesAreNotTakenAsNoFix() {
         // 速い再生: 20 点（20 秒ぶん）をまとめて入れても、点の間は 1 秒なので NO FIX とみなさない
         val e = engine()
@@ -325,9 +348,9 @@ class AutoWidenTest {
         m.toggleAutoRange()
         assertEquals(0, m.drive(61, 79, 70.0).rangeWidenedSteps)
         assertEquals(1, m.drive(80, 82, 70.0).rangeWidenedSteps)
-        // 自動縮尺が OFF の設定・速さが OFF
+        // 自動縮尺が OFF の設定・巡航時の広域拡張が OFF
         assertEquals(0, engine { it.copy(autoRange = false) }.drive(0, 60, 70.0).rangeWidenedSteps)
-        assertEquals(0, engine { it.copy(autoWidenKmh = 0) }.drive(0, 60, 70.0).rangeWidenedSteps)
+        assertEquals(0, engine { it.copy(autoWiden = false) }.drive(0, 60, 70.0).rangeWidenedSteps)
         // シーク: 元に戻し、数え直す
         val sk = engine()
         sk.drive(0, 25, 70.0)

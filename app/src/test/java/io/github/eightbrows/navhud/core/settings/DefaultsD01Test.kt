@@ -65,7 +65,10 @@ class DefaultsD01Test {
         assertEquals(listOf(20, 20, 20), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.autoWidenSec })
         for (p in listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR)) assertEquals(1 to 10, p.autoWidenSteps to p.autoWidenBackSec)
         assertEquals(listOf(1, 2, 3), NavSettings.AUTO_WIDEN_STEPS_CHOICES)
-        for (v in listOf(0, 5, 15, 60, 150, 300)) assertTrue("$v", v in NavSettings.AUTO_WIDEN_KMH_CHOICES)
+        assertTrue(listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).all { it.autoWiden })
+        // 20261219-D01 から、速さの選べる値に OFF（0）はない
+        assertFalse(0 in NavSettings.AUTO_WIDEN_KMH_CHOICES)
+        for (v in listOf(5, 15, 60, 150, 300)) assertTrue("$v", v in NavSettings.AUTO_WIDEN_KMH_CHOICES)
         assertEquals(NavSettings.AUTO_WIDEN_KMH_CHOICES.sorted(), NavSettings.AUTO_WIDEN_KMH_CHOICES)
         assertEquals(5..60, NavSettings.AUTO_WIDEN_SEC_RANGE)
     }
@@ -77,17 +80,17 @@ class DefaultsD01Test {
         assertEquals(listOf(60, 15, 150, 150, 60, 60), TravelMode.entries.map { s.presetOf(it).autoWidenKmh })
         assertTrue(TravelMode.entries.all { s.presetOf(it).run { autoWidenSec == 20 && autoWidenSteps == 1 && autoWidenBackSec == 10 } })
         assertTrue(SettingsCodec.encode(s).keys.none { it.contains("autoWiden") })
-        // 変えた値は保存して読み戻せる。OFF（0）も。選べない値・範囲の外・5 秒刻みでない値は初期値
-        val c = NavSettings().editPreset { it.copy(autoWidenKmh = 0, autoWidenSec = 45, autoWidenSteps = 3, autoWidenBackSec = 60) }
+        // 変えた値は保存して読み戻せる。選べない値・範囲の外・5 秒刻みでない値は初期値
+        val c = NavSettings().editPreset { it.copy(autoWidenKmh = 80, autoWidenSec = 45, autoWidenSteps = 3, autoWidenBackSec = 60) }
         val enc = SettingsCodec.encode(c)
-        assertEquals("0", enc["car.autoWidenKmh"])
+        assertEquals("80", enc["car.autoWidenKmh"])
         assertEquals("45", enc["car.autoWidenSec"])
         assertEquals("3", enc["car.autoWidenSteps"])
         assertEquals("60", enc["car.autoWidenBackSec"])
         assertEquals(c, SettingsCodec.decode(enc))
         // 20261217-D01 の保存（速さ・続ける時間だけ）はそのまま読み、段数・戻すまでの時間は初期値
         val d01 = SettingsCodec.decode(enc - setOf("car.autoWidenSteps", "car.autoWidenBackSec")).carPreset
-        assertEquals(listOf(0, 45, 1, 10), listOf(d01.autoWidenKmh, d01.autoWidenSec, d01.autoWidenSteps, d01.autoWidenBackSec))
+        assertEquals(listOf(80, 45, 1, 10), listOf(d01.autoWidenKmh, d01.autoWidenSec, d01.autoWidenSteps, d01.autoWidenBackSec))
         for ((v, want) in listOf("0" to 1, "4" to 1, "x" to 1, "2" to 2)) {
             assertEquals(v, want, SettingsCodec.decode(enc + ("car.autoWidenSteps" to v)).carPreset.autoWidenSteps)
         }
@@ -98,12 +101,12 @@ class DefaultsD01Test {
             assertEquals(v, want, SettingsCodec.decode(enc + ("car.autoWidenSec" to v)).carPreset.autoWidenSec)
             assertEquals(v, if (want == 20) 10 else want, SettingsCodec.decode(enc + ("car.autoWidenBackSec" to v)).carPreset.autoWidenBackSec)
         }
-        // 設定画面: 縮尺の欄のプリセットの値で、自動縮尺の広域の上限のすぐ後
+        // 設定画面: 縮尺の欄のプリセットの値で、自動縮尺の広域の上限のすぐ後（20261219-D01 から、巡航時の広域拡張の囲みの中）
         val range = SettingsOutline.SECTIONS.single { it.id == SettingsSectionId.RANGE }
         val i = range.preset.indexOf(SettingKey.AUTO_MAX)
         assertEquals(
-            listOf(SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC),
-            range.preset.subList(i + 1, i + 5),
+            listOf(SettingKey.AUTO_WIDEN, SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC),
+            SettingsOutline.boxItems(range.preset[i + 1]),
         )
         assertEquals("20261217-D01", SettingsFilter.INTRODUCED[SettingKey.AUTO_WIDEN_SPEED])
         assertEquals("20261217-D01", SettingsFilter.INTRODUCED[SettingKey.AUTO_WIDEN_SEC])

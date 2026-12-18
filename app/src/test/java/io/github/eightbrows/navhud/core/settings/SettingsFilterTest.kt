@@ -122,7 +122,9 @@ class SettingsFilterTest {
         // 20261216-D03・D04 の 4 つ（通った跡の色・読み込んだ軌跡の太さ・通った跡の太さ・裏に回ったあとも位置を取る時間）
         // 20261217-D01・20261218-D01 の 4 つ（速いときに自動縮尺の広域の上限を広域側にする）
         val d1216 = setOf(SettingKey.TRAIL_COLOR, SettingKey.TRACK_WIDTH, SettingKey.TRAIL_WIDTH, SettingKey.BACKGROUND_GPS) +
-            setOf(SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC)
+            setOf(SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC) +
+            // 20261219-D01: 巡航時の広域拡張の ON / OFF（とその囲み）・コマ送りの 2 つ
+            setOf(SettingKey.AUTO_WIDEN_GROUP, SettingKey.AUTO_WIDEN, SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC)
         assertEquals(alt3 + d1216 + SettingKey.DEV_MODE, snap(state(SettingsState.NEW), new = new))
         assertEquals(alt3 + d1216 + setOf(SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS), snap(state(SettingsState.NEW), new = new, dev = true))
     }
@@ -182,7 +184,7 @@ class SettingsFilterTest {
         assertEquals(SettingsView.Section(SettingsSectionId.NUMBERS), SettingsFilter.decode(" @experimental "))
         // 全部の選び方が行って戻る
         val all = SettingsSectionId.entries.map { SettingsView.Section(it) } + SettingsFilter.TAG_BUTTONS + SettingsFilter.STATE_BUTTONS
-        assertEquals(14 + 4 + 2, all.size)
+        assertEquals(15 + 4 + 2, all.size)
         for (v in all) assertEquals(v, SettingsFilter.decode(SettingsFilter.encode(v)))
         assertEquals(all.size, all.map { SettingsFilter.encode(it) }.toSet().size)
         assertEquals("#look", SettingsFilter.encode(tag(SettingsTag.LOOK)))

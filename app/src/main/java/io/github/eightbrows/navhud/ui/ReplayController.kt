@@ -294,6 +294,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
     /**
      * シーク（§6.7）: トラック時刻を trackMs にする。RATE・通過判定の記録などをリセットし、シーク先の Fix をすぐ出す。
      * 前方へのシークでは飛ばした区間で通った WP を到達にする。後方へは到達状態を残し、先頭まで戻したときだけすべて未到達に戻す。
+     * 再生中に終わりまでシークしたら、終わりの時刻で止める（20261219-D01。時計を止めるのは ReplayPositionSource.seek。コマ送りの間は指を離したとき endSteps で）
      */
     fun seek(trackMs: Long) {
         val src = source ?: return
@@ -301,6 +302,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
         val start = src.startMs ?: return
         val end = src.endMs ?: return
         val t = trackMs.coerceIn(start, end)
+        val wasPlaying = clock.playing
         val r = src.seek(t)
         // 前方へのシークでは、飛ばした区間で通った WP を到達にする
         core.publish(core.engine.seekReset(toStart = t <= start, passed = r.passed))
@@ -308,6 +310,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
         core.engine.primeVerticalSpeed(r.before)
         val fix = r.last
         core.publish(if (fix != null) core.engine.onFix(fix, clock.nowMs()) else core.engine.onTick(clock.nowMs()))
+        if (wasPlaying && !clock.playing) pause()
         _replay.value = _replay.value.copy(finished = src.finished)
     }
 

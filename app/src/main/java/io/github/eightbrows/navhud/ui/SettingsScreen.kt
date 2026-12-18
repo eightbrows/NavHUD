@@ -313,6 +313,9 @@ private class SettingsBody(private val env: SettingsEnv, private val newItems: S
                     Dimmable(SettingsOutline.predictRingsDimmed(k2, s.activePreset.predictRings, s.activePreset.predictRingStyle == PredictRingStyle.ON_RANGE)) { Single(k2) }
                 }
             }
+            SettingKey.AUTO_WIDEN_GROUP -> LineBox(stringResource(R.string.auto_widen), HudColors.Scale) {
+                for (k2 in SettingsOutline.AUTO_WIDEN_ITEMS.filter(inner)) Dimmable(SettingsOutline.autoWidenDimmed(k2, s.activePreset.autoWiden)) { Single(k2) }
+            }
             SettingKey.ALT_TAPE_GROUP -> LineBox(stringResource(R.string.alt_tape_box), HudColors.AltTape) {
                 for (k2 in SettingsOutline.ALT_TAPE_ITEMS.filter(inner)) Dimmable(SettingsOutline.altTapeDimmed(k2, s.activePreset.altTape)) { Single(k2) }
             }

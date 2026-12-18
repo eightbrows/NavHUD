@@ -94,6 +94,8 @@ internal fun TrackColumn(
                     nowMs = (state.nowMs ?: start).coerceIn(start, end),
                     onSeek = onSeek,
                     onSteps = onSeekSteps,
+                    pressMs = state.settings.seekStepPressMs.toLong(),
+                    stepMs = state.settings.seekStepSec * 1000L,
                     alpha = a,
                     modifier = Modifier.weight(1f).width(SideButtonSize),
                 )
@@ -123,9 +125,9 @@ internal fun TrackColumn(
  * 指を離したら onRelease（最後に動かした所でシークする。core の SeekDrag）。幅いっぱいが触れる範囲（線は細く、つまみは大きめ）。
  * 指を動かしている間は、このスライダーを描き直すだけ（20261216-D08）: 指の位置は描くときに読むので、左の列もほかの部品も組み直さない。
  *
- * 長押し（Tuning.SEEK_STEP_LONG_PRESS_MS。待つ間に指が大きく動いたらふつうのドラッグ）してから動かすと、コマ送り（20261218-D02。core の SeekSteps）:
- * 8dp で 5 秒ずつ、コマが変わるたびに onSeek。つまみの近くを長押ししたら今の時刻から、離れた所なら触った所の時刻から始める。
- * その間はつまみの色を変え（HudColors.SeekStep）、onSteps(true)〜onSteps(false) で知らせる（再生中なら時計を止めておく）
+ * 長押し（pressMs。設定「コマ送りに入る長押しの時間」。待つ間に指が大きく動いたらふつうのドラッグ）してから動かすと、コマ送り（20261218-D02。core の SeekSteps）:
+ * 8dp で stepMs（設定「コマ送りの秒数」）ずつ、コマが変わるたびに onSeek。つまみの近くを長押ししたら今の時刻から、離れた所なら触った所の時刻から始める。
+ * その間はつまみと棒の色を変え（HudColors.SeekStep）、onSteps(true)〜onSteps(false) で知らせる（再生中なら時計を止めておく）
  */
 @Composable
 private fun VerticalSeekBar(
@@ -133,6 +135,8 @@ private fun VerticalSeekBar(
     nowMs: Long,
     onSeek: (Long) -> Unit,
     onSteps: (Boolean) -> Unit,
+    pressMs: Long,
+    stepMs: Long,
     alpha: Float,
     modifier: Modifier = Modifier,
 ) {
@@ -143,12 +147,14 @@ private fun VerticalSeekBar(
         seek.move(f)
         moved++
     }
-    // コマ送りの間か。描くときに読む（つまみの色）
+    // コマ送りの間か。描くときに読む（つまみと棒の色）
     var stepping by remember { mutableStateOf(false) }
     val latestRange by rememberUpdatedState(range)
     val latestNow by rememberUpdatedState(nowMs)
     val seekTo by rememberUpdatedState(onSeek)
     val steps by rememberUpdatedState(onSteps)
+    val latestPressMs by rememberUpdatedState(pressMs)
+    val latestStepMs by rememberUpdatedState(stepMs)
     val nowFraction = (nowMs - range.first).toFloat() / (range.last - range.first)
     val fraction = seek.shown(nowFraction)
     val density = LocalDensity.current
@@ -185,7 +191,7 @@ private fun VerticalSeekBar(
                 val thumbY = latestRange.let { r -> thumbR + (size.height - thumbR * 2) * (1f - (latestNow - r.first).toFloat() / (r.last - r.first)) }
                 drag(fracAt(down.position.y))
                 // ふつうのドラッグか長押しか（core の SeekPress）
-                val press = SeekPress(down.uptimeMillis, down.position.x, down.position.y, slop)
+                val press = SeekPress(down.uptimeMillis, down.position.x, down.position.y, slop, latestPressMs)
                 // 長押しと決めたときに届いていた、今の指の位置
                 var y = down.position.y
                 // 時間が来た。すぐには決めず、画面の処理が詰まっていて届いていない指の動きがないか、もう一度だけ待つ
@@ -221,7 +227,7 @@ private fun VerticalSeekBar(
                 stepping = true
                 try {
                     val touched = seek.release(r.first, r.last) ?: latestNow
-                    val s = SeekSteps(r.first, r.last, SeekSteps.baseMs(down.position.y, thumbY, grab, latestNow, touched), latestNow, press.y, stepPx)
+                    val s = SeekSteps(r.first, r.last, SeekSteps.baseMs(down.position.y, thumbY, grab, latestNow, touched), latestNow, press.y, stepPx, latestStepMs)
                     s.move(y)
                     drag(s.fraction)
                     while (true) {
@@ -249,10 +255,11 @@ private fun VerticalSeekBar(
         val top = thumbR
         val bottom = size.height - thumbR
         val y = bottom - (bottom - top) * f.coerceIn(0f, 1f)
-        // 線: 終わりまでの残りは暗いグレー、始まりから今までは UI の色。つまみは UI の色の丸（コマ送りの間は水色）
-        drawLine(off.copy(alpha = off.alpha * alpha), Offset(x, top), Offset(x, bottom), strokeWidth = track, cap = StrokeCap.Round)
-        drawLine(on.copy(alpha = on.alpha * alpha), Offset(x, y), Offset(x, bottom), strokeWidth = track, cap = StrokeCap.Round)
-        drawCircle(if (stepping) HudColors.SeekStep else on.copy(alpha = on.alpha * alpha), radius = thumbR, center = Offset(x, y))
+        // 線: 終わりまでの残りは暗いグレー、始まりから今までは UI の色。つまみは UI の色の丸。コマ送りの間は、棒もつまみも水色
+        val done = if (stepping) HudColors.SeekStep else on.copy(alpha = on.alpha * alpha)
+        drawLine(if (stepping) done else off.copy(alpha = off.alpha * alpha), Offset(x, top), Offset(x, bottom), strokeWidth = track, cap = StrokeCap.Round)
+        drawLine(done, Offset(x, y), Offset(x, bottom), strokeWidth = track, cap = StrokeCap.Round)
+        drawCircle(done, radius = thumbR, center = Offset(x, y))
     }
 }
 
