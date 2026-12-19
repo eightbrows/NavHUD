@@ -75,295 +75,261 @@
 <main class="sheet">
   <header>
     <h1>NavHUD ファイル形式</h1>
-    <p class="ver">目標針路案内アプリ ・ 20261209-D06 時点 ・ このアプリが読み書きするファイルの説明</p>
+    <p class="ver">NavHUD（目標針路案内アプリ）が読み書きするファイルの形</p>
   </header>
-
-  <h2>1 WP リスト</h2>
-
-  <h3>読み書きできる形式</h3>
-  <div class="tw">
-    <table>
-      <thead><tr><th>形式</th><th>読み込み</th><th>書き出し</th><th>入れ方</th></tr></thead>
-      <tbody>
-        <tr><th>CSV</th><td class="nw">できる</td><td class="nw">できる</td><td>起動時の「リストを選ぶ」、または「WP設定」（WP ボタン列の左端の「WP」）→ インポート / エクスポート。インポートはファイルの画面（最近のファイル 5 件・ファイルを選ぶ…）から</td></tr>
-        <tr><th>GPX</th><td class="nw">できる</td><td class="nw">できない</td><td>CSV と同じ（インポート）。読むのは <code>&lt;wpt&gt;</code> だけ</td></tr>
-        <tr><th>座標の文字</th><td class="nw">できる（1点）</td><td class="nw">—</td><td>「WP設定」→ 貼り付け（クリップボードの <code>緯度, 経度</code>）、または 追加・編集の入力欄</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <ul>
-    <li>CSV か GPX かは、ファイルの中身で見分けます。先頭が <code>&lt;?xml</code> か <code>&lt;gpx</code> なら GPX、それ以外は CSV です。ファイルの名前や拡張子は見ません。</li>
-    <li>インポートすると、今のリストと置き換わります（足し込みではありません）。</li>
-    <li>WP リストはアプリの中に保存しません。編集したら、エクスポートで CSV に書き出してください。覚えているのは「最後に読み込んだか書き出したファイルの場所」だけで、次の起動のときにそのファイルを読み直します（設定で、起動のたびに選ぶ形にもできます）。</li>
-    <li>到達済みかどうかは、ファイルに書き出さず、読み込みもしません。</li>
-  </ul>
-
-  <h3>CSV の決まり</h3>
-  <div class="tw">
-    <table>
-      <tbody>
-        <tr><th>見出し行</th><td>必要です。1行目（空の行を除いた最初の行）を見出しとして読みます。列は見出しの名前で探すので、順番は自由です。知らない名前の列は無視します。大文字・小文字は区別しません。</td></tr>
-        <tr><th>区切り</th><td>カンマ（<code>,</code>）だけです。タブやセミコロンは区切りになりません。</td></tr>
-        <tr><th>文字コード</th><td>UTF-8（BOM はあってもなくてもよい）。UTF-8 として読めないときは、Shift_JIS（Windows-31J）として読みます。</td></tr>
-        <tr><th>改行</th><td>CRLF・LF・CR のどれでも、混ざっていても読めます。空の行は無視します。</td></tr>
-        <tr><th>値の囲み</th><td>カンマ・改行・<code>"</code> を含む値は <code>"..."</code> で囲みます。中の <code>"</code> は <code>""</code> と書きます。囲んでいない値は、前後の空白を取って読みます。</td></tr>
-        <tr><th>小数点</th><td>ピリオド（<code>.</code>）です。カンマは区切りになるので使えません。</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>CSV の列</h3>
-  <div class="tw">
-    <table class="cols">
-      <thead><tr><th>列の名前</th><th>意味</th><th>必須</th><th>書かなかったとき</th><th>書き方の例</th></tr></thead>
-      <tbody>
-        <tr><th>lat</th><td>緯度。10進の度で、−90〜90。南緯はマイナス</td><td class="nw">必須</td><td>その行は読めない行</td><td><code>33.46679346</code></td></tr>
-        <tr><th>lon</th><td>経度。10進の度で、−180〜180。西経はマイナス</td><td class="nw">必須</td><td>その行は読めない行</td><td><code>132.96174603</code></td></tr>
-        <tr><th>ele</th><td>標高 [m]。標高プロファイルに使います</td><td class="nw">省略可</td><td>標高なし（標高プロファイルに点を描かない）</td><td><code>1300</code></td></tr>
-        <tr><th>name</th><td>名前。画面の文字と WP ボタンに出ます</td><td class="nw">省略可</td><td><code>WP1</code>・<code>WP2</code>…（読めた順の番号）</td><td><code>展望台</code></td></tr>
-        <tr><th>target_time</th><td>目標時刻（端末の時刻）。TGT の計算に使います</td><td class="nw">省略可</td><td>目標時刻なし（TGT は <code>---</code>）</td><td><code>08:30</code> <code>8:30</code> <code>8:30:00</code></td></tr>
-        <tr><th>deadline_time</th><td>締切時刻（端末の時刻）。DDL の計算に使います</td><td class="nw">省略可</td><td>締切時刻なし（DDL は <code>---</code>）</td><td><code>08:45</code></td></tr>
-        <tr><th>enabled</th><td>有効か無効か。無効の WP は目標にせず、グレーの破線で描きます</td><td class="nw">省略可</td><td>有効</td><td><code>1</code>（有効）<code>0</code>（無効）。<code>true</code> / <code>false</code> も可</td></tr>
-        <tr><th>radius</th><td><b>この WP だけの到達半径</b> [m]。0 より大きい数。この半径に入ったら到達にします</td><td class="nw">省略可</td><td>今の移動のプリセットの到着半径（初期値は自動車 30 m・歩行 15 m）を使う</td><td><code>100</code></td></tr>
-      </tbody>
-    </table>
-  </div>
-  <ul>
-    <li><code>enabled</code> と <code>radius</code> は、このアプリ独自の列です。ほかの 6 列だけの CSV も、そのまま読めます。</li>
-    <li>時刻は <code>時:分</code> か <code>時:分:秒</code> です（時は 0〜23、1桁でもよい）。日付は持ちません。全角の数字・コロンで書いても読めます。<code>0830</code> や <code>8時30分</code> は読めません。</li>
-    <li><code>radius</code> がある WP では、通過の予備判定の「近づいた距離の上限」も、半径 × 3 の方が大きければそちらを使います。</li>
-  </ul>
-
-  <h3>緯度・経度の書き方</h3>
-  <div class="tw">
-    <table>
-      <thead><tr><th>場所</th><th>読める書き方</th><th>読めない書き方</th></tr></thead>
-      <tbody>
-        <tr><td>CSV の <code>lat</code>・<code>lon</code> の列</td><td>10進の度を、列を分けて書く。<code>33.46679346</code>、<code>-33.4</code>、<code>+33.4</code>。前後の空白は可</td><td>度分秒（<code>33°28'00"</code>）、<code>N33.4</code> のような文字つき、範囲の外の数</td></tr>
-        <tr><td>貼り付け、追加・編集の入力欄</td><td><code>緯度, 経度</code> を1行で。<code>34.69370, 135.50230</code>（Google マップでコピーした座標の形）。カンマの前後の空白はあってもなくてもよい。符号も可</td><td>かっこつき、空白だけで区切ったもの、URL、度分秒、2行以上</td></tr>
-        <tr><td>GPX の <code>&lt;wpt&gt;</code></td><td><code>lat</code>・<code>lon</code> の属性に、10進の度</td><td>範囲の外の数、数でない値</td></tr>
-      </tbody>
-    </table>
-  </div>
-
-  <h3>読めない行があったとき</h3>
-  <ul>
-    <li>その行だけを飛ばし、読めた行でリストを作ります。読み込みは止まりません。</li>
-    <li>読み込みのあと、「WP設定」の画面に「○○ から N 件を読み込みました（読めない行 M 件をスキップ）」と出ます。</li>
-    <li>地図の画面にも、数秒だけ「WP N 件を読み込みました（ファイルの名前）」と出ます。無効の WP があれば「WP N 件（うち無効 M）を読み込みました（…）」です。起動のときに前回のリストを開いたときも出ます。</li>
-    <li>読めない行になるのは、次のどれかのときです。
-      <ul>
-        <li><code>lat</code>・<code>lon</code> が空、数でない、範囲の外。</li>
-        <li><code>ele</code> が数でない（空はよい）。</li>
-        <li><code>target_time</code>・<code>deadline_time</code> の形が違う（空はよい）。</li>
-        <li><code>enabled</code> が <code>1</code>・<code>0</code>・<code>true</code>・<code>false</code>・空 のどれでもない。</li>
-        <li><code>radius</code> が 0 以下、または数でない（空はよい）。</li>
-      </ul></li>
-    <li>見出し行に <code>lat</code> と <code>lon</code> がないと、すべての行が読めない行になります（見出しのない CSV も同じです）。</li>
-  </ul>
-
-  <h3>サンプル（CSV）</h3>
-  <p>このまま <code>waypoints.csv</code> として保存すれば読み込めます。</p>
-<pre><code>lat,lon,ele,name,target_time,deadline_time,enabled,radius
-33.47649101,133.00275172,1300,峠の入口,,,1,
-33.46679346,132.96174603,,展望台,08:30,08:45,1,
-33.48377796,132.87220649,,旧道（通行止め）,,,0,
-33.48750794,132.90060923,,道の駅,09:10,09:20,1,100
-33.55944388,133.00766313,,ダム,,,1,
-33.667743,132.8949383,,終点,11:00,,1,</code></pre>
-  <p class="note">3行目は無効の WP（<code>enabled</code> が 0）、4行目は到達半径 100 m の WP です。空の欄は「なし」になります。</p>
-
-  <h3>書き出し（エクスポート）</h3>
-  <ul>
-    <li>CSV だけです。列は上の 8 列を、この順番で書きます。はじめのファイル名は <code>waypoints.csv</code> です。</li>
-    <li>文字コードは UTF-8（BOM つき）、改行は CRLF です。Excel でそのまま開けます。</li>
-    <li>緯度・経度は桁を落とさずに書きます。時刻は <code>08:30</code>（秒があれば <code>08:30:15</code>）、<code>enabled</code> は <code>1</code> か <code>0</code> です。値のない欄は空にします。</li>
-    <li>カンマ・改行・<code>"</code> を含む名前や、前後に空白のある名前は、<code>"..."</code> で囲んで書きます。</li>
-    <li>書き出した CSV は、そのまま読み込めます（上のサンプルは、書き出したときの形と同じです）。</li>
-  </ul>
-
-  <h3>GPX</h3>
-  <p>読むのは、ファイルの中の <code>&lt;wpt&gt;</code>（ウェイポイント）だけです。<code>&lt;rtept&gt;</code>（ルートの点）と <code>&lt;trkpt&gt;</code>（軌跡の点）は読みません。</p>
-  <div class="tw">
-    <table class="cols">
-      <thead><tr><th>GPX の中身</th><th>WP の項目</th><th>書かなかったとき・読めないとき</th></tr></thead>
-      <tbody>
-        <tr><th>wpt の lat・lon</th><td>緯度・経度（必須）</td><td>その <code>&lt;wpt&gt;</code> を飛ばして、件数に数える</td></tr>
-        <tr><th>&lt;name&gt;</th><td>名前</td><td><code>WP1</code>・<code>WP2</code>…</td></tr>
-        <tr><th>&lt;ele&gt;</th><td>標高 [m]</td><td>標高なし</td></tr>
-        <tr><th>&lt;time&gt;</th><td>目標時刻</td><td>目標時刻なし</td></tr>
-        <tr><th>&lt;extensions&gt; の &lt;deadline&gt;</th><td>締切時刻</td><td>締切時刻なし</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <ul>
-    <li><code>&lt;time&gt;</code> と <code>&lt;deadline&gt;</code> は、日付つきの時刻（<code>2026-08-13T23:30:00Z</code> の形）なら、端末の時刻帯の時刻に直して使います（日本なら 08:30）。<code>08:45</code> のように時刻だけを書いてもかまいません。</li>
-    <li>有効 / 無効と、WP ごとの到達半径は GPX では指定できません。すべて「有効」「全体の設定の半径」になります。</li>
-    <li>XML として読めないファイルは、0 件になります。</li>
-  </ul>
-<pre><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
+  <p>アプリの動きは <a href="SPEC.md">仕様書</a> にあります。見本の座標は、駅などの公共の場所か、切りのよい数です。</p>
+<h2>1 一覧</h2>
+<div class="tw"><table><thead><tr><th>ファイル</th><th>拡張子</th><th>文字コード</th><th>読む</th><th>書く</th></tr></thead><tbody>
+<tr><th>2 WP リスト（CSV）</th><td>.csv</td><td>UTF-8（BOM は任意）か Shift_JIS</td><td>○</td><td>○</td></tr>
+<tr><th>3 WP リスト（GPX）</th><td>.gpx</td><td>XML の宣言どおり</td><td>○</td><td>—</td></tr>
+<tr><th>4 軌跡（CSV）</th><td>.csv</td><td>UTF-8（BOM は任意）</td><td>○</td><td>○（4 列だけ）</td></tr>
+<tr><th>5 GpsLogger の zip</th><td>.zip</td><td>中のファイルは UTF-8</td><td>○</td><td>—</td></tr>
+<tr><th>6 設定ファイル（JSON）</th><td>.json</td><td>UTF-8</td><td>○</td><td>○</td></tr>
+<tr><th>7 お気に入りの一覧（JSON）</th><td>favorites.json</td><td>UTF-8</td><td>○</td><td>○</td></tr>
+<tr><th>8 地図のデータ</th><td>.bin</td><td>バイナリ</td><td>○（アプリに入れたものだけ）</td><td>—</td></tr>
+</tbody></table></div>
+<p>WP と軌跡は中身で見分けます。フォルダの一覧に出すには、上の拡張子が要ります。</p>
+<ul>
+<li>見出しに <code>epoch_ms</code> か <code>utc_iso8601</code> がある CSV、zip → 軌跡</li>
+<li>見出しに <code>lat</code> と <code>lon</code> がある CSV、<code>&lt;wpt&gt;</code> のある GPX → WP リスト</li>
+</ul>
+<h2>2 WP リスト（CSV）</h2>
+<p>目標地点のリスト。上の行から順に進みます。</p>
+<ul>
+<li>1 行目は見出し（必須）。列は名前で探すので、順番は自由。大文字と小文字は区別しない。知らない列は無視。</li>
+<li>区切りはカンマ。カンマ・改行・<code>"</code> を含む値は <code>"…"</code> で囲み、中の <code>"</code> は <code>""</code> と書く。</li>
+<li>改行は CRLF・LF のどちらでもよい。</li>
+<li>書き出しは UTF-8（BOM つき）・CRLF で、下の 8 列すべて。</li>
+</ul>
+<div class="tw"><table class="cols"><thead><tr><th>列</th><th>意味</th><th>単位・形</th><th>要るか</th></tr></thead><tbody>
+<tr><th>lat</th><td>緯度</td><td>度（10 進）。−90〜90</td><td>必須</td></tr>
+<tr><th>lon</th><td>経度</td><td>度（10 進）。−180〜180</td><td>必須</td></tr>
+<tr><th>ele</th><td>標高</td><td>m</td><td>省略可</td></tr>
+<tr><th>name</th><td>名前</td><td>文字</td><td>省略可（WP1、WP2…）</td></tr>
+<tr><th>target_time</th><td>目標時刻</td><td><code>H:mm</code> か <code>H:mm:ss</code>。端末の時刻帯</td><td>省略可</td></tr>
+<tr><th>deadline_time</th><td>締切時刻</td><td>目標時刻と同じ</td><td>省略可</td></tr>
+<tr><th>enabled</th><td>有効か</td><td>1 = 有効、0 = 無効</td><td>省略可（有効）</td></tr>
+<tr><th>radius</th><td>この WP の到達半径</td><td>m。0 より大きい数</td><td>省略可（設定の到着半径）</td></tr>
+</tbody></table></div>
+<p>値の形が違う行は飛ばし、その数を知らせます。到達したかどうかは書きません。</p>
+<pre id="sample-wp-csv"><code>lat,lon,ele,name,target_time,deadline_time,enabled,radius
+35.68124,139.76712,,東京駅,09:30,10:00,1,
+35.65858,139.74543,18,"東京タワー, 正面",10:45,,1,100
+34.69370,135.50230,,大阪駅,,,0,
+</code></pre>
+<p>座標の貼り付けは <code>34.69370, 135.50230</code>（緯度, 経度）の形の 1 行だけを読みます。</p>
+<h2>3 WP リスト（GPX）</h2>
+<p>読むのは <code>&lt;wpt&gt;</code> だけです。ルートと軌跡の点は読みません。先頭は <code>&lt;?xml</code> か <code>&lt;gpx</code>。</p>
+<div class="tw"><table class="cols"><thead><tr><th>要素</th><th>意味</th><th>単位・形</th><th>要るか</th></tr></thead><tbody>
+<tr><th>lat、lon（属性）</th><td>緯度、経度</td><td>度（10 進）</td><td>必須</td></tr>
+<tr><th>name</th><td>名前</td><td>文字</td><td>省略可</td></tr>
+<tr><th>ele</th><td>標高</td><td>m</td><td>省略可</td></tr>
+<tr><th>time</th><td>目標時刻</td><td>ISO 8601 の日時（端末の時刻帯に直す）か <code>H:mm</code></td><td>省略可</td></tr>
+<tr><th>extensions / deadline</th><td>締切時刻</td><td><code>time</code> と同じ</td><td>省略可</td></tr>
+</tbody></table></div>
+<p>無効の印と到達半径は指定できません。</p>
+<pre id="sample-wp-gpx"><code>&lt;?xml version="1.0" encoding="UTF-8"?&gt;
 &lt;gpx version="1.1" creator="example" xmlns="http://www.topografix.com/GPX/1/1"&gt;
-  &lt;wpt lat="33.46679346" lon="132.96174603"&gt;
-    &lt;ele&gt;1280&lt;/ele&gt;
-    &lt;time&gt;2026-08-13T23:30:00Z&lt;/time&gt;
-    &lt;name&gt;展望台&lt;/name&gt;
-    &lt;extensions&gt;&lt;deadline&gt;08:45&lt;/deadline&gt;&lt;/extensions&gt;
+  &lt;wpt lat="35.68124" lon="139.76712"&gt;
+    &lt;ele&gt;4&lt;/ele&gt;
+    &lt;time&gt;2026-12-19T00:30:00Z&lt;/time&gt;
+    &lt;name&gt;東京駅&lt;/name&gt;
+    &lt;extensions&gt;&lt;deadline&gt;10:00&lt;/deadline&gt;&lt;/extensions&gt;
   &lt;/wpt&gt;
-  &lt;wpt lat="33.48750794" lon="132.90060923"&gt;
-    &lt;name&gt;道の駅&lt;/name&gt;
-  &lt;/wpt&gt;
-&lt;/gpx&gt;</code></pre>
-
-  <h2>2 軌跡（再生用の記録）</h2>
-  <p>REPLAY で再生する記録です。左の列の ⇄ で REPLAY にして、その下の FILE で開く「軌跡と WP」の画面から選びます（軌跡・WP リストとも履歴 10 件。20261209-D06 から。前の版の 5 件の履歴はそのまま引き継ぎます）。履歴には、ファイルの名前・場所のほか、zip のセッション・最初の点の時刻・セッションのコメント・WP の数をアプリの中（SharedPreferences）に覚えます。いっしょに読み込んだ軌跡と WP の組も、アプリの中（"replay" の <code>track_wp_pairs</code>。1 行が「軌跡の場所 タブ zip の中の track.csv の名前 タブ WP の場所か「-」（WPなし）」）に覚えます。ファイルには書きません。読めるのは、GpsLogger が記録する <code>track.csv</code> と、GpsLogger で書き出した zip です。書き出しはありません。</p>
-  <p>GpsLogger の形式そのものの説明は、GpsLogger の説明を見てください: <a href="https://github.com/eightbrows/GpsLogger">https://github.com/eightbrows/GpsLogger</a></p>
-
-  <h3>track.csv でこのアプリが使う列</h3>
-  <div class="tw">
-    <table class="cols">
-      <thead><tr><th>列の名前</th><th>意味</th><th>このアプリでの使い道</th></tr></thead>
-      <tbody>
-        <tr><th>latitude</th><td>緯度 [度]</td><td>位置（必須）</td></tr>
-        <tr><th>longitude</th><td>経度 [度]</td><td>位置（必須）</td></tr>
-        <tr><th>epoch_ms</th><td>時刻（1970 年からのミリ秒）</td><td>時刻（必須。再生の進み方、TIME、TGT・DDL・ETA の計算）</td></tr>
-        <tr><th>utc_iso8601</th><td>時刻（<code>2026-08-13T22:52:35.000Z</code> の形）</td><td><code>epoch_ms</code> が読めない行で、代わりに使う</td></tr>
-        <tr><th>altitude_ellipsoid_m</th><td>高さ（楕円体高）[m]</td><td>ALT（海抜高度。Android 14 以上は端末の仕組みで求め、それより前はここから標高オフセットを引く）、V/S（高さの変化）、標高プロファイルの現在地、AGL</td></tr>
-        <tr><th>speed_mps</th><td>速度 [m/s]</td><td>GS、ETA、方位の保持、真横通過の判定、位置から求める向き（TRK）の歩いた距離</td></tr>
-        <tr><th>bearing_deg</th><td>進行方位 [度]</td><td>HDG（GPS の方位）、真横通過の判定</td></tr>
-        <tr><th>bearing_acc_deg</th><td>方位の精度 [度]</td><td>GPS の方位を使うかどうか。0 か空の行は「方位なし」（停止中）として扱う</td></tr>
-        <tr><th>horizontal_acc_m</th><td>位置の精度 [m]</td><td>GPS の方位と、位置から求める向き（TRK）に使うかどうか（設定の位置精度の上限と比べる）。TRK で結ぶ距離（精度が悪いと長くする。最長 15 m）。軌跡のなめらかさ（15 m を超える点は平均に使わない）</td></tr>
-        <tr><th>elapsed_realtime_ns</th><td>端末の起動からの経過時間 [ns]</td><td>歩数（steps.csv）との時刻合わせだけに使う（この下の「歩数」）。列がない・読めない点がある記録では、歩数を使わない</td></tr>
-        <tr><th>gap_before</th><td><code>true</code> = 一時停止からの再開後の最初の点</td><td>合計の歩数を数える区間の境目だけに使う（この下の「歩数」）。列がない記録は区切らない</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <ul>
-    <li>これ以外の列（<code>provider</code>・<code>gdop</code> など）は読みません。GpsLogger のほかのファイルは、zip のときの <code>steps.csv</code>・<code>meta.json</code>（この下の「歩数」）のほかは読みません（<code>sats.csv</code>・<code>track.gpx</code>・<code>track.kmz</code>）。</li>
-    <li>1行目は見出しです。列は見出しの名前で探すので、順番が違っても、列が増えていても読めます（名前の大文字・小文字は区別します）。区切りはカンマ、文字コードは UTF-8 です。</li>
-    <li>緯度・経度・時刻のどれかが読めない行は飛ばします。読める行が1つもないと、「○○ に読める行がありません」と出ます。</li>
-    <li><code>bearing_acc_deg</code> の列がない記録では、速度が 0 の行を「方位なし」として扱います。</li>
-    <li>記録の途中の抜け（時刻の間があいた所）は、そのまま再生します。抜けが長いと NO FIX になります。</li>
-    <li>読み込みのあと、地図の画面に数秒だけ「軌跡 11,172 点・7:52〜11:02（track.csv）」の形で、点の数と、最初と最後の時刻（端末の時刻帯。日をまたぐ記録は日付も）が出ます。zip のときは、ファイルの名前のあとにセッションの名前が付きます。歩数（この下の「歩数」）を使える記録で合計が 1 歩以上なら「軌跡 1,223 点・17:01〜17:21・歩数 2,083 歩（…）」と合計の歩数も出ます。起動のときに前回のファイルを開いたときも出ます。</li>
-  </ul>
-
-  <h3>zip から読むとき</h3>
-  <ul>
-    <li>GpsLogger で書き出した zip を、そのままファイルの画面で選べます。zip かどうかは、名前ではなくファイルの中身で見分けます。</li>
-    <li>zip の中の <code>session_yyyyMMdd_HHmmss/track.csv</code> を探します。名前が <code>track.csv</code> のファイルなら、フォルダの深さは問いません。選んだセッションの <code>steps.csv</code>・<code>meta.json</code>（この下の「歩数」）のほかのファイル（<code>sats.csv</code> など）は読み飛ばします。</li>
-    <li>zip を開くと、中のセッションの一覧が出ます。<b>セッションが1つだけでも一覧を出します</b>。1つ選ぶと、その記録を再生します。セッションをつないで1本にはしません。</li>
-    <li>一覧は、<b>開始時刻の新しい順</b>です。1行に、開始時刻（端末の時刻帯）、長さ、点の数、フォルダの名前が出ます。読める行のないセッションは、一覧には出ますが選べません。</li>
-    <li>選んだ zip とセッションを覚えていて、次の起動では同じセッションを開きます。そのセッションが zip の中に見つからないときは、一覧を出します。</li>
-    <li><b>セッションのコメント</b>（20261209-D06）: 各セッションの <code>session_yyyyMMdd_HHmmss/meta.json</code> のトップレベルの <code>"comment"</code>（文字）を読み、「軌跡と WP」の画面の 2 行目に出します（改行・タブは空白にし、40 字を超える分は「…」）。<code>meta.json</code> がない・JSON として読めない・<code>comment</code> が文字でない・空のときは出しません。</li>
-    <li>zip の中身は、端末に展開しません。必要な <code>track.csv</code>（と同じセッションの <code>steps.csv</code>・<code>meta.json</code>）だけを読みます。</li>
-    <li>壊れた zip や途中で切れた zip は「zip として読めませんでした」、<code>track.csv</code> の入っていない zip は「zip に track.csv がありません」と出ます。</li>
-  </ul>
-
-  <h3>歩数（steps.csv・meta.json）</h3>
-  <p>GpsLogger の記録には、歩数の記録（<code>steps.csv</code>）が入っていることがあります。このアプリは、<b>GpsLogger の zip から歩数を読み込み、読み込みの知らせに合計の歩数を出し、REPLAY で軌跡と同じ時刻に流します。今は、方位・到達の判定・GS・ETA などの計算には使っていません</b>（画面にも数を出していません）。LIVE で端末の歩数のセンサーは使いません。</p>
-  <ul>
-    <li><b>読むファイル</b>: zip の中で、名前が <code>session_yyyyMMdd_HHmmss/steps.csv</code> の形（正規表現 <code>^session_\d{8}_\d{6}/steps\.csv$</code>）に完全一致し、選んだ <code>track.csv</code> と同じフォルダのものだけです。zip の直下・深い所・名前の形が違うもの・別のセッションのものは読みません。同じフォルダの <code>meta.json</code> も読みます。</li>
-    <li><b>track.csv を 1 つ選んだとき</b>（zip でないとき）は、歩数を読みません（ファイルの選択で読めるのは選んだファイルだけで、同じフォルダの <code>steps.csv</code> を読む権限がないため）。</li>
-    <li><code>steps.csv</code> がない・見出しだけのときは「歩数なし」で、エラーにしません（知らせにも出しません）。</li>
-  </ul>
-  <div class="tw">
-    <table class="cols">
-      <thead><tr><th>steps.csv の列</th><th>意味</th><th>このアプリでの使い道</th></tr></thead>
-      <tbody>
-        <tr><th>type</th><td><code>detector</code>（1 歩ごとに 1 行）か <code>counter</code>（累計歩数の更新ごとに 1 行）</td><td>行の種類。ほかの値の行は飛ばす</td></tr>
-        <tr><th>event_elapsed_ns</th><td>歩のイベントの時刻（端末の起動からの経過時間 [ns]）</td><td>並べ替えと時刻合わせ（必須。数でない行は飛ばす）</td></tr>
-        <tr><th>recv_elapsed_ns</th><td>アプリが受け取った時刻（同じ経過時間）</td><td>counter の行を区間に振り分ける。REPLAY で「届いた時刻」でも数える（列がなければ event_elapsed_ns）</td></tr>
-        <tr><th>epoch_ms</th><td>イベントの時刻を端末の時計で直した参考値</td><td>使わない（時刻合わせにも使わない）</td></tr>
-        <tr><th>count</th><td>counter の累計歩数（detector は空欄）</td><td>合計の歩数（count のない counter の行は飛ばす）</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <ul>
-    <li>1 行目は見出しです。列は見出しの名前で探します（順番の違い・知らない列・末尾の欠けに強い）。区切りはカンマ（引用符は使わない）、文字コードは UTF-8、改行は LF・CRLF のどちらも読みます。</li>
-    <li>行は届いた順に並んでいるので、読んだあと <code>event_elapsed_ns</code> の順に並べ替えます。</li>
-    <li><b>時刻合わせ</b>: <code>steps.csv</code> の <code>event_elapsed_ns</code>・<code>recv_elapsed_ns</code> と、<code>track.csv</code> の <code>elapsed_realtime_ns</code> で合わせます（どちらも端末の起動からの経過時間）。<b><code>epoch_ms</code> どうしでは合わせません</b>（track.csv は GNSS の時刻、steps.csv は端末の時計で、ずれがあるため）。軌跡の点と点の経過時間の間にある歩は、その 2 点の時刻の間に置きます。<code>track.csv</code> に <code>elapsed_realtime_ns</code> のない点があれば、歩数を使いません（知らせに「歩数は使いません（軌跡に経過時間がなく、時刻を合わせられません）」）。</li>
-    <li><b>合計の歩数</b>（知らせに出す数）: <code>counter</code> の行があれば、区間（一時停止で区切られた記録の範囲）ごとに「区間の最後の値 − 区間の最初に届いた行（基準値）」を求めて足します。区間の境目は <code>track.csv</code> の <code>gap_before=true</code> の点で、<code>counter</code> の行は <code>recv_elapsed_ns</code>（届いた時刻）で区間に振り分けます（基準値の行の時刻は一時停止より前のことがあるため）。差が負なら 0。基準値の行の時刻は、解析・REPLAY に使いません。<code>counter</code> の行がなければ、<code>detector</code> の行の数です。セッション全体で「最後の値 − 最初の値」を取ると、一時停止中に歩いた分まで入るので、そうしません。</li>
-    <li><b>meta.json</b>: トップレベルの <code>steps</code> の <code>detector.timebaseAnomalies</code> が 1 以上、または <code>counter.timebaseAnomalies</code> が 2 以上なら、時刻の基準が経過時間でない疑いがあるので、歩数を使いません（知らせに「歩数は使いません（歩数の時刻の基準が合わない記録です）」）。<code>counter</code> の 1 は、前の版の GpsLogger で基準値が数えられていることが多いので使います。<code>meta.json</code> がない・<code>steps</code> がない・JSON として読めないときは、異常なしとして扱います。ほかのキー（<code>status</code>・<code>events</code> など）は使いません。</li>
-    <li><b>REPLAY</b>: 今の時刻（記録の時計）までの歩数を、歩の時刻で数えた数と、届いた時刻で数えた数の両方で持ちます（シーク・倍速でも、その時刻までの数）。今は、画面にも計算にも使っていません。</li>
-  </ul>
-
-  <h2>3 違う種類のファイルを選んだとき</h2>
-  <p>WP リストと軌跡は、選んだファイルの中身から種類を見分けます。違う種類のファイルなら、読み込まずに知らせます。WP リストのときは、今のリストがそのまま残ります。軌跡のときは、軌跡を読み込んでいないときと同じになります（ほかの理由で読めなかったときと同じく、前の軌跡も外れます）。起動のときに前回のファイルを開くときも同じで、違う種類なら開かずに知らせ、前回のファイルの覚えを消します。</p>
-  <div class="tw">
-    <table class="cols">
-      <thead><tr><th>ファイルの中身</th><th>見分けた種類</th></tr></thead>
-      <tbody>
-        <tr><th>CSV で、見出しに <code>epoch_ms</code> か <code>utc_iso8601</code> がある</th><td>軌跡（<code>lat</code>・<code>lon</code> があっても）。名前は大文字・小文字を区別して比べる（軌跡の読み込みと同じ）</td></tr>
-        <tr><th>CSV で、上の列がなく、見出しに <code>lat</code> と <code>lon</code> がある</th><td>WP リスト。名前は大文字・小文字と前後の空白を問わない（WP リストの読み込みと同じ）</td></tr>
-        <tr><th>GPX で、<code>&lt;wpt&gt;</code> がある</th><td>WP リスト（<code>&lt;trk&gt;</code> があっても）</td></tr>
-        <tr><th>GPX で、<code>&lt;wpt&gt;</code> がなく <code>&lt;trk&gt;</code> がある</th><td>軌跡（このアプリは GPX の軌跡は再生できません）</td></tr>
-        <tr><th>zip（GpsLogger で書き出したもの）</th><td>軌跡</td></tr>
-        <tr><th>どれでもない</th><td>決めない（今までどおり、それぞれの読み込みにまかせる）</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <ul>
-    <li>見るのはファイルの先頭（CSV は最初の空でない行、GPX は先頭の 64 KB）です。CSV の文字コードは、WP リストの読み込みと同じ見分け方です。</li>
-    <li>WP リストとして軌跡のファイルを選ぶと「軌跡のファイルのようです。WP リストとしては読み込めません（ファイルの名前）」、軌跡として WP リストのファイルを選ぶと「WP リストのファイルのようです。軌跡としては読み込めません（ファイルの名前）」と出ます。</li>
-  </ul>
-  <p>設定ファイル（下の 4）は、この見分けを使いません（読み込みは設定画面の一覧からだけで、JSON の形と種類の名前で見分けます）。</p>
-
-  <h2>4 設定ファイル（JSON）</h2>
-  <p>設定画面の「設定ファイル一覧・操作」の一覧で、設定を書き出したり読み込んだりするファイルです（20261209-D04 から。20261209-D05 から形式 2）。端末の中のほかの設定ファイル（10 個まで）も、同じ形でアプリの領域に置いています。</p>
-
-  <h3>書き出し・読み込み</h3>
-  <ul>
-    <li><b>書き出し</b>: 一覧の行の「書き出す」（その行の設定ファイル。20261209-D06）→ 確かめの枠 →「保存先を選ぶ…」で、Android のファイル保存の画面が開きます。保存先とファイル名を選んで保存します（20261209-D05 から。共有メニューで送る形はやめました）。ファイル名の初期値は <code>NavHUD_settings_&lt;設定ファイル名&gt;_&lt;yyyyMMdd-HHmm&gt;.json</code> です（設定ファイル名のうちファイルに使えない文字 <code>\ / : * ? " &lt; &gt; |</code>・空白は <code>_</code>）。種類は <code>application/json</code>。文字コードは UTF-8（BOM なし）、改行は LF です。</li>
-    <li><b>読み込み</b>: 一覧の「読み込む…」で、Android のファイル選択からファイルを選びます（貼り付け・「NavHUD で開く」はありません）。「一覧に追加」の前に、「自端末の設定」との違いの画面が出ます。</li>
-    <li><b>読まずに止めるもの</b>（理由を出す）: 256 KB を超える・UTF-8 の文字として読めない・JSON でない（いちばん外がオブジェクトでない）・<code>kind</code> が <code>NavHUD-settings</code> でない・<code>fileFormat</code> が数でない・<code>settings</code> がない。先頭の BOM は読み飛ばします。</li>
-    <li><b>形式が違うもの</b>（「形式が違います」と理由を出して止める。20261209-D05）: <code>fileFormat</code> が 2 でない（20261209-D04 で書き出した形式 1 のファイルも。「このファイルは形式 1。この版が読めるのは形式 2」）・<code>shortName</code> がない（文字でないときも）・空（前後の空白を取って）・5 文字以上。</li>
-    <li><b>アプリの領域の形式 1</b>: 20261209-D04 で足した設定ファイルは、一覧を読むときに設定ファイル名の初めの 4 文字（空白を除く。何も残らなければ <code>FILE</code>）を識別名にして、形式 2 に書き直します（書き出したファイルの読み込みには使いません）。</li>
-  </ul>
-
-  <h3>項目</h3>
-  <div class="tw">
-    <table class="cols">
-      <thead><tr><th>キー</th><th>中身</th><th>読み込みでの使い道</th></tr></thead>
-      <tbody>
-        <tr><th>kind</th><td><code>"NavHUD-settings"</code></td><td>種類の見分け（必須）</td></tr>
-        <tr><th>fileFormat</th><td><code>2</code>（数）</td><td>形式の番号（必須。2 だけ読む）</td></tr>
-        <tr><th>name</th><td>設定ファイル名（40 字まで・1 行）</td><td>一覧の設定ファイル名（同じ名前があれば「名前 (2)」。空ならファイルの名前）</td></tr>
-        <tr><th>shortName</th><td>識別名（1〜4 文字。全角・半角とも 1 文字。Unicode のコードポイントで数える）。20261209-D05 から</td><td>必須。上部バーのボタン・一覧・違いの画面（前後の空白と制御文字は取る）</td></tr>
-        <tr><th>comment</th><td>コメント（500 字まで・改行は <code>\n</code>）</td><td>一覧・違いの画面</td></tr>
-        <tr><th>appVersion</th><td>書き出したアプリの版（例 <code>20261209-D05</code>）</td><td>違いの画面に出すだけ</td></tr>
-        <tr><th>exportedAt</th><td>書き出した日時（端末のタイムゾーンの ISO 8601。例 <code>2026-12-09T13:05:00+09:00</code>）</td><td>違いの画面に出すだけ</td></tr>
-        <tr><th>travelMode</th><td>書き出したとき使っていた移動のプリセット（<code>CAR</code>・<code>WALK</code>・<code>CUSTOM1</code>〜<code>3</code>）</td><td>使わない（読み込んでも選択は変えない）</td></tr>
-        <tr><th>device</th><td><code>manufacturer</code>・<code>model</code>・<code>androidVersion</code>（端末のメーカー・機種・Android の版）</td><td>違いの画面に出すだけ</td></tr>
-        <tr><th>settings</th><td><code>"settingsFormat": "2"</code> と、初期値から変えた設定の名前と値（どちらも文字）</td><td>設定の値（下の決まり）</td></tr>
-      </tbody>
-    </table>
-  </div>
-  <ul>
-    <li><code>settings</code> の名前と値は、端末の保存の形 2 と同じです。共通の値は名前のまま（<code>keepScreenOn</code> など）、プリセットの値は <code>car.</code>・<code>walk.</code>・<code>custom1.</code>〜<code>custom3.</code> を頭に付けた名前（<code>car.reachRadiusM</code> など）。地図の表・ランドマークの表は違う行だけを <code>"car.mapItems": "RAILWAY:UPTO_50KM,MOTORWAY:OFF"</code> の形で書きます。カスタムの元 <code>custom1.base</code>〜<code>custom3.base</code> はいつも書きます。</li>
-    <li><b>入れないもの</b>: 前回の位置・最近のファイル・WP や記録のファイルの名前やパス・INPUT（LIVE / REPLAY）・設定画面の閉じた欄とスクロール位置・表示言語・使っている設定ファイル。</li>
-    <li><b>読み方</b>: 値は文字で読みます（数・<code>true</code> / <code>false</code> で書いてあっても文字にします）。知らない名前（今の版にない項目・外した項目）は読み飛ばし、範囲の外・選べない値はそのプリセットの初期値（共通の値はアプリの初期値）にします。どちらも違いの画面の「読めなかった項目」に出ます。足すときは、今の版で読める形にそろえて書き直します。</li>
-  </ul>
-
-  <h3>サンプル</h3>
-<pre><code>{
+&lt;/gpx&gt;
+</code></pre>
+<h2>4 軌跡（CSV）</h2>
+<p>位置の記録。REPLAY で再生します。GpsLogger の track.csv と同じ列の名前です。</p>
+<ul>
+<li>1 行目は見出し（必須）。列は名前で探す。大文字と小文字を区別する。知らない列は無視。</li>
+<li>区切りはカンマ。値を <code>"</code> で囲まない。時刻の順に並べる。</li>
+<li>緯度・経度・時刻のどれかが読めない行は飛ばす。</li>
+</ul>
+<div class="tw"><table class="cols"><thead><tr><th>列</th><th>意味</th><th>単位・形</th><th>要るか</th></tr></thead><tbody>
+<tr><th>latitude</th><td>緯度</td><td>度（10 進）</td><td>必須</td></tr>
+<tr><th>longitude</th><td>経度</td><td>度（10 進）</td><td>必須</td></tr>
+<tr><th>epoch_ms</th><td>時刻</td><td>ms（1970 年から）</td><td>どちらか必須。両方あればこちらを使う</td></tr>
+<tr><th>utc_iso8601</th><td>時刻</td><td>ISO 8601（UTC）</td><td>同上</td></tr>
+<tr><th>altitude_ellipsoid_m</th><td>高度（楕円体高）</td><td>m</td><td>省略可</td></tr>
+<tr><th>speed_mps</th><td>速さ</td><td>m/s</td><td>省略可</td></tr>
+<tr><th>bearing_deg</th><td>進む向き</td><td>度（北から時計回り）</td><td>省略可</td></tr>
+<tr><th>bearing_acc_deg</th><td>向きの精度</td><td>度。空か 0 は向きなし</td><td>省略可</td></tr>
+<tr><th>horizontal_acc_m</th><td>水平の精度</td><td>m</td><td>省略可</td></tr>
+<tr><th>elapsed_realtime_ns</th><td>端末の起動からの時間</td><td>ns</td><td>省略可（歩数を使うなら必須）</td></tr>
+<tr><th>gap_before</th><td>一時停止のあとの最初の点</td><td>true / false</td><td>省略可</td></tr>
+</tbody></table></div>
+<pre id="sample-track-csv"><code>epoch_ms,latitude,longitude,altitude_ellipsoid_m,speed_mps,bearing_deg,bearing_acc_deg,horizontal_acc_m,elapsed_realtime_ns,gap_before
+1795004478000,35.00000,135.00000,85.2,1.2,0.0,8.0,4.5,1854210000000000,false
+1795004479000,35.00001,135.00000,85.3,1.2,0.0,8.0,4.5,1854211000000000,false
+1795004480000,35.00002,135.00000,85.3,1.2,0.0,8.0,4.6,1854212000000000,false
+</code></pre>
+<h3>アプリが書く軌跡の記録</h3>
+<ul>
+<li>名前は <code>navhud_yyyyMMdd_HHmmss.csv</code>（記録を始めた端末の時刻）。</li>
+<li>下の 4 列だけ。UTF-8（BOM なし）・LF。</li>
+<li>時刻はミリ秒まで。座標と高度は丸めない。高度がなければ空。</li>
+<li>速さと向きの列がないので、再生すると GS と HDG は「---」になる。</li>
+</ul>
+<pre id="sample-record-csv"><code>utc_iso8601,latitude,longitude,altitude_ellipsoid_m
+2026-12-11T14:40:00.000Z,35.68123456789,139.76712345678,40.123456789
+2026-12-11T14:40:01.000Z,35.681240000001,139.767130000001,
+</code></pre>
+<h2>5 GpsLogger の zip</h2>
+<p>記録アプリ <a href="https://github.com/eightbrows/GpsLogger">GpsLogger</a> が書き出す zip。1 つの zip に複数の記録（セッション）を入れられます。</p>
+<div class="tw"><table class="cols"><thead><tr><th>中のファイル</th><th>中身</th><th>要るか</th></tr></thead><tbody>
+<tr><th>session_yyyyMMdd_HHmmss/track.csv</th><td>軌跡（4 と同じ形）</td><td>必須</td></tr>
+<tr><th>session_yyyyMMdd_HHmmss/steps.csv</th><td>歩数</td><td>省略可</td></tr>
+<tr><th>session_yyyyMMdd_HHmmss/meta.json</th><td>記録の情報</td><td>省略可</td></tr>
+</tbody></table></div>
+<p>track.csv はほかのフォルダ名でも読みます。steps.csv は上の名前のときだけです。ほかのファイルは読みません。</p>
+<h3>steps.csv</h3>
+<p>1 行目は見出し（必須）。読み込んだときに歩数の合計を出します。</p>
+<div class="tw"><table class="cols"><thead><tr><th>列</th><th>意味</th><th>単位・形</th><th>要るか</th></tr></thead><tbody>
+<tr><th>type</th><td>行の種類</td><td><code>detector</code>（1 歩ごと）か <code>counter</code>（累計）</td><td>必須</td></tr>
+<tr><th>event_elapsed_ns</th><td>歩いた時刻</td><td>ns（端末の起動から）</td><td>必須</td></tr>
+<tr><th>recv_elapsed_ns</th><td>届いた時刻</td><td>ns（端末の起動から）</td><td>省略可</td></tr>
+<tr><th>count</th><td>累計の歩数</td><td>歩</td><td>counter は必須</td></tr>
+</tbody></table></div>
+<pre id="sample-steps-csv"><code>type,event_elapsed_ns,recv_elapsed_ns,count
+counter,1854210100000000,1854210200000000,100
+detector,1854210600000000,1854210700000000,
+detector,1854211200000000,1854211300000000,
+counter,1854211200000000,1854211400000000,102
+</code></pre>
+<h3>meta.json</h3>
+<div class="tw"><table class="cols"><thead><tr><th>項目</th><th>意味</th><th>単位・形</th><th>要るか</th></tr></thead><tbody>
+<tr><th>comment</th><td>記録のコメント</td><td>文字</td><td>省略可</td></tr>
+<tr><th>start</th><td>記録を始めた日時</td><td>ISO 8601（時差つき）</td><td>省略可</td></tr>
+<tr><th>steps.detector.timebaseAnomalies</th><td>歩の時刻の異常の数</td><td>数。1 以上なら歩数を使わない</td><td>省略可</td></tr>
+<tr><th>steps.counter.timebaseAnomalies</th><td>累計の時刻の異常の数</td><td>数。2 以上なら歩数を使わない</td><td>省略可</td></tr>
+</tbody></table></div>
+<pre id="sample-meta-json"><code>{
+  "comment": "朝の散歩",
+  "start": "2026-11-18T21:21:18+09:00",
+  "steps": {
+    "detector": { "timebaseAnomalies": 0 },
+    "counter": { "timebaseAnomalies": 0 }
+  }
+}
+</code></pre>
+<h2>6 設定ファイル（JSON）</h2>
+<p>設定の組。いちばん外はオブジェクトで、256 KB までです。書き出しの名前は <code>NavHUD_settings_&lt;設定ファイル名&gt;_&lt;yyyyMMdd-HHmm&gt;.json</code>。</p>
+<div class="tw"><table class="cols"><thead><tr><th>項目</th><th>意味</th><th>形</th><th>要るか</th></tr></thead><tbody>
+<tr><th>kind</th><td>種類</td><td><code>"NavHUD-settings"</code></td><td>必須</td></tr>
+<tr><th>fileFormat</th><td>形式の番号</td><td>2</td><td>必須</td></tr>
+<tr><th>name</th><td>設定ファイル名</td><td>40 字まで</td><td>省略可</td></tr>
+<tr><th>shortName</th><td>識別名</td><td>1〜4 文字</td><td>必須</td></tr>
+<tr><th>comment</th><td>コメント</td><td>500 字まで。改行は <code>\n</code></td><td>省略可</td></tr>
+<tr><th>appVersion</th><td>書き出したアプリの版</td><td>文字</td><td>省略可</td></tr>
+<tr><th>exportedAt</th><td>書き出した日時</td><td>ISO 8601（時差つき）</td><td>省略可</td></tr>
+<tr><th>travelMode</th><td>使っていたプリセット</td><td>CAR・WALK・AIR・CUSTOM1〜3。読み込んでも切り替えない</td><td>省略可</td></tr>
+<tr><th>device</th><td>端末</td><td><code>manufacturer</code>・<code>model</code>・<code>androidVersion</code></td><td>省略可</td></tr>
+<tr><th>changeCounts</th><td>設定を変えた回数</td><td>項目の名前と回数</td><td>省略可</td></tr>
+<tr><th>settings</th><td>設定の値</td><td>名前と値。どちらも文字</td><td>必須</td></tr>
+</tbody></table></div>
+<p><code>settings</code> の中:</p>
+<ul>
+<li>初期値から変えた所だけを書く。ない項目は初期値になる。</li>
+<li>全部に共通の値は名前のまま、プリセットの値は <code>car.</code>・<code>walk.</code>・<code>air.</code>・<code>custom1.</code>〜<code>custom3.</code> を頭に付ける。</li>
+<li><code>settingsFormat</code> は <code>"2"</code>、<code>predictRingOrder</code> は <code>"2"</code> と書く。<code>predictRingOrder</code> がないと、予測の距離環を古い並びとして読む。</li>
+<li><code>custom1.base</code>〜<code>custom3.base</code> は、カスタムの元のプリセット。</li>
+<li>地図とランドマークは、変えた行だけを <code>RAILWAY:UPTO_50KM,MOTORWAY:OFF</code> の形で書く。</li>
+<li>知らない項目は読み飛ばし、範囲の外の値は初期値にする。どちらも読み込む前の画面に出る。</li>
+<li>名前の一覧は <a href="https://github.com/eightbrows/NavHUD/blob/main/app/src/main/java/io/github/eightbrows/navhud/core/settings/SettingsTable.kt">SettingsTable.kt</a>。書き出したファイルを直すのが確実。</li>
+</ul>
+<pre id="sample-settings-json"><code>{
   "kind": "NavHUD-settings",
   "fileFormat": 2,
   "name": "山道",
   "shortName": "山道",
-  "comment": "峠を走るとき\n予測の距離環 ON",
-  "appVersion": "20261209-D05",
-  "exportedAt": "2026-12-09T13:05:00+09:00",
+  "comment": "峠を走るとき\n北を上にする",
+  "appVersion": "20261219-R02",
+  "exportedAt": "2026-12-19T13:05:00+09:00",
   "travelMode": "CAR",
   "device": { "manufacturer": "Google", "model": "Pixel 8", "androidVersion": "15" },
   "settings": {
     "settingsFormat": "2",
+    "predictRingOrder": "2",
     "displayMode": "NORTH_UP",
     "custom1.base": "CAR",
     "custom2.base": "CAR",
     "custom3.base": "CAR",
-    "car.predictRings": "true",
+    "car.reachRadiusM": "200.0",
     "car.mapItems": "RAILWAY:UPTO_50KM"
   }
-}</code></pre>
+}
+</code></pre>
+<h2>7 お気に入りの一覧（JSON）</h2>
+<p>軌跡と WP の組の一覧。Documents/NavHUD/Favorites に、組のファイルのコピーと一緒に置きます。新しく入れた組が上です。</p>
+<div class="tw"><table class="cols"><thead><tr><th>項目</th><th>意味</th><th>形</th><th>要るか</th></tr></thead><tbody>
+<tr><th>kind</th><td>種類</td><td><code>"NavHUD-favorites"</code></td><td>必須</td></tr>
+<tr><th>format</th><td>形式の番号</td><td>1</td><td>必須</td></tr>
+<tr><th>favorites</th><td>組の並び</td><td>配列</td><td>必須</td></tr>
+<tr><th>track</th><td>軌跡のファイルの名前</td><td>文字</td><td>必須</td></tr>
+<tr><th>session</th><td>zip の中の track.csv</td><td>文字。zip でなければ null</td><td>省略可</td></tr>
+<tr><th>wp</th><td>WP のファイルの名前</td><td>文字。なければ null</td><td>省略可</td></tr>
+<tr><th>addedAt</th><td>入れた日時</td><td>ISO 8601（UTC）</td><td>省略可</td></tr>
+</tbody></table></div>
+<pre id="sample-favorites-json"><code>{
+  "kind": "NavHUD-favorites",
+  "format": 1,
+  "favorites": [
+    { "track": "walk.zip", "session": "session_20261118_212118/track.csv", "wp": "route.csv", "addedAt": "2026-12-09T01:23:45Z" },
+    { "track": "navhud_20261211_234000.csv", "session": null, "wp": null, "addedAt": "2026-12-08T01:23:45Z" }
+  ]
+}
+</code></pre>
+<h2>8 地図のデータ</h2>
+<p>アプリに入れてあるバイナリで、差し替える画面はありません。数はリトルエンディアンです。<code>u8</code> などは符号なし、<code>i16</code>・<code>i32</code> は符号つきの整数です。</p>
+<h3>basemap.bin（背景地図）</h3>
+<ul>
+<li>varint は、下の桁から 7 ビットずつ書き、続きがあるバイトは最上位を 1 にした整数。zigzag は、0、−1、1、−2 … を 0、1、2、3 … に直したもの。</li>
+<li>座標は「度 × 単位」の整数。</li>
+</ul>
+<div class="tw"><table><thead><tr><th>順</th><th>中身</th><th>形</th></tr></thead><tbody>
+<tr><th>先頭</th><td><code>"NHBM"</code>、版、単位</td><td>4 バイト、u8 = 2、i32</td></tr>
+<tr><th>レイヤの一覧</th><td>数、（番号、名前の長さ、名前）× 数</td><td>u8、（u8、u8、UTF-8）</td></tr>
+<tr><th>段</th><td>数、（使い始める R1 [m]、かたまりの数、かたまり × 数）× 数</td><td>u8、（i32、u8、…）</td></tr>
+<tr><th>かたまり</th><td>レイヤの番号、線の数、バイト数、線 × 数</td><td>u8、u32、u32、…</td></tr>
+<tr><th>線</th><td>種類、点の数、最小の緯度と経度（前の線との差）、緯度と経度の幅、点（前の点との差。1 点目は最小との差）× 数</td><td>u8、varint、zigzag × 2、varint × 2、zigzag × 2 ずつ</td></tr>
+<tr><th>点</th><td>数、（レイヤの番号、種類、緯度と経度（前の点との差）、名前の長さ、名前）× 数</td><td>u32、（u8、u8、zigzag × 2、varint、UTF-8）</td></tr>
+</tbody></table></div>
+<div class="tw"><table><thead><tr><th>番号</th><th>レイヤ</th><th>番号</th><th>レイヤ</th></tr></thead><tbody>
+<tr><th>1</th><td>海岸線</td><td>7</td><td>フェリーの航路</td></tr>
+<tr><th>2</th><td>県境</td><td>9</td><td>湖沼</td></tr>
+<tr><th>3</th><td>河川</td><td>20</td><td>空港（点）</td></tr>
+<tr><th>4</th><td>道路</td><td>25</td><td>山頂（点）</td></tr>
+<tr><th>5</th><td>鉄道</td><td>26</td><td>空港の敷地</td></tr>
+<tr><th>6</th><td>市区町村境</td><td>27</td><td>滑走路</td></tr>
+</tbody></table></div>
+<p>知らない番号は読み飛ばします。種類の値の意味は <a href="https://github.com/eightbrows/NavHUD/blob/main/app/src/main/java/io/github/eightbrows/navhud/core/io/BaseMapFile.kt">BaseMapFile.kt</a> にあります。見本は、線 1 本と点 1 つだけのファイルです（16 進）。</p>
+<pre id="sample-basemap-hex"><code>4E 48 42 4D 02 10 27 00 00
+    # "NHBM"、版 2、単位 10000
+01 01 09 63 6F 61 73 74 6C 69 6E 65
+    # レイヤ 1 つ: 番号 1、名前 coastline
+01 00 00 00 00 01 01 01 00 00 00 12 00 00 00
+    # 段 1 つ（R1 0 m から）、かたまり 1 つ: レイヤ 1、線 1 本、18 バイト
+00 02 E0 DC 2A E0 E5 A4 01 64 C8 01 00 00 C8 01 90 03
+    # 線: 種類 0、2 点（35.00, 135.00 → 35.01, 135.02）
+01 00 00 00 19 CB 8C 95 2B 94 AC A9 01 09 E5 AF 8C E5 A3 AB E5 B1 B1
+    # 点 1 つ: レイヤ 25（山頂）、目印になる山で 3,750 m 台、富士山
+</code></pre>
+<h3>maxelev.bin（最高標高。AGL に使う）</h3>
+<div class="tw"><table><thead><tr><th>順</th><th>中身</th><th>形</th></tr></thead><tbody>
+<tr><th>先頭</th><td><code>"MXEL"</code>、版、ブロックの数、刻み [m]</td><td>4 バイト、u16 = 1、u16、u16</td></tr>
+<tr><th>索引</th><td>（1 次メッシュの番号、ブロックの位置、長さ）× 数。番号の小さい順</td><td>（u16、u32、u32）</td></tr>
+<tr><th>ブロック</th><td>1 次メッシュ 1 つ分の標高。南西から東へ、次に北へ</td><td>zlib で圧縮した i16 × 320 × 320</td></tr>
+</tbody></table></div>
+<ul>
+<li>標高 [m] = 値 × 刻み。0 は海などのデータのない所、−32768 は不明。</li>
+<li>1 次メッシュの番号 = ⌊緯度 × 1.5⌋ × 100 ＋ ⌊経度 − 100⌋。</li>
+</ul>
+<p>見本は、アプリに入れたファイルの先頭の 20 バイトです（16 進）。</p>
+<pre id="sample-maxelev-hex"><code>4D 58 45 4C 01 00 A9 00 0A 00
+    # "MXEL"、版 1、ブロック 169 個、刻み 10 m
+DC 0B A4 06 00 00 FA 00 00 00
+    # 1 つ目の索引: 1 次メッシュ 3036、位置 1700、長さ 250
+</code></pre>
 </main>
 </body>
 </html>
