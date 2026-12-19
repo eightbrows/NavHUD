@@ -83,12 +83,14 @@
   - `hdg_walk_study.py` 歩くときの方位の出し方の調べ（track.csv をいくつでも渡す。アプリの HDG と全点同じになるよう、速さ・精度・方位を 32 ビットに丸めて読む。steps.csv があれば読む）
   - `smooth_study.py` 位置のなめらかさ・軌跡の線・予測の線の調べ（車は `--car`）。予測の線は 20261216-D10 にアプリからなくしたので、`--app-dump` で比べるアプリの書き出しはもうない（道具は前のまま残している）
   - `stop_hold_study.py` 止まっている間の向きの調べ（歩数を使う組も。hdg_walk_study.py を読み込んで使う）
-- `docs/airports.html` 飛行場の一覧の資料（変換が basemap.bin と一緒に書き出す。**手で直さない**）
+- `docs/airports.html` / `.pdf` 飛行場の一覧の資料（html は変換が basemap.bin と一緒に書き出す。**手で直さない**。pdf は html から作る）
 - 文書の場所（書き方は下の「文書の書き方」）: `docs/SPEC.md`（仕様。図は Mermaid）・`docs/cheatsheet.html` / `.pdf`（チートシート）・`docs/formats.html` / `.pdf`（ファイル形式の説明）・`docs/images/`（README とチートシートの写真）
 
 ## 背景地図
 - ファイルの形と変換の決まりは tools/gm2basemap.ps1 の先頭（読む側は core/io/BaseMapFile.kt。アプリの中だけで使うので、docs/formats.html には書かない）。元のデータ（地球地図日本・山岳標高一覧の CSV・国土数値情報の空港データ・OurAirports の airports.csv と runways.csv）は `mapdata/`（git 管理外）に置き、`pwsh tools/gm2basemap.ps1` で変換する。
-- 背景地図を作り直したら、`app/src/main/assets/basemap.bin`・`docs/airports.html`・`tools/airport_ids.csv` を一緒にコミットする（開発者がコミットする）。
+- 背景地図を作り直したら、`app/src/main/assets/basemap.bin`・`docs/airports.html`・`docs/airports.pdf`・`tools/airport_ids.csv` を一緒にコミットする（開発者がコミットする）。
+- 飛行場の一覧（`docs/airports.html`）を書き出し直したら、同じ版で `docs/airports.pdf` も作り直す（README は PDF にリンクしている）。作り方はチートシートと同じで、A4 縦。表の見出しが各ページに出ること、行の途中で切れないことを確かめる。
+- 一覧の「略号を出す縮尺の初期値」は、変換が `NavSettings.kt` の DEFAULT_LANDMARKS と `MapItems.kt` の MapRange から読む（読めなければ止まる）。**略号の初期値を変えた版では、一覧と PDF も作り直す。** 一覧だけを作り直すときは `pwsh tools/gm2basemap.ps1 -Out build/airports/basemap.bin` とし、できた basemap.bin が assets のものと同じことを確かめる。
 - 線の項目・ランドマークの項目と初期値は `core/nav/MapItems.kt` と `core/settings/NavSettings`（DEFAULT_MAP_ITEMS・DEFAULT_LANDMARKS）。見た目の寸法は `core/Tuning.kt`、色は `ui/HudColors`。
 - 地上高の最高標高のファイル（maxelev.bin）は `mapdata/G04-d/`（git 管理外）の ZIP から `tools/build_maxelev.py` で作る。作り直したら `app/src/main/assets/maxelev.bin` をコミットする（開発者がコミットする）。
 

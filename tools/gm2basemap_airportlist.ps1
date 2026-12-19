@@ -144,7 +144,22 @@ function AltText($w) {
 }
 
 # 理由
-$CodeDefaultMaxR1 = 25
+# 略号を出す縮尺の初期値（R1 [km]）は、アプリの設定の初期値から読む（core/settings/NavSettings.kt の DEFAULT_LANDMARKS と、core/nav/MapItems.kt の MapRange）。
+# 書き方が変わって読めないときは止める（古い値のまま資料を書かないように）
+function CodeDefaultRange {
+  $core = Join-Path (Get-Location) 'app/src/main/java/io/github/eightbrows/navhud/core'
+  $ns = Get-Content (Join-Path $core 'settings/NavSettings.kt') -Raw -Encoding utf8
+  if ($ns -notmatch '(?s)val DEFAULT_LANDMARKS: Map<LandmarkItem, MapRange> = LandmarkItem\.entries\.associateWith \{\s*if \(it == LandmarkItem\.(\w+)\) MapRange\.(\w+) else MapRange\.(\w+)\s*\}') {
+    throw 'NavSettings.kt の DEFAULT_LANDMARKS から、略号を出す縮尺の初期値を読めない（書き方が変わったら、ここの読み方も直す）'
+  }
+  $name = if ($Matches[1] -eq 'AIRPORT_CODE') { $Matches[2] } else { $Matches[3] }
+  if ($name -eq 'OFF') { throw '略号の初期値が OFF になっている。略号の重なりの判定を見直す' }
+  $mi = Get-Content (Join-Path $core 'nav/MapItems.kt') -Raw -Encoding utf8
+  if ($mi -notmatch "(?m)^\s*$name\((\d+(?:\.\d+)?)\)") { throw "MapItems.kt の MapRange から $name の縮尺を読めない" }
+  [double]$Matches[1]
+}
+$CodeDefaultMaxR1 = CodeDefaultRange
+$CodeDefaultLabel = "〜$('{0:0.###}' -f $CodeDefaultMaxR1)k"
 function NoName($r) { "$($r.No) $(if ($r.NameJa) { $r.NameJa } else { $r.NameEn })" }
 foreach ($r in $rows) {
   if ($r.Shown) {
@@ -201,9 +216,9 @@ $ReasonInfo = [ordered]@{
   OUTSIDE  = @('問題', "滑走路の端が敷地の面から $RunwayMaxOutsideM m より外なので外し、推定もしていない（その滑走路・延長線が出ない）")
   ESTOUT   = @('問題', "滑走路を推定したが、推定した端が敷地の面から $RunwayMaxOutsideM m より外なので描いていない（推定が外れたと見なす）")
   LENGTH   = @('問題', '滑走路の長さが、座標から求めた長さと 1 割以上違う（描いているが怪しい）')
-  CODE     = @('問題', '略号が近くの飛行場と重なり、初期値（略号は 〜25k）の縮尺でも略号を出さないことがある')
+  CODE     = @('問題', "略号が近くの飛行場と重なり、初期値（略号は $CodeDefaultLabel）の縮尺でも略号を出さないことがある")
   EST      = @('注記', '滑走路の両端を推定して描いている（「推定」。中心は標点、長さは滑走路延長、向きは真方位か番号から）')
-  CODEWIDE = @('注記', '略号が近くの飛行場と重なり、略号を 〜50k・〜100k にしたときの広域で出さないことがある')
+  CODEWIDE = @('注記', '略号が近くの飛行場と重なり、略号を初期値より広域まで出すと、出さないことがある')
   MARK     = @('注記', '記号が近くの飛行場の記号と重なる（広域で）')
   LENDIFF  = @('注記', 'いちばん長い滑走路の長さが、国土数値情報と OurAirports で 1 割以上違う（区分は国土数値情報の値）')
   NOAREA   = @('注記', '軍用（OurAirports だけ）なので敷地の面がない')
@@ -369,14 +384,36 @@ $html = @"
   ul.hits { display: flex; flex-wrap: wrap; gap: 2px 16px; }
   .filter { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; margin: 0 0 .5em; }
   .filter label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
-  @page { size: A4 landscape; margin: 10mm; }
+  @page { size: A4 portrait; margin: 10mm; }
   @media print {
     :root { --bg: #fff; --paper: #fff; --ink: #000; --muted: #333; --rule: #999; --soft: #eee; --head: #000; color-scheme: light; }
     body { padding: 0; font-size: 8pt; line-height: 1.4; }
     .sheet { max-width: none; padding: 0; }
     h2 { -webkit-print-color-adjust: exact; print-color-adjust: exact; break-after: avoid; }
-    tr { break-inside: avoid; }
+    h1 { font-size: 15pt; }
+    h3, thead { break-after: avoid; }
+    thead { display: table-header-group; }
+    tr, li { break-inside: avoid; }
+    ul:not(.hits) { padding-left: 4.5mm; }
+    td.rs ul { padding-left: 0; }
+    th, td { padding: .5mm 1mm; }
+    .pill, .tag, .est, table.ap tr.group th, table.ap tr.s-part td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .filter { display: none; }
+    /* 一覧の表は A4 縦の幅（190 mm）に 13 列を収める */
+    table.ap { table-layout: fixed; font-size: 6.8pt; line-height: 1.35; }
+    table.ap th, table.ap td { padding: .5mm .7mm; overflow-wrap: anywhere; }
+    table.ap thead th { white-space: normal; font-size: 6.2pt; vertical-align: bottom; }
+    table.ap td.nm, table.ap td.rs { min-width: 0; }
+    table.ap thead th:nth-child(1) { width: 31mm; }
+    table.ap thead th:nth-child(2) { width: 16.5mm; }
+    table.ap thead th:nth-child(3), table.ap thead th:nth-child(4) { width: 8mm; }
+    table.ap thead th:nth-child(5) { width: 13mm; }
+    table.ap thead th:nth-child(6) { width: 13mm; }
+    table.ap thead th:nth-child(7) { width: 12.5mm; }
+    table.ap thead th:nth-child(8) { width: 8.5mm; }
+    table.ap thead th:nth-child(n+9):nth-child(-n+11) { width: 6.5mm; }
+    table.ap thead th:nth-child(12) { width: 9.5mm; }
+    table.ap tr.group { break-after: avoid; }
     .tw { overflow: visible; }
   }
 </style>
