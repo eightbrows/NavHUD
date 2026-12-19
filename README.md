@@ -30,6 +30,7 @@ Android 8.0 以降の端末で、[Releases](../../releases) から APK をダウ
 - [チートシート](docs/cheatsheet.pdf)：画面の見方と操作
 - [仕様書](docs/SPEC.md)：動きの決まり
 - [ファイル形式](docs/formats.pdf)：軌跡・WP・設定ファイルの形
+- [飛行場の一覧](docs/airports.html)：地図に出す空港と略号
 - [WP エディタ](https://eightbrows.github.io/navhud-wp-editor/)：ブラウザで WP のリストを作る
 
 ## データの出典

@@ -30,6 +30,11 @@
   th { width: 1%; white-space: nowrap; font-weight: 700; }
   .n th:first-child { padding-right: 0; }
   .n i { display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; border: 1px solid #000; border-radius: 50%; background: var(--chip); color: var(--chip-ink); font-size: .82em; font-style: normal; line-height: 1; }
+  .sym th, .sym td { vertical-align: middle; }
+  .sym td:first-child { width: 1%; white-space: nowrap; }
+  .sym img { display: inline-block; vertical-align: middle; margin-right: 4px; border-radius: 2px; background: #000; }
+  .sym tr > :last-child:not(.g) { width: 98%; }
+  .sym .g { width: auto; padding-top: .7em; border-bottom: 2px solid var(--head); }
   ul { margin: 10px 0 0; padding-left: 1.25em; color: var(--muted); }
   @media screen and (max-width: 640px) { .row { grid-template-columns: minmax(0, 1fr); } .row img { max-width: 360px; } }
   @page { size: A4 portrait; margin: 10mm; }
@@ -41,6 +46,7 @@
     section { margin-bottom: 5mm; break-inside: avoid; }
     .row { grid-template-columns: 66mm minmax(0, 1fr); gap: 5mm; }
     .row.s { grid-template-columns: 52mm minmax(0, 1fr); }
+      .sym td, .sym th { padding-top: .12em; padding-bottom: .12em; }
     .page { break-before: page; }
     h2, .n i { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
@@ -92,6 +98,39 @@
 <tr><th>ダブルタップ</th><td>1 段詳細</td></tr>
 <tr><th>2 本指のタップ</th><td>1 段広域</td></tr>
 <tr><th>WP ボタンの長押し</th><td>その WP を見る（PAN）</td></tr>
+</table>
+</section>
+
+<section class="page">
+<h2>地図の記号 <small>何をどの縮尺まで出すかは、設定で変えられる</small></h2>
+<table class="sym">
+<tr><th>記号</th><th>名前</th><th>意味</th></tr>
+<tr><th class="g" colspan="3">線</th></tr>
+<tr><td><img src="images/sym_coast.png" width="58" height="34" alt=""></td><th>海岸線</th><td>海と陸の境</td></tr>
+<tr><td><img src="images/sym_pref.png" width="58" height="34" alt=""></td><th>県境</th><td>太い点線</td></tr>
+<tr><td><img src="images/sym_muni.png" width="58" height="34" alt=""></td><th>市区町村境</th><td>細かい点線</td></tr>
+<tr><td><img src="images/sym_motorway.png" width="58" height="34" alt=""></td><th>高速道路</th><td>青の太い線</td></tr>
+<tr><td><img src="images/sym_national.png" width="58" height="34" alt=""></td><th>国道</th><td>赤の線</td></tr>
+<tr><td><img src="images/sym_prefroad.png" width="58" height="34" alt=""></td><th>県道</th><td>茶の細い線</td></tr>
+<tr><td><img src="images/sym_shinkansen.png" width="58" height="34" alt=""></td><th>新幹線</th><td>紫の線</td></tr>
+<tr><td><img src="images/sym_railway.png" width="58" height="34" alt=""></td><th>在来線</th><td>暗い紫の破線。設定で出す</td></tr>
+<tr><td><img src="images/sym_water.png" width="58" height="34" alt=""></td><th>河川・湖沼</th><td>水色の線</td></tr>
+<tr><td><img src="images/sym_ferry.png" width="58" height="34" alt=""></td><th>フェリーの航路</th><td>青緑の破線</td></tr>
+<tr><th class="g" colspan="3">点と面</th></tr>
+<tr><td><img src="images/sym_air_cl.png" width="29" height="34" alt=""><img src="images/sym_air_cs.png" width="29" height="34" alt=""></td><th>空港・民間（大・小）</th><td>塗った飛行機。丸い輪つきが大で、滑走路が 2,000 m 以上</td></tr>
+<tr><td><img src="images/sym_air_ml.png" width="29" height="34" alt=""><img src="images/sym_air_ms.png" width="29" height="34" alt=""></td><th>空港・軍用（大・小）</th><td>白抜きの飛行機。大・小の分け方は民間と同じ</td></tr>
+<tr><td><img src="images/sym_air_code.png" width="53" height="34" alt=""></td><th>空港の略号</th><td>ICAO の 4 文字</td></tr>
+<tr><td><img src="images/sym_air_area.png" width="58" height="34" alt=""></td><th>空港の敷地</th><td>半透明の面。民間の空港だけ</td></tr>
+<tr><td><img src="images/sym_runway.png" width="58" height="34" alt=""></td><th>滑走路と延長線</th><td>実線が滑走路、先の破線が延長線</td></tr>
+<tr><td><img src="images/sym_peak_h.png" width="19" height="34" alt=""><img src="images/sym_peak_m.png" width="19" height="34" alt=""><img src="images/sym_peak_l.png" width="19" height="34" alt=""></td><th>山頂（高・中・低）</th><td>高は 1,500 m 以上、中はそれより低い目印の山、低はほかの山</td></tr>
+<tr><th class="g" colspan="3">HUD の印</th></tr>
+<tr><td><img src="images/sym_hud_own.png" width="29" height="34" alt=""></td><th>自機</th><td>とがった方が進む向き。向きが分からない間は丸。色は設定で変えられる</td></tr>
+<tr><td><img src="images/sym_hud_trail.png" width="56" height="34" alt=""></td><th>走った跡</th><td>LIVE で走った所、REPLAY で再生した所。色は設定で変えられる</td></tr>
+<tr><td><img src="images/sym_hud_track.png" width="56" height="34" alt=""></td><th>読み込んだ軌跡</th><td>REPLAY の記録の全体。色は設定で変えられる</td></tr>
+<tr><td><img src="images/sym_hud_wpnext.png" width="29" height="24" alt=""><img src="images/sym_hud_wp.png" width="29" height="24" alt=""></td><th>WP</th><td>大きい ◇ が次の WP。灰色は到達か無効</td></tr>
+<tr><td><img src="images/sym_hud_wpring.png" width="56" height="34" alt=""></td><th>WP の環</th><td>次の WP までの遠さを示す円。中心は設定で選ぶ</td></tr>
+<tr><td><img src="images/sym_hud_predict.png" width="56" height="34" alt=""></td><th>予測の距離環</th><td>その時間で進む見込みの所</td></tr>
+<tr><td><img src="images/sym_hud_keep.png" width="56" height="34" alt=""></td><th>画面に 1 本残す環</th><td>予測の距離環が全部画面の外のときに出る</td></tr>
 </table>
 </section>
 
