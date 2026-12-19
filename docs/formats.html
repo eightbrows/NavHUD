@@ -86,7 +86,6 @@
 <tr><th>5 GpsLogger の zip</th><td>.zip</td><td>中のファイルは UTF-8</td><td>○</td><td>—</td></tr>
 <tr><th>6 設定ファイル（JSON）</th><td>.json</td><td>UTF-8</td><td>○</td><td>○</td></tr>
 <tr><th>7 お気に入りの一覧（JSON）</th><td>favorites.json</td><td>UTF-8</td><td>○</td><td>○</td></tr>
-<tr><th>8 地図のデータ</th><td>.bin</td><td>バイナリ</td><td>○（アプリに入れたものだけ）</td><td>—</td></tr>
 </tbody></table></div>
 <p>WP と軌跡は中身で見分けます。フォルダの一覧に出すには、上の拡張子が要ります。</p>
 <ul>
@@ -278,57 +277,6 @@ counter,1854211200000000,1854211400000000,102
     { "track": "navhud_20261211_234000.csv", "session": null, "wp": null, "addedAt": "2026-12-08T01:23:45Z" }
   ]
 }
-</code></pre>
-<h2>8 地図のデータ</h2>
-<p>アプリに入れてあるバイナリで、差し替える画面はありません。数はリトルエンディアンです。<code>u8</code> などは符号なし、<code>i16</code>・<code>i32</code> は符号つきの整数です。</p>
-<h3>basemap.bin（背景地図）</h3>
-<ul>
-<li>varint は、下の桁から 7 ビットずつ書き、続きがあるバイトは最上位を 1 にした整数。zigzag は、0、−1、1、−2 … を 0、1、2、3 … に直したもの。</li>
-<li>座標は「度 × 単位」の整数。</li>
-</ul>
-<div class="tw"><table><thead><tr><th>順</th><th>中身</th><th>形</th></tr></thead><tbody>
-<tr><th>先頭</th><td><code>"NHBM"</code>、版、単位</td><td>4 バイト、u8 = 2、i32</td></tr>
-<tr><th>レイヤの一覧</th><td>数、（番号、名前の長さ、名前）× 数</td><td>u8、（u8、u8、UTF-8）</td></tr>
-<tr><th>段</th><td>数、（使い始める R1 [m]、かたまりの数、かたまり × 数）× 数</td><td>u8、（i32、u8、…）</td></tr>
-<tr><th>かたまり</th><td>レイヤの番号、線の数、バイト数、線 × 数</td><td>u8、u32、u32、…</td></tr>
-<tr><th>線</th><td>種類、点の数、最小の緯度と経度（前の線との差）、緯度と経度の幅、点（前の点との差。1 点目は最小との差）× 数</td><td>u8、varint、zigzag × 2、varint × 2、zigzag × 2 ずつ</td></tr>
-<tr><th>点</th><td>数、（レイヤの番号、種類、緯度と経度（前の点との差）、名前の長さ、名前）× 数</td><td>u32、（u8、u8、zigzag × 2、varint、UTF-8）</td></tr>
-</tbody></table></div>
-<div class="tw"><table><thead><tr><th>番号</th><th>レイヤ</th><th>番号</th><th>レイヤ</th></tr></thead><tbody>
-<tr><th>1</th><td>海岸線</td><td>7</td><td>フェリーの航路</td></tr>
-<tr><th>2</th><td>県境</td><td>9</td><td>湖沼</td></tr>
-<tr><th>3</th><td>河川</td><td>20</td><td>空港（点）</td></tr>
-<tr><th>4</th><td>道路</td><td>25</td><td>山頂（点）</td></tr>
-<tr><th>5</th><td>鉄道</td><td>26</td><td>空港の敷地</td></tr>
-<tr><th>6</th><td>市区町村境</td><td>27</td><td>滑走路</td></tr>
-</tbody></table></div>
-<p>知らない番号は読み飛ばします。種類の値の意味は <a href="https://github.com/eightbrows/NavHUD/blob/main/app/src/main/java/io/github/eightbrows/navhud/core/io/BaseMapFile.kt">BaseMapFile.kt</a> にあります。見本は、線 1 本と点 1 つだけのファイルです（16 進）。</p>
-<pre id="sample-basemap-hex"><code>4E 48 42 4D 02 10 27 00 00
-    # "NHBM"、版 2、単位 10000
-01 01 09 63 6F 61 73 74 6C 69 6E 65
-    # レイヤ 1 つ: 番号 1、名前 coastline
-01 00 00 00 00 01 01 01 00 00 00 12 00 00 00
-    # 段 1 つ（R1 0 m から）、かたまり 1 つ: レイヤ 1、線 1 本、18 バイト
-00 02 E0 DC 2A E0 E5 A4 01 64 C8 01 00 00 C8 01 90 03
-    # 線: 種類 0、2 点（35.00, 135.00 → 35.01, 135.02）
-01 00 00 00 19 CB 8C 95 2B 94 AC A9 01 09 E5 AF 8C E5 A3 AB E5 B1 B1
-    # 点 1 つ: レイヤ 25（山頂）、目印になる山で 3,750 m 台、富士山
-</code></pre>
-<h3>maxelev.bin（最高標高。AGL に使う）</h3>
-<div class="tw"><table><thead><tr><th>順</th><th>中身</th><th>形</th></tr></thead><tbody>
-<tr><th>先頭</th><td><code>"MXEL"</code>、版、ブロックの数、刻み [m]</td><td>4 バイト、u16 = 1、u16、u16</td></tr>
-<tr><th>索引</th><td>（1 次メッシュの番号、ブロックの位置、長さ）× 数。番号の小さい順</td><td>（u16、u32、u32）</td></tr>
-<tr><th>ブロック</th><td>1 次メッシュ 1 つ分の標高。南西から東へ、次に北へ</td><td>zlib で圧縮した i16 × 320 × 320</td></tr>
-</tbody></table></div>
-<ul>
-<li>標高 [m] = 値 × 刻み。0 は海などのデータのない所、−32768 は不明。</li>
-<li>1 次メッシュの番号 = ⌊緯度 × 1.5⌋ × 100 ＋ ⌊経度 − 100⌋。</li>
-</ul>
-<p>見本は、アプリに入れたファイルの先頭の 20 バイトです（16 進）。</p>
-<pre id="sample-maxelev-hex"><code>4D 58 45 4C 01 00 A9 00 0A 00
-    # "MXEL"、版 1、ブロック 169 個、刻み 10 m
-DC 0B A4 06 00 00 FA 00 00 00
-    # 1 つ目の索引: 1 次メッシュ 3036、位置 1700、長さ 250
 </code></pre>
 </main>
 </body>

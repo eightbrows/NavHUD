@@ -8,7 +8,6 @@ import io.github.eightbrows.navhud.core.settings.SettingsFileJson
 import io.github.eightbrows.navhud.core.settings.SettingsFileRead
 import io.github.eightbrows.navhud.core.settings.SettingsLibrary
 import io.github.eightbrows.navhud.core.settings.TravelMode
-import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -36,17 +35,13 @@ class FormatsDocTest {
         Regex("<pre id=\"$id\"><code>(.*?)</code></pre>", RegexOption.DOT_MATCHES_ALL).find(html)!!.groupValues[1]
             .replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
 
-    /** 16 進の見本（# から行の終わりまでは説明） */
-    private fun hex(id: String): ByteArray = sample(id).lines().joinToString(" ") { it.substringBefore('#') }
-        .trim().split(Regex("\\s+")).map { it.toInt(16).toByte() }.toByteArray()
-
     @Test
     fun everySampleIsTested() {
         val ids = Regex("<pre id=\"([^\"]+)\"").findAll(html).map { it.groupValues[1] }.toSet()
         assertEquals(
             setOf(
                 "sample-wp-csv", "sample-wp-gpx", "sample-track-csv", "sample-record-csv", "sample-steps-csv", "sample-meta-json",
-                "sample-settings-json", "sample-favorites-json", "sample-basemap-hex", "sample-maxelev-hex",
+                "sample-settings-json", "sample-favorites-json",
             ),
             ids,
         )
@@ -157,31 +152,5 @@ class FormatsDocTest {
         assertNull(list[1].session)
         // アプリが書く形と同じ
         assertEquals(text, FavoritesJson.write(list))
-    }
-
-    @Test
-    fun baseMap() {
-        val map = BaseMapFile.decode(hex("sample-basemap-hex"))
-        val line = map.levels.single().segments.single().load().single()
-        assertEquals(MapLayer.COASTLINE, line.layer)
-        assertEquals(listOf(35.0 to 135.0, 35.01 to 135.02), (0 until line.size).map { line.lat(it) to line.lon(it) })
-        val p = map.points.single()
-        assertEquals("富士山", p.name)
-        assertEquals(MapLayer.PEAK, p.layer)
-        assertTrue(PeakKind.isLandmark(p.kind))
-        assertEquals(3750, PeakKind.elevationM(p.kind))
-        assertEquals(35.3606 to 138.7274, p.lat to p.lon)
-    }
-
-    @Test
-    fun maxElev() {
-        val asset = repo("app/src/main/assets/maxelev.bin").readBytes()
-        assertArrayEquals(hex("sample-maxelev-hex"), asset.copyOf(20))
-        assertEquals(10, MaxElevFile.decode(asset).step)
-    }
-
-    @Test
-    fun layerNumbersAreListed() {
-        for (l in MapLayer.entries) assertTrue("レイヤ ${l.code}", Regex("<(th|td)>${l.code}</\\1>").containsMatchIn(html))
     }
 }

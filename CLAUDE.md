@@ -78,16 +78,16 @@
   - `gm2basemap.ps1` 背景地図の変換（`mapdata/` の元のデータ → `app/src/main/assets/basemap.bin`）
   - `gm2basemap_airportlist.ps1` 飛行場の一覧の資料を書く（gm2basemap.ps1 が読み込んで、毎回呼ぶ）
   - `airport_ids.csv` 飛行場の番号（A001 など）の対応表。**番号は変えない・使い回さない**（新しい飛行場は続きの番号を変換が足す）
-  - `build_maxelev.py` 最高標高のファイルを作る（`mapdata/G04-d/` の国土数値情報 標高・傾斜度5次メッシュの ZIP 169 個 → `app/src/main/assets/maxelev.bin`。形は docs/formats.html）
+  - `build_maxelev.py` 最高標高のファイルを作る（`mapdata/G04-d/` の国土数値情報 標高・傾斜度5次メッシュの ZIP 169 個 → `app/src/main/assets/maxelev.bin`。形は読む側の core/io/MaxElevFile.kt）
   - `track2gpx.ps1` track.csv からエミュレータで再生する GPX を作る
   - `hdg_walk_study.py` 歩くときの方位の出し方の調べ（track.csv をいくつでも渡す。アプリの HDG と全点同じになるよう、速さ・精度・方位を 32 ビットに丸めて読む。steps.csv があれば読む）
   - `smooth_study.py` 位置のなめらかさ・軌跡の線・予測の線の調べ（車は `--car`）。予測の線は 20261216-D10 にアプリからなくしたので、`--app-dump` で比べるアプリの書き出しはもうない（道具は前のまま残している）
   - `stop_hold_study.py` 止まっている間の向きの調べ（歩数を使う組も。hdg_walk_study.py を読み込んで使う）
 - `docs/airports.html` 飛行場の一覧の資料（変換が basemap.bin と一緒に書き出す。**手で直さない**）
-- 文書の場所（書き方は下の「文書の書き方」）: `docs/SPEC.md`（仕様。図は Mermaid）・`docs/cheatsheet.html` / `.pdf`（チートシート）・`docs/formats.html` / `.pdf`（ファイル形式の説明）・`docs/images/`（README の画像）
+- 文書の場所（書き方は下の「文書の書き方」）: `docs/SPEC.md`（仕様。図は Mermaid）・`docs/cheatsheet.html` / `.pdf`（チートシート）・`docs/formats.html` / `.pdf`（ファイル形式の説明）・`docs/images/`（README とチートシートの写真）
 
 ## 背景地図
-- ファイルの形は docs/formats.html、変換の決まりは tools/gm2basemap.ps1 の先頭。元のデータ（地球地図日本・山岳標高一覧の CSV・国土数値情報の空港データ・OurAirports の airports.csv と runways.csv）は `mapdata/`（git 管理外）に置き、`pwsh tools/gm2basemap.ps1` で変換する。
+- ファイルの形と変換の決まりは tools/gm2basemap.ps1 の先頭（読む側は core/io/BaseMapFile.kt。アプリの中だけで使うので、docs/formats.html には書かない）。元のデータ（地球地図日本・山岳標高一覧の CSV・国土数値情報の空港データ・OurAirports の airports.csv と runways.csv）は `mapdata/`（git 管理外）に置き、`pwsh tools/gm2basemap.ps1` で変換する。
 - 背景地図を作り直したら、`app/src/main/assets/basemap.bin`・`docs/airports.html`・`tools/airport_ids.csv` を一緒にコミットする（開発者がコミットする）。
 - 線の項目・ランドマークの項目と初期値は `core/nav/MapItems.kt` と `core/settings/NavSettings`（DEFAULT_MAP_ITEMS・DEFAULT_LANDMARKS）。見た目の寸法は `core/Tuning.kt`、色は `ui/HudColors`。
 - 地上高の最高標高のファイル（maxelev.bin）は `mapdata/G04-d/`（git 管理外）の ZIP から `tools/build_maxelev.py` で作る。作り直したら `app/src/main/assets/maxelev.bin` をコミットする（開発者がコミットする）。
@@ -144,9 +144,8 @@
      - 署名に関することは書かない。
 - 画面のあるステップでは、エミュレータのスクリーンショット（`adb exec-out screencap -p`）を base64 で HTML に埋め込む。
 - チャットでの報告は、要点と artifact のリンクだけでよい。
-- 文書の更新は止めている（20261209-D07 から。仕様や動きの変更が多い間）。SPEC・README・チートシート・formats（html と pdf）は直さない。再開はユーザーが指示する。
-  - CLAUDE.md だけは、作業の決まり・構成が変わったときに直す。
-  - レポートの「直す所の一覧」には、文書の古い所は数えない。
+- 文書の更新（20261219-D04 から）: 動きや画面を変えた版では、同じ版で、仕様書・formats・チートシート・README のうち関係する所を直す。直した文書と所を、レポートに書く。
+  - CLAUDE.md は、作業の決まり・構成が変わったときに直す。
 
 ## 回答の形式（恒久ルール）
 - チャットでの回答はすべて日本語で書く。
@@ -157,25 +156,28 @@
 - 縮尺は「広域・詳細」で言う（「広い・狭い」「広げる・狭める」「拡大・縮小」は使わない。英語は Wide / Detail）。画面の文字・仕様書・README・チートシート・レポートとも同じ。
 
 ## 文書の書き方（恒久ルール）
-- 文書は日本語だけ。SPEC と formats（html と pdf）は 20261219-D02 に書き直した。formats の見本は FormatsDocTest がアプリと同じ読み込みで読む（formats だけを直したときは `./gradlew test --rerun`）。
-- 文字はできるだけ少なく。箇条書きと表を先に、文は短く。図は Mermaid（画像は使わない）。
+- 文書は日本語だけ。SPEC と formats は 20261219-D03、README とチートシートは 20261219-D04 に書き直した。formats の見本は FormatsDocTest がアプリと同じ読み込みで読む（formats だけを直したときは `./gradlew test --rerun`）。
+- 文字はできるだけ少なく。箇条書きと表を先に、文は短く。図は Mermaid（画像は使わない。README とチートシートの画面の写真は除く）。
 - やさしい言葉で書く。ふつうの技術用語は言い換えない。言葉は画面の文字（strings.xml）に合わせる。
 - 書かないもの: 初期値と選べる値の一覧（SettingsTable が正）、色の値・寸法・余白・並び順などの細かい画面の決まり、画面の文の全文、クラスや関数の名前（仕様書の「テストで守っている所」を除く）、作業の履歴、開発の決まり（この CLAUDE.md に書く）。
 - 公開の文書なので、セキュリティの仕組みと、別の資料があることを示す書き方は書かない。
 - formats に書くのは、ほかの人がファイルを作る・読むのに要る形だけ。見本に個人の場所が分かる値を入れない。
-- コードのコメントにある「§5.4」などの番号は、20261219-D02 より前の仕様書の節（`git show 20261219-R02:docs/SPEC.md`）。
+- README は簡単な紹介だけ（1,000 字ほど。出典の URL は除く）。使い方はチートシート、動きの決まりは仕様書に書く。
+- 仕様書の章の番号を、コードのコメントから指さない。今ある「§5.4」などの番号は、20261219-D03 より前の仕様書の節（`git show 20261219-R02:docs/SPEC.md`）で、次にコードを触る版で消す。
 
 ## チートシート（恒久ルール）
-- 20261209-D07 から文書の更新は止めている（結果レポートの決まりを見る）。再開したら、次の決まりに従う。
-- 画面や初期値が変わる作業のときは、同じ作業の中で `docs/cheatsheet.html` を直し、`docs/cheatsheet.pdf` も作り直す。
-  PDF は Edge のヘッドレス印刷（`--headless --no-pdf-header-footer --print-to-pdf=...`）で作り、A4 縦・1ページであることを確かめる。
+- 画面が変わる版では、同じ版で `docs/cheatsheet.html` と写真を直し、`docs/cheatsheet.pdf` も作り直す。ファイル名は変えない（アプリと README からリンクしている）。
+  PDF は Edge のヘッドレス印刷（`--headless --no-pdf-header-footer --print-to-pdf=...`）で作り、A4 縦で、表と写真がページの境で切れないことを確かめる。
+- 中身は画面の説明。画面ごとに、番号を入れた写真・番号の表（番号・名前・できること。1 行ずつ）・こつ 2〜3 行まで。
+- 写真は NavHUD_Shots で撮り、`docs/images/` に JPEG で置く（横 400〜520 px・1 枚 100 KB まで）。番号を書き込む道具はリポジトリに入れない。
+- 写真に実際の記録を使わない。背景地図の道に沿って作った軌跡と、IC・PA などの公共の場所の WP を使う。
 
 ## ファイル形式の資料（恒久ルール）
-- 20261209-D07 から文書の更新は止めている（結果レポートの決まりを見る）。再開したら、次の決まりに従う。
 - ファイルの読み書き（WP リストの CSV・GPX、軌跡の track.csv・zip）を変えたときは、同じ作業の中で `docs/formats.html` を直し、`docs/formats.pdf` も作り直す。
   中身は今のコードで実際に読み書きしている内容に合わせる（推測で書かない）。PDF の作り方はチートシートと同じ（A4 縦。1ページに収まらなくてよい）。
 
 ## バージョン・コミット
 - `app/build.gradle.kts` の `appVersionName`（`yyyyMMdd-Xnn`）だけを変える。versionCode は自動計算。
+- 版の番号は、`git log` と `git tag` の両方で今日の最後の番号を確かめ、その次にする（D と R は同じ通し番号。例: R02 の次は D03）。
 - `.githooks/` のフックがコミットメッセージの先頭にバージョンを入れる（`git config core.hooksPath .githooks`）。
 - **コミットは開発者が自分で行う。** Claude はコミットしない。フックの確認などは一時リポジトリで行う。
