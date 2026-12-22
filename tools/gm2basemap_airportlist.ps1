@@ -144,23 +144,6 @@ function AltText($w) {
 }
 
 # 理由
-# 略号を出す縮尺の初期値（R1 [km]）は、アプリの設定の初期値から読む（core/settings/NavSettings.kt の DEFAULT_LANDMARKS と、core/nav/MapItems.kt の MapRange）。
-# 書き方が変わって読めないときは止める（古い値のまま資料を書かないように）
-function CodeDefaultRange {
-  $core = Join-Path (Get-Location) 'app/src/main/java/io/github/eightbrows/navhud/core'
-  $ns = Get-Content (Join-Path $core 'settings/NavSettings.kt') -Raw -Encoding utf8
-  if ($ns -notmatch '(?s)val DEFAULT_LANDMARKS: Map<LandmarkItem, MapRange> = LandmarkItem\.entries\.associateWith \{\s*if \(it == LandmarkItem\.(\w+)\) MapRange\.(\w+) else MapRange\.(\w+)\s*\}') {
-    throw 'NavSettings.kt の DEFAULT_LANDMARKS から、略号を出す縮尺の初期値を読めない（書き方が変わったら、ここの読み方も直す）'
-  }
-  $name = if ($Matches[1] -eq 'AIRPORT_CODE') { $Matches[2] } else { $Matches[3] }
-  if ($name -eq 'OFF') { throw '略号の初期値が OFF になっている。略号の重なりの判定を見直す' }
-  $mi = Get-Content (Join-Path $core 'nav/MapItems.kt') -Raw -Encoding utf8
-  if ($mi -notmatch "(?m)^\s*$name\((\d+(?:\.\d+)?)\)") { throw "MapItems.kt の MapRange から $name の縮尺を読めない" }
-  [double]$Matches[1]
-}
-$CodeDefaultMaxR1 = CodeDefaultRange
-$CodeDefaultLabel = "〜$('{0:0.###}' -f $CodeDefaultMaxR1)k"
-function NoName($r) { "$($r.No) $(if ($r.NameJa) { $r.NameJa } else { $r.NameEn })" }
 foreach ($r in $rows) {
   if ($r.Shown) {
     foreach ($w in $r.Runways) {
@@ -179,8 +162,8 @@ foreach ($r in $rows) {
       }
     }
     if ($r.CodeFrom) {
-      $o = $r.CodeFrom[1]; $t = "R1 $($r.CodeFrom[0]) km 以上で、$($o.Code)（$(NoName $o)）の略号を優先"
-      if ($r.CodeFrom[0] -le $CodeDefaultMaxR1) { $r.Problems.Add("CODE|$t") } else { $r.Notes.Add("CODEWIDE|$t") }
+      $o = $r.CodeFrom[1]; $oName = if ($o.NameJa) { $o.NameJa } else { $o.NameEn }
+      $r.Notes.Add("CODE|R1 $($r.CodeFrom[0]) km 以上では $($o.Code)（$oName）を優先して出さない")
     }
     if ($r.MarkFrom) { $o = $r.MarkFrom[1]; $r.Notes.Add("MARK|R1 $($r.MarkFrom[0]) km 以上で、$($o.Code)（$($o.No)）の記号と重なる（$('{0:N1}' -f (KmBetween $r.Lat $r.Lon $o.Lat $o.Lon)) km）") }
     if ($r.Mil) { $r.Notes.Add('NOAREA|') }
@@ -216,9 +199,8 @@ $ReasonInfo = [ordered]@{
   OUTSIDE  = @('問題', "滑走路の端が敷地の面から $RunwayMaxOutsideM m より外なので外し、推定もしていない（その滑走路・延長線が出ない）")
   ESTOUT   = @('問題', "滑走路を推定したが、推定した端が敷地の面から $RunwayMaxOutsideM m より外なので描いていない（推定が外れたと見なす）")
   LENGTH   = @('問題', '滑走路の長さが、座標から求めた長さと 1 割以上違う（描いているが怪しい）')
-  CODE     = @('問題', "略号が近くの飛行場と重なり、初期値（略号は $CodeDefaultLabel）の縮尺でも略号を出さないことがある")
   EST      = @('注記', '滑走路の両端を推定して描いている（「推定」。中心は標点、長さは滑走路延長、向きは真方位か番号から）')
-  CODEWIDE = @('注記', '略号が近くの飛行場と重なり、略号を初期値より広域まで出すと、出さないことがある')
+  CODE     = @('注記', '略号が近くの飛行場の略号と重なる（広域で）')
   MARK     = @('注記', '記号が近くの飛行場の記号と重なる（広域で）')
   LENDIFF  = @('注記', 'いちばん長い滑走路の長さが、国土数値情報と OurAirports で 1 割以上違う（区分は国土数値情報の値）')
   NOAREA   = @('注記', '軍用（OurAirports だけ）なので敷地の面がない')
@@ -254,7 +236,7 @@ foreach ($r in $rows) {
   $len = if ($r.LenM) { "$(Fmt $r.LenM)<small> $($r.LenSrc)</small>" } else { '' }
   $other = if ($r.Src -eq 'KSJ' -and $r.OaLen) { "<br><small>OA $(Fmt ([math]::Round($r.OaLen)))</small>" } else { '' }
   $rwc = if ($null -ne $r.RwCount) { "$(if ($r.Shown) { "$($r.RwDrawn) / " })$($r.RwCount)$(if ($r.RwEst) { "<br><span class='est'>推定 $($r.RwEst)</span>" })" } else { '' }
-  $codeMk = if (-not $r.Shown) { Mk $false } elseif ($r.CodeFrom -and $r.CodeFrom[0] -le $CodeDefaultMaxR1) { '<span class="w">△</span>' } else { Mk $true }
+  $codeMk = if (-not $r.Shown) { Mk $false } else { Mk $true }
   $rwMk = if (-not $r.Shown) { Mk $false } elseif ($r.RwDrawn -eq 0) { Mk $false } elseif ($r.RwDrawn -lt $r.RwCount) { '<span class="w">△</span>' } else { Mk $true }
   if ($r.RwEst) { $rwMk += "<br><span class='est'>推定</span>" }
   $name = "<span class='no'>$($r.No)</span> $(if ($r.NameJa) { "<b>$(Esc $r.NameJa)</b><br>" })<small>$(Esc $r.NameEn)</small>"
@@ -436,7 +418,7 @@ $html = @"
     <li>地図に記号を出している飛行場は <b>$shownN か所</b>（民間 $civN・軍用 $milN）です。問題なし $($cnt.ok) と一部に問題あり $($cnt.part) を足した数です。</li>
     <li>入れていない $($cnt.out) か所は、国土数値情報の空港で記号を入れていないもの（$(@($rows | Where-Object { $_.Src -eq 'KSJ' -and -not $_.Shown }).Count)）と、OurAirports の略号のある飛行場で入れていないもの（$(@($rows | Where-Object { $_.Src -eq 'OA' -and -not $_.Shown }).Count)）です。</li>
     <li>滑走路: 地図に出す飛行場の、閉じていない滑走路 $openRwN 本のうち、<b>$drawnRw 本</b>を描いています。そのうち <span class="est">推定</span> は $estRw 本です（両端の座標がないので、標点・長さ・向きから推定した滑走路。見た目は同じ）。</li>
-    <li>状態の決め方: <span class="pill part">一部に問題あり</span> は、記号は出ているが「問題」の理由が 1 つ以上あるもの（滑走路・延長線が出ない、怪しい滑走路を描いている、初期値の縮尺で略号が出ないことがある）。<span class="pill ok">問題なし</span> は「問題」の理由がないもの（「注記」は、そういう作りなので問題に数えない）。<span class="pill out">入れていない</span> は記号・略号を入れていないもの。</li>
+    <li>状態の決め方: <span class="pill part">一部に問題あり</span> は、記号は出ているが「問題」の理由が 1 つ以上あるもの（滑走路・延長線が出ない、怪しい滑走路を描いている）。<span class="pill ok">問題なし</span> は「問題」の理由がないもの（「注記」は、そういう作りなので問題に数えない。広域で略号が近くの飛行場と重なり、片方を出さないことも「注記」）。<span class="pill out">入れていない</span> は記号・略号を入れていないもの。</li>
     <li>番号（A001 など）は飛行場ごとに決めた番号で、データが変わっても変えません（対応表は tools/airport_ids.csv）。新しい飛行場には続きの番号を付け、なくなった飛行場の番号は使い回しません。$(if ($goneIds.Count) { "対応表にあって今のデータにない番号: $(($goneIds | ForEach-Object { "$($_.no)（$(Esc $_.memo)）" }) -join '、')。" })</li>
   </ul>
 
@@ -495,7 +477,7 @@ $ct
     <li>区分: 民間 = 国土数値情報の空港（自衛隊・米軍との共用を含む）、軍用 = OurAirports だけの飛行場。</li>
     <li>最長の滑走路: KSJ = 国土数値情報の滑走路延長、OA = OurAirports の runways.csv（閉鎖を除く）。国土数値情報の空港には、比べるために OA の値も小さく載せました。区分は先に書いた値で決めています。</li>
     <li>滑走路の本数: 「描いている本数 / 閉鎖を除く本数」（OurAirports。OurAirports にない空港は国土数値情報の滑走路延長の数）。<span class="est">推定</span> は推定して描いている本数。</li>
-    <li>○ 出している、× 出していない、△ 一部（滑走路の一部だけ、または初期値の縮尺でも略号が出ないことがある）。延長線は滑走路と同じなので、滑走路の列で示しました。</li>
+    <li>○ 出している、× 出していない、△ 滑走路の一部だけ。広域で重なって出ないことがある略号も ○ とし、理由の列の「注記」に書きました。延長線は滑走路と同じなので、滑走路の列で示しました。</li>
   </ul>
   <div class="tw"><table class="ap" id="ap">
     <thead><tr><th>番号・名前（国土数値情報 / OurAirports）</th><th>状態</th><th>ICAO</th><th>IATA</th><th>区分</th><th>最長の滑走路 [m]</th><th>滑走路<br>描く / 本数</th><th>敷地の<br>面</th><th>記号</th><th>略号</th><th>敷地</th><th>滑走路・<br>延長線</th><th>理由</th></tr></thead>
