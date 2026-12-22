@@ -19,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** 滑走路と延長線（20261024-D04。D05 で延長線を 40dp にし、項目を分けた。D06 で推定した滑走路の印を足した。D07 で推定の向きを 2 通り試す）: ファイルの滑走路のレイヤ、種類の読み方、描く線（太さ・延長線・項目）。 */
+/** 滑走路と延長線（延長線は 40dp・別の項目。推定した滑走路の印。推定の向きは 2 通り試す）: ファイルの滑走路のレイヤ、種類の読み方、描く線（太さ・延長線・項目）。 */
 class RunwayTest {
 
     private val rect = HudRect(0f, 0f, 720f, 1200f)
@@ -45,10 +45,10 @@ class RunwayTest {
         // 幅は 5 m 単位（46 m → 45 m）。分からなければ 0
         assertEquals(45, RunwayKind.widthM(k))
         assertEquals(0, RunwayKind.widthM(runwayKind(0, 0)))
-        // 幅の段は 5 ビット（20261024-D06。0x80 を推定の印にしたので、上限は 31 × 5 m = 155 m）
+        // 幅の段は 5 ビット（0x80 を推定の印にしたので、上限は 31 × 5 m = 155 m）
         assertEquals(155, RunwayKind.widthM(runwayKind(0, 999)))
         assertEquals(false, isEstimatedRunway(k))
-        // 推定した滑走路の印（20261024-D06）: 幅・空港の種類はそのまま読める
+        // 推定した滑走路の印: 幅・空港の種類はそのまま読める
         val e = runwayKind(AirportKind.LARGE, 60, estimated = true)
         assertEquals(true, isEstimatedRunway(e))
         assertEquals(RunwayKind.ESTIMATED, e and 0x80)
@@ -80,7 +80,7 @@ class RunwayTest {
         assertEquals(210f, bar.points.first().x, 0.5f)
         assertEquals(510f, bar.points.last().x, 0.5f)
         assertEquals(6f, bar.widthDp, 0.01f)
-        // 延長線: 両端から外へ、画面上で 40dp・太さ 1.5dp の破線（20261024-D05。前は 20dp・1dp。延長線が先、滑走路があと）
+        // 延長線: 両端から外へ、画面上で 40dp・太さ 1.5dp の破線
         assertEquals(40f, Tuning.BASEMAP_RUNWAY_EXT_DP)
         assertEquals(1.5f, Tuning.BASEMAP_RUNWAY_EXT_LINE_DP)
         for (e in listOf(ext1, ext2)) {
@@ -111,7 +111,7 @@ class RunwayTest {
         val mil = runway(AirportKind.OURAIRPORTS, 45)
         val map = BaseMap(listOf(mapLevel(0.0, listOf(civil, mil))))
         assertEquals(6, build(map, 0.1).runways.size)
-        // 「滑走路」と「滑走路の延長線」は別の項目（20261024-D05）: 片方だけなら、そのほうだけ描く。両方 OFF なら描かない
+        // 「滑走路」と「滑走路の延長線」は別の項目: 片方だけなら、そのほうだけ描く。両方 OFF なら描かない
         val extOnly = build(map, 0.1, allMarks + (LandmarkItem.RUNWAY to MapRange.OFF)).runways
         assertEquals(4, extOnly.size)
         assertTrue(extOnly.all { it.ink == Ink.MAP_RUNWAY_EXT })
@@ -142,9 +142,9 @@ class RunwayTest {
         val asset = File("src/main/assets/basemap.bin")
         assertTrue("assets/basemap.bin がない", asset.isFile)
         val map = BaseMapFile.decode(asset.readBytes())
-        // 地図に出す 120 の空港の、閉じていない滑走路 144 本（長さのない行は数えない。20261024-D07）のうち、両端の座標があり、端が国土数値情報の敷地の面から 100 m 以内の 130 本
-        // （20261024-D06 で 50 m → 100 m。隠岐 08/26（98 m）・喜界 07/25（89 m）が戻り、岩国 02R/20L・北大東 03/21 は外れたまま）と、
-        // 両端を推定した 12 本（滑走路が 1 本だけの空港。静岡は真方位では敷地から外れるので、番号から求めた向きで推定。20261024-D07）の 142 本。どの段にも同じだけ入れる
+        // 地図に出す 120 の空港の、閉じていない滑走路 144 本（長さのない行は数えない）のうち、両端の座標があり、端が国土数値情報の敷地の面から 100 m 以内の 130 本
+        // （50 m では外れる隠岐 08/26（98 m）・喜界 07/25（89 m）が入り、岩国 02R/20L・北大東 03/21 は外れたまま）と、
+        // 両端を推定した 12 本（滑走路が 1 本だけの空港。静岡は真方位では敷地から外れるので、番号から求めた向きで推定）の 142 本。どの段にも同じだけ入れる
         assertEquals(142, map.countOf(MapLayer.RUNWAY))
         // かたまりは読んでから使う（画面と同じ）
         map.preload(setOf(MapLayer.RUNWAY))
@@ -172,7 +172,7 @@ class RunwayTest {
                 assertEquals("$lat,$lon", 1, rw.size)
                 assertTrue(isEstimatedRunway(rw[0].kind))
             }
-            // 静岡の推定した滑走路は、番号 12 から求めた向き（120° − 偏角 7.6° ≒ 112.4°）。真方位のデータ（128°）ではない（20261024-D07）
+            // 静岡の推定した滑走路は、番号 12 から求めた向き（120° − 偏角 7.6° ≒ 112.4°）。真方位のデータ（128°）ではない
             val nns = near(level, 34.7961, 138.1894).single()
             val k = Math.cos(Math.toRadians(34.7961))
             // 1 点目（12 の側）から 2 点目（30 の側）への向き

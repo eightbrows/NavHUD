@@ -40,12 +40,12 @@ import io.github.eightbrows.navhud.core.view.WpStripLayout.TextLook
 import io.github.eightbrows.navhud.core.view.WpStripValues
 
 /**
- * 横並びの WP ボタン列（§6.4。いつも出す）。左から WP1, WP2…（左右にスクロール。core の WpStripLayout.items）。
+ * 横並びの WP ボタン列（いつも出す）。左から WP1, WP2…（左右にスクロール。core の WpStripLayout.items）。
  * WP の操作は FILE の WP タブ。WP リストがないときは空の列（高さは同じ）。
  * ボタンの幅は「見せる数」で決まる。次の WP が変わったら、それが中央に来るよう自動でスクロールする。
  * タップ = 到達済みの切替（到達済みは色反転、無効 WP はグレーで押せない）。長押し = その WP を地図の中心に（PAN）。
- * 次の WP は濃いマゼンタで不透明に塗り、枠はマゼンタ、文字は白の太字（20261216-D11。見た目の決まりは core の WpStripLayout.look）。
- * 文字はどのボタンも Tuning.WP_STRIP_TEXT_SP（20261216-D11 に 12sp の 1.15 倍。列とボタンの高さは同じ）。
+ * 次の WP は濃いマゼンタで不透明に塗り、枠はマゼンタ、文字は白の太字（見た目の決まりは core の WpStripLayout.look）。
+ * 文字はどのボタンも Tuning.WP_STRIP_TEXT_SP。
  */
 @Composable
 internal fun WpStrip(
@@ -54,7 +54,7 @@ internal fun WpStrip(
     onPanTo: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 組み直しの回数（開発者モードのログ。20261216-D06）
+    // 組み直しの回数（開発者モードのログ）
     SideEffect { RebuildCounts.wpStrip.incrementAndGet() }
     BoxWithConstraints(
         modifier

@@ -7,7 +7,7 @@ import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.settings.TravelMode
 
 /**
- * 移動のプリセットの名前と色（20261121-D05 で設定画面から移した。設定画面の帯と、メイン画面の上部バーの左で同じものを使う）
+ * 移動のプリセットの名前と色（設定画面の帯と、メイン画面の上部バーの左で同じものを使う）
  */
 
 /** 移動のプリセットの名前（自動車 / 歩行 / 航空機 / カスタム1〜3。英語は Car / Walk / Air / Custom 1〜3） */
@@ -23,7 +23,7 @@ internal fun presetName(m: TravelMode): String = stringResource(
     },
 )
 
-/** 移動のプリセットの色（20261121-D03。自動車 水色・歩行 緑・カスタム 紫。20261212-D08 から航空機 橙） */
+/** 移動のプリセットの色（自動車 水色・歩行 緑・カスタム 紫。航空機 橙） */
 internal fun presetColor(m: TravelMode): Color = when (m) {
     TravelMode.CAR -> HudColors.PresetCar
     TravelMode.WALK -> HudColors.PresetWalk

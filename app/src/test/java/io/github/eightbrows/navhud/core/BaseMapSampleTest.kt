@@ -24,13 +24,13 @@ import java.util.Locale
 import kotlin.math.hypot
 
 /**
- * 背景地図（§8）をサンプルの記録（track.csv）の場所で確かめる（レポート用）。結果は build/basemap/ に書き出す。
+ * 背景地図をサンプルの記録（track.csv）の場所で確かめる。結果は build/basemap/ に書き出す。
  * - 1 回の計算（画面に入る線・点を選び、画面の位置に直し、点を減らす）にかかる時間と、線・点の数:
  *   R1 100 km・25 km・2.5 km・250 m で、海岸線と県境だけ（初期値）と、全部のレイヤ
  * - 軌跡（実際に走った道）と海岸線・県境の近さ
  * track.csv は git 管理外なので、ファイルがなければスキップする。
  *
- * 20261213-D01: 調べ用（StudyTest。`gradlew test -Pstudy` のときだけ動く）
+ * 調べ用（StudyTest。`gradlew test -Pstudy` のときだけ動く）
  */
 @Category(StudyTest::class)
 class BaseMapSampleTest {

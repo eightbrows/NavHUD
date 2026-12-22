@@ -35,7 +35,7 @@ class HudViewportTest {
     private val viewport = HudViewport(rect, m, EarlierScreen.LIVE)
     private val replayViewport = HudViewport(rect, m, EarlierScreen.REPLAY)
     private val stepsM = RangeAuto.ALL_STEPS_KM.map { it * 1000 }
-    // 寸法は自機の位置「標準」（24dp）で測った値（既定は D01 から「高め」。§9）
+    // 寸法は自機の位置「標準」（24dp）で測った値（既定は「高め」）
     private val arc = NavSettings(displayMode = DisplayMode.ARC, ownshipPosition = OwnshipPosition.STANDARD)
     private val arcHigh = arc.copy(ownshipPosition = OwnshipPosition.HIGH)
     private val northUp = NavSettings(displayMode = DisplayMode.NORTH_UP, ownshipPosition = OwnshipPosition.STANDARD)
@@ -141,7 +141,7 @@ class HudViewportTest {
         assertTrue(viewport.separated(1_000.0, listOf(EN(0.0, 2_740.0), EN(0.0, 2_800.0)), 0.0, arc))
     }
 
-    /** D02 までの既定の AUTO（詳細の限度 100m・広域の限度 1km の段）で、自機から見た東 m・北 m の WP（順に）を置いて t 秒まで1秒ごとに進める。 */
+    /** 前の既定の AUTO（詳細の限度 100m・広域の限度 1km の段）で、自機から見た東 m・北 m の WP（順に）を置いて t 秒まで1秒ごとに進める。 */
     private fun autoRange(seconds: Int, vararg wps: EN, initialKm: Double = 1.0): Double {
         val lat0 = TestGeo.LAT0
         val lon0 = TestGeo.LON0
@@ -219,7 +219,7 @@ class HudViewportTest {
 
     @Test
     fun farWaypointGetsTheLargestStep() {
-        // いちばん広域の段（20261017-D02 から 200 km の段 = R1 100 km。前は 50 km の段）
+        // いちばん広域の段（200 km の段 = R1 100 km）
         assertEquals(stepsM.last(), auto(EN(0.0, 200_000.0), 0.0, arc), 0.0)
         assertEquals(stepsM.last(), auto(EN(0.0, -200_000.0), 0.0, northUp), 0.0)
     }
@@ -246,7 +246,7 @@ class HudViewportTest {
         val lat0 = TestGeo.LAT0
         val lon0 = TestGeo.LON0
         // AUTO の広域の限度は 20km の段（距離の判定と画面の判定の違いを見るため）
-        // 表示・使う段などは 20261024-D09 までの初期値（ARC・R1 25 km までの段）
+        // 表示・使う段などは前の初期値（ARC・R1 25 km までの段）
         val e = NavEngine(TestSettings.BEFORE_1025_D01.editPreset { it.copy(initialRangeKm = 1.0, autoMaxRangeKm = 20.0) }, sourceKind = SourceKind.LIVE)
         // 北へ 1.9km の WP。方位がないので北が上
         e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(1_900.0), lon0)))

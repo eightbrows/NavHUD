@@ -5,7 +5,7 @@ import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Fix
 
 /**
- * 前回最後にいた位置を、いつ覚え直すか（20261024-D04）。覚えた位置は、次に起動したときに位置が来るまでの地図の中心にする（NavState.idleCenter）。
+ * 前回最後にいた位置を、いつ覚え直すか。覚えた位置は、次に起動したときに位置が来るまでの地図の中心にする（NavState.idleCenter）。
  * 最初の Fix はすぐ覚え、そのあとは前に覚えてから minMs [ms]（Fix の時刻）たつか、minM [m] 動いたら覚え直す（書き込みを減らすため）。
  * Android に依存しない。
  */

@@ -7,7 +7,7 @@ import org.junit.Test
 import kotlin.math.sqrt
 
 /**
- * 設定画面の選ぶボタン（20261021-D01）: 初期値はテーマの色で塗り、選んでいる値は水色の太い枠と点。
+ * 設定画面の選ぶボタン: 初期値はテーマの色で塗り、選んでいる値は水色の太い枠と点。
  * 水色の印が、どのテーマの塗り・ふつうの枠・背景とも見分けられること
  */
 class SettingsSelectedMarkColorTest {

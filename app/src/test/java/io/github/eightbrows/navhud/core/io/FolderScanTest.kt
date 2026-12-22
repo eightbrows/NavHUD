@@ -11,7 +11,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 /**
- * 軌跡と WP を選ぶ画面の「フォルダ」（20261209-D07）: 下の階層を見ない・新しい順・100 件・種類の見分け・前のスキャンの使い回し・
+ * 軌跡と WP を選ぶ画面の「フォルダ」: 下の階層を見ない・新しい順・100 件・種類の見分け・前のスキャンの使い回し・
  * スキャンの結果を覚える形、zip の目次と meta.json だけを読むセッションの一覧
  */
 class FolderScanTest {

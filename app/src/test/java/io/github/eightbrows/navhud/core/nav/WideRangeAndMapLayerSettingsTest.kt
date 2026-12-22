@@ -9,8 +9,8 @@ import org.junit.Test
 import java.time.ZoneId
 
 /**
- * 20261017-D02: 縮尺の段 R1 50 km・100 km（ピンチ・＋/−・保存）。
- * 背景地図のレイヤの設定のテストは、20261018-D04 で設定の形を作り直したので MapItemSettingsTest に移した。
+ * 縮尺の段 R1 50 km・100 km（ピンチ・＋/−・保存）。
+ * 背景地図のレイヤの設定のテストは MapItemSettingsTest にある。
  */
 class WideRangeAndMapLayerSettingsTest {
 
@@ -27,7 +27,7 @@ class WideRangeAndMapLayerSettingsTest {
         // ＋ で 1 段詳細へ: R1 50 km
         assertEquals(100_000.0, e.zoomIn().rangeM, 0.0)
         assertEquals(50_000.0, e.zoomBy(1).rangeM, 0.0)
-        // 使う段が R1 25 km まで（20261024-D09 までの初期値）でも、ピンチなら R1 100 km（200 km の段）まで行ける（20261024-D04）。＋ / − は使う段だけ
+        // 使う段が R1 25 km まででも、ピンチなら R1 100 km（200 km の段）まで行ける。＋ / − は使う段だけ
         val d = NavEngine(io.github.eightbrows.navhud.core.TestSettings.BEFORE_1025_D01.editPreset { it.copy(initialRangeKm = 50.0, autoRange = false) }, ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY)
         assertEquals(50_000.0, d.zoomOut().rangeM, 0.0)
         assertEquals(200_000.0, d.zoomBy(-3).rangeM, 0.0)

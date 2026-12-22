@@ -47,7 +47,7 @@ import kotlinx.coroutines.delay
  * 左の列（軌跡の操作。数値の欄の下。縮尺の操作列とは逆の左側）。並びは core の MainLayout.trackControls:
  * LIVE は ⇄ LIVE だけ。REPLAY は上から ⇄ REPLAY、FILE（ファイルの画面を開く）、縦の再生位置のスライダー（残りの高さいっぱい。
  * 下が始まり、上が終わり。指を離したときにシークする。長押しからはコマ送り）、再生 / 一時停止（▶ / ❚❚、終わりは END）、
- * 倍速の ＋ / ×N / −（×1 / ×2 / ×5 / ×10 / ×30。端ではグレー。§6.7）。よく押す倍速のボタンを、指に近い一番下に置く。
+ * 倍速の ＋ / ×N / −（×1 / ×2 / ×5 / ×10 / ×30。端ではグレー）。よく押す倍速のボタンを、指に近い一番下に置く。
  * 不透明度はボタンの不透明度（設定。右の操作列と同じ）。
  */
 @Composable
@@ -62,12 +62,12 @@ internal fun TrackColumn(
     onSeek: (Long) -> Unit,
     /** スライダーのコマ送りを始めた（true）・終えた（false） */
     onSeekSteps: (Boolean) -> Unit,
-    /** REPLAY の自動停止の知らせ（20261216-D03）。知らせている間、再生ボタンが控えめに点滅する */
+    /** REPLAY の自動停止の知らせ。知らせている間、再生ボタンが控えめに点滅する */
     autoPause: AutoPauseNotice?,
     autoPauseSince: Long?,
     modifier: Modifier = Modifier,
 ) {
-    // 組み直しの回数（開発者モードのログ。20261216-D06）
+    // 組み直しの回数（開発者モードのログ）
     SideEffect { RebuildCounts.track.incrementAndGet() }
     val start = replay.startMs
     val end = replay.endMs
@@ -123,9 +123,9 @@ internal fun TrackColumn(
 /**
  * 縦の再生位置のスライダー: 下が始まり（0）、上が終わり（1）。つまみを上へ動かすと先へ進む。触った所へすぐ動き、
  * 指を離したら onRelease（最後に動かした所でシークする。core の SeekDrag）。幅いっぱいが触れる範囲（線は細く、つまみは大きめ）。
- * 指を動かしている間は、このスライダーを描き直すだけ（20261216-D08）: 指の位置は描くときに読むので、左の列もほかの部品も組み直さない。
+ * 指を動かしている間は、このスライダーを描き直すだけ: 指の位置は描くときに読むので、左の列もほかの部品も組み直さない。
  *
- * 長押し（pressMs。設定「コマ送りに入る長押しの時間」。待つ間に指が大きく動いたらふつうのドラッグ）してから動かすと、コマ送り（20261218-D02。core の SeekSteps）:
+ * 長押し（pressMs。設定「コマ送りに入る長押しの時間」。待つ間に指が大きく動いたらふつうのドラッグ）してから動かすと、コマ送り（core の SeekSteps）:
  * 8dp で stepMs（設定「コマ送りの秒数」）ずつ、コマが変わるたびに onSeek。つまみの近くを長押ししたら今の時刻から、離れた所なら触った所の時刻から始める。
  * その間はつまみと棒の色を変え（HudColors.SeekStep）、onSteps(true)〜onSteps(false) で知らせる（再生中なら時計を止めておく）
  */
@@ -168,7 +168,7 @@ private fun VerticalSeekBar(
     val off = HudColors.WpReached
     Canvas(
         modifier
-            // 自分の層: 指が動いて描き直すのは、このスライダーだけ（20261216-D08）
+            // 自分の層: 指が動いて描き直すのは、このスライダーだけ
             .graphicsLayer()
             // 「戻る」ジェスチャーを止める: スライダーの範囲だけ。Android が受け付けるのは片側の縦 200dp までなので、
             // 長いときはつまみを中心に 200dp（core の MainLayout.seekExclusion）
@@ -264,7 +264,7 @@ private fun VerticalSeekBar(
 }
 
 /**
- * 再生ボタン（20261216-D03）。再生中に画面が裏に回って一時停止になったとき、前に戻ってから一定の時間、控えめに点滅する
+ * 再生ボタン。再生中に画面が裏に回って一時停止になったとき、前に戻ってから一定の時間、控えめに点滅する
  * （core の AutoPauseNotice。数秒に 1 回、短く塗る）。光る・消えるの時計はこのボタンの中だけで数え、ここだけを描き直す（HUD は描き直さない）
  */
 @Composable

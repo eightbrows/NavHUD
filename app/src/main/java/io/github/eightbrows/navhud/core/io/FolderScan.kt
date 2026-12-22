@@ -3,14 +3,14 @@ package io.github.eightbrows.navhud.core.io
 import io.github.eightbrows.navhud.core.Tuning
 import java.time.ZoneId
 
-/** フォルダの中の 1 つ（20261209-D07）: 場所（URI の文字）・名前・大きさ [バイト]・更新日時 [epoch ms]・フォルダか */
+/** フォルダの中の 1 つ: 場所（URI の文字）・名前・大きさ [バイト]・更新日時 [epoch ms]・フォルダか */
 data class FolderDoc(val uri: String, val name: String, val size: Long, val modifiedMs: Long, val isDir: Boolean = false)
 
-/** ファイルの鍵（20261209-D07）: 場所・大きさ・更新日時。どれかが変わったら読み直す */
+/** ファイルの鍵: 場所・大きさ・更新日時。どれかが変わったら読み直す */
 data class FileStamp(val uri: String, val size: Long, val modifiedMs: Long)
 
 /**
- * フォルダの一覧の 1 行（20261209-D07。軌跡と WP を選ぶ画面）。軌跡は 1 セッション 1 行（zip に 2 つ入っていれば 2 行）。
+ * フォルダの一覧の 1 行（軌跡と WP を選ぶ画面）。軌跡は 1 セッション 1 行（zip に 2 つ入っていれば 2 行）。
  * entry は zip の中の track.csv の名前（zip でなければ null）、timeMs は軌跡の始まり（分からなければ null。画面は更新日時を出す）、
  * comment はセッションのコメント、count は WP の数
  */
@@ -28,7 +28,7 @@ data class ScanItem(
 }
 
 /**
- * フォルダのスキャンの結果（20261209-D07）: フォルダ（ツリーの URI の文字）・フォルダの名前・スキャンした日時・行（新しい順）・
+ * フォルダのスキャンの結果: フォルダ（ツリーの URI の文字）・フォルダの名前・スキャンした日時・行（新しい順）・
  * 見て違う種類だったファイル（次のスキャンで読み直さない）
  */
 data class FolderScanResult(
@@ -43,7 +43,7 @@ data class FolderScanResult(
 }
 
 /**
- * フォルダの一覧（20261209-D07。軌跡と WP を選ぶ画面の「フォルダ」）。フォルダの中だけを見る（下の階層は見ない）。
+ * フォルダの一覧（軌跡と WP を選ぶ画面の「フォルダ」）。フォルダの中だけを見る（下の階層は見ない）。
  * 軌跡は GpsLogger の zip と軌跡の CSV、WP は CSV と GPX（中身の見分けは FileKinds）。新しい順（更新日時）に max 行まで。
  * 前のスキャンで見たファイル（場所・大きさ・更新日時が同じ）は読み直さない。Android に依存しない
  */

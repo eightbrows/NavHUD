@@ -19,7 +19,7 @@ import java.io.OutputStream
 data class SavedRecord(val uri: Uri, val name: String)
 
 /**
- * 軌跡の記録のファイルを書く（20261216-D04。形は core の RecordCsv、決まりは core の TrackRecording）。
+ * 軌跡の記録のファイルを書く（形は core の RecordCsv、決まりは core の TrackRecording）。
  * 最初の点を書くときにファイルを作り（点がないまま止めたらファイルはできない）、1 点ごとに 1 行を書き足す
  * （書くたびに端末に渡すので、途中でアプリが落ちてもそこまで残る）。閉じるまで同じファイルを開いたままにする。
  *

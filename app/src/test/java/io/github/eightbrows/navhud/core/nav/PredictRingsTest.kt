@@ -27,9 +27,9 @@ import java.time.ZoneId
 import kotlin.math.sin
 
 /**
- * 20261209-D01: 予測の距離環（速さ × 時間の環）の計算・出さないとき・描く所・設定と保存・見た目だけ。
- * 20261209-D02: 半径に進み具合の係数を掛ける（出す / 出さないは掛ける前の速さ）
- * 20261209-D03: 枠は 10 本。ON の枠がなくても状態は出す（1 本残す環・次の WP の環のため。PredictKeepWpRingTest）
+ * 予測の距離環（速さ × 時間の環）の計算・出さないとき・描く所・設定と保存・見た目だけ。
+ * 半径に進み具合の係数を掛ける（出す / 出さないは掛ける前の速さ）
+ * 枠は 10 本。ON の枠がなくても状態は出す（1 本残す環・次の WP の環のため。PredictKeepWpRingTest）
  */
 class PredictRingsTest {
 
@@ -52,7 +52,7 @@ class PredictRingsTest {
 
     @Test
     fun defaults() {
-        // 全体はどのプリセットも ON（20261216-D11 に実機の設定にした。前は OFF）。10 本は 20261217-D01 から 3 つのプリセットで同じで、
+        // 全体はどのプリセットも ON。10 本は 3 つのプリセットで同じで、
         // 分の小さい順に 1・2・3・5・10・15・20・30・40・60 分、4 本目（5 分）と 5 本目（10 分）だけ ON
         assertTrue(PresetValues.CAR.predictRings)
         assertTrue(PresetValues.WALK.predictRings)
@@ -84,13 +84,13 @@ class PredictRingsTest {
         assertEquals(listOf(5, 10, 30), PredictRings.minutesToDraw(slots))
         val r = PredictRings.rings(true, slots, 2.0)!!
         assertEquals(listOf(PredictRingM(5, 600.0), PredictRingM(10, 1200.0), PredictRingM(30, 3600.0)), r.rings)
-        // 全体が OFF・速さがない・ETA が出ない速さ（0.5 m/s 未満）: 出さない。ON の枠がないときは環が空（20261209-D03）
+        // 全体が OFF・速さがない・ETA が出ない速さ（0.5 m/s 未満）: 出さない。ON の枠がないときは環が空
         assertNull(PredictRings.rings(false, slots, 2.0))
         assertNull(PredictRings.rings(true, slots, null))
         assertNull(PredictRings.rings(true, slots, 0.49))
         assertNotNull(PredictRings.rings(true, slots, 0.5))
         assertEquals(emptyList<PredictRingM>(), PredictRings.rings(true, slots.map { it.copy(on = false) }, 2.0)!!.rings)
-        // 20261209-D02: 進み具合の係数を半径に掛ける。出す / 出さないは掛ける前の速さで見る（0.5 m/s × 0.3 でも出す）
+        // 進み具合の係数を半径に掛ける。出す / 出さないは掛ける前の速さで見る（0.5 m/s × 0.3 でも出す）
         assertEquals(listOf(360.0, 720.0, 2160.0), PredictRings.rings(true, slots, 2.0, 0.6)!!.rings.map { it.radiusM })
         assertNotNull(PredictRings.rings(true, slots, 0.5, 0.3))
         assertNull(PredictRings.rings(true, slots, 0.49, 1.0))
@@ -104,7 +104,7 @@ class PredictRingsTest {
 
     @Test
     fun engineUsesTheEtaSpeed() {
-        // 東へ 1.5 m/s: ETA と同じ平均の速さ（歩行 60 秒。足りなければ 10 秒以上ある分）で、5・10 分の環（20261217-D01 から。前は 15 分も）。WP がなくても出す
+        // 東へ 1.5 m/s: ETA と同じ平均の速さ（歩行 60 秒。足りなければ 10 秒以上ある分）で、5・10 分の環。WP がなくても出す
         val e = engine()
         // 10 秒未満は ETA の速さがないので出さない
         assertNull(goEast(e, 5).predictRings)
@@ -112,13 +112,13 @@ class PredictRingsTest {
         val pr = st.predictRings!!
         assertEquals(1.5, pr.speedMps, 0.01)
         assertEquals(listOf(5, 10), pr.rings.map { it.minutes })
-        // 半径 = 速さ × 時間 × 進み具合の係数（歩行 0.8。20261209-D02）
+        // 半径 = 速さ × 時間 × 進み具合の係数（歩行 0.8）
         assertEquals(1.5 * 300 * 0.8, pr.rings[0].radiusM, 3.0)
         assertEquals(1.5 * 300, goEast(NavEngine(NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(predictRings = true, etaFactor = 1.0) }, zone, SourceKind.REPLAY), 30)
             .predictRings!!.rings[0].radiusM, 3.0)
         // 全体が OFF なら出さない
         assertNull(goEast(engine(on = false), 30).predictRings)
-        // 自動車: 5・10 分（20261216-D11 から。前は 30・60・120 分）
+        // 自動車: 5・10 分
         assertEquals(listOf(5, 10), goEast(engine(TravelMode.CAR), 30, 15.0).predictRings!!.rings.map { it.minutes })
         // PAN 中も出す
         val e2 = engine()
@@ -188,7 +188,7 @@ class PredictRingsTest {
     fun settingsSaving() {
         // 初期値のままなら保存しない（並びの印 predictRingOrder のほか）
         assertTrue(SettingsCodec.encode(NavSettings()).keys.none { "predictRing" in it && it != SettingsCodec.KEY_RING_ORDER })
-        // 変えた所: 全体 1・4 本目の ON と分で 3（全体は 20261216-D11 から初期値 ON なので OFF にする。4 本目は初期値 5 分・ON）
+        // 変えた所: 全体 1・4 本目の ON と分で 3（全体は初期値 ON なので OFF にする。4 本目は初期値 5 分・ON）
         val c = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { p ->
             p.copy(predictRings = false, predictRingSlots = p.predictRingSlots.mapIndexed { k, r -> if (k == 3) PredictRing(false, 40) else r })
         }

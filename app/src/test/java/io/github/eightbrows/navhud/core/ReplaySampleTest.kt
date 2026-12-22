@@ -16,7 +16,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * ステップ3: track.csv のリプレイで NavState を確かめる。
+ * track.csv のリプレイで NavState を確かめる。
  * track.csv は git 管理外なので、ファイルがなければスキップする。
  */
 class ReplaySampleTest {

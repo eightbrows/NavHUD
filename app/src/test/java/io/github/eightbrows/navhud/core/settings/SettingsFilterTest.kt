@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** 設定の絞り込み（20261212-D09）: タグ・状態・囲みの中・合わないとき・選び直すまで変わらない・最後の選びの覚え */
+/** 設定の絞り込み: タグ・状態・囲みの中・合わないとき・選び直すまで変わらない・最後の選びの覚え */
 class SettingsFilterTest {
 
     private val none = emptySet<SettingKey>()
@@ -22,7 +22,7 @@ class SettingsFilterTest {
     @Test
     fun buttonsAndTagRules() {
         assertEquals(listOf(SettingsTag.LOOK, SettingsTag.WP, SettingsTag.ALT, SettingsTag.PREDICT), SettingsFilter.TAG_BUTTONS.map { it.tag })
-        // 20261216-D11 に「試験・廃止予定」をなくした（当てはまる項目がなかった）
+        // 絞り込みに「試験・廃止予定」はない
         assertEquals(listOf(SettingsState.CHANGED, SettingsState.NEW), SettingsFilter.STATE_BUTTONS.map { it.state })
         val all = SettingsOutline.SECTIONS.flatMap { it.allItems }.toSet()
         for ((t, items) in SettingsFilter.TAG_ITEMS) {
@@ -39,7 +39,7 @@ class SettingsFilterTest {
         val wp = SettingsFilter.TAG_ITEMS.getValue(SettingsTag.WP)
         assertTrue(wp.containsAll(sec(SettingsSectionId.WP).allItems) && wp.containsAll(sec(SettingsSectionId.REACH).allItems))
         assertTrue(SettingKey.ALT_TAPE_WP in wp)
-        // 高度: 高度の表示の欄の全部（囲みの中も。20261216-D09 に標高プロファイルをなくした）
+        // 高度: 高度の表示の欄の全部（囲みの中も）
         val alt = SettingsFilter.TAG_ITEMS.getValue(SettingsTag.ALT)
         assertTrue(alt.containsAll(sec(SettingsSectionId.ALT).allItems.filter { it !in SettingsOutline.BOXES }))
         // 予測: 予測の欄の全部と進み具合の係数
@@ -57,7 +57,7 @@ class SettingsFilterTest {
         val shown = snap(tag(SettingsTag.LOOK))
         val secs = SettingsFilter.sections(shown)
         // 欄の並びは目次と同じ。見え方のほか、予測（文字の大きさ）・高度の表示（塗りの濃さ・目盛りと印の文字の大きさ）・
-        // 軌跡（読み込んだ軌跡の色・明るさ・太さと、通った跡の色・太さ。20261216-D04 から 5 つ）
+        // 軌跡（読み込んだ軌跡の色・明るさ・太さと、通った跡の色・太さ。5 つ）
         assertEquals(listOf(SettingsSectionId.PREDICT, SettingsSectionId.ALT, SettingsSectionId.TRACK, SettingsSectionId.LOOK), secs.map { it.id })
         assertEquals(
             listOf(SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS, SettingKey.TRACK_WIDTH, SettingKey.TRAIL_COLOR, SettingKey.TRAIL_WIDTH),
@@ -113,7 +113,7 @@ class SettingsFilterTest {
         assertEquals(setOf(SettingKey.UI_COLOR), SettingsFilter.changedItems(s.selectTravelMode(TravelMode.WALK), LanguageMode.SYSTEM, false))
         // 表示言語・開発者モードも、印と同じく変えた項目
         assertEquals(setOf(SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE), SettingsFilter.changedItems(NavSettings(), LanguageMode.ENGLISH, true))
-        // 名前に（廃止予定）が付いている項目はない（strings.xml。20261216-D11 に絞り込みのボタン「試験・廃止予定」もなくした）
+        // 名前に（廃止予定）が付いている項目はない（strings.xml）
         val deprecated = Regex("""<string name="([^"]+)">[^<]*廃止予定""").findAll(File("src/main/res/values-ja/strings.xml").readText()).map { it.groupValues[1] }.toList()
         assertEquals(emptyList<String>(), deprecated)
         // 新しい項目: NEW の項目だけ（開発者モードが OFF なら、開発者モードだけの項目は出さない）
@@ -123,7 +123,7 @@ class SettingsFilterTest {
         // 20261217-D01・20261218-D01 の 4 つ（速いときに自動縮尺の広域の上限を広域側にする）
         val d1216 = setOf(SettingKey.TRAIL_COLOR, SettingKey.TRACK_WIDTH, SettingKey.TRAIL_WIDTH, SettingKey.BACKGROUND_GPS) +
             setOf(SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC) +
-            // 20261219-D01: 巡航時の広域拡張の ON / OFF（とその囲み）・コマ送りの 2 つ
+            // 巡航時の広域拡張の ON / OFF（とその囲み）・コマ送りの 2 つ
             setOf(SettingKey.AUTO_WIDEN_GROUP, SettingKey.AUTO_WIDEN, SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC)
         assertEquals(alt3 + d1216 + SettingKey.DEV_MODE, snap(state(SettingsState.NEW), new = new))
         assertEquals(alt3 + d1216 + setOf(SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS), snap(state(SettingsState.NEW), new = new, dev = true))
@@ -179,7 +179,7 @@ class SettingsFilterTest {
         // 覚えがない・知らない名前は数値の表示
         assertEquals(SettingsView.Section(SettingsSectionId.NUMBERS), SettingsFilter.decode(null))
         assertEquals(SettingsView.Section(SettingsSectionId.NUMBERS), SettingsFilter.decode("#nothing"))
-        // 20261216-D11 になくした絞り込み「試験・廃止予定」を選んだ覚えは、エラーにせず、初めて開いたときと同じ欄（数値の表示）
+        // なくした絞り込み「試験・廃止予定」を選んだ覚えは、エラーにせず、初めて開いたときと同じ欄（数値の表示）
         assertEquals(SettingsView.Section(SettingsOutline.DEFAULT_SECTION), SettingsFilter.decode("@experimental"))
         assertEquals(SettingsView.Section(SettingsSectionId.NUMBERS), SettingsFilter.decode(" @experimental "))
         // 全部の選び方が行って戻る

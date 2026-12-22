@@ -11,7 +11,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /**
- * 設定ファイルの置き場所と一覧（SettingsFileDir と SettingsLibrary）を、前の版（20261213-D02）が書いたファイルと保存で確かめる。
+ * 設定ファイルの置き場所と一覧（SettingsFileDir と SettingsLibrary）を、前の版が書いたファイルと保存で確かめる。
  * 見本は src/test/resources/settings_d02（設定ファイル 10 個・使っている設定ファイル・自端末の設定の保存）。
  * 設定の係（ui の SettingsController）が呼ぶ順に呼び、ファイルを読んだ回数も数える
  */
@@ -77,7 +77,7 @@ class SettingsFilesStoreTest {
         assertEquals(10, before.size)
         val (b, lib) = open(root)
         val mineBefore = b.mine
-        // 書き直す前に読んだ値（予測の距離環は前の並びの保存として並べ直して読む。20261217-D01）
+        // 書き直す前に読んだ値（予測の距離環は前の並びの保存として並べ直して読む）
         val readBefore = before.keys.associateWith { n -> lib.settingsOf(n.removeSuffix(".json"), TravelMode.CAR) }
         val rows = lib.summary().rows
         assertEquals(11, rows.size)
@@ -92,17 +92,17 @@ class SettingsFilesStoreTest {
         }
         lib.switchTo(SettingsLibrary.MINE, TravelMode.CAR)
         lib.save(lib.settingsOf(SettingsLibrary.MINE, TravelMode.CAR))
-        // 20261216-D10: なくした予測の線の値（walk.predictLine。見本の 3 つのファイルにある）は、書き直したときに消える。
-        // 20261216-D11: 元が自動車のカスタムの 3 つ（予測の距離環 ON・文字 120%・WP の環 中点中心。見本の 2 つのファイルにある）は
+        // なくした予測の線の値（walk.predictLine。見本の 3 つのファイルにある）は、書き直したときに消える。
+        // 元が自動車のカスタムの 3 つ（予測の距離環 ON・文字 120%・WP の環 中点中心。見本の 2 つのファイルにある）は
         // 初期値と同じになり、書き直したときに消える（読んだ値は同じ）。
-        // 20261217-D01: 予測の距離環の並びの印と、並べ直した枠のうち新しい初期値と違う枠が増える。
+        // 予測の距離環の並びの印と、並べ直した枠のうち新しい初期値と違う枠が増える。
         // ほかの行は変えない（行の末尾のカンマは、最後の行が変わるので比べない）
         val gone = listOf(
             "    \"walk.predictLine\": \"true\",\n",
             "    \"custom1.predictRings\": \"true\",\n",
             "    \"custom1.predictTextPct\": \"120\",\n",
             "    \"custom1.wpRing\": \"MID\",\n",
-            // 20261217-D01: 航空機の手動の幅 200 m が初期値と同じになった（見本の 2 つのファイル）
+            // 航空機の手動の幅 200 m が初期値と同じになった（見本の 2 つのファイル）
             "    \"air.altTapeSpanM\": \"200\",\n",
         )
         val ringLine = Regex("""^\s*"([a-z0-9]+\.predictRing\d+(On|Min)|predictRingOrder)":.*$""")
@@ -168,7 +168,7 @@ class SettingsFilesStoreTest {
         assertEquals("空のコピー", added.name)
         val src = lib.file("f1797000003000")!!.doc
         val copy = lib.file(added.id)!!.doc
-        // 値は今の版の形で書き直す（20261217-D01 から予測の距離環の並びの印と並べ直した枠が増える）。読んだ値は同じ
+        // 値は今の版の形で書き直す（予測の距離環の並びの印と並べ直した枠が増える）。読んだ値は同じ
         assertEquals(src.copy(name = "空のコピー", source = copy.source, values = copy.values), copy)
         assertEquals(SettingsLibrary.settingsOf(src.values, TravelMode.CAR), SettingsLibrary.settingsOf(copy.values, TravelMode.CAR))
         assertEquals(SettingsCodec.RING_ORDER, copy.values[SettingsCodec.KEY_RING_ORDER])

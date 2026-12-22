@@ -1,10 +1,10 @@
 package io.github.eightbrows.navhud.core.io
 
 /**
- * 背景地図のレイヤ（§8）。番号はファイルに書く値で、tools/gm2basemap.ps1 と同じ。
+ * 背景地図のレイヤ。番号はファイルに書く値で、tools/gm2basemap.ps1 と同じ。
  * 線（1〜7・9。面は輪郭の線として入れる。26 = 空港の敷地は塗る面の輪）と点（20 = 空港、25 = 山頂）。元のデータは国土地理院「地球地図日本」第2.2版
- * （山頂は国土地理院「日本の主な山岳標高一覧（1003山）」（20261021-D02）、空港と空港の敷地は国土数値情報「空港データ」（C28、2020 年版。20261022-D01））。
- * 10（市街地）・21〜24（港・駅・ダムと堰の点・都市）は 20261020-D01、8（ダム・堰の線）は 20261020-D02 で入れなくなった
+ * （山頂は国土地理院「日本の主な山岳標高一覧（1003山）」、空港と空港の敷地は国土数値情報「空港データ」（C28、2020 年版））。
+ * 8（ダム・堰の線）・10（市街地）・21〜24（港・駅・ダムと堰の点・都市）は使わない番号
  * （番号は空けておく。古いファイルにあれば飛ばす）。
  */
 enum class MapLayer(val code: Int, val isPoint: Boolean = false) {
@@ -20,7 +20,7 @@ enum class MapLayer(val code: Int, val isPoint: Boolean = false) {
     PEAK(25, isPoint = true),
     AIRPORT_AREA(26),
 
-    /** 滑走路（OurAirports の runways.csv。両端を結ぶ 2 点の線。種類は RunwayKind。20261024-D04） */
+    /** 滑走路（OurAirports の runways.csv。両端を結ぶ 2 点の線。種類は RunwayKind） */
     RUNWAY(27);
 
     companion object {
@@ -57,7 +57,7 @@ object RoadKind {
 
 /**
  * 鉄道のレイヤの中の種類: 下位 4 ビットは地球地図の fco（2 = 複線、3 = 単線、0 = 不明）。
- * 新幹線の印は変換で付ける（データに新幹線の区分はない。新幹線の駅どうしを結ぶ、カーブの少ない道から見分ける。20261019-D02）。
+ * 新幹線の印は変換で付ける（データに新幹線の区分はない。新幹線の駅どうしを結ぶ、カーブの少ない道から見分ける）。
  */
 object RailKind {
     /** 新幹線 */
@@ -69,10 +69,10 @@ object RailKind {
 }
 
 /**
- * 空港のレイヤの中の種類（20261022-D01。20261023-D01 で OURAIRPORTS を足した）: LARGE（0x01）が大きい空港の印（いちばん長い滑走路が
+ * 空港のレイヤの中の種類: LARGE（0x01）が大きい空港の印（いちばん長い滑走路が
  * 2,000 m 以上。ないのは小 = 600 m 以上 2,000 m 未満。600 m 未満と長さの分からない飛行場はファイルに入れない。変換で決める。仮）。
  * OURAIRPORTS（0x02）は国土数値情報になく OurAirports だけにある飛行場（主に自衛隊・米軍。敷地の面はない）。
- * 点の名前は ICAO の略号（OurAirports から。20261023-D01 からどの空港にも付いている）
+ * 点の名前は ICAO の略号（OurAirports から。どの空港にも付いている）
  */
 object AirportKind {
     const val LARGE = 0x01
@@ -84,9 +84,9 @@ object AirportKind {
 }
 
 /**
- * 滑走路のレイヤの中の種類（20261024-D04）: 下の 2 ビットがその滑走路の空港の種類（AirportKind の LARGE・OURAIRPORTS と同じ）、
+ * 滑走路のレイヤの中の種類: 下の 2 ビットがその滑走路の空港の種類（AirportKind の LARGE・OURAIRPORTS と同じ）、
  * その上の 5 ビットが幅の段（幅 [m] ÷ WIDTH_STEP_M を四捨五入。0 は幅が分からない）、いちばん上の ESTIMATED（0x80）が「推定した滑走路」の印
- * （両端の座標がないので、標点・長さ・向きから両端を推定した。20261024-D06。描き方は同じ）。変換（tools/gm2basemap.ps1）で決める
+ * （両端の座標がないので、標点・長さ・向きから両端を推定した。描き方は同じ）。変換（tools/gm2basemap.ps1）で決める
  */
 object RunwayKind {
     const val AIRPORT_MASK = 0x03
@@ -102,8 +102,8 @@ object RunwayKind {
 }
 
 /**
- * 山頂のレイヤの中の種類（20261021-D02）: 下の 7 ビットが標高 ÷ 50 m（切り捨て）、LANDMARK（0x80）が「目印になる山」の印。
- * 目印になる山は変換で決める（標高 800 m 以上、かつ孤立度 = 一覧の中で自分より高い山頂までの距離が 10 km 以上。20261021-D03 で 15 km から変えた。仮。tools/gm2basemap.ps1）
+ * 山頂のレイヤの中の種類: 下の 7 ビットが標高 ÷ 50 m（切り捨て）、LANDMARK（0x80）が「目印になる山」の印。
+ * 目印になる山は変換で決める（標高 800 m 以上、かつ孤立度 = 一覧の中で自分より高い山頂までの距離が 10 km 以上。仮。tools/gm2basemap.ps1）
  */
 object PeakKind {
     const val LANDMARK = 0x80
@@ -249,10 +249,10 @@ class BaseMap(levels: List<MapLevel>, val points: List<MapPoint> = emptyList()) 
 }
 
 /**
- * 背景地図のファイル（assets/basemap.bin）の読み込み（書くのは tools/gm2basemap.ps1）。形は tools/gm2basemap.ps1 の先頭の説明と SPEC.md §8 のとおり。
+ * 背景地図のファイル（assets/basemap.bin）の読み込み（書くのは tools/gm2basemap.ps1）。形は tools/gm2basemap.ps1 の先頭の説明のとおり。
  * - 版 2: 段ごとに、レイヤごとのかたまり（見出しに線の数とバイト数）。線ごとにレイヤの中の種類、範囲は前の線からの差と幅。点（名前つき）。
  *   かたまりの中身は、使うときに読む（[BaseMap.preload]）。読むのはかたまりの見出しと点だけなので、すぐ終わる。
- * - 版 1（20261017-D01）は読まない（20261213-D01 から。アプリに入れたファイルは版 2 だけ）。
+ * - 版 1は読まない（アプリに入れたファイルは版 2 だけ）。
  * 点の座標は zigzag varint（1 点目は範囲の最小からの差、2 点目からは前の点からの差）。
  */
 object BaseMapFile {

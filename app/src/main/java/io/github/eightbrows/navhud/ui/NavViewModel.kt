@@ -49,7 +49,7 @@ import java.time.ZoneId
 /**
  * 画面の元になるもの。NavState を StateFlow で公開する。LIVE は GPS（フォアグラウンドサービス）、REPLAY は track.csv。
  * 仕事は係に分ける: 再生（replay）・WP（waypoints）・設定（settings）・軌跡と WP を選ぶ画面（picker）。
- * ここに残すのは LIVE と INPUT の切り替え、時計の tick、位置のサービスと通知の状態、軌跡の記録（20261216-D04）、地図の操作（縮尺・PAN）
+ * ここに残すのは LIVE と INPUT の切り替え、時計の tick、位置のサービスと通知の状態、軌跡の記録、地図の操作（縮尺・PAN）
  */
 class NavViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -84,7 +84,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     private var panJob: Job? = null
 
-    /** 画面が前にあるか・裏に回ったあとも位置を取り続けるか（20261216-D03。core の BackgroundGps） */
+    /** 画面が前にあるか・裏に回ったあとも位置を取り続けるか（core の BackgroundGps） */
     private val gpsKeep = BackgroundGps()
 
     /** 裏で位置を取る時間が終わったら止めるタイマー */
@@ -96,7 +96,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     /** 時計の tick（画面が前にある間だけ。core の TickLoop） */
     private val ticks = TickLoop(TICK_MS)
 
-    /** 軌跡の記録の決まり（20261216-D04。core の TrackRecording）と、書くファイル */
+    /** 軌跡の記録の決まり（core の TrackRecording）と、書くファイル */
     val recording = TrackRecording()
     private val recFile = TrackRecordFile(app)
 
@@ -130,7 +130,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         replay.openPrevious()
         waypoints.openPrevious()
         // LIVE: サービスが受け取った GPS の Fix
-        // 裏に回ったあとも位置を取っている間（20261216-D03）に届いた位置も、今までどおり計算に入れる（画面は裏の間は読まない）。
+        // 裏に回ったあとも位置を取っている間に届いた位置も、今までどおり計算に入れる（画面は裏の間は読まない）。
         // 時間を過ぎていたら（裏の間はタイマーが遅れることがあるので、位置が来るたびにも見る）、ここで止める
         core.scope.launch {
             LiveLocationBus.fixes.collect {
@@ -176,7 +176,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         if (LiveLocationBus.closeListener === onClose) LiveLocationBus.closeListener = null
     }
 
-    // ---- LIVE（§6.8） ----
+    // ---- LIVE ----
 
     /** 今の「現在時刻」。LIVE は端末の時刻、REPLAY は軌跡の時刻（軌跡がなければ null）。 */
     private fun nowMs(): Long? = if (core.kind == SourceKind.LIVE) LiveClock.nowMs() else replay.nowMs()
@@ -204,8 +204,8 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * 画面が裏に回った（onStop。画面を消したときも）。裏の間は tick も止める。REPLAY は一時停止にする（再生していたら、戻ったときに知らせる）。
-     * LIVE の位置のサービスは、設定の「裏に回ったあとも位置を取る時間」だけ続けてから止める（20261216-D03。0 はすぐ止める。
-     * 無制限（20261216-D04）は止めない）。closing（「戻る」で閉じた）は待たずにすぐ止める。止めるとき記録中なら、止めて保存する
+     * LIVE の位置のサービスは、設定の「裏に回ったあとも位置を取る時間」だけ続けてから止める（0 はすぐ止める。
+     * 無制限は止めない）。closing（「戻る」で閉じた）は待たずにすぐ止める。止めるとき記録中なら、止めて保存する
      */
     fun onBackground(closing: Boolean = false) {
         ticks.stop()
@@ -292,7 +292,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         if (cause == CloseCause.EXIT) _exit.tryEmit(Unit)
     }
 
-    // ---- 軌跡の記録（20261216-D04） ----
+    // ---- 軌跡の記録 ----
 
     /** 記録を始める（記録のボタンの一覧の「記録を開始」。LIVE のときだけ） */
     private fun startRecording() {
@@ -376,7 +376,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
         restartPanTimer()
     }
 
-    /** ピンチ（§6.12）: steps 段だけ ＋（正）か −（負）を押したのと同じ。 */
+    /** ピンチ: steps 段だけ ＋（正）か −（負）を押したのと同じ。 */
     fun zoomBy(steps: Int) {
         if (steps == 0) return
         core.publish(core.engine.zoomBy(steps))

@@ -19,7 +19,7 @@ import org.junit.Test
 import java.time.ZoneId
 
 /**
- * 地図の 2 本指のタップ（20261024-D09）: − を 1 回押したのと同じ。いちばん広域の段では何もしない。
+ * 地図の 2 本指のタップ: − を 1 回押したのと同じ。いちばん広域の段では何もしない。
  * タップの見分け方は core.view.TwoFingerTap（指がちょうど 2 本・どちらもほとんど動かない・300 ms 以内・ピンチで段が動いていない）。
  */
 class TwoFingerTapZoomTest {

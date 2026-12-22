@@ -59,7 +59,7 @@ object LiveLocationBus {
 
     private val _notice = MutableStateFlow(GpsNoticeState())
 
-    /** 通知に出す状態（20261216-D04。画面（NavViewModel）が決め、サービスが通知の文にする） */
+    /** 通知に出す状態（画面（NavViewModel）が決め、サービスが通知の文にする） */
     val notice: StateFlow<GpsNoticeState> = _notice.asStateFlow()
 
     fun setNotice(state: GpsNoticeState) {
@@ -67,7 +67,7 @@ object LiveLocationBus {
     }
 
     /**
-     * アプリを閉じる知らせを受ける所（20261216-D04。画面（NavViewModel）が付ける）: 最近のアプリの一覧から消した・通知の「終了」。
+     * アプリを閉じる知らせを受ける所（画面（NavViewModel）が付ける）: 最近のアプリの一覧から消した・通知の「終了」。
      * サービスの画面のスレッドから、その場で呼ぶ（記録を止めて保存するのを、プロセスが終わる前に済ませる）
      */
     @Volatile
@@ -78,7 +78,7 @@ object LiveLocationBus {
     }
 }
 
-/** アプリを閉じる知らせの元（20261216-D04） */
+/** アプリを閉じる知らせの元 */
 enum class CloseCause {
     /** 最近のアプリの一覧から消した */
     TASK_REMOVED,
@@ -88,12 +88,12 @@ enum class CloseCause {
 }
 
 /**
- * 位置の取得をするフォアグラウンドサービス（§6.8）。通知は位置を取っている間ずっと出す（20261216-D04）。20261216-D06 から上段は位置取得
+ * 位置の取得をするフォアグラウンドサービス。通知は位置を取っている間ずっと出す。上段は位置取得
  * （「位置取得中 ・ アプリ終了まで」「位置取得中 ・ あと 4:45 で取得停止」）、下段は記録（記録なし・記録中・一時停止中）
  * （決まりは core の GpsNotice.lines、状態は LiveLocationBus.notice）。通知の「終了」で、「戻る」2 回と同じようにアプリを閉じる
  * （記録を止めて保存し、位置のサービスと GPS を止め、画面を閉じる。NavViewModel）。通知を押すとアプリに戻る。
  * 画面が前面にあるときに始める（MainActivity の onStart。裏からは始めない）。画面が裏に回ったら、設定の「裏に回ったあとも位置を取る時間」
- * だけ続けてから止める（20261216-D03。NavViewModel と core の BackgroundGps）。最近のアプリの一覧から消したときは、すぐ止める（onTaskRemoved）。
+ * だけ続けてから止める（NavViewModel と core の BackgroundGps）。最近のアプリの一覧から消したときは、すぐ止める（onTaskRemoved）。
  * 裏で続けるのは、前にあるときに始めたフォアグラウンドサービス（位置の種類）なので、バックグラウンドの位置の権限は要らない
  */
 class NavLocationService : Service() {
@@ -122,7 +122,7 @@ class NavLocationService : Service() {
         if (gpsJob == null) {
             gpsJob = scope.launch {
                 LiveGpsSource(this@NavLocationService, LiveLocationBus::setGpsEnabled).fixes
-                    // 海抜高度（AltitudeConverter。API 34 以上。ファイルを読むので IO のスレッドで。20261025-D07）
+                    // 海抜高度（AltitudeConverter。API 34 以上。ファイルを読むので IO のスレッドで）
                     .map { MslAltitude.withMsl(this@NavLocationService, it) }
                     .flowOn(Dispatchers.IO)
                     .catch { stopSelf() }
@@ -158,7 +158,7 @@ class NavLocationService : Service() {
     }
 
     private fun notification(st: GpsNoticeState): Notification {
-        // 文字は選んだ言語で（§6.11）。言語を変えたあとは、画面が onStart でもう一度 start() を呼ぶので、ここで作り直される
+        // 文字は選んだ言語で。言語を変えたあとは、画面が onStart でもう一度 start() を呼ぶので、ここで作り直される
         val text = AppLanguage.localized(this)
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
@@ -176,7 +176,7 @@ class NavLocationService : Service() {
             Intent(this, NavLocationService::class.java).setAction(ACTION_EXIT),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        // 上段は位置取得、下段は記録（20261216-D06。決まりは core の GpsNotice.lines。記録の時間は出さない）
+        // 上段は位置取得、下段は記録（決まりは core の GpsNotice.lines。記録の時間は出さない）
         val lines = GpsNotice.lines(st, SystemClock.elapsedRealtime())
         val top = when (val t = lines.top) {
             GpsNoticeTop.UntilExit -> text.getString(R.string.notif_top_until_exit)
@@ -206,7 +206,7 @@ class NavLocationService : Service() {
         private const val CHANNEL_ID = "running"
         private const val NOTIFICATION_ID = 1
 
-        /** 通知の「終了」（20261216-D04） */
+        /** 通知の「終了」 */
         private const val ACTION_EXIT = "io.github.eightbrows.navhud.action.EXIT"
 
         fun start(context: Context) {

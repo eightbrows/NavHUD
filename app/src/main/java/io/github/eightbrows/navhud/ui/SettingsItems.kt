@@ -236,7 +236,7 @@ private fun ItemScope.RangeItems() {
             isOn = { it == hi }, isDefault = { abs(it - def.activePreset.autoMaxRangeKm) < 1e-9 },
             defaultText = r1Label(def.activePreset.autoMaxRangeKm * 1000), changed = changed,
         ) { km -> onPreset { it.copy(autoMaxRangeKm = km) } }
-        // 巡航時の広域拡張の囲みの中（20261217-D01。ON / OFF は 20261219-D01）: 広域を広げる速さ（5〜300 km/h の決まった値）・広げる段数（1〜3）・
+        // 巡航時の広域拡張の囲みの中: 広域を広げる速さ（5〜300 km/h の決まった値）・広げる段数（1〜3）・
         // 広げるまでの時間・戻すまでの時間（5〜60 秒、5 秒刻み）。OFF のとき薄くするのは SettingsScreen
         SettingKey.AUTO_WIDEN -> Toggle(
             title(), s.activePreset.autoWiden, note = stringResource(R.string.auto_widen_note), default = def.activePreset.autoWiden, changed = changed,
@@ -283,7 +283,7 @@ private fun ItemScope.RangeItems() {
     }
 }
 
-/** 再生（20261219-D01）: シークバーの長押しからのコマ送り */
+/** 再生: シークバーの長押しからのコマ送り */
 @Composable
 private fun ItemScope.ReplayItems() {
     when (key) {
@@ -578,7 +578,7 @@ private fun ItemScope.TrackItems() {
             default = def.activePreset.trackSmoothM,
             changed = changed,
         ) { v -> onPreset { it.copy(trackSmoothM = v) } }
-        // 読み込んだ軌跡の色・明るさ（20261216-D04 に見え方の欄から移した）・太さ、通った跡の色・太さ。色は 2 つとも同じ一覧
+        // 読み込んだ軌跡の色・明るさ・太さ、通った跡の色・太さ。色は 2 つとも同じ一覧
         SettingKey.TRACK_COLOR -> Choice(
             title(), trackColorChoices(), s.trackColor, note = stringResource(R.string.track_color_note), default = def.trackColor, changed = changed,
         ) { v -> onChange { it.copy(trackColor = v) } }
@@ -600,7 +600,7 @@ private fun ItemScope.TrackItems() {
 }
 
 /**
- * 軌跡の線の色の一覧（20261216-D04。読み込んだ軌跡と通った跡で同じ）: 地図の色（薄い）・白・黄・シアン・緑・琥珀・オレンジ・青・ラベンダー
+ * 軌跡の線の色の一覧（読み込んだ軌跡と通った跡で同じ）: 地図の色（薄い）・白・黄・シアン・緑・琥珀・オレンジ・青・ラベンダー
  * （TrackColor の並び）
  */
 @Composable
@@ -678,7 +678,7 @@ private fun ItemScope.PositionItems() {
             note = stringResource(R.string.max_gps_acc_note), defaultText = meters(def.maxGpsAccM), changed = changed,
         ) { d -> onChange { it.copy(maxGpsAccM = stepChoice(NavSettings.MAX_GPS_ACC_CHOICES_M, it.maxGpsAccM, d)) } }
         // 決まった値から選ぶ: 3 / 5 / 10 / 15 / 20 / 30 / 60 / 120 秒
-        // 裏に回ったあとも位置を取る時間（20261216-D03）: しない / 1 分 / 2 分 / 5 分 / 10 分
+        // 裏に回ったあとも位置を取る時間: しない / 1 分 / 2 分 / 5 分 / 10 分
         SettingKey.BACKGROUND_GPS -> Choice(
             title(),
             NavSettings.BACKGROUND_GPS_CHOICES_SEC.map {

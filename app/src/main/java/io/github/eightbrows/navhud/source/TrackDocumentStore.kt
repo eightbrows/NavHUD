@@ -39,7 +39,7 @@ sealed interface OpenedTrack {
 }
 
 /**
- * リプレイ用のファイル（track.csv か GpsLogger の zip）の覚えと読み込み（§6.7）。
+ * リプレイ用のファイル（track.csv か GpsLogger の zip）の覚えと読み込み。
  * ACTION_OPEN_DOCUMENT で選んだ URI の読み取り権限を永続化し、次回の起動で再利用する。
  * zip のときは、選んだセッション（zip の中の track.csv の名前）も覚える。
  */

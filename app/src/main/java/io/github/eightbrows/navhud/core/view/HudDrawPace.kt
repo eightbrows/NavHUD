@@ -3,7 +3,7 @@ package io.github.eightbrows.navhud.core.view
 import io.github.eightbrows.navhud.core.Tuning
 
 /**
- * 速い再生のとき、HUD に出す値を選ぶ（20261216-D07。20261216-A01 の G3 の案 a）。
+ * 速い再生のとき、HUD に出す値を選ぶ。
  * 速い再生（×2 以上で再生中）は、HUD を描き直す回数を 1 秒に Tuning.FAST_REPLAY_DRAWS_PER_SEC 回までにする:
  * 前に出した値に替えてから間隔（intervalMs）がたっていなければ、前に出した値のまま。たっていれば最新の値にする。
  * 待っている間に新しい値が来なくても、呼ぶ側が waitMs だけ待ってもう一度 pick すれば、最新の値になる（最後の点も描く）。

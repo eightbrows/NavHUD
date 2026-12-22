@@ -138,7 +138,7 @@ fun TrackPickerSheet(
             Modifier.fillMaxWidth().fillMaxHeight(0.96f).padding(horizontal = 16.dp).padding(bottom = 12.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            // 見出し: 右に「読み込む」と「閉じる」（20261214-D01 から「読み込む」はここ。前は中央のブロックの上の行）
+            // 見出し: 右に「読み込む」と「閉じる」（「読み込む」はここ）
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(14.dp).background(dot, CircleShape))
                 Text(stringResource(R.string.picker_title), style = HudText.title, modifier = Modifier.weight(1f))
@@ -299,7 +299,7 @@ private fun PreviewCanvas(pv: PreviewUi, show: PreviewShow) {
 
 /**
  * 中央のブロック: 今の選択の 2 行（左に ✕、軌跡：… ／ WP：…。ファイル名だけを折り返して全部。
- * 「なし」なら ✕ を出さず「（なし）」）と、右に ☆ / ★。「読み込む」は見出しの行（20261214-D01 から。前はこのブロックの上の行）
+ * 「なし」なら ✕ を出さず「（なし）」）と、右に ☆ / ★。「読み込む」は見出しの行
  */
 @Composable
 private fun SelectionBox(p: TrackPickerUi, actions: PickerActions) {

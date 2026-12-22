@@ -99,7 +99,7 @@ class HudDrawSampleTest {
                             val stScene = scene(st, m, map, lang, cache)
                             HudDrawRecorder(density) {}.drawHud(stScene, density, 1f, 11f, 11f, 50, drawCache)
                             val sc = scene(t, m, map, lang, cache)
-                            // 20261216-D02: 0.5 秒あとの tick は、画面に出る値が同じなら出さず（NavCore.publishTick）、HUD に使う値が同じなら
+                            // 0.5 秒あとの tick は、画面に出る値が同じなら出さず（NavCore.publishTick）、HUD に使う値が同じなら
                             // 前の HudScene のまま描き直さない（HudCanvas）。そのときに画面に残る HUD が、毎回出して描き直したもの（sc）と同じ
                             val shown = if (ShownKeys.screen(t) == ShownKeys.screen(st)) st.also { kept[0]++ } else t
                             val shownScene = if (ShownKeys.hud(shown) == ShownKeys.hud(st)) stScene.also { kept[1]++ } else sc

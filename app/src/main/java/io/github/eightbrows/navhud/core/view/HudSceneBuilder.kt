@@ -21,7 +21,7 @@ import kotlin.math.hypot
 
 /**
  * NavState と描画領域から、Canvas が描くもの（HudScene）を座標つきで作る。Android に依存しない。
- * ARC（§6.2）と North Up（§6.3）をここで作り分ける。
+ * ARCと North Upをここで作り分ける。
  */
 object HudSceneBuilder {
 
@@ -40,7 +40,7 @@ object HudSceneBuilder {
         numberBands: List<ClosedFloatingPointRange<Float>> = emptyList(),
         buttonBoxes: List<HudRect> = emptyList(),
         /**
-         * 背景地図（§8）。null なら描かない。線は設定（NavSettings.baseMap）が OFF なら描かない。描く線は NavSettings.mapItems。
+         * 背景地図。null なら描かない。線は設定（NavSettings.baseMap）が OFF なら描かない。描く線は NavSettings.mapItems。
          * ランドマーク（空港・山頂の記号。NavSettings.landmarks）は baseMap によらず描く
          */
         baseMap: BaseMap? = null,
@@ -113,7 +113,7 @@ object HudSceneBuilder {
         // テープ（と V/S のバー）と中央の枠は別の箱（テープは細く画面の右端、中央の枠は左へ張り出す）。目盛りのラベルは操作列のボタンにかけない
         val altTape = AltTapeBuilder.build(state, rect, reserved, numberBands, m, avoid = buttonBoxes)
         val tapeBoxes = altTape?.let { t -> AltTapeBuilder.keepOut(t, m.density).map(::boxOf) }.orEmpty()
-        // 高度の印の箱: 次の WP の文字だけが避ける（20261214-D02）
+        // 高度の印の箱: 次の WP の文字だけが避ける
         val altMarkBoxes = altTape?.let { t -> AltTapeBuilder.markBoxes(t, m).map(::boxOf) }.orEmpty()
         // 数値の表示・ボタン類の範囲（WP の名前・矢印の文字も重ねない）
         val keepOut = numberBands.map { Box(P(rect.centerX, (it.start + it.endInclusive) / 2), rect.width / 2, (it.endInclusive - it.start) / 2) } +
@@ -123,7 +123,7 @@ object HudSceneBuilder {
             labels.removeAll { l -> !l.small && keepOut.any { it.overlaps(labelBox(l, m)) } }
         }
 
-        // 距離環の数字は、数値・ボタン・WP の文字・方位の文字と重なっても消さない（§6.1）。
+        // 距離環の数字は、数値・ボタン・WP の文字・方位の文字と重なっても消さない。
         // ただし右の操作列のボタンにかかるものは書かない（ボタンの裏に隠れて読めないので）
         if (sideButtons.isNotEmpty()) {
             val sp = ringSp(s)
@@ -428,7 +428,7 @@ object HudSceneBuilder {
 
     /**
      * 文字が見える範囲: targetFrame の下端だけを WP ボタン列の上端（下に重ねた表示の上端）にしたもの。上は数値の下端、
-     * 左右は描画の枠（左に重ねた操作があればその右）、操作列のある高さの範囲は操作列の左。次の WP の文字はここに必ず入れる（§6.1）。
+     * 左右は描画の枠（左に重ねた操作があればその右）、操作列のある高さの範囲は操作列の左。次の WP の文字はここに必ず入れる。
      */
     /**
      * 高度の表示が ON のときの画面外の矢印・文字の枠: 右の縁をテープ（と V/S のバー）の左に。OFF ならそのまま。
@@ -612,10 +612,10 @@ object HudSceneBuilder {
     fun predictSp(s: NavSettings): Float = ringSp(s) * s.activePreset.predictTextPct / 100f
 
     /**
-     * 軌跡（§6.7）。REPLAY はトラック全体を暗い細線、再生済みの部分（今の Fix まで）をテーマの薄い色で重ねる。
+     * 軌跡。REPLAY はトラック全体を暗い細線、再生済みの部分（今の Fix まで）をテーマの薄い色で重ねる。
      * LIVE は起動してからの軌跡を細線で。どちらも最後は自機の位置につなぐ。
-     * 線の太さは、それぞれの太さに設定の倍率を掛ける（初期値 100% は今までの太さ）: トラック全体は「読み込んだ軌跡の太さ」（trackWidthPct）、
-     * 再生済みの部分と LIVE の軌跡は「通った跡の太さ」（trailWidthPct。20261216-D04。D03 は 3 本とも 1 つの倍率）
+     * 線の太さは、それぞれの太さに設定の倍率を掛ける（100% は決まった太さのまま）: トラック全体は「読み込んだ軌跡の太さ」（trackWidthPct）、
+     * 再生済みの部分と LIVE の軌跡は「通った跡の太さ」（trailWidthPct）
      */
     private fun buildTrails(state: NavState, proj: HudProjection, ref: Pair<Double, Double>?, ownAt: P?, cache: HudSceneCache?, rect: HudRect): List<Polyline> {
         val (refLat, refLon) = ref ?: return emptyList()
@@ -628,7 +628,7 @@ object HudSceneBuilder {
         val trailPct = state.settings.trailWidthPct
         fun width(dp: Float, pct: Int) = if (pct == 100) dp else dp * pct / 100f
         if (replay && points.size >= 2) {
-            // REPLAY の読み込んだ軌跡（20261216-D07）: 平面の座標（TrackPlane）は、軌跡・縮尺・画面の大きさ・基準点が変わったときだけ作る。
+            // REPLAY の読み込んだ軌跡: 平面の座標（TrackPlane）は、軌跡・縮尺・画面の大きさ・基準点が変わったときだけ作る。
             // 画面に置くのは平行移動と回転だけ（TrackPlane.View）。基準点は作ったときの地図の基準の地点
             fun makePlane(): TrackPlane {
                 RebuildCounts.trails.incrementAndGet()
@@ -674,7 +674,7 @@ object HudSceneBuilder {
         numberBoxes: List<Box> = emptyList(),
         visibleFrame: TargetFrame = TargetFrame(drawFrame, null),
         wpMinutesFormat: String = "%d min",
-        /** 高度の印の箱（次の WP の文字はここを避ける。20261214-D02） */
+        /** 高度の印の箱（次の WP の文字はここを避ける） */
         altMarks: List<Box> = emptyList(),
     ): Pair<List<WpMark>, List<EdgeArrow>> {
         // ref: 地図の基準の地点（通常は自機、PAN は PAN の中心、位置がまだないときは前回の位置か皇居）。矢印の距離は自機から。
@@ -690,7 +690,7 @@ object HudSceneBuilder {
         val shown = visibleWaypoints(wps, next, state.settings.hudWpCount)
 
         // 描く WP どうしを登録順に結ぶ。無効 WP に触れる区間はグレーの破線、到達済みへの区間は暗めの実線、
-        // ほかは WP の色（地図ではマゼンタ）の細い細かい破線（20261214-D01。前は実線）
+        // ほかは WP の色（地図ではマゼンタ）の細い細かい破線
         for ((i, j) in shown.zipWithNext()) {
             val a = wps[i]
             val b = wps[j]
@@ -726,7 +726,7 @@ object HudSceneBuilder {
         // 文字: 次の WP は 距離・名前・方位 の3行（画面内でも矢印でも同じ）、ほかは名前だけ。重ねた数値の表示・ボタン類と重なるなら出さない。
         // ただし次の WP の文字は消さない: 置ける所がなければ基準の位置（印の上）に重ねて出し、見える範囲（visibleFrame）に寄せる。
         // 矢印を出す次の WP（重ねた表示の下・描画の枠の外）は、矢印の文字で出す
-        // 次の WP の文字は、高度の印がある高さの範囲も避ける（avoidAltMarks。置ける所がなければ印と重なる。20261214-D02）
+        // 次の WP の文字は、高度の印がある高さの範囲も避ける（avoidAltMarks。置ける所がなければ印と重なる）
         // 文字どうしが重なるなら、次の WP の文字を残し、ほかはルートの順に先に置いた文字を残す（もう一方は印と線だけ）。
         // 重なりは行数分の高さの箱で判定する
         fun linesOf(i: Int) = if (i == next) listOfNotNull(nextMinutes, nextDistance, wps[i].name, nextBearing) else listOf(wps[i].name)
@@ -741,7 +741,7 @@ object HudSceneBuilder {
                 i == next && seen.contains(pts[i]) -> {
                     val at = keepVisible(wpTextBox(lines, placed ?: wpLinesAbove(lines, pts[i], m), m), visibleFrame)
                     // ずらすときは、自分の印（ひし形）にもかけない。避ける大きさは次の WP の ◇ の線の外の端
-                    // （半径 Tuning.WP_NEXT_MARK_DP ＋ 太い線の半分。20261217-D01。前は pointerSize × 0.6 = 8.4dp で線の太さを入れていなかった）
+                    // （半径 Tuning.WP_NEXT_MARK_DP ＋ 太い線の半分）
                     val markHalf = (Tuning.WP_NEXT_MARK_DP + Tuning.LINE_BOLD_DP / 2) * m.density
                     avoidAltMarks(wpTextBox(lines, at, m), altMarks, visibleFrame, numberBoxes + ownShipBox + Box(pts[i], markHalf, markHalf), m)
                 }
@@ -831,7 +831,7 @@ object HudSceneBuilder {
 
     /**
      * 文字の塊 b を、見える範囲 frame（数値の下・WP ボタン列の上・画面の左右の中。操作列の所は除く）に入るよう寄せた中心。
-     * 次の WP の文字を消さないために使う（§6.1）。中に入っていれば動かさない。枠より大きい文字は枠の左上に合わせる。
+     * 次の WP の文字を消さないために使う。中に入っていれば動かさない。枠より大きい文字は枠の左上に合わせる。
      */
     internal fun keepVisible(b: Box, frame: TargetFrame): P {
         val o = frame.outer
@@ -845,7 +845,7 @@ object HudSceneBuilder {
     }
 
     /**
-     * 次の WP の文字の塊 b が高度の印の箱（marks）にかかるなら、かからない所へずらした中心（20261214-D02）。かからなければ b の中心のまま。
+     * 次の WP の文字の塊 b が高度の印の箱（marks）にかかるなら、かからない所へずらした中心。かからなければ b の中心のまま。
      * 候補は、印ごとの 印の左・印の上・印の下（すき間 ALT_MARK_TEXT_GAP_DP。印がある高さの範囲だけを避ける）と、左と上・下を合わせた所。
      * 見える範囲 frame に入り、どの印にも、ほかの避ける箱（others: 数値の欄・ボタン類・テープ・自機・その WP の印）にもかからない候補のうち、いちばん近いもの。
      * 置ける所がなければ動かさない（文字は印と重なる。印が前に描かれる）

@@ -220,7 +220,7 @@ private fun HudPainter.drawMapLabels(labels: List<MapLabel>, st: HudStyles) {
 }
 
 /**
- * 背景地図の点（§8。ランドマークの記号。名前は描かない）: 空港の飛行機・山頂の三角。
+ * 背景地図の点（ランドマークの記号。名前は描かない）: 空港の飛行機・山頂の三角。
  * 背景の線の上でも形が分かるよう、先に黒のふち（太い線）を描いてから塗る。
  * 空港は民間・軍用で分ける: 民間（大）は塗りつぶしにまわりの丸い輪、民間（小）は塗りつぶし、
  * 軍用は白抜き（内側を背景の黒で塗り、輪郭だけ色の線。外側に黒のふち）。
@@ -330,7 +330,7 @@ private fun HudPainter.drawScene(
 
     fillAll(HudColors.Background)
 
-    // 背景地図（いちばん下。距離環・方位の目盛り・軌跡・WP の線より下。§8）。線はレイヤの描く順に並んでいる。点は線の上
+    // 背景地図（いちばん下。距離環・方位の目盛り・軌跡・WP の線より下）。線はレイヤの描く順に並んでいる。点は線の上
     // 線はレイヤの順に並んでいるので、同じ見た目（色・太さ・線の種類）が続く線を 1 つの道筋にまとめて 1 回で描く（線が多いときの描く手間を減らす）
     val lineGroups = cache.paths(HudDrawCache.MAP_LINES, scene.baseMap) {
         val out = ArrayList<Pair<Polyline, HudPath>>()
@@ -364,7 +364,7 @@ private fun HudPainter.drawScene(
         // core の角度は「上が 0」、Canvas は「右が 0」
         drawArc(a.center.x - a.radius, a.center.y - a.radius, a.radius * 2, a.radius * 2, a.startDeg - 90f, a.sweepDeg, HudColors.ofMap(a.ink, a.brightness), st.stroke(thin))
     }
-    // 軌跡（WP の線・印より下）。REPLAY の読み込んだ軌跡（TrackPlane.View）は、平面の道筋を平行移動と回転で画面に置く（20261216-D07）
+    // 軌跡（WP の線・印より下）。REPLAY の読み込んだ軌跡（TrackPlane.View）は、平面の道筋を平行移動と回転で画面に置く
     val trails = cache.paths(HudDrawCache.TRAILS, scene.trails) { scene.trails.map { t -> t to trailPath(t, cache) } }
     for ((t, path) in trails) {
         val color = HudColors.ofMap(t.ink)
@@ -390,7 +390,7 @@ private fun HudPainter.drawScene(
         ),
     )
     // WP の印（ひし形）と文字（名前。次の WP は 距離・名前・方位）。文字は core が決めた位置（null なら描かない）。
-    // 次の WP は塗らない ◇ のまま、ほかの WP の 1.4 倍の大きさ（20261216-D11。線の太さは同じ。D10 の塗った ◆ はやめた）
+    // 次の WP は塗らない ◇ のまま、ほかの WP の 1.4 倍の大きさ（線の太さは同じ）
     fun wpMark(w: WpMark) {
         val c = HudColors.ofMap(w.ink)
         val r = (if (w.next) Tuning.WP_NEXT_MARK_DP else Tuning.WP_MARK_DP) * density
@@ -442,7 +442,7 @@ private fun HudPainter.drawScene(
     for (w in scene.otherWpMarks) wpMark(w)
     // 方位の三角（ARC の上部の方位マーカー、North Up の機首方位の三角）
     for (p in scene.pointers) triangle(p.tip, p.angleDeg, p.sizePx, HudColors.ofMap(p.ink), st.stroke(bold))
-    // 次の WP の情報は、方位の三角・方位目盛りの文字・距離環の数字より上に描く（§6.1）:
+    // 次の WP の情報は、方位の三角・方位目盛りの文字・距離環の数字より上に描く:
     // 自機からの線 → 印と文字（距離・名前・方位）→ 画面外のときの文字（三角は描かない）
     for (s in scene.nextWpSegments) segment(s)
     for (w in scene.nextWpMarks) wpMark(w)
@@ -546,7 +546,7 @@ private fun HudPainter.drawAltTape(t: AltTapeDraw, st: HudStyles, fillPct: Int) 
                 }
                 t.ground?.let { g -> g.lineY?.let { drawLine(f.left, it, f.right, it, groundColor(g.ink), edgeLine) } }
                 // 目盛りの線: テープの左の縁から右へ（ラベルはテープの左）。主な目盛りはテープの幅いっぱいの少し太い線、
-                // 間の目盛りは幅の 6 割、細かい目盛りは短い線（20261215-D01）
+                // 間の目盛りは幅の 6 割、細かい目盛りは短い線
                 if (t.tape) {
                     val majorLine = st.stroke(Tuning.ALT_TAPE_TICK_MAJOR_LINE_DP * density)
                     for (k in t.ticks) when (k.kind) {

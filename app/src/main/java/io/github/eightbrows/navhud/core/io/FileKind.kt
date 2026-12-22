@@ -1,6 +1,6 @@
 package io.github.eightbrows.navhud.core.io
 
-/** ファイルの中身から見分けた種類（20261103-D01）。 */
+/** ファイルの中身から見分けた種類。 */
 enum class FileKind {
     /** 軌跡（track.csv・GpsLogger の zip・<wpt> がなく <trk> だけの GPX） */
     TRACK,
@@ -13,7 +13,7 @@ enum class FileKind {
 }
 
 /**
- * ファイルの種類の見分け（20261103-D01）。WP リストと軌跡の読み込みの前に、違う種類のファイルを選んでいないかを見る。
+ * ファイルの種類の見分け。WP リストと軌跡の読み込みの前に、違う種類のファイルを選んでいないかを見る。
  * 見出しの名前の扱いは、それぞれの読み込みと同じにする:
  * - 軌跡の時刻の列: TrackCsv と同じく、見出しの名前を前後の空白を除いてそのまま比べる（`epoch_ms`・`utc_iso8601`）
  * - WP の位置の列: WaypointCsv と同じく、前後の空白を除いて小文字にして比べる（`lat`・`lon`）

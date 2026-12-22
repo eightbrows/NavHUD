@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
-/** 表示言語の選択（§6.9・§6.11）: 保存と読み戻し、端末の言語タグからの読み取り。 */
+/** 表示言語の選択: 保存と読み戻し、端末の言語タグからの読み取り。 */
 class LanguageModeTest {
 
     @Test

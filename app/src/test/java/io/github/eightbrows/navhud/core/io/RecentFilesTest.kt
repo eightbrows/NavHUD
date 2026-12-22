@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 最近のファイル（20261104-D03。ファイルの画面）: 新しい順・10 件まで（20261209-D06。前は 5 件）・✕ で消す・WP リストと軌跡で別・違う種類のファイルは入れない・
+ * 最近のファイル（ファイルの画面）: 新しい順・10 件まで・✕ で消す・WP リストと軌跡で別・違う種類のファイルは入れない・
  * 権限を返してよいか。開けないファイルは履歴に残す（画面でグレーにする）。
  */
 class RecentFilesTest {
@@ -22,7 +22,7 @@ class RecentFilesTest {
 
     private fun f(n: Int, t: Long = n * 1000L) = RecentFile("content://doc/$n", "file$n.csv", t)
 
-    /** 20261209-D06 に 5 件から 10 件にした（軌跡と WP を選ぶ画面の上下の一覧も同じ） */
+    /** 10 件まで（軌跡と WP を選ぶ画面の上下の一覧も同じ） */
     @Test
     fun newestFirstAndAtMostTen() {
         assertEquals(10, Tuning.RECENT_FILES_MAX)
@@ -35,7 +35,7 @@ class RecentFilesTest {
         assertEquals((11 downTo 2).map { "content://doc/$it" }, r.list().map { it.uri })
     }
 
-    /** 前の版（5 件まで・3 つの欄）の履歴は、そのまま引き継ぐ（20261209-D06） */
+    /** 前の版（5 件まで・3 つの欄）の履歴は、そのまま引き継ぐ */
     @Test
     fun oldHistoryIsKept() {
         val kv = MapStore()
@@ -48,7 +48,7 @@ class RecentFilesTest {
     }
 
     /**
-     * 20261209-D06: zip のセッション・最初の点の時刻・コメント・WP の数を覚える。同じ zip でもセッションが違えば別の行。
+     * zip のセッション・最初の点の時刻・コメント・WP の数を覚える。同じ zip でもセッションが違えば別の行。
      * セッションを選んだら、その zip のセッションの分からない行（前の版の行）は外す
      */
     @Test

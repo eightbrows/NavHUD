@@ -10,7 +10,7 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** GpsLogger の zip（§6.7）: 中のセッションの一覧と、選んだセッションの track.csv の読み込み。 */
+/** GpsLogger の zip: 中のセッションの一覧と、選んだセッションの track.csv の読み込み。 */
 class SessionZipTest {
 
     /** GpsLogger の track.csv（22 列）の見出し */
@@ -209,7 +209,7 @@ class SessionZipTest {
     }
 
     /**
-     * 20261209-D06: セッションのコメント（GpsLogger で記録したときに付けたもの）は、同じフォルダの meta.json の "comment"。
+     * セッションのコメント（GpsLogger で記録したときに付けたもの）は、同じフォルダの meta.json の "comment"。
      * 一覧と、選んだセッションを読むときの両方で読む。meta.json がない・読めない・"comment" がなければ空
      */
     @Test

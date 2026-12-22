@@ -20,7 +20,7 @@ class SettingsD04Test {
             listOf("MAP", "WHITE", "YELLOW", "CYAN", "GREEN", "AMBER", "ORANGE", "BLUE", "LAVENDER"),
             TrackColor.entries.map { it.name },
         )
-        // 初期値: 読み込んだ軌跡は黄・太さふつう。通った跡はオレンジ・太い（20261216-D11 に実機の設定にした。前は地図の色（薄い）・ふつう）
+        // 初期値: 読み込んだ軌跡は黄・太さふつう。通った跡はオレンジ・太い
         assertEquals(TrackColor.YELLOW, def.trackColor)
         assertEquals(TrackColor.ORANGE, def.trailColor)
         assertEquals(100, def.trackWidthPct)
@@ -37,7 +37,7 @@ class SettingsD04Test {
             val read = SettingsCodec.decode(mapOf("trackColor" to old, "trackBrightnessPct" to "60"))
             assertEquals(old, read.trackColor.name)
             assertEquals(60, read.trackBrightnessPct)
-            // 保存のない通った跡は初期値（20261216-D11 からオレンジ・150%）
+            // 保存のない通った跡は初期値（オレンジ・150%）
             assertEquals(TrackColor.ORANGE, read.trailColor)
             assertEquals(100, read.trackWidthPct)
             assertEquals(150, read.trailWidthPct)

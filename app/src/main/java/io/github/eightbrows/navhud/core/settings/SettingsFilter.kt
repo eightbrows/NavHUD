@@ -1,7 +1,7 @@
 package io.github.eightbrows.navhud.core.settings
 
 /**
- * 設定画面の絞り込み（20261212-D09）。目次の下に、タグ（#見え方・#WP・#高度・#予測）と状態（変えた項目・新しい項目）の
+ * 設定画面の絞り込み。目次の下に、タグ（#見え方・#WP・#高度・#予測）と状態（変えた項目・新しい項目）の
  * ボタンを並べる。目次の欄のボタンと絞り込みのボタンは、どれか 1 つだけを選ぶ（SettingsView）。最後に選んだものを覚える。
  * 絞り込みを選ぶと、合う項目だけを、もとの欄の名前の小見出しの下にまとめて出す（欄の並びは目次と同じ・欄の中の分けも今と同じ）。
  * 囲みの中は合う項目だけ。出す項目は選んだとき（画面を開いたときも）に決め（snapshot）、値を変えても選び直すまで変えない
@@ -56,10 +56,10 @@ object SettingsFilter {
 
     /** 設定の表にない項目（設定の値でない項目）の入った版 */
     private val OTHER_INTRODUCED: Map<SettingKey, String> = mapOf(
-        // 20261212-D07: 開発者モード・回数を 0 に戻す
+        // 開発者モード・回数を 0 に戻す
         SettingKey.DEV_MODE to "20261212-D07",
         SettingKey.DEV_RESET_COUNTS to "20261212-D07",
-        // 20261212-D09: 開発者モードの版の表示
+        // 開発者モードの版の表示
         SettingKey.DEV_VERSIONS to "20261212-D09",
     )
 
@@ -154,7 +154,7 @@ object SettingsFilter {
 
     /**
      * 保存の文字から読む（覚えがない・知らない名前なら SettingsOutline.DEFAULT_SECTION の欄）。
-     * 20261216-D11 になくした絞り込み「試験・廃止予定」（@experimental）も、知らない名前として DEFAULT_SECTION の欄にする
+     * なくした絞り込み「試験・廃止予定」（@experimental）も、知らない名前として DEFAULT_SECTION の欄にする
      */
     fun decode(s: String?): SettingsView {
         val t = s?.trim().orEmpty()
@@ -167,7 +167,7 @@ object SettingsFilter {
 }
 
 /**
- * 設定画面で選んでいるものと、絞り込みで出す項目（20261212-D09）。出す項目は選んだとき（作ったときも）に compute で決め、
+ * 設定画面で選んでいるものと、絞り込みで出す項目。出す項目は選んだとき（作ったときも）に compute で決め、
  * 値を変えても select で選び直すまで変えない（変えた項目が急に消えないように）
  */
 class SettingsSelection(initial: SettingsView, private val compute: (SettingsView) -> Set<SettingKey>) {

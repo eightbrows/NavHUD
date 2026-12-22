@@ -2,11 +2,11 @@ package io.github.eightbrows.navhud.core.io
 
 import io.github.eightbrows.navhud.core.Tuning
 
-/** 軌跡の履歴の 1 行を指すもの（20261209-D06）: ファイル（URI の文字）と zip の中のセッション（zip でない・分からなければ null） */
+/** 軌跡の履歴の 1 行を指すもの: ファイル（URI の文字）と zip の中のセッション（zip でない・分からなければ null） */
 data class TrackKey(val uri: String, val entry: String? = null)
 
 /**
- * 軌跡と WP を選ぶ画面で選んでいる WP（20261212-D08 に作り直した。前の「WPを変えない」はない）:
+ * 軌跡と WP を選ぶ画面で選んでいる WP:
  * ファイルか「なし」。Current は、画面を開いたときに読み込んでいた WP がファイルのないもの（貼り付け・追加で作ったものなど）のときだけで、
  * 読み込んでもそのまま（ほかを選ぶか ✕ で「なし」にすると戻せない）
  */
@@ -22,7 +22,7 @@ sealed interface WpChoice {
 }
 
 /**
- * 軌跡と WP を選ぶ画面で選んでいるもの（20261212-D08）: 軌跡（ファイルか、null は「なし」）と WP（WpChoice）の 2 つだけ。
+ * 軌跡と WP を選ぶ画面で選んでいるもの: 軌跡（ファイルか、null は「なし」）と WP（WpChoice）の 2 つだけ。
  * 前の選び方のモード（履歴優先 / 選択優先）・軌跡と WP の組の覚え・「軌跡なし」「WPなし」「WPを変えない」の行はない
  */
 data class PickSelection(val track: TrackKey?, val wp: WpChoice) {
@@ -52,7 +52,7 @@ data class PickSelection(val track: TrackKey?, val wp: WpChoice) {
 }
 
 /**
- * 「読み込む」で何をするか（20261212-D08）: 選んでいる軌跡と WP を今の状態（画面を開いたときと同じ形で、読み込んでいるもの）に当てはめる。
+ * 「読み込む」で何をするか: 選んでいる軌跡と WP を今の状態（画面を開いたときと同じ形で、読み込んでいるもの）に当てはめる。
  * 変わった側だけを読み込む・外す。何も変わっていなければ押せない。確かめは、WP を外す・替えるときに書き出していない編集があるときだけ
  */
 object PickLoad {
@@ -89,21 +89,21 @@ object PickLoad {
     fun canLoad(selected: PickSelection, now: PickSelection): Boolean = !plan(selected, now).nothing
 
     /**
-     * 確かめを出すか（20261212-D08）: WP を外す・ほかのリストに替えるときに、書き出していない編集があるときだけ（元に戻せないので）。
+     * 確かめを出すか: WP を外す・ほかのリストに替えるときに、書き出していない編集があるときだけ（元に戻せないので）。
      * 軌跡を外す・替えるときは出さない（また選べば戻せる）
      */
     fun confirm(plan: Plan, wpDirty: Boolean): Boolean = wpDirty && plan.wp != WpStep.Keep
 }
 
 /**
- * 確かめのダイアログを出すか（20261212-D08）: あとから元に戻せる操作（WP の逆順・軌跡を外す）では出さない。元に戻せない操作では出す
+ * 確かめのダイアログを出すか: あとから元に戻せる操作（WP の逆順・軌跡を外す）では出さない。元に戻せない操作では出す
  */
 object ConfirmRules {
     /** WP リストを外す（WP設定の画面の「クリア」）: 書き出していない編集があるときだけ */
     fun clearWaypoints(dirty: Boolean): Boolean = dirty
 }
 
-/** 軌跡の行の文字（20261209-D06。前の TrackWpPairs から移した） */
+/** 軌跡の行の文字（前の TrackWpPairs から移した） */
 object TrackRows {
     /**
      * 軌跡の行の 2 行目に出すコメント: 改行・タブは空白にして前後の空白を取り、max 文字（コードポイント）を超えたら max 文字と「…」。

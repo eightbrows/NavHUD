@@ -5,7 +5,7 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
 /**
- * 設定ファイル（SPEC §5.7）。Android に依存しない。
+ * 設定ファイル。Android に依存しない。
  *
  * 「自端末の設定」（端末の保存の設定）のほかに、設定ファイルを 10 個まで端末の中（アプリの領域）に持つ。
  * 中身は SettingsCodec.encode の形（初期値から変えた所だけ。プリセットの値と共通の値）と、設定ファイル名・識別名・コメント。

@@ -20,7 +20,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 地図のダブルタップ（20261023-D02）: タップした所を基準に 1段詳細にし、PAN にする。 */
+/** 地図のダブルタップ: タップした所を基準に 1段詳細にし、PAN にする。 */
 class DoubleTapZoomTest {
 
     private val lat0 = TestGeo.LAT0

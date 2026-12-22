@@ -54,7 +54,7 @@ import io.github.eightbrows.navhud.core.settings.TravelMode
 import io.github.eightbrows.navhud.core.view.SettingsFilesLayout
 
 /**
- * 設定ファイルの画面の状態（SPEC §5.7・§6.9）。rows の先頭は自端末の設定（設定ファイル名は画面の言語で出すので空）。
+ * 設定ファイルの画面の状態。rows の先頭は自端末の設定（設定ファイル名は画面の言語で出すので空）。
  * activeId が null なら自端末の設定を使っている。activeShortName は今の識別名（自端末の設定で覚えていなければ空 = 画面の言語の「自分」）。
  * message は一覧とまとまりに出す知らせ（足した・いっぱい・読めない・保存した / できなかった）
  */
@@ -196,7 +196,7 @@ private fun SettingsFileFields(
 }
 
 /**
- * 1 つの入力欄（文字だけ。枠は FieldBox）。20261216-D09 から TextFieldState で持つ（見た目と動きは前と同じ）。
+ * 1 つの入力欄（文字だけ。枠は FieldBox）。TextFieldState で持つ。
  * 初めの文字は value（呼ぶ側の覚え。ほかの設定ファイルに切り替えたときは、呼ぶ側が key で欄を作り直す）。
  * filter は入れた文字の直し方（長さの上限・改行を除く。変換中の文字も含めて、前と同じく文字が変わるたびに直す）。
  * 文字が変わるたびに、直したあとの文字で onValue を呼ぶ（前の値と同じなら呼ばない）

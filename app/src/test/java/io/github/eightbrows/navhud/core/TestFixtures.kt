@@ -21,7 +21,7 @@ import io.github.eightbrows.navhud.core.settings.SettingsTag
 import io.github.eightbrows.navhud.core.view.AltMark
 import io.github.eightbrows.navhud.core.view.AltTapeBuilder
 
-// テストでよく使う準備の関数（20261213-D01 にまとめた）。位置は TestGeo の基準点から北・東へ何 m かで書く
+// テストでよく使う準備の関数。位置は TestGeo の基準点から北・東へ何 m かで書く
 
 /** 基準点から北へ northM・東へ eastM [m] の Fix（時刻は ms） */
 fun fixAt(
@@ -49,8 +49,8 @@ fun wpAt(
 
 /**
  * 基準点に自機がいる、HUD に描く状態（縮尺 2 km）。自機の位置は「標準」（24dp。座標をこの位置で確かめているため）。
- * settings を渡すと mode・position は使わない。設定は 20261216-D10 までの初期値（TestSettings.BEFORE_D11。D11 に実機の設定を初期値にし、
- * 自動車の高度の表示・予測の距離環・WP の環が ON になったので、描くものの位置を前と同じ値で確かめるため）
+ * settings を渡すと mode・position は使わない。設定は 20261216-D10 までの初期値（TestSettings.BEFORE_D11。今の初期値は
+ * 自動車の高度の表示・予測の距離環・WP の環が ON なので、それらのない画面で描くものの位置を確かめるため）
  */
 fun stateAt(
     wps: List<Waypoint> = emptyList(), next: Int? = null, mode: DisplayMode = DisplayMode.ARC,
@@ -80,8 +80,8 @@ val SettingsSectionDef.presetItems: List<SettingKey>
     get() = (preset + presetFine + experimental).flatMap { k -> listOf(k) + SettingsOutline.boxItems(k) }.filter { it !in SettingsOutline.BOXES }
 
 /**
- * 予測の距離環の枠が前の並び（20261216-D11 まで）の保存を読んだときの 10 本（20261217-D01）: 書いていない枠は、元（base）の前の並びの初期値を
- * 新しい初期値の 10 本に移したもの（PredictRings.fromOldOrder。20261218-D01）。前の版の保存を読むテストで、期待する値を作るのに使う
+ * 予測の距離環の枠が前の並びの保存を読んだときの 10 本: 書いていない枠は、元（base）の前の並びの初期値を
+ * 新しい初期値の 10 本に移したもの（PredictRings.fromOldOrder）。前の版の保存を読むテストで、期待する値を作るのに使う
  */
 fun PresetValues.withOldRingOrder(base: TravelMode): PresetValues = copy(
     predictRingSlots = PredictRings.fromOldOrder(
@@ -101,5 +101,5 @@ fun NavSettings.withOldRingOrder(): NavSettings = copy(
     customPresets = customPresets.mapIndexed { i, p -> p.withOldRingOrder(customBase.getOrNull(i) ?: TravelMode.CAR) },
 )
 
-/** 新しい並びの印（SettingsCodec.KEY_RING_ORDER）を付けた保存（20261217-D01。予測の距離環を読み替えない） */
+/** 新しい並びの印（SettingsCodec.KEY_RING_ORDER）を付けた保存（予測の距離環を読み替えない） */
 fun Map<String, String>.withRingOrder(): Map<String, String> = this + (SettingsCodec.KEY_RING_ORDER to SettingsCodec.RING_ORDER)

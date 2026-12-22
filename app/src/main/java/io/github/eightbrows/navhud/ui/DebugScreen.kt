@@ -42,7 +42,7 @@ fun DebugScreen(
     val zone = ZoneId.systemDefault()
     val mono = HudText.debug
     val warn = mono.copy(color = HudColors.DebugWarn)
-    // NO FIX 中は最後の値をグレーで出し続ける（§6.1）
+    // NO FIX 中は最後の値をグレーで出し続ける
     val value = if (state.noFix) mono.copy(color = HudColors.DebugStale) else mono
 
     Column(

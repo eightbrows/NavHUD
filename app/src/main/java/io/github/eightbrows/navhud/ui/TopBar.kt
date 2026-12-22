@@ -60,7 +60,7 @@ import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 /**
- * 上部バー: 「プリセット ｜ 識別名 ｜ 記録 ｜（まん中）｜ ARC ｜ ⚙」（記録のボタンは 20261216-D04。20261216-D05 から 3 番目。
+ * 上部バー: 「プリセット ｜ 識別名 ｜ 記録 ｜（まん中）｜ ARC ｜ ⚙」（記録のボタンは 3 番目。
  * 時間は、並べて入るときだけ出す）。
  * まん中には位置の状態（いつも。緑の FIX・黄の WEAK・赤の NO FIX。枠の幅は 3 つとも NO FIX の幅）。
  * ボタンは全部同じ見た目（高さ Tuning.TOP_BAR_BUTTON_HEIGHT_DP・角・枠・文字の大きさ）。状態の枠も同じ高さ。
@@ -69,7 +69,7 @@ import kotlin.math.roundToInt
  * 入りきらないときに縮めるのはプリセット・状態・表示モードの文字だけ（識別名と ⚙ は縮めない。core の MainLayout.topBarWidths）。
  * プリセットを押すと移動のプリセットの一覧、その右の設定ファイルのボタン（識別名）を押すと設定ファイルの一覧を出す。
  * どちらも選ぶとすぐ切り替わる（REPLAY・PAN・NO FIX でも押せる）。
- * NavState は丸ごと受け取らず、使う値（core の TopBarValues: 位置の状態と設定）だけを受け取る（20261216-D06。時刻だけが進む tick では組み直さない）
+ * NavState は丸ごと受け取らず、使う値（core の TopBarValues: 位置の状態と設定）だけを受け取る（時刻だけが進む tick では組み直さない）
  */
 @Composable
 internal fun TopBar(
@@ -84,7 +84,7 @@ internal fun TopBar(
     onSwitchFile: (String) -> Unit,
     rec: RecButtonUi,
 ) {
-    // 組み直しの回数（開発者モードのログ。20261216-D06）
+    // 組み直しの回数（開発者モードのログ）
     SideEffect { RebuildCounts.topBar.incrementAndGet() }
     val mode = MainLayout.displayLabel(values.settings.displayMode)
     val tm = rememberTextMeasurer()
@@ -178,7 +178,7 @@ internal fun TopBar(
                     // ⚙ は 1.5 倍の幅。文字は縮めない
                     HudButton(MainLayout.SETTINGS_LABEL, onOpenSettings, onLongClick = onOpenDebug, swallowLongClick = true, overlayAlpha = a, padScale = pad, height = h, width = gearW)
                 }
-                // 軌跡の記録（20261216-D04。D05 から識別名の右）: 時間つきと記号だけの 2 つを測り、時間つきが入れば時間つきを置く
+                // 軌跡の記録（識別名の右）: 時間つきと記号だけの 2 つを測り、時間つきが入れば時間つきを置く
                 // （置かない方は描かない）。押すといつも一覧を出す。一覧は、置いたボタンの下に出す（大きさ 0 の所に付ける）
                 val onRec = { recMenu = true }
                 RecBadge(rec, recElapsed, withTime = true, scale, h, pad, a, onRec)
@@ -218,7 +218,7 @@ internal fun TopBar(
 }
 
 /**
- * 上部バーの記録のボタンに渡すもの（20261216-D04）。recording は記録の決まり（時間を読む）、state はその状態（変わったときだけ変わる）、
+ * 上部バーの記録のボタンに渡すもの。recording は記録の決まり（時間を読む）、state はその状態（変わったときだけ変わる）、
  * live は LIVE か（REPLAY では一覧に「LIVE の時だけ記録できます」を出す）。onMenu は一覧で選んだとき
  */
 class RecButtonUi(
@@ -232,7 +232,7 @@ class RecButtonUi(
 private const val REC_ICON_REFERENCE = "■"
 
 /**
- * 記録のボタン（20261216-D04。D05 から印を描く）: 記録していなければ暗い灰色の四角と「--:--」、記録中は赤の丸と時間、
+ * 記録のボタン（印は描く）: 記録していなければ暗い灰色の四角と「--:--」、記録中は赤の丸と時間、
  * 一時停止中は黄の太い縦線 2 本と時間（記録を始めてからの時間。一時停止の間は数えない。1 時間未満は「12:34」、1 時間からは「1:02:34」）。
  * 印は絵文字ではなく、文字の色で描く。withTime が false なら印だけ（時間が入らない狭い画面）。REPLAY でも同じ所に出す
  */
@@ -263,7 +263,7 @@ private fun RecBadge(
 }
 
 /**
- * 記録の印（20261216-D05）: 記録していない = 四角、記録中 = 丸、一時停止中 = 太い縦線 2 本（線の太さは印の幅の 0.3、間は 0.4 で、
+ * 記録の印: 記録していない = 四角、記録中 = 丸、一時停止中 = 太い縦線 2 本（線の太さは印の幅の 0.3、間は 0.4 で、
  * 線の太さ以上空ける）
  */
 @Composable
@@ -342,7 +342,7 @@ internal fun MenuTitle(text: String) {
 
 /**
  * 上部バーの一覧の 1 行: 今のものに「✓」（current が null の行は印の欄なし）。文字はその色（プリセットの色・設定ファイルの色）。
- * 設定画面のプリセットの一覧も同じ（changed なら名前の右に変えた所がある印「•」。20261214-D02）
+ * 設定画面のプリセットの一覧も同じ（changed なら名前の右に変えた所がある印「•」）
  */
 @Composable
 internal fun MenuRow(text: String, color: Color, current: Boolean?, changed: Boolean = false, onClick: () -> Unit) {

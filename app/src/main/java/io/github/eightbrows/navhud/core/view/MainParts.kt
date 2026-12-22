@@ -6,7 +6,7 @@ import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.settings.NavSettings
 
 /*
- * メイン画面の部品が NavState から使う値（20261216-D06。効率の E3・C1）。Android に依存しない。
+ * メイン画面の部品が NavState から使う値（効率の E3・C1）。Android に依存しない。
  *
  * NavState は時刻が進むたびに変わるが、上部バー・右の操作列・WP ボタン列が使う値はめったに変わらない。
  * 部品には NavState を丸ごと渡さず、ここで取り出した値だけを渡す（値が前と同じなら、画面は部品を組み直さない）。

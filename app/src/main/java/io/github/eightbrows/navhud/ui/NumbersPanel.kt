@@ -34,7 +34,7 @@ import java.time.ZoneId
 /**
  * 数値の表示（上部バーの下、4行。左の列 = 時刻と WP、右 = 自機の値）。見出しは値の左に小さく並べる。箱なしで、文字に黒の縁取り。
  * 1行目: TIME ｜ LAT/LON、2行目: ETA ｜ GS・HDG、3行目: TGT ｜ ALT・V/S、4行目: DDL ｜ AGL。
- * 次の WP の名前・方位・距離は地図上の WP の文字で見る（§6.1）。
+ * 次の WP の名前・方位・距離は地図上の WP の文字で見る。
  * 幅は欄ごとのいちばん長くなる値（NumberRows.SAMPLES）を先に取り、左の列は全部の行で同じ幅（core の NumberLayout）。
  * 幅が足りない画面では、全部の行の文字を同じ倍率で縮める。
  * 不透明度は設定（numbersOpacityPct）。TIME はいつも UI の色。警告の表示（締切超過の DDL、CAL / MAG の付いた HDG、
@@ -42,7 +42,7 @@ import java.time.ZoneId
  */
 @Composable
 internal fun NumbersPanel(state: NavState, zone: ZoneId, valueColor: Color) {
-    // 組み直しの回数（開発者モードのログ。20261216-D06）
+    // 組み直しの回数（開発者モードのログ）
     SideEffect { RebuildCounts.numbers.incrementAndGet() }
     val alpha = state.settings.numbersOpacityPct / 100f
     val tm = rememberTextMeasurer()

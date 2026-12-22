@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 設定の表（20261213-D05）の決まり */
+/** 設定の表の決まり */
 class SettingsTableTest {
 
     private val rows = SettingsTable.COMMON + SettingsTable.PRESET

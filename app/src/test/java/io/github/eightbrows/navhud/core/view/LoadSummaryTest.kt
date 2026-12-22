@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.ZoneId
 
-/** 読み込んだ結果のひとことの中身（20261103-D01）。 */
+/** 読み込んだ結果のひとことの中身。 */
 class LoadSummaryTest {
 
     private val tokyo = ZoneId.of("Asia/Tokyo")

@@ -12,8 +12,8 @@ import org.junit.Test
 import java.time.LocalDateTime
 
 /**
- * 設定ファイル（20261209-D04。SPEC §5.7）: 書き出しと読み込みの形、読めない項目、自分の設定を変えない決まり、数の上限、設定ファイル名とコメント。
- * 20261209-D05: 識別名（4 文字・空は不可）・形式 2（前の形式は読み込まない）・複製で識別名を写す
+ * 設定ファイル: 書き出しと読み込みの形、読めない項目、自分の設定を変えない決まり、数の上限、設定ファイル名とコメント。
+ * 識別名（4 文字・空は不可）・形式 2（前の形式は読み込まない）・複製で識別名を写す
  */
 class SettingsFilesTest {
 
@@ -176,7 +176,7 @@ class SettingsFilesTest {
         lib.setComment(added.id, "新しいコメント")
         lib.rename(SettingsLibrary.MINE, "変えられない")
         assertMine("複製・名前・コメント")
-        // 自分の設定のコメントと識別名は変えられる（値は変わらない。20261209-D05）
+        // 自分の設定のコメントと識別名は変えられる（値は変わらない）
         lib.setComment(SettingsLibrary.MINE, "自分のコメント")
         assertEquals("自分のコメント", b.mineComment)
         assertTrue(lib.setShortName(SettingsLibrary.MINE, "ME"))
@@ -280,7 +280,7 @@ class SettingsFilesTest {
     }
 
     /**
-     * 20261209-D06: 書き出すのは一覧の行の設定ファイル（今使っているものに限らない）。自端末の設定を使っている間にほかの設定ファイルを、
+     * 書き出すのは一覧の行の設定ファイル（今使っているものに限らない）。自端末の設定を使っている間にほかの設定ファイルを、
      * ほかの設定ファイルを使っている間に自端末の設定を書き出せる。どれも何も書き換えない
      */
     @Test
@@ -316,7 +316,7 @@ class SettingsFilesTest {
     }
 
     /**
-     * 20261209-D06: 自端末の設定の識別名の置き換え。保存してある識別名が前の初期値「自分」（英語の「Mine」）のままなら、覚えを消して
+     * 自端末の設定の識別名の置き換え。保存してある識別名が前の初期値「自分」（英語の「Mine」）のままなら、覚えを消して
      * 今の初期値（画面の言語の「自端末」）にする。利用者が自分で変えていたら、そのまま。覚えていなければ何もしない
      */
     @Test
@@ -344,7 +344,7 @@ class SettingsFilesTest {
         assertEquals(0, b.saveMineCalls)
     }
 
-    /** 識別名（20261209-D05）: 4 文字まで（全角・半角とも 1 文字。サロゲートの組も 1 文字）・空は不可・改行と前後の空白は取る */
+    /** 識別名: 4 文字まで（全角・半角とも 1 文字。サロゲートの組も 1 文字）・空は不可・改行と前後の空白は取る */
     @Test
     fun shortNameRules() {
         val ok = SettingsFileNames.ShortNameCheck.OK
@@ -383,7 +383,7 @@ class SettingsFilesTest {
         assertEquals("自分", lib.mineShortName("自分"))
     }
 
-    /** 書き出しにはいつも識別名が入る（20261209-D05）。位置や記録は入らない（exportHasNoPositionOrRecords） */
+    /** 書き出しにはいつも識別名が入る。位置や記録は入らない（exportHasNoPositionOrRecords） */
     @Test
     fun exportAlwaysHasTheShortName() {
         val b = FakeBackend(changed())
@@ -400,7 +400,7 @@ class SettingsFilesTest {
         assertEquals("ME", ok(json(lib.exportDoc(SettingsLibrary.MINE, "自分の設定", "自分", source)!!)).shortName)
     }
 
-    /** 読み込み（20261209-D05）: 識別名がない・空・5 文字以上、前の形式（1）は「形式が違う」として理由を出して止める */
+    /** 読み込み: 識別名がない・空・5 文字以上、前の形式（1）は「形式が違う」として理由を出して止める */
     @Test
     fun importRejectsMissingShortNameAndOldFormat() {
         fun err(text: String) = read(text) as SettingsFileRead.Error
@@ -423,7 +423,7 @@ class SettingsFilesTest {
         assertTrue(SettingsFileJson.readStored(("""{"kind":"NavHUD-settings","fileFormat":2""" + body).toByteArray()) is SettingsFileRead.Error)
     }
 
-    /** 複製は識別名とコメントを写す（20261209-D05）。書き出したときの情報（版・端末）は写さない */
+    /** 複製は識別名とコメントを写す。書き出したときの情報（版・端末）は写さない */
     @Test
     fun duplicateCopiesTheShortName() {
         val b = FakeBackend(changed())

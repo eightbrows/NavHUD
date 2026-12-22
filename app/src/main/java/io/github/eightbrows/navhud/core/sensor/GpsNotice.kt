@@ -5,7 +5,7 @@ import io.github.eightbrows.navhud.core.record.RecState
 import java.util.Locale
 
 /**
- * 位置のサービスの通知に出す状態（20261216-D04）。画面（NavViewModel）が決めて、サービスが通知の文にする。
+ * 位置のサービスの通知に出す状態。画面（NavViewModel）が決めて、サービスが通知の文にする。
  * foreground は画面が前にあるか、untilMs は裏で位置を取るのをやめる経過時間 [ms]（前にある・無制限のときは null）、
  * unlimited は裏で無制限に取っているか、rec は軌跡の記録の状態
  */
@@ -16,25 +16,25 @@ data class GpsNoticeState(
     val rec: RecState = RecState.IDLE,
 )
 
-/** 通知の上段（位置取得のこと。20261216-D06） */
+/** 通知の上段（位置取得のこと） */
 sealed interface GpsNoticeTop {
     /** 「位置取得中 ・ アプリ終了まで」（前にいる・裏で無制限） */
     data object UntilExit : GpsNoticeTop
 
-    /** 「位置取得中 ・ 04:45後に停止」（裏で時間あり。20261216-D07 で短くした）。leftSec は残りの秒（STEP_SEC 刻みに切り上げ） */
+    /** 「位置取得中 ・ 04:45後に停止」（裏で時間あり）。leftSec は残りの秒（STEP_SEC 刻みに切り上げ） */
     data class Left(val leftSec: Int) : GpsNoticeTop
 }
 
-/** 通知の上段と下段（20261216-D06）。下段は記録のことだけ（記録なし・記録中・一時停止中。記録の時間は出さない） */
+/** 通知の上段と下段。下段は記録のことだけ（記録なし・記録中・一時停止中。記録の時間は出さない） */
 data class GpsNoticeLines(val top: GpsNoticeTop, val rec: RecState)
 
 /**
- * 通知の文の決まり（20261216-D04。D05 で 2 行、D06 から上段は位置取得・下段は記録）。Android に依存しない。
+ * 通知の文の決まり（2 行。上段は位置取得・下段は記録）。Android に依存しない。
  *
  * | 状態 | 上段 |
  * |---|---|
  * | 前にいる / 裏で無制限 | 位置取得中 ・ アプリ終了まで |
- * | 裏で時間あり | 位置取得中 ・ 04:45後に停止（20261216-D07。分・秒とも 2 桁） |
+ * | 裏で時間あり | 位置取得中 ・ 04:45後に停止（分・秒とも 2 桁） |
  *
  * 下段は「記録なし」「記録中」「一時停止中」のどれか。
  * 残りの時間は 1 秒ごとには変えず、STEP_SEC（15 秒）刻みに切り上げて出す。通知を書き換えるのは、その刻みが変わるときと、
@@ -70,6 +70,6 @@ object GpsNotice {
         return (left - 1) % stepMs + 1
     }
 
-    /** 「01:45」の形（分:秒。分・秒とも 2 桁。20261216-D07） */
+    /** 「01:45」の形（分:秒。分・秒とも 2 桁） */
     fun minSec(sec: Int): String = String.format(Locale.ROOT, "%02d:%02d", sec / 60, sec % 60)
 }

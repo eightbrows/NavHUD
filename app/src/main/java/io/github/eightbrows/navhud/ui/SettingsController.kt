@@ -34,7 +34,7 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
 /**
- * 設定の係: 値を変える・変えた回数を数える、設定ファイル（SPEC §5.7）の一覧・切り替え・複製・編集・書き出し・読み込み。
+ * 設定の係: 値を変える・変えた回数を数える、設定ファイルの一覧・切り替え・複製・編集・書き出し・読み込み。
  * 使っている設定ファイル（ふだんは自端末の設定）だけを書き換える（core の SettingsLibrary）
  */
 class SettingsController(

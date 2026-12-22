@@ -7,8 +7,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 位置のサービスの通知の決まり（GpsNotice。20261216-D04。D06 から上段は位置取得・下段は記録）: 前 / 裏で時間あり / 無制限 ×
- * 記録なし / 記録中 / 一時停止中 の作り分けと、残りの時間の 15 秒刻み（D07 から分・秒とも 2 桁の「04:45後に停止」）。時計は数で置き換える
+ * 位置のサービスの通知の決まり（GpsNotice。上段は位置取得・下段は記録）: 前 / 裏で時間あり / 無制限 ×
+ * 記録なし / 記録中 / 一時停止中 の作り分けと、残りの時間の 15 秒刻み（分・秒とも 2 桁の「04:45後に停止」）。時計は数で置き換える
  */
 class GpsNoticeTest {
 
@@ -26,14 +26,14 @@ class GpsNoticeTest {
             assertEquals("$rec", GpsNoticeLines(GpsNoticeTop.UntilExit, rec), GpsNotice.lines(un.copy(rec = rec), t0))
             assertEquals("$rec", GpsNoticeLines(GpsNoticeTop.Left(285), rec), GpsNotice.lines(bg.copy(rec = rec), t0))
         }
-        // 分・秒とも 2 桁（20261216-D07）
+        // 分・秒とも 2 桁
         assertEquals("04:45", GpsNotice.minSec(285))
         assertEquals("30:00", GpsNotice.minSec(1800))
         assertEquals("00:15", GpsNotice.minSec(15))
         assertEquals("00:00", GpsNotice.minSec(0))
     }
 
-    /** strings.xml の上段の文（日本語・英語）に残りの時間を入れた形（20261216-D07: 「位置取得中 ・ 04:45後に停止」） */
+    /** strings.xml の上段の文（日本語・英語）に残りの時間を入れた形（「位置取得中 ・ 04:45後に停止」） */
     private fun topLeft(lang: String, sec: Int): String {
         val xml = File("src/main/res/$lang/strings.xml").readText()
         val f = Regex("""<string name="notif_top_left">([^<]*)</string>""").find(xml)!!.groupValues[1]

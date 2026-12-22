@@ -6,7 +6,7 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** 読み込むファイルの種類の見分け（20261103-D01）。 */
+/** 読み込むファイルの種類の見分け。 */
 class FileKindTest {
 
     private fun kind(text: String) = FileKinds.detect(text.toByteArray(Charsets.UTF_8))

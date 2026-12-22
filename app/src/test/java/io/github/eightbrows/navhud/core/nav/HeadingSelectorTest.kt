@@ -115,7 +115,7 @@ class HeadingSelectorTest {
         assertEquals(Heading(track, HeadingSrc.TRACK), s.select(HeadingMethod.GPS_TRACK, false, track))
     }
 
-    /** 20261121-D01: GPS ＋ 位置。GPS の方位が使えないとき（保持の間・方位精度が上限を超えて前の値のまま）は、位置から求めた向き（TRK） */
+    /** GPS ＋ 位置。GPS の方位が使えないとき（保持の間・方位精度が上限を超えて前の値のまま）は、位置から求めた向き（TRK） */
     @Test
     fun gpsTrackUsesTrackWhenGpsIsNotFresh() {
         // 保持の間
@@ -166,7 +166,7 @@ class HeadingSelectorTest {
         assertEquals(100f, s.liveGpsDeg)
     }
 
-    /** 20261121-D04: 位置だけ。GPS の方位は使わず、いつも位置から求めた向き。まだなければ GPS ＋ 位置で向きがまだないときと同じ */
+    /** 位置だけ。GPS の方位は使わず、いつも位置から求めた向き。まだなければ GPS ＋ 位置で向きがまだないときと同じ */
     @Test
     fun trackOnlyAlwaysUsesTrack() {
         val s = HeadingSelector()

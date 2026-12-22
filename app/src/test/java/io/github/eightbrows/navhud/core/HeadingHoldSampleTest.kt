@@ -21,7 +21,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * ステップ7a: track.csv の停止区間で、GPS 方位の保持（HLD）を確かめる。
+ * track.csv の停止区間で、GPS 方位の保持（HLD）を確かめる。
  * track.csv は git 管理外なので、ファイルがなければスキップする。
  */
 class HeadingHoldSampleTest {
@@ -37,7 +37,7 @@ class HeadingHoldSampleTest {
     private val fixes: List<Fix>
         get() = SampleTrack.fixes()
 
-    /** 既定の設定（方位ソース GPS。20261119-D01 から止める / 戻す速度は 4 / 6 km/h） */
+    /** 既定の設定（方位ソース GPS。止める / 戻す速度は 4 / 6 km/h） */
     private val settings = NavSettings()
 
     /** 既定の設定でトラック全体を流したときの、Fix ごとの方位。 */
@@ -74,7 +74,7 @@ class HeadingHoldSampleTest {
     private fun time(i: Int) = Instant.ofEpochMilli(fixes[i].timeMs).toString()
 
     /**
-     * 既定の設定での Fix ごとの HDG を app/build/heading-check.txt に書き出す（20261119-D01。調べの計算と比べるため。build は git 管理外）。
+     * 既定の設定での Fix ごとの HDG を app/build/heading-check.txt に書き出す（調べの計算と比べるため。build は git 管理外）。
      * 書き出すだけで、確かめは上と下のテスト
      */
     @Test
@@ -89,7 +89,7 @@ class HeadingHoldSampleTest {
     }
 
     /**
-     * 20261119-D03: カスタムのプリセットで方位を止める / 戻す速度を変えると、HDG はその値に従う。
+     * カスタムのプリセットで方位を止める / 戻す速度を変えると、HDG はその値に従う。
      * カスタム1 を 9 / 20 km/h にしたときの HDG を app/build/heading-check-custom.txt に書き出す（調べの計算と比べるため）。
      * 同じ値を NavSettings に直接入れたときと同じで、既定（自動車 4 / 6 km/h）とは違うことを確かめる
      */
@@ -136,7 +136,7 @@ class HeadingHoldSampleTest {
         for (stop in stops()) {
             val held = headings[stop.first].deg ?: continue
             val t0 = fixes[stop.first].timeMs
-            // 停止前 5 秒で、保持解除速度（既定の設定の値。20261119-D01 から 6 km/h、前は 11 km/h ≒ 3 m/s）以上で走っていた間の方位
+            // 停止前 5 秒で、保持解除速度（既定の設定の値。6 km/h）以上で走っていた間の方位
             val before = (0 until stop.first)
                 .filter { t0 - fixes[it].timeMs in 1..BEFORE_STOP_MS }
                 .map { fixes[it] }
@@ -150,8 +150,8 @@ class HeadingHoldSampleTest {
             worst = maxOf(worst, d)
         }
         assertTrue("確認できた停止区間が少ない: $checked", checked >= 5)
-        // 20261119-D01（戻す速度 6 km/h）から、6〜11 km/h で這うように止まる所では、そのときの GPS の向き（精度 20° 以内）を保持する。
-        // D05 の 00:06:10 は 8.6 km/h の点の向きが外れていて 36° ずれる。こういう停止は 1 割まで、ずれも 60° 以内であることを確かめる
+        // 戻す速度は 6 km/h なので、6〜11 km/h で這うように止まる所では、そのときの GPS の向き（精度 20° 以内）を保持する。
+        // 00:06:10 は 8.6 km/h の点の向きが外れていて 36° ずれる。こういう停止は 1 割まで、ずれも 60° 以内であることを確かめる
         assertTrue("±15° を超えた停止区間が多い（$checked 回中）:\n" + results.joinToString("\n"), results.size * 10 <= checked)
         assertTrue("60° を超えてずれた停止区間:\n" + results.joinToString("\n"), worst <= 60.0)
     }
@@ -159,7 +159,7 @@ class HeadingHoldSampleTest {
     @Test
     fun noRapidToggleAroundStops() {
         // 停止の 10 秒前から停止の終わりの 5 秒後までで、GPS ⇔ HLD の切り替わりはふつう多くても 2 回（入る・出る）。
-        // 20261119-D01（戻す速度 6 km/h）から、止まる直前に 6 km/h を超えて這うように動く所（D05 の 23:00:36 ごろ、6.6 km/h）では
+        // 止まる直前に 6 km/h を超えて這うように動く所（23:00:36 ごろ、6.6 km/h）では
         // 本当に動いているので 4 回になることがある。そういう停止は 1 割まで、切り替わりは速さの決まりどおり（戻すのは 6 km/h を超えたとき、
         // 止めるのは 4 km/h 未満のとき）であることを確かめる
         val bad = mutableListOf<String>()

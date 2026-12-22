@@ -17,12 +17,12 @@ data class Fix(
     /** 方位の精度 [°]。端末が出さなければ null */
     val bearingAccDeg: Float? = null,
     /**
-     * 海抜高度 [m]（Android の AltitudeConverter で楕円体高から求めた値。API 34 以上で求められたときだけ。20261025-D07）。
+     * 海抜高度 [m]（Android の AltitudeConverter で楕円体高から求めた値。API 34 以上で求められたときだけ）。
      * null なら、地上高の計算は楕円体高 − 標高オフセットを使う
      */
     val mslAltM: Double? = null,
     /**
-     * 端末の起動からの経過時間 [ns]（track.csv の elapsed_realtime_ns。20261124-D01）。歩数（steps.csv）との時刻合わせだけに使う。
+     * 端末の起動からの経過時間 [ns]（track.csv の elapsed_realtime_ns）。歩数（steps.csv）との時刻合わせだけに使う。
      * 列がない記録・LIVE では null
      */
     val elapsedNs: Long? = null,
@@ -39,11 +39,11 @@ data class Waypoint(
     val reached: Boolean = false,
     /** この WP の到達半径 [m]。null なら全体の設定（NavSettings.reachRadiusM） */
     val radiusM: Double? = null,
-    /** 到達した理由・時刻・最接近（§5.4。WP 一覧に出す）。未到達なら null。保存しない */
+    /** 到達した理由・時刻・最接近（WP 一覧に出す）。未到達なら null。保存しない */
     val reach: ReachInfo? = null,
 )
 
-/** 到達の理由（§5.4）。 */
+/** 到達の理由。 */
 enum class ReachReason {
     /** WP ごとの半径 */
     RADIUS,
@@ -70,8 +70,7 @@ enum class ReachReason {
 data class ReachInfo(val reason: ReachReason, val timeMs: Long?, val closestM: Double? = null, val viaSeek: Boolean = false)
 
 /**
- * 実際に使われている方位ソース。GPS = GPS の方位（保持中は Heading.held）、TRACK = 位置から求める向き（画面の付記 TRK。20261121-D01）。
- * 20261121-D01 でコンパス（COMPASS）を外した
+ * 実際に使われている方位ソース。GPS = GPS の方位（保持中は Heading.held）、TRACK = 位置から求める向き（画面の付記 TRK）。
  */
 enum class HeadingSrc { GPS, TRACK, NONE }
 

@@ -32,7 +32,7 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 背景地図（§8）: 画面に入る線・点を選ぶ、レイヤごとの表示、間引いた段の選び方、点の数を減らす、HUD に入れる。 */
+/** 背景地図: 画面に入る線・点を選ぶ、レイヤごとの表示、間引いた段の選び方、点の数を減らす、HUD に入れる。 */
 class BaseMapBuilderTest {
 
     private val rect = HudRect(0f, 0f, 720f, 1200f)
@@ -121,7 +121,7 @@ class BaseMapBuilderTest {
         // 線のレイヤどうしは、色か線の種類のどちらかで見分けられる（河川と湖沼の輪郭だけが同じ。どちらも水）
         val looks = layers.map { BaseMapBuilder.styleOf(it).let { s -> s.ink to s.dash } }
         assertEquals(layers.size - 1, looks.distinct().size)
-        // 点のレイヤは空港と山頂（20261021-D02）。点はランドマークとして線の全部より上に描く（20261021-D04）
+        // 点のレイヤは空港と山頂。点はランドマークとして線の全部より上に描く
         assertEquals(listOf(MapLayer.AIRPORT, MapLayer.PEAK), MapLayer.entries.filter { it.isPoint })
         assertTrue(BaseMapBuilder.DRAW_ORDER.none { it.isPoint })
         assertEquals(
@@ -135,7 +135,7 @@ class BaseMapBuilderTest {
 
     @Test
     fun overlappingAirportCodesKeepOnlyTheHigherPriority() {
-        // 空港の略号の重なり（20261023-D02）: 文字が重なるときは、大 > 小、同じ区分なら国土数値情報 > OurAirports だけの 1 つだけ。記号は両方描く
+        // 空港の略号の重なり: 文字が重なるときは、大 > 小、同じ区分なら国土数値情報 > OurAirports だけの 1 つだけ。記号は両方描く
         fun airport(e: Double, n: Double, kind: Int, code: String) = MapPoint(MapLayer.AIRPORT, kind, TestGeo.lat(n), TestGeo.lon(e), code)
         val oa = AirportKind.OURAIRPORTS
         val map = BaseMap(
@@ -164,7 +164,7 @@ class BaseMapBuilderTest {
 
     @Test
     fun landmarksAreAirportsAreasCodesAndThreePeakTiers() {
-        // ランドマーク（20261022-D01。20261024-D01 で空港を民間・軍用に分けた）: 空港・民間（大・小）・軍用（大・小）・空港の敷地・空港の略号・
+        // ランドマーク: 空港・民間（大・小）・軍用（大・小）・空港の敷地・空港の略号・
         // 山頂（高・中・低）。山頂は 3 段とも三角
         fun peak(e: Double, n: Double, elevM: Int, landmark: Boolean) =
             MapPoint(MapLayer.PEAK, (elevM / PeakKind.ELEVATION_STEP_M) or (if (landmark) PeakKind.LANDMARK else 0), TestGeo.lat(n), TestGeo.lon(e), "")
@@ -195,7 +195,7 @@ class BaseMapBuilderTest {
             listOf(Ink.MAP_PEAK_LOW, Ink.MAP_PEAK_LOW, Ink.MAP_PEAK_MID, Ink.MAP_PEAK_HIGH, Ink.MAP_PEAK_HIGH) + List(5) { Ink.MAP_AIRPORT },
             d.marks.map { it.ink },
         )
-        // 大きさ: 山頂 低 8・中 10・高 12dp、空港 小 11（民間・軍用とも）・軍用（大）16・民間（大）17dp（20261024-D05 で 20dp → 17dp）
+        // 大きさ: 山頂 低 8・中 10・高 12dp、空港 小 11（民間・軍用とも）・軍用（大）16・民間（大）17dp
         assertEquals(listOf(8f, 8f, 10f, 12f, 12f, 11f, 11f, 11f, 16f, 17f), d.marks.map { it.sizeDp })
         // 項目の分け方: 山頂は目印になる山で 1,500 m 以上が高、未満が中、目印になりにくい山が低。空港は滑走路 2,000 m 以上（変換の印）が大
         fun item(elevM: Int, landmark: Boolean) = LandmarkItem.of(peak(0.0, 0.0, elevM, landmark))
@@ -209,22 +209,22 @@ class BaseMapBuilderTest {
         // 空港の敷地: 1 つの輪を塗る（記号より下に描く）
         assertEquals(listOf(Ink.MAP_AIRPORT_AREA), d.areas.map { it.ink })
         assertEquals(5, d.areas.single().points.size)
-        // 空港の略号: 略号のある空港だけ。記号の右上（記号の幅の半分だけずらす。民間（大）は丸い輪にかからないよう、輪の半径 12dp（20261024-D05。前は 14dp）の 0.8 倍）
+        // 空港の略号: 略号のある空港だけ。記号の右上（記号の幅の半分だけずらす。民間（大）は丸い輪にかからないよう、輪の半径 12dpの 0.8 倍）
         assertEquals(listOf("RJTT" to 9.6f, "RJTF" to 5.5f, "RJTA" to 8f, "RJTC" to 5.5f), d.labels.map { it.text to it.offsetDp })
         assertEquals(d.marks.last().at, d.labels.first().at)
-        // 略号は、記号が出ている空港にだけ出す（20261024-D01。前は記号を OFF にしても略号だけ出せた）
+        // 略号は、記号が出ている空港にだけ出す
         assertTrue(build(map, landmarks = mapOf(LandmarkItem.AIRPORT_CODE to MapRange.UPTO_100KM)).labels.isEmpty())
         val milLargeOnly = build(map, landmarks = mapOf(LandmarkItem.AIRPORT_CODE to MapRange.UPTO_100KM, LandmarkItem.AIRPORT_MIL_LARGE to MapRange.UPTO_100KM))
         assertEquals(listOf("RJTA"), milLargeOnly.labels.map { it.text })
         // 項目ごとに選べる: 山頂（高）と空港・民間（大）だけ
         val highAndLarge = mapOf(LandmarkItem.PEAK_HIGH to MapRange.UPTO_100KM, LandmarkItem.AIRPORT_CIVIL_LARGE to MapRange.UPTO_100KM)
         assertEquals(listOf(Ink.MAP_PEAK_HIGH, Ink.MAP_PEAK_HIGH, Ink.MAP_AIRPORT), build(map, landmarks = highAndLarge).marks.map { it.ink })
-        // 20261024-D09 までの初期値（敷地は〜10k、略号は〜25k）: R1 25 km では敷地を描かず略号は描く、R1 50 km では略号も描かない
+        // 前の初期値（敷地は〜10k、略号は〜25k）: R1 25 km では敷地を描かず略号は描く、R1 50 km では略号も描かない
         val r25 = build(map, r1M = 25_000.0, landmarks = TestSettings.LANDMARKS_BEFORE_1025_D01)
         assertTrue(r25.areas.isEmpty())
         assertEquals(4, r25.labels.size)
         assertTrue(build(map, r1M = 50_000.0, landmarks = TestSettings.LANDMARKS_BEFORE_1025_D01).labels.isEmpty())
-        // 20261025-D01 からの初期値（敷地は〜5k、略号は〜100k）: R1 5 km では敷地を描き、R1 10 km では描かない。R1 50 km でも略号は描く
+        // 今の初期値（敷地は〜5k、略号は〜100k）: R1 5 km では敷地を描き、R1 10 km では描かない。R1 50 km でも略号は描く
         assertFalse(build(map, r1M = 5_000.0, landmarks = NavSettings.DEFAULT_LANDMARKS).areas.isEmpty())
         assertTrue(build(map, r1M = 10_000.0, landmarks = NavSettings.DEFAULT_LANDMARKS).areas.isEmpty())
         assertFalse(build(map, r1M = 50_000.0, landmarks = NavSettings.DEFAULT_LANDMARKS).labels.isEmpty())
@@ -263,14 +263,14 @@ class BaseMapBuilderTest {
         assertEquals(listOf(Ink.MAP_RAIL, Ink.MAP_RAIL, Ink.MAP_SHINKANSEN, Ink.MAP_SHINKANSEN), both.map { it.ink })
         assertEquals(listOf(Tuning.BASEMAP_RAIL_LINE_DP, Tuning.BASEMAP_RAIL_LINE_DP, Tuning.BASEMAP_SHINKANSEN_LINE_DP, Tuning.BASEMAP_SHINKANSEN_LINE_DP), both.map { it.widthDp })
         assertTrue(Tuning.BASEMAP_SHINKANSEN_LINE_DP > Tuning.BASEMAP_RAIL_LINE_DP)
-        // 線の種類: 新幹線は実線、在来線は破線（20261020-D01）
+        // 線の種類: 新幹線は実線、在来線は破線
         assertEquals(listOf(LineDash.DASH, LineDash.DASH, LineDash.SOLID, LineDash.SOLID), both.map { it.dash })
         // 片方だけ
         assertEquals(listOf(Ink.MAP_SHINKANSEN, Ink.MAP_SHINKANSEN), build(map, items(MapItem.SHINKANSEN)).lines.map { it.ink })
         assertEquals(listOf(Ink.MAP_RAIL, Ink.MAP_RAIL), build(map, items(MapItem.RAILWAY)).lines.map { it.ink })
         // 縮尺も別に選べる（この試験の R1 は 500 m）
         assertTrue(build(map, mapOf(MapItem.SHINKANSEN to MapRange.UPTO_100KM, MapItem.RAILWAY to MapRange.OFF)).lines.all { it.ink == Ink.MAP_SHINKANSEN })
-        // 初期値は新幹線が〜100k、在来線が OFF（20261025-D01 で実機の設定に合わせた。前は両方とも OFF）
+        // 初期値は新幹線が〜100k、在来線が OFF
         assertEquals(MapRange.UPTO_100KM, NavSettings().mapRangeOf(MapItem.SHINKANSEN))
         assertEquals(MapRange.OFF, NavSettings().mapRangeOf(MapItem.RAILWAY))
     }
@@ -281,7 +281,7 @@ class BaseMapBuilderTest {
             listOf(mapLevel(0.0, listOf(line(MapLayer.COASTLINE, 0.0 to 0.0, 100.0 to 100.0), line(MapLayer.ROAD, 0.0 to 0.0, -100.0 to 100.0)))),
             listOf(point(MapLayer.AIRPORT, 200.0, 200.0), point(MapLayer.AIRPORT, 50_000.0, 0.0)),
         )
-        // 20261024-D09 までの初期値（高速道路・国道・空港が「〜100k」。20261021-D01）: 海岸線は描かない。種類の分からない道路は国道。画面の外の空港は描かない
+        // 前の初期値（高速道路・国道・空港が「〜100k」）: 海岸線は描かない。種類の分からない道路は国道。画面の外の空港は描かない
         val d = build(map, TestSettings.MAP_ITEMS_BEFORE_1025_D01, landmarks = TestSettings.LANDMARKS_BEFORE_1025_D01)
         assertEquals(listOf(Ink.MAP_NATIONAL_ROAD), d.lines.map { it.ink })
         assertEquals(listOf(Ink.MAP_AIRPORT), d.marks.map { it.ink })
@@ -426,7 +426,7 @@ class BaseMapBuilderTest {
         val d = build(map, landmarks = allMarks)
         assertTrue(d.lines.all { it.brightness == 1f })
         assertEquals(listOf(Tuning.BASEMAP_RIVER_LINE_DP, Tuning.BASEMAP_COAST_LINE_DP), d.lines.map { it.widthDp })
-        // 段 6: 全部の線の太さに 1.8 倍・全部の線の色に 1.6 倍（項目どうしの比は同じ）。空港の記号は大きさも色も変えない（20261021-D01）
+        // 段 6: 全部の線の太さに 1.8 倍・全部の線の色に 1.6 倍（項目どうしの比は同じ）。空港の記号は大きさも色も変えない
         val b = build(map, width = 6, brightness = 6, landmarks = allMarks)
         val w = Tuning.BASEMAP_WIDTH_FACTORS[5]
         assertEquals(listOf(Tuning.BASEMAP_RIVER_LINE_DP * w, Tuning.BASEMAP_COAST_LINE_DP * w), b.lines.map { it.widthDp })
@@ -449,7 +449,7 @@ class BaseMapBuilderTest {
         val plane = d.marks.single()
         assertEquals(Ink.MAP_AIRPORT, plane.ink)
         assertEquals(17f, Tuning.BASEMAP_AIRPORT_CIVIL_LARGE_MARK_DP)
-        // 民間（大）は軍用（大）より大きいまま。丸い輪も記号に合わせて半径 12dp（20261024-D05。前は 14dp）
+        // 民間（大）は軍用（大）より大きいまま。丸い輪も記号に合わせて半径 12dp
         assertTrue(Tuning.BASEMAP_AIRPORT_CIVIL_LARGE_MARK_DP > Tuning.BASEMAP_AIRPORT_MIL_LARGE_MARK_DP)
         assertEquals(12f, Tuning.BASEMAP_AIRPORT_RING_RADIUS_DP)
         assertEquals(16f, Tuning.BASEMAP_AIRPORT_MIL_LARGE_MARK_DP)
@@ -506,7 +506,7 @@ class BaseMapBuilderTest {
 
     @Test
     fun hudSceneDrawsTheSelectedLayersWhenSwitchedOn() {
-        // 20261024-D09 までの初期値: 背景地図 ON、高速道路・国道が「すべて」、ランドマークは全部「すべて」（この地図にあるのは国道（種類の分からない道路）と空港）
+        // 前の初期値: 背景地図 ON、高速道路・国道が「すべて」、ランドマークは全部「すべて」（この地図にあるのは国道（種類の分からない道路）と空港）
         val on = HudSceneBuilder.build(state(), rect, baseMap = map)
         assertEquals(listOf(Ink.MAP_NATIONAL_ROAD), on.baseMap.map { it.ink })
         assertEquals(1, on.baseMapMarks.size)
@@ -514,7 +514,7 @@ class BaseMapBuilderTest {
         val more = HudSceneBuilder.build(state(TestSettings.BEFORE_1025_D01.withMapRange(MapItem.COASTLINE, MapRange.UPTO_100KM).withMapRange(MapItem.PREF_BOUNDARY, MapRange.UPTO_10KM)), rect, baseMap = map)
         assertEquals(listOf(Ink.COASTLINE, Ink.PREF_BOUNDARY, Ink.MAP_NATIONAL_ROAD), more.baseMap.map { it.ink })
         assertTrue(HudSceneBuilder.build(state(TestSettings.BEFORE_1025_D01.withLandmarkRange(LandmarkItem.AIRPORT_CIVIL_SMALL, MapRange.OFF)), rect, baseMap = map).baseMapMarks.isEmpty())
-        // 背景地図を OFF にすると、選んだ線の項目によらず線は全部描かない。ランドマークは描く（20261021-D04）
+        // 背景地図を OFF にすると、選んだ線の項目によらず線は全部描かない。ランドマークは描く
         val off = HudSceneBuilder.build(state(TestSettings.BEFORE_1025_D01.copy(baseMap = false).editPreset { it.copy(mapItems = all) }), rect, baseMap = map)
         assertTrue(off.baseMap.isEmpty())
         assertEquals(on.baseMapMarks, off.baseMapMarks)
@@ -527,7 +527,7 @@ class BaseMapBuilderTest {
         val pan = HudSceneBuilder.build(state(pan = PanView(TestGeo.lat(200.0), TestGeo.LON0, 0.0)), rect, baseMap = map)
         assertEquals(1, pan.baseMap.size)
         assertFalse(pan.baseMap == on.baseMap)
-        // PAN のときだけ、地図の中心（PAN の中心を描く点 = 画面の横の中央）に十字。PAN でなければ出さない（20261023-D01）
+        // PAN のときだけ、地図の中心（PAN の中心を描く点 = 画面の横の中央）に十字。PAN でなければ出さない
         assertEquals(rect.centerX, pan.crosshair!!.x, 0.01f)
         assertEquals(null, on.crosshair)
         // 背景地図は軌跡とは別のリスト（Canvas がいちばん下に描く）

@@ -1,16 +1,16 @@
 package io.github.eightbrows.navhud.core.view
 
-/** 横並びの WP ボタン列（§6.4）の並べ方。Android に依存しない。 */
+/** 横並びの WP ボタン列の並べ方。Android に依存しない。 */
 object WpStripLayout {
 
-    /** 列のボタン: WP の番号（20261211-D02 から左端の「WP」はない。その操作は FILE の WP タブ。WpOps） */
+    /** 列のボタン: WP の番号（左端の「WP」はない。その操作は FILE の WP タブ。WpOps） */
     sealed interface Item {
         data class Wp(val index: Int) : Item
     }
 
     /**
-     * 列に並べるボタン（20261108-D02）: 列はいつも出す（オンオフはない。高さも同じ）。左から WP1, WP2…。
-     * 20261211-D02 から左端の「WP」（WP設定の画面を開く）はなくした。WP リストがない（0 件）ときは空の列
+     * 列に並べるボタン: 列はいつも出す（オンオフはない。高さも同じ）。左から WP1, WP2…。
+     * WP リストがない（0 件）ときは空の列
      */
     fun items(waypointCount: Int): List<Item.Wp> = (0 until waypointCount.coerceAtLeast(0)).map { Item.Wp(it) }
 
@@ -27,7 +27,7 @@ object WpStripLayout {
     fun trailingSlots(visible: Int): Int = (visible - 2).coerceAtLeast(0)
 
     /**
-     * ボタンの種類（20261216-D10）。見た目は look、色は ui の HudColors で決める:
+     * ボタンの種類。見た目は look、色は ui の HudColors で決める:
      * - NEXT: 次の WP
      * - REACHED: 到達済み
      * - DISABLED: 無効（押せない）
@@ -52,11 +52,10 @@ object WpStripLayout {
     data class Look(val fill: Fill, val text: TextLook)
 
     /**
-     * 種類ごとの見た目（20261216-D11）:
+     * 種類ごとの見た目:
      * - NEXT: 濃いマゼンタ（HudColors.WpNextFill）で不透明に塗り、枠はマゼンタ（HudColors.Active）、文字は白の太字
-     *   （D10 はマゼンタの塗りと黒の文字）
-     * - REACHED: UI の色の反転の塗り（前と同じ）
-     * - DISABLED: グレーの枠と文字、ENABLED: UI の色の枠と文字（前と同じ）
+     * - REACHED: UI の色の反転の塗り
+     * - DISABLED: グレーの枠と文字、ENABLED: UI の色の枠と文字
      */
     fun look(face: Face): Look = when (face) {
         Face.NEXT -> Look(Fill.OPAQUE, TextLook.WHITE_BOLD)

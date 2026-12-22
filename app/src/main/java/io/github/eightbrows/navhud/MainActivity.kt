@@ -102,7 +102,7 @@ class MainActivity : ComponentActivity() {
     /** 画面が見えているか（onStart〜onStop）。見えていない間は NavState を読まない（WithNavState） */
     private var onScreen by mutableStateOf(false)
 
-    /** 選んだ表示言語にする（§6.11。Android 12 以前。13 以降は端末がする） */
+    /** 選んだ表示言語にする（Android 12 以前。13 以降は端末がする） */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -130,7 +130,7 @@ class MainActivity : ComponentActivity() {
     private fun showUi() {
         AppLanguage.migrate(this)
         vm = ViewModelProvider(this)[NavViewModel::class.java]
-        // 通知の「終了」（20261216-D04）: 「戻る」2 回と同じく閉じる（裏にいる間も受ける。記録の保存・位置のサービスの停止は済んでいる）
+        // 通知の「終了」: 「戻る」2 回と同じく閉じる（裏にいる間も受ける。記録の保存・位置のサービスの停止は済んでいる）
         lifecycleScope.launch { vm.exitRequests.collect { finish() } }
         setContent {
             NavHUDTheme {
@@ -141,7 +141,7 @@ class MainActivity : ComponentActivity() {
                 val replay by vm.replay.state.collectAsState()
                 // REPLAY の自動停止の知らせを始めた時刻（始めた・やめたときだけ変わる）
                 val autoPauseSince by vm.replay.autoPauseSince.collectAsState()
-                // 軌跡の記録の状態（20261216-D04。変わったときだけ）
+                // 軌跡の記録の状態（変わったときだけ）
                 val recState by vm.recState.collectAsState()
                 val wpUi by vm.waypoints.state.collectAsState()
                 val live by vm.live.collectAsState()
@@ -163,7 +163,7 @@ class MainActivity : ComponentActivity() {
                 val filesUi by vm.settings.files.collectAsState()
                 val developerMode by vm.settings.developerMode.collectAsState()
                 // 開発者モード: 1 秒ごとに、作り直しの回数をログに出す（HudScene・背景地図・軌跡・画面のいちばん上・NavState を出した・HUD を描いた・
-                // 20261216-D06 からメイン画面の部品ごとの組み直し）
+                // メイン画面の部品ごとの組み直し）
                 LaunchedEffect(developerMode) {
                     if (!developerMode) return@LaunchedEffect
                     RebuildCounts.take()
@@ -250,7 +250,7 @@ class MainActivity : ComponentActivity() {
                     HudColors.trackBrightnessPct = trackBrightness
                     HudColors.trailColor = trailColor
                 }
-                // 画面常時点灯（§6.8）
+                // 画面常時点灯
                 val keepScreenOn = settings.keepScreenOn
                 DisposableEffect(keepScreenOn) {
                     if (keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -283,7 +283,7 @@ class MainActivity : ComponentActivity() {
                             replay = replay,
                             autoPause = vm.replay.autoPause,
                             autoPauseSince = autoPauseSince,
-                            // 記録の状態と LIVE かが同じ間は同じものを渡す（上部バーを時刻の tick で組み直さない。20261216-D06）
+                            // 記録の状態と LIVE かが同じ間は同じものを渡す（上部バーを時刻の tick で組み直さない）
                             rec = (state.sourceKind == SourceKind.LIVE).let { live -> remember(recState, live) { RecButtonUi(recState, vm.recording, live, vm::onRecMenu) } },
                             onPickTrack = onFileButton,
                             onTogglePlay = vm.replay::togglePlay,
@@ -495,7 +495,7 @@ class MainActivity : ComponentActivity() {
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) onForegroundReady()
     }
 
-    // 前面に来たら GPS を開始し、裏に回ったら止める（§6.8。20261216-D03 から、LIVE は設定の「裏に回ったあとも位置を取る時間」だけ続けてから止める）
+    // 前面に来たら GPS を開始し、裏に回ったら止める（LIVE は設定の「裏に回ったあとも位置を取る時間」だけ続けてから止める）
     override fun onStart() {
         super.onStart()
         onScreen = true

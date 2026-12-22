@@ -8,7 +8,7 @@ import io.github.eightbrows.navhud.core.settings.activePreset
 import kotlin.math.hypot
 
 /**
- * 通過判定（§5.4 のオプション）: 次の WP に最接近したあと、離れていったら到達とみなす。
+ * 通過判定（オプション）: 次の WP に最接近したあと、離れていったら到達とみなす。
  * 最接近距離は、隣り合う Fix を結んだ線分と WP の最短距離で求める（欠損中に通過しても拾える）。
  */
 class PassDetector {

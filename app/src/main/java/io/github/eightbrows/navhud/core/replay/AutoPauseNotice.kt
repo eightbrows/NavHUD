@@ -3,7 +3,7 @@ package io.github.eightbrows.navhud.core.replay
 import io.github.eightbrows.navhud.core.Tuning
 
 /**
- * REPLAY が自動で止まったことの知らせ（20261216-D03）: 再生中に画面が裏に回って一時停止になったときだけ、前に戻ったあと再生ボタンを
+ * REPLAY が自動で止まったことの知らせ: 再生中に画面が裏に回って一時停止になったときだけ、前に戻ったあと再生ボタンを
  * 控えめに点滅させる（periodMs ごとに flashMs だけ光る。戻った時刻にまず 1 回光る）。
  * 戻ってから showMs たった・再生を押した・LIVE に切り替えた・ほかの軌跡を読み込んだ（clear）ら、やめる。自分で一時停止したときは点滅しない。
  * 時刻は端末の経過時間 [ms]。Android に依存しない

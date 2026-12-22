@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 縮尺のボタン（操作列の真ん中、§6.1）の中身。 */
+/** 縮尺のボタン（操作列の真ん中）の中身。 */
 class RangeButtonFaceTest {
 
     @Test
@@ -27,7 +27,7 @@ class RangeButtonFaceTest {
 
     @Test
     fun markOnlyWhileTheAutoLimitIsWidened() {
-        // 広域側にしていなければ印はない。1 段は ▲、2 段からは段数を添える。文字・塗りは変えない。PAN 中は出さない（20261218-D02）
+        // 広域側にしていなければ印はない。1 段は ▲、2 段からは段数を添える。文字・塗りは変えない。PAN 中は出さない
         for (pan in listOf(false, true)) {
             val plain = RangeButtonFace.of(1_000.0, auto = true, pan = pan)
             assertEquals(null, plain.mark)

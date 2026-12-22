@@ -27,7 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
 
-/** 高度のテープの文字の大きさ（目盛り・印）・テープの外の矢印・印の書き方（数字 → 名前 → 三角）（20261212-D10） */
+/** 高度のテープの文字の大きさ（目盛り・印）・テープの外の矢印・印の書き方（数字 → 名前 → 三角） */
 class AltTapeTextTest {
 
     private val m = HudMetrics()
@@ -143,7 +143,7 @@ class AltTapeTextTest {
     // ---- 重ならない ----
 
     /**
-     * 大きさの組み合わせ（20261213-D01 から、いちばん小さい・初期値・いちばん大きいの 3 × 3。前は 4 × 8）で:
+     * 大きさの組み合わせ（いちばん小さい・初期値・いちばん大きいの 3 × 3）で:
      * 印どうし・印と中央の枠・印と目盛りの数字・目盛りの数字どうし・数字と枠が重ならない
      */
     @Test
@@ -159,7 +159,7 @@ class AltTapeTextTest {
                     for (i in d.marks.indices) for (j in i + 1 until d.marks.size) assertTrue(at, abs(d.marks[i].y - d.marks[j].y) >= h - 0.02f)
                     val box = d.box!!.rect
                     for (e in d.marks) assertTrue(at, e.y + h / 2 <= box.top + 0.02f || e.y - h / 2 >= box.bottom - 0.02f)
-                    // 間の数字（20261214-D01）は小さい文字の高さで見る
+                    // 間の数字は小さい文字の高さで見る
                     fun hh(t: AltTick) = if (t.kind == AltTickKind.MID) lh(d.labelSp * Tuning.ALT_TAPE_MID_LABEL_SCALE) / 2 else lhh
                     val labels = d.ticks.filter { it.label != null }
                     for (t in labels) {

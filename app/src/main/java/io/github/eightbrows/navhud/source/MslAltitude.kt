@@ -8,7 +8,7 @@ import io.github.eightbrows.navhud.core.model.Fix
 import kotlin.math.roundToInt
 
 /**
- * 海抜高度（20261025-D07）: Android の AltitudeConverter（API 34 以上）で、楕円体高から海抜高度を求めて Fix.mslAltM に入れる。
+ * 海抜高度: Android の AltitudeConverter（API 34 以上）で、楕円体高から海抜高度を求めて Fix.mslAltM に入れる。
  * 求められないとき（API 33 以下・モデルが読めない・楕円体高がない）は Fix をそのまま返す（地上高の計算は 楕円体高 − 標高オフセット）。
  *
  * 海抜高度 = 楕円体高 − ジオイド高で、ジオイド高は場所でゆっくり変わるだけなので、AltitudeConverter で求めたジオイド高を

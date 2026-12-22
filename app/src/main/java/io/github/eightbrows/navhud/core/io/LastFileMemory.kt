@@ -8,15 +8,15 @@ interface KeyValueStore {
 }
 
 /**
- * 起動のときの WP リスト（20261212-D04。20261212-D06 から軌跡と同じく、いつも開く）: 前回のリストを覚えていれば開く。そうでなければリストなしで始める。
- * 前の「前回のリスト / リストを選ぶ / リストなし」のダイアログ（§6.5）は出さない。設定「前回の WP リストを自動で開く」はなくした
+ * 起動のときの WP リスト（軌跡と同じく、いつも開く）: 前回のリストを覚えていれば開く。そうでなければリストなしで始める。
+ * 前の「前回のリスト / リストを選ぶ / リストなし」のダイアログは出さない。設定「前回の WP リストを自動で開く」はなくした
  */
 object StartupWaypoints {
     fun openPrevious(hasSavedList: Boolean): Boolean = hasSavedList
 }
 
 /**
- * 前回のファイルの覚え（20261102-D01 にまとめた。WP リストと、リプレイの track.csv / GpsLogger の zip）。
+ * 前回のファイルの覚え（WP リストと、リプレイの track.csv / GpsLogger の zip）。
  * 覚えているファイル（uri）は、次の起動で自動で開く（WP リストは設定「前回の WP リストを自動で開く」が ON のとき）。
  * zip のときは、選んだセッション（zip の中の track.csv の名前。entryKey）も覚える。
  * クリア（forget）すると両方を忘れ、次の起動では何も開かない。Android に依存しない。
@@ -42,7 +42,7 @@ class LastFileMemory(private val kv: KeyValueStore, private val uriKey: String, 
 
     companion object {
         /**
-         * 忘れるときに、そのファイル（uri）の読み書きの権限の永続化を返してよいか（20261103-D01）: もう一方（WP リストと軌跡）が
+         * 忘れるときに、そのファイル（uri）の読み書きの権限の永続化を返してよいか: もう一方（WP リストと軌跡）が
          * 同じファイルを覚えていれば返さない（返すと、もう一方が次の起動で読めなくなる）
          */
         fun shouldRelease(uri: String, keep: String?): Boolean = uri != keep

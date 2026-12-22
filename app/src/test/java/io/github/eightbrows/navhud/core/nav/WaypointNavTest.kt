@@ -49,7 +49,7 @@ class WaypointNavTest {
         assertNull(WaypointNav.etaMs(1_000_000L, 1000.0, 0.2))
         assertNull(WaypointNav.etaMs(1_000_000L, 1000.0, null))
         assertEquals(1_000_000L + 2_000_000L, WaypointNav.etaMs(1_000_000L, 1000.0, 0.5))
-        // 20261209-D02: 進み具合の係数を掛けた速さで割る（10 m/s × 0.5 → 200 秒）。出す / 出さないは掛ける前の速さで見る
+        // 進み具合の係数を掛けた速さで割る（10 m/s × 0.5 → 200 秒）。出す / 出さないは掛ける前の速さで見る
         assertEquals(1_000_000L + 200_000L, WaypointNav.etaMs(1_000_000L, 1000.0, 10.0, 0.5))
         assertEquals(1_000_000L + 2_000_000L / 0.3, WaypointNav.etaMs(1_000_000L, 1000.0, 0.5, 0.3)!!.toDouble(), 1.0)
         assertNull(WaypointNav.etaMs(1_000_000L, 1000.0, 0.2, 1.0))

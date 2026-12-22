@@ -27,9 +27,9 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
- * 20261210-D01: 予測の距離環の「距離環に分」（値・四捨五入・<1 min・999 min・ARC は上だけ・North Up は上下・端にかかる文字・出さないとき）、
+ * 予測の距離環の「距離環に分」（値・四捨五入・<1 min・999 min・ARC は上だけ・North Up は上下・端にかかる文字・出さないとき）、
  * 文字の大きさ（範囲・刻み・初期値・効く所・省き方）、形の切り替え（時間の環を描かない・1 本残す環と次の WP の環は描く）。
- * 20261210-D02: 分の文字の上の端は数値の欄の下端、距離環に分の 1 本残す環は時間の環がないものとして決める、設定画面で 1〜10 本目を薄く出す
+ * 分の文字の上の端は数値の欄の下端、距離環に分の 1 本残す環は時間の環がないものとして決める、設定画面で 1〜10 本目を薄く出す
  */
 class RangeMinutesTest {
 
@@ -125,7 +125,7 @@ class RangeMinutesTest {
 
     @Test
     fun labelsAtTheEdgesAreSkipped() {
-        // ARC は上へ環が続く: 数値の欄（400〜520 px）の下端より上にかかる文字は書かない（20261210-D02 から。前は数値の欄の上端）
+        // ARC は上へ環が続く: 数値の欄（400〜520 px）の下端より上にかかる文字は書かない
         val all = scene(settings())
         val cut = scene(settings(), numberBands = listOf(400f..520f))
         assertTrue(cut.rangeMinutes.size < all.rangeMinutes.size)
@@ -179,7 +179,7 @@ class RangeMinutesTest {
 
     @Test
     fun styleSwitchKeepsKeepAndWpRings() {
-        // 時間の環（設定した環）は描かない。1 本残す環はどちらの形でも描く（次の WP の環は 20261211-D02 から WP の環。WpRingTest）
+        // 時間の環（設定した環）は描かない。1 本残す環はどちらの形でも描く（次の WP の環は WpRingTest）
         val rings = listOf(PredictRingM(30, 18_000.0), PredictRingM(60, 36_000.0))
         val st = PredictRingsState(10.0, rings, keep = PredictRingM(1, 600.0))
         val time = scene(settings(style = PredictRingStyle.TIME), rings = st).predictRings.map { it.kind }.toSet()
@@ -187,7 +187,7 @@ class RangeMinutesTest {
         assertEquals(setOf(PredictRingKind.KEEP), time)
         assertEquals(setOf(PredictRingKind.KEEP), onRange)
         // 設定した環が画面にあるとき: 時間の環は SET を描き（1 本残す環は出ない）、距離環に分は SET を描かない。
-        // 距離環に分の 1 本残す環は、20261210-D02 から時間の環がないものとして決める（出る。前は出なかった）
+        // 距離環に分の 1 本残す環は、時間の環がないものとして決める（出る）
         val near = PredictRingsState(10.0, listOf(PredictRingM(5, 900.0)), keep = PredictRingM(1, 600.0))
         assertEquals(setOf(PredictRingKind.SET), scene(settings(style = PredictRingStyle.TIME), rings = near).predictRings.map { it.kind }.toSet())
         assertEquals(setOf(PredictRingKind.KEEP), scene(settings(), rings = near).predictRings.map { it.kind }.toSet())
@@ -195,7 +195,7 @@ class RangeMinutesTest {
 
     @Test
     fun topEdgeIsTheNumberPanelBottom() {
-        // 20261210-D02: 分の文字を書く上の端は、数値の欄（TIME〜AGL）の下端。ARC・North Up とも、数値の欄に重なる文字は書かない
+        // 分の文字を書く上の端は、数値の欄（TIME〜AGL）の下端。ARC・North Up とも、数値の欄に重なる文字は書かない
         for (display in listOf(DisplayMode.ARC, DisplayMode.NORTH_UP)) {
             val all = scene(settings(display = display))
             val band = 150f..450f
@@ -215,7 +215,7 @@ class RangeMinutesTest {
 
     @Test
     fun keepLabelIsBelowTheNumberPanel() {
-        // 20261210-D03: 1 本残す環の文字（「≈20 min」）は、数値の欄の下端より下で環に沿って置く（距離環に分・時間の環のどちらも）
+        // 1 本残す環の文字（「≈20 min」）は、数値の欄の下端より下で環に沿って置く（距離環に分・時間の環のどちらも）
         val keep = PredictRingsState(10.0, emptyList(), keep = PredictRingM(1, 600.0))
         for (style in PredictRingStyle.values()) for (display in DisplayMode.values()) {
             val free = scene(settings(display = display, style = style), rings = keep)
@@ -235,7 +235,7 @@ class RangeMinutesTest {
             val full = scene(settings(display = display, style = style), rings = keep, numberBands = listOf(0f..1279f))
             assertNull(full.predictRings.single { it.kind == PredictRingKind.KEEP }.labelAt)
         }
-        // 設定した環（時間の環の文字）は前と同じ（数値の欄にかかっても置く。20261210-D02 と同じ）
+        // 設定した環（時間の環の文字）は前と同じ（数値の欄にかかっても置く）
         val set = PredictRingsState(10.0, listOf(PredictRingM(1, 600.0)))
         val a = scene(settings(style = PredictRingStyle.TIME), rings = set).predictRings.single().labelAt
         val b = scene(settings(style = PredictRingStyle.TIME), rings = set, numberBands = listOf(0f..1279f)).predictRings.single().labelAt
@@ -244,7 +244,7 @@ class RangeMinutesTest {
 
     @Test
     fun keepRingAlwaysWithMinutesOnRange() {
-        // 20261210-D02: 距離環に分のときは、時間の環（1〜10 本目）がないものとして 1 本残す環を決める: 設定した環が画面にあっても出る
+        // 距離環に分のときは、時間の環（1〜10 本目）がないものとして 1 本残す環を決める: 設定した環が画面にあっても出る
         val onScreenSet = PredictRingsState(10.0, listOf(PredictRingM(1, 300.0), PredictRingM(2, 600.0)), keep = PredictRingM(1, 600.0))
         assertEquals(listOf(PredictRingKind.KEEP), scene(settings(), rings = onScreenSet).predictRings.map { it.kind })
         // 時間の環のときは今のまま（設定した環が画面にあれば 1 本残す環は出ない）
@@ -294,7 +294,7 @@ class RangeMinutesTest {
     @Test
     fun textSizeChoicesDefaultAndSaving() {
         assertEquals(listOf(80, 90, 100, 110, 120, 130, 140, 150), NavSettings.PREDICT_TEXT_CHOICES_PCT)
-        // どのプリセットも 120%（自動車は 20261216-D11、歩行・航空機は 20261217-D01 から。前は 100%）
+        // どのプリセットも 120%
         assertEquals(120, PresetValues.CAR.predictTextPct)
         assertEquals(120, PresetValues.WALK.predictTextPct)
         assertEquals(120, PresetValues.AIR.predictTextPct)

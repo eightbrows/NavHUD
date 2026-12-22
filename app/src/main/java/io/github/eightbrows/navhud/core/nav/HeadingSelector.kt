@@ -15,7 +15,7 @@ data class Heading(val deg: Float?, val src: HeadingSrc, val held: Boolean = fal
 }
 
 /**
- * 方位ソースの選択（§5.2。20261121-D01 でコンパスを外し、位置から求める向き（TRK）を足した）。
+ * 方位ソースの選択。
  *
  * GPS 方位は低速でふらつくので、ヒステリシス付きで保持する:
  * - 速度が holdEnterSpeedMps 未満になったら保持に入る
@@ -47,7 +47,7 @@ class HeadingSelector(
 
     /**
      * 最後の Fix の GPS 方位をそのまま使えたか（保持していない・方位が使える）。false なら、画面の GPS の値は保持の値か
-     * 「前に使えた値のまま」（20261121-D01。方位の出し方「GPS ＋ 位置」で、位置から求める向きに替える所）
+     * 「前に使えた値のまま」（方位の出し方「GPS ＋ 位置」で、位置から求める向きに替える所）
      */
     var gpsFresh: Boolean = false
         private set
@@ -96,7 +96,7 @@ class HeadingSelector(
             HeadingMethod.GPS_TRACK -> live?.takeIf { gpsFresh }
                 ?: trackDeg?.let { Heading(it, HeadingSrc.TRACK) }
                 ?: live ?: held ?: Heading.NONE
-            // 位置だけ（20261121-D04）: いつも位置から求めた向き。まだなければ GPS ＋ 位置で向きがまだないときと同じ
+            // 位置だけ: いつも位置から求めた向き。まだなければ GPS ＋ 位置で向きがまだないときと同じ
             HeadingMethod.TRACK_ONLY -> trackDeg?.let { Heading(it, HeadingSrc.TRACK) }
                 ?: live ?: held ?: Heading.NONE
         }

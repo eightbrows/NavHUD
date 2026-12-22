@@ -7,7 +7,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 位置から求める向き（TRK。20261121-D01）: 直前に 8 m 歩いた所と今を結ぶ向き */
+/** 位置から求める向き（TRK）: 直前に 8 m 歩いた所と今を結ぶ向き */
 class TrackHeadingTest {
 
     private val t0 = 1_800_000_000_000L

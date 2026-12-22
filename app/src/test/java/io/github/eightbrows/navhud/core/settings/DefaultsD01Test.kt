@@ -14,9 +14,9 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 20261217-D01: 初期値の見直しと、予測の距離環の 10 本の枠の読み替え。
+ * 初期値の見直しと、予測の距離環の 10 本の枠の読み替え。
  * 前の保存・設定ファイル（並びの印 predictRingOrder がない）は、20261216-D11 までの並びで 10 本を組み立ててから、ON の分だけを
- * 新しい初期値の 10 本に移して読む（20261218-D01。20261217-D01 は 10 本の分をそのまま分の順に並べていた）。
+ * 新しい初期値の 10 本に移して読む。
  * どの保存も、ON の環の分（描く環）が前と同じになることを確かめる
  */
 class DefaultsD01Test {
@@ -24,7 +24,7 @@ class DefaultsD01Test {
     /** 描く環の分（ON の分。重なりなし・小さい順） */
     private fun on(p: PresetValues) = PredictRings.minutesToDraw(p.predictRingSlots)
 
-    /** 前の版（20261216-D11）の初期値で描いていた環の分 */
+    /** 前の版の初期値で描いていた環の分 */
     private val before = mapOf(TravelMode.CAR to listOf(5, 10), TravelMode.WALK to listOf(5, 10, 15), TravelMode.AIR to listOf(5, 10, 20))
 
     /** プリセットの元（カスタムは customBase） */
@@ -60,13 +60,13 @@ class DefaultsD01Test {
         assertEquals(listOf(0.5, 0.2, 5.0), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.autoMaxRangeKm })
         assertEquals(listOf(5, 5, 5), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.autoRangeZoomInDelaySec })
         assertEquals(listOf(10, 10, 10), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.autoHoldAfterWpSec })
-        // 速いときに自動縮尺の広域の上限を広域側にする: 60 / 15 / 150 km/h、1 段、広げるまで 20 秒、戻すまで 10 秒（段数と戻すまでは 20261218-D01）
+        // 速いときに自動縮尺の広域の上限を広域側にする: 60 / 15 / 150 km/h、1 段、広げるまで 20 秒、戻すまで 10 秒
         assertEquals(listOf(60, 15, 150), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.autoWidenKmh })
         assertEquals(listOf(20, 20, 20), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.autoWidenSec })
         for (p in listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR)) assertEquals(1 to 10, p.autoWidenSteps to p.autoWidenBackSec)
         assertEquals(listOf(1, 2, 3), NavSettings.AUTO_WIDEN_STEPS_CHOICES)
         assertTrue(listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).all { it.autoWiden })
-        // 20261219-D01 から、速さの選べる値に OFF（0）はない
+        // 速さの選べる値に OFF（0）はない
         assertFalse(0 in NavSettings.AUTO_WIDEN_KMH_CHOICES)
         for (v in listOf(5, 15, 60, 150, 300)) assertTrue("$v", v in NavSettings.AUTO_WIDEN_KMH_CHOICES)
         assertEquals(NavSettings.AUTO_WIDEN_KMH_CHOICES.sorted(), NavSettings.AUTO_WIDEN_KMH_CHOICES)
@@ -101,7 +101,7 @@ class DefaultsD01Test {
             assertEquals(v, want, SettingsCodec.decode(enc + ("car.autoWidenSec" to v)).carPreset.autoWidenSec)
             assertEquals(v, if (want == 20) 10 else want, SettingsCodec.decode(enc + ("car.autoWidenBackSec" to v)).carPreset.autoWidenBackSec)
         }
-        // 設定画面: 縮尺の欄のプリセットの値で、自動縮尺の広域の上限のすぐ後（20261219-D01 から、巡航時の広域拡張の囲みの中）
+        // 設定画面: 縮尺の欄のプリセットの値で、自動縮尺の広域の上限のすぐ後（巡航時の広域拡張の囲みの中）
         val range = SettingsOutline.SECTIONS.single { it.id == SettingsSectionId.RANGE }
         val i = range.preset.indexOf(SettingKey.AUTO_MAX)
         assertEquals(
@@ -164,7 +164,7 @@ class DefaultsD01Test {
         // 前の形（20261121-D02 まで。保存の形の名前がない）
         val legacy = mapOf("uiTheme" to "GREEN", "reachRadiusM" to "30")
         assertKeepsRings("legacy", legacy) { m, s -> before.getValue(s.base(m)) }
-        // 枠の分を変えていた保存: 自動車の 1 本目を 50 分・ON、歩行の 4 本目（前は 20 分）を ON
+        // 枠の分を変えていた保存: 自動車の 1 本目を 50 分・ON、歩行の 4 本目を ON
         val changed = mapOf(
             "settingsFormat" to "2", "travelMode" to "CAR",
             "car.predictRing1Min" to "50", "car.predictRing1On" to "true", "walk.predictRing4On" to "true",

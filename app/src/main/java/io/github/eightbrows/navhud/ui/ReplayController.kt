@@ -61,7 +61,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
     private val _replay = MutableStateFlow(ReplayUiState())
     val state: StateFlow<ReplayUiState> = _replay.asStateFlow()
 
-    /** 再生中に画面が裏に回って一時停止になったことの知らせ（20261216-D03。core の AutoPauseNotice） */
+    /** 再生中に画面が裏に回って一時停止になったことの知らせ（core の AutoPauseNotice） */
     val autoPause = AutoPauseNotice()
 
     /** 知らせ始めた時刻（端末の経過時間。知らせていなければ null）。再生ボタンはこれを見て点滅する（光る・消えるは画面の側で数える） */
@@ -87,7 +87,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
         _autoPauseSince.value = null
     }
 
-    /** 再生中にコマ送り（スライダーの長押し。20261218-D02）を始めたので、指を離すまで時計だけ止めている（画面の再生ボタンは再生中のまま） */
+    /** 再生中にコマ送り（スライダーの長押し）を始めたので、指を離すまで時計だけ止めている（画面の再生ボタンは再生中のまま） */
     private var held = false
 
     /** コマ送りを始めた: 再生中なら、指を離すまで時計を止める */
@@ -134,7 +134,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
         load(uri, isSaved = false, entryName = entry)
     }
 
-    /** zip のセッションの一覧で1つ選んだ（§6.7）。選んだセッションを覚えて、その track.csv を読む。 */
+    /** zip のセッションの一覧で1つ選んだ。選んだセッションを覚えて、その track.csv を読む。 */
     fun pickSession(entryName: String) {
         val zip = _replay.value.sessions ?: return
         store.rememberEntry(entryName)
@@ -292,9 +292,9 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
     }
 
     /**
-     * シーク（§6.7）: トラック時刻を trackMs にする。RATE・通過判定の記録などをリセットし、シーク先の Fix をすぐ出す。
+     * シーク: トラック時刻を trackMs にする。RATE・通過判定の記録などをリセットし、シーク先の Fix をすぐ出す。
      * 前方へのシークでは飛ばした区間で通った WP を到達にする。後方へは到達状態を残し、先頭まで戻したときだけすべて未到達に戻す。
-     * 再生中に終わりまでシークしたら、終わりの時刻で止める（20261219-D01。時計を止めるのは ReplayPositionSource.seek。コマ送りの間は指を離したとき endSteps で）
+     * 再生中に終わりまでシークしたら、終わりの時刻で止める（時計を止めるのは ReplayPositionSource.seek。コマ送りの間は指を離したとき endSteps で）
      */
     fun seek(trackMs: Long) {
         val src = source ?: return

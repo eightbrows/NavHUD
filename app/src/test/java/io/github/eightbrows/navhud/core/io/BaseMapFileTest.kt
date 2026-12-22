@@ -11,7 +11,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 
 /**
- * 背景地図のファイル（§8）: 読み書きの往復（段・レイヤの中の種類・点。書くのはテスト側の BaseMapWriter）、ファイルの形、知らない種類、壊れたファイル、
+ * 背景地図のファイル: 読み書きの往復（段・レイヤの中の種類・点。書くのはテスト側の BaseMapWriter）、ファイルの形、知らない種類、壊れたファイル、
  * それと tools/gm2basemap.ps1 が作ってアプリに入れたファイル（assets/basemap.bin）の中身。
  */
 class BaseMapFileTest {
@@ -26,7 +26,7 @@ class BaseMapFileTest {
                 mapLevel(0.0, listOf(
                     line(MapLayer.COASTLINE, 1, 33.4765, 133.0028, 33.4668, 132.9617, 33.4838, 132.8722),
                     line(MapLayer.ROAD, 15, 33.6, 132.9, 33.61, 132.91),
-                    // 西経・南緯（負の数）と、大きく離れた点（差が大きい）も読める。緯度と経度を別の線にする（20261213-D01: 1 本にすると、
+                    // 西経・南緯（負の数）と、大きく離れた点（差が大きい）も読める。緯度と経度を別の線にする（1 本にすると、
                     // 線の範囲に入る 0.2 度の升目が約 45 万になり、読んだあとの索引（GridIndex）作りに 2 秒以上かかっていた）
                     line(MapLayer.RAILWAY, 2, -10.0, 153.98, 45.5, 153.98),
                     line(MapLayer.RAILWAY, 2, 45.5, -170.5, 45.5, 153.98),
@@ -67,7 +67,7 @@ class BaseMapFileTest {
         assertEquals(2, back.countOf(MapLayer.COASTLINE) + back.countOf(MapLayer.ROAD))
     }
 
-    /** 試験用に、形の説明（SPEC.md §8・tools/gm2basemap.ps1）どおりに手で書く */
+    /** 試験用に、形の説明（tools/gm2basemap.ps1）どおりに手で書く */
     private class Hand {
         val o = ByteArrayOutputStream()
         fun u8(v: Int) = o.write(v and 0xFF)
@@ -140,7 +140,7 @@ class BaseMapFileTest {
         assertEquals(4, map.points.single().kind)
         assertNull(MapLayer.of(99))
         assertEquals(MapLayer.AIRPORT, MapLayer.of(20))
-        // 入れなくなった市街地（10）・港・駅・ダムと堰の点・都市（21〜24。20261020-D01）、ダム・堰の線（8。20261020-D02）も、知らない番号として飛ばす
+        // 入れなくなった市街地（10）・港・駅・ダムと堰の点・都市（21〜24）、ダム・堰の線（8）も、知らない番号として飛ばす
         for (code in listOf(8, 10, 21, 22, 23, 24)) assertNull(MapLayer.of(code))
     }
 
@@ -171,7 +171,7 @@ class BaseMapFileTest {
         }
         val good = BaseMapWriter.encode(baseMap(listOf(line(MapLayer.COASTLINE, 0, 1.0, 1.0, 2.0, 2.0))))
         rejects("XXXX".toByteArray() + good.copyOfRange(4, good.size))   // 先頭の印が違う
-        rejects(good.copyOf().also { it[4] = 1 })                       // 前の版（20261213-D01 から読まない）
+        rejects(good.copyOf().also { it[4] = 1 })                       // 前の版（読まない）
         rejects(good.copyOf().also { it[4] = 3 })                       // 知らない版
         rejects(good.copyOf(good.size - 3))                             // 途中で終わっている
         rejects(ByteArray(0))
@@ -186,15 +186,15 @@ class BaseMapFileTest {
         val map = BaseMapFile.decode(asset.readBytes())
         // 段: 詳細用（間引かない）・R1 25 km 以上用・R1 50 km 以上用・R1 100 km 以上用
         assertEquals(listOf(0.0, 25_000.0, 50_000.0, 100_000.0), map.levels.map { it.minR1M })
-        // 変換のとき（20261017-D02。河川・湖沼などは 20261018-D05 で水系・幅のある川の線を入れた。鉄道は 20261019-D02 で新幹線の印が変わる所で切った）の数: 段 0 の線（64 点ずつに分けたあと）と点
+        // 変換のときの数（河川・湖沼などは水系・幅のある川の線を含む。鉄道は新幹線の印が変わる所で切る）: 段 0 の線（64 点ずつに分けたあと）と点
         val expectLines = mapOf(
             MapLayer.COASTLINE to 1779, MapLayer.PREF_BOUNDARY to 278, MapLayer.RIVER to 764, MapLayer.ROAD to 31428,
             MapLayer.RAILWAY to 3142, MapLayer.MUNI_BOUNDARY to 4220, MapLayer.FERRY to 540,
             MapLayer.INLAND_WATER to 899,
         )
         for ((layer, n) in expectLines) assertEquals(layer.name, n, map.countOf(layer))
-        // 点は空港と山頂（港・駅・ダムと堰の点・都市と、市街地の輪郭は 20261020-D01 で入れなくなった。山頂は 20261021-D02）
-        // 空港は、国土数値情報 C28（2020 年版）の供用中で略号の付いた 94 と、OurAirports だけにある飛行場 26（20261023-D01）
+        // 点は空港と山頂だけ
+        // 空港は、国土数値情報 C28（2020 年版）の供用中で略号の付いた 94 と、OurAirports だけにある飛行場 26
         assertEquals(120, map.countOf(MapLayer.AIRPORT))
         assertEquals(1059, map.countOf(MapLayer.PEAK))
         assertTrue(map.points.all { it.layer == MapLayer.AIRPORT || it.layer == MapLayer.PEAK })
@@ -215,7 +215,7 @@ class BaseMapFileTest {
 
     @Test
     fun bundledAssetHasAirportsFromKsjWithIcaoCodesAndAreas() {
-        // 空港（20261022-D01。20261023-D01 で略号と国土数値情報にない飛行場を OurAirports からにした）:
+        // 空港:
         // 国土数値情報「空港データ」（C28、2020 年版）と OurAirports。点の名前は ICAO の略号
         val map = BaseMapFile.decode(asset.readBytes())
         val airports = map.points.filter { it.layer == MapLayer.AIRPORT }
@@ -227,7 +227,7 @@ class BaseMapFileTest {
         // どの空港にも略号（RJ か RO ＋英字 2 文字。RO は北緯 28 度より南）が付く
         assertTrue(airports.all { it.name.matches(Regex("R[JO][A-Z]{2}")) })
         assertTrue(airports.filter { it.name.startsWith("RO") }.all { it.lat < 28.0 })
-        // 前は付かなかった調布・天草・種子島・但馬・岩国にも付く。大分県央（ROIT。北緯 33 度）は外れたので、入れない
+        // 調布・天草・種子島・但馬・岩国にも付く。大分県央（ROIT。北緯 33 度）は入れない
         for (c in listOf("RJTF", "RJDA", "RJFG", "RJBT", "RJOI")) assertTrue(c, airports.any { it.name == c && !AirportKind.isOurAirportsOnly(it.kind) })
         assertFalse(airports.any { it.name == "ROIT" })
         // 自衛隊・米軍の飛行場（OurAirports だけ）: 横田・厚木・嘉手納・普天間は大
@@ -244,7 +244,7 @@ class BaseMapFileTest {
         // 略号は 1 つの空港に 1 つ（同じ略号が 2 つの空港に付かない）
         val codes = airports.map { it.name }.filter { it.isNotEmpty() }
         assertEquals(codes.size, codes.toSet().size)
-        // 空港の敷地: 供用中で略号の付いた空港と、福岡空港の奈多地区の面（108 の輪。穴を含む。大分県央はなくした）。輪は閉じている
+        // 空港の敷地: 供用中で略号の付いた空港と、福岡空港の奈多地区の面（108 の輪。穴を含む。大分県央はない）。輪は閉じている
         assertEquals(108, map.countOf(MapLayer.AIRPORT_AREA))
         val rings = map.levels[0].byLayer.getValue(MapLayer.AIRPORT_AREA)
         assertTrue(rings.all { it.lat(0) == it.lat(it.size - 1) && it.lon(0) == it.lon(it.size - 1) && it.size >= 4 })
@@ -260,7 +260,7 @@ class BaseMapFileTest {
             val kinds = level.byLayer[MapLayer.ROAD].orEmpty().map { it.kind }.toSet()
             assertEquals(setOf(14, 15, 16, 17), kinds)
         }
-        // カーブの多いまとまり（100 km 未満で、1 km あたり 80 度以上）も 17（20261018-D07）: 伊豆スカイラインは 17。
+        // カーブの多いまとまり（100 km 未満で、1 km あたり 80 度以上）も 17: 伊豆スカイラインは 17。
         // 大きな網の中の山の高速道路（中央道の恵那山のあたり・中国道）は 16 のまま
         fun motorwayKindsNear(lat: Double, lon: Double) = map.lines.filter { l ->
             l.layer == MapLayer.ROAD && l.kind >= 16 && (0 until l.size).any { i -> Geo.distanceM(lat, lon, l.lat(i), l.lon(i)) < 300 }
@@ -268,7 +268,7 @@ class BaseMapFileTest {
         assertEquals(setOf(17), motorwayKindsNear(35.0662, 138.9983))
         assertEquals(setOf(16), motorwayKindsNear(35.4572, 137.4468))
         assertEquals(setOf(16), motorwayKindsNear(35.0109, 133.5008))
-        // 大きな網の枝（片方の端だけで網につながる部分）のうち、2〜100 km で 1 km あたり 100 度以上のものも 17（20261019-D01）
+        // 大きな網の枝（片方の端だけで網につながる部分）のうち、2〜100 km で 1 km あたり 100 度以上のものも 17
         fun kindAt(lat: Double, lon: Double) = map.lines.filter { l ->
             l.layer == MapLayer.ROAD && l.kind >= 16 && (0 until l.size).any { i -> Geo.distanceM(lat, lon, l.lat(i), l.lon(i)) < 50 }
         }.map { it.kind }.toSet()
@@ -286,7 +286,7 @@ class BaseMapFileTest {
             "西九州道（佐世保のあたり）の枝" to (33.1594 to 129.8661), "阪神高速（堺のあたり）の枝" to (34.6407 to 135.4861),
         )
         for ((name, p) in realMotorways) assertEquals(name, setOf(16), kindAt(p.first, p.second))
-        // 鉄道: 新幹線の印（0x10）と、山形・秋田の印（0x20）は変換で付ける（20261019-D02）。どの段にも新幹線と在来線がある
+        // 鉄道: 新幹線の印（0x10）と、山形・秋田の印（0x20）は変換で付ける。どの段にも新幹線と在来線がある
         for (level in map.levels) {
             val rail = level.byLayer[MapLayer.RAILWAY].orEmpty()
             assertTrue(rail.any { RailKind.isShinkansen(it.kind) } && rail.any { !RailKind.isShinkansen(it.kind) })
@@ -326,13 +326,13 @@ class BaseMapFileTest {
             while (todo.isNotEmpty()) { val l = todo.removeFirst(); for (j in listOf(0, l.size - 1)) for (n in byEnd[key(l, j)].orEmpty()) if (seen.add(n)) todo += n }
             assertTrue("段 $i", seen.any { l -> (0 until l.size).any { Geo.distanceM(34.6806, 135.4177, l.lat(it), l.lon(it)) < 500 } })
         }
-        // 道路は、広域の段でも短い線を捨てない（段 3 の線の数は、段 0 のつないだ線の数と同じ。20261018-D04 の変換のとき）
+        // 道路は、広域の段でも短い線を捨てない（段 3 の線の数は、段 0 のつないだ線の数と同じ）
         assertEquals(30_251, map.levels[3].countOf(MapLayer.ROAD))
     }
 
     @Test
     fun bundledAssetHasPeaksWithLandmarks() {
-        // 山頂（20261021-D02）: 国土地理院「日本の主な山岳標高一覧（1003山）」の 1,059 の山頂（枝番の山頂も 1 つの点）。名前は山名
+        // 山頂: 国土地理院「日本の主な山岳標高一覧（1003山）」の 1,059 の山頂（枝番の山頂も 1 つの点）。名前は山名
         val map = BaseMapFile.decode(asset.readBytes())
         val peaks = map.points.filter { it.layer == MapLayer.PEAK }
         assertEquals(1059, peaks.size)
@@ -342,7 +342,7 @@ class BaseMapFileTest {
         assertEquals(3750, PeakKind.elevationM(fuji.kind))
         assertEquals(35.3606, fuji.lat, 0.001)
         assertEquals(138.7274, fuji.lon, 0.001)
-        // 目印になる山（標高 800 m 以上、かつ自分より高い山頂まで 10 km 以上。20261021-D03 で 15 km から変えた）: 397（前は 263）
+        // 目印になる山（標高 800 m 以上、かつ自分より高い山頂まで 10 km 以上）: 397
         assertEquals(397, peaks.count { PeakKind.isLandmark(it.kind) })
         // 10〜15 km で新しく目印になった山: 雄阿寒岳（14.7 km）・男体山（日光。10.9 km）
         assertTrue(PeakKind.isLandmark(peak("雄阿寒岳").kind))

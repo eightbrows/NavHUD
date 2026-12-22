@@ -19,7 +19,7 @@ enum class Ink {
     /** 次の WP とそこへの線（マゼンタ） */
     ACTIVE,
 
-    /** 有効な WP（まだ到達していない、次の WP より先の WP）。地図ではマゼンタ（20261214-D01）、UI ではテーマの色 */
+    /** 有効な WP（まだ到達していない、次の WP より先の WP）。地図ではマゼンタ、UI ではテーマの色 */
     WP,
 
     /** 無効な WP（グレーの破線） */
@@ -37,13 +37,13 @@ enum class Ink {
     /** REPLAY のトラック全体（暗いグレーの細線） */
     TRACK,
 
-    /** REPLAY の再生済みの部分・LIVE の軌跡（テーマの薄い色。設定の「通った跡の色」で替えられる。20261216-D03） */
+    /** REPLAY の再生済みの部分・LIVE の軌跡（テーマの薄い色。設定の「通った跡の色」で替えられる） */
     TRACK_DONE,
 
-    /** 背景地図の海岸線（暗い灰色の実線。§8） */
+    /** 背景地図の海岸線（暗い灰色の実線） */
     COASTLINE,
 
-    /** 背景地図の県境（海岸線よりさらに暗い点線。§8） */
+    /** 背景地図の県境（海岸線よりさらに暗い点線） */
     PREF_BOUNDARY,
 
     /** 背景地図の市区町村境（県境よりさらに暗い細かい点線） */
@@ -112,7 +112,7 @@ data class MapMark(val at: P, val ink: Ink, val sizeDp: Float, val shape: MarkSh
 data class MapLabel(val text: String, val at: P, val offsetDp: Float, val ink: Ink, val brightness: Float = 1f)
 
 /** 線。dashed は無効 WP の破線、longDash は次の WP への方位線の長い破線（Tuning.ACTIVE_DASH_*）。 */
-/** 線。fineDash は WP どうしをつなぐ線（まだ到達していない WP の間。細い細かい破線。20261214-D01） */
+/** 線。fineDash は WP どうしをつなぐ線（まだ到達していない WP の間。細い細かい破線） */
 data class Segment(
     val a: P, val b: P, val ink: Ink, val dashed: Boolean = false, val bold: Boolean = false, val longDash: Boolean = false,
     val fineDash: Boolean = false,
@@ -175,7 +175,7 @@ data class HudScene(
     val ownShip: OwnShip?,
     /** 軌跡（WP より下に描く） */
     val trails: List<Polyline> = emptyList(),
-    /** 背景地図の線（いちばん下に描く。レイヤの描く順に並んでいる。§8） */
+    /** 背景地図の線（いちばん下に描く。レイヤの描く順に並んでいる） */
     val baseMap: List<Polyline> = emptyList(),
     /** 背景地図の空港の敷地（線の上、記号の下に塗る。輪の折れ線） */
     val baseMapAreas: List<Polyline> = emptyList(),
@@ -210,7 +210,7 @@ data class HudScene(
      */
     val altTape: AltTapeDraw? = null,
 ) {
-    // 描く順番（§6.1。下から）: 背景地図（線 → 点）→ 距離環 → 軌跡 → baseSegments → labels（方位目盛りの文字・距離環の数字）→ otherWpMarks
+    // 描く順番（下から）: 背景地図（線 → 点）→ 距離環 → 軌跡 → baseSegments → labels（方位目盛りの文字・距離環の数字）→ otherWpMarks
     // → pointers（方位の三角）→ nextWpSegments → nextWpMarks → arrows（画面外の次の WP の文字）→ 自機。
     // 次の WP の情報（線・印・文字）は、方位の三角・方位目盛りの文字・距離環の数字より上に描く
 

@@ -2,11 +2,11 @@ package io.github.eightbrows.navhud.core.view
 
 import kotlin.math.min
 
-/** 数値の表示（§6.1）の欄。caption は値の左に小さく出す見出し。 */
+/** 数値の表示の欄。caption は値の左に小さく出す見出し。 */
 enum class NumberField(val caption: String) {
     TIME("TIME"),
     ALT("ALT"),
-    /** 昇降率（直前 60 秒の高さの変化 [m/min]。20261104-D03 で RATE を置き換えた） */
+    /** 昇降率 [m/min] */
     VS("V/S"),
     HDG("HDG"),
     GS("GS"),
@@ -15,7 +15,7 @@ enum class NumberField(val caption: String) {
     DDL("DDL"),
     LAT_LON("LAT/LON"),
 
-    /** 地上高（海抜高度 − 最高標高。20261025-D07） */
+    /** 地上高（海抜高度 − 最高標高） */
     AGL("AGL"),
 }
 
@@ -26,7 +26,7 @@ enum class NumberField(val caption: String) {
 data class NumberSample(val caption: String, val value: String, val small: String = "")
 
 /**
- * 数値の表示の4行（20261025-D09 から。20261104-D03 で 3 行目を ALT・V/S、4 行目を AGL に。左の列 = 時刻と WP、右 = 自機の値）。各行の先頭が左の列の欄、そのあとが右の欄。
+ * 数値の表示の4行（3 行目は ALT・V/S、4 行目は AGL。左の列 = 時刻と WP、右 = 自機の値）。各行の先頭が左の列の欄、そのあとが右の欄。
  * 画面（MainScreen の NumbersPanel）はこの順に並べる。
  */
 object NumberRows {
@@ -39,8 +39,7 @@ object NumberRows {
 
     /**
      * 欄ごとの、いちばん長くなる見出しと値。TGT・DDL は ±12 時間まで（"+11:59:59"）、LAT/LON は日本の緯度経度、ALT は 4 桁、
-     * AGL は負の 3 桁、V/S は符号つきの 3 桁（Tuning.VS_DISPLAY_MAX_MPM）。HDG は方位と、方位ソースの付記（GPS / HLD / TRK。
-     * 20261121-D01 でコンパスの印（CMP・CAL・MAG）をなくした）
+     * AGL は負の 3 桁、V/S は符号つきの 3 桁（Tuning.VS_DISPLAY_MAX_MPM）。HDG は方位と、方位ソースの付記（GPS / HLD / TRK）
      */
     val SAMPLES: Map<NumberField, NumberSample> = mapOf(
         NumberField.TIME to NumberSample("TIME", "88:88:88"),
@@ -57,7 +56,7 @@ object NumberRows {
 }
 
 /**
- * 数値の欄の幅の決め方（20261025-D09）。欄ごとの要る幅（見本の幅 [dp]）から、各行の欄の幅と文字の倍率を決める。Android に依存しない。
+ * 数値の欄の幅の決め方。欄ごとの要る幅（見本の幅 [dp]）から、各行の欄の幅と文字の倍率を決める。Android に依存しない。
  * - 左の列（各行の先頭）の幅は、全部の行で同じ（いちばん幅のある欄に合わせる）
  * - 入りきらない行があるときは、全部の行の文字を同じ倍率で縮める（いちばん入りきらない行に合わせる。左の列がそろったまま）
  * - 余った幅は、その行の右の欄に同じだけ分ける

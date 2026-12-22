@@ -3,7 +3,7 @@ package io.github.eightbrows.navhud.core.view
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 項目の折り返し（20261025-D13）: 入るときは 1 行、入らないときは項目の切れ目で次の行へ。 */
+/** 項目の折り返し: 入るときは 1 行、入らないときは項目の切れ目で次の行へ。 */
 class ItemWrapTest {
 
     /** 等幅の文字の幅（1 文字 = 1）で項目の幅を作る */

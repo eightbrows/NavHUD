@@ -16,7 +16,7 @@ import java.time.ZoneId
 data class LoadedWaypoints(val uri: Uri, val displayName: String, val result: WaypointParseResult)
 
 /**
- * WP リストのファイル（§6.5, §7）。アプリ内に DB は持たない。
+ * WP リストのファイル。アプリ内に DB は持たない。
  * 最後に読み込んだか書き出したファイルの URI を永続化し、起動時の「前回のリスト」で読み直す。
  */
 class WaypointDocumentStore(context: Context) : DocumentMemory(context, PREFS, KEY_URI, KEY_RECENT) {

@@ -29,7 +29,7 @@ class ProfileSizeRemovedTest {
         for (m in TravelMode.entries) assertEquals(m.name, SettingsCodec.decode(others).changedCount(m), s.changedCount(m))
     }
 
-    /** 前の形（20261121-D02 まで）の全体の profileSize: ほかの値は前と同じに読み、移動のプリセットの見分けも前と同じ */
+    /** 前の形の全体の profileSize: ほかの値は前と同じに読み、移動のプリセットの見分けも前と同じ */
     @Test
     fun legacyGlobalValueIsSkipped() {
         val legacy = mapOf("rangeStepsKm" to "0.1,0.5,1.0", "uiTheme" to "AMBER", "travelMode" to "CUSTOM")
@@ -64,7 +64,7 @@ class ProfileSizeRemovedTest {
         assertTrue(SettingsCodec.importIssues(doc.values).isEmpty())
         val s = SettingsCodec.decode(doc.values + ("settingsFormat" to "2"))
         assertEquals(50.0, s.carPreset.reachRadiusM, 0.0)
-        // （前の版のファイルなので、予測の距離環の枠は並べ直した値を書く。20261217-D01）
+        // （前の版のファイルなので、予測の距離環の枠は並べ直した値を書く）
         assertEquals(mapOf("car.reachRadiusM" to "50.0"), SettingsCodec.encode(s).filterKeys { it.startsWith("car.") && !it.startsWith("car.predictRing") })
         // 書き直した設定ファイルには入らない
         val again = SettingsFileJson.write(doc.copy(values = SettingsCodec.encode(s) - "settingsFormat" - "travelMode"))

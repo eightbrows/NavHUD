@@ -628,7 +628,7 @@
     <string name="dev_versions_last">最後に起動した版：%1$s</string>
     <string name="dev_versions_none">なし</string>
     <string name="dev_versions_first">なし（初めて入れた）</string>
-    <!-- 位置のサービスの通知（20261216-D04） -->
+    <!-- 位置のサービスの通知 -->
     <string name="notif_top_until_exit">位置取得中 ・ アプリ終了まで</string>
     <string name="notif_top_left">位置取得中 ・ %1$s後に停止</string>
     <string name="notif_rec_none">記録なし</string>
@@ -637,7 +637,7 @@
     <string name="rec_start">記録を開始</string>
     <string name="rec_live_only">LIVE の時だけ記録できます</string>
     <string name="notif_exit">終了</string>
-    <!-- 軌跡の記録（20261216-D04） -->
+    <!-- 軌跡の記録 -->
     <string name="rec_menu_title">軌跡の記録</string>
     <string name="rec_pause">一時停止</string>
     <string name="rec_resume">再開</string>

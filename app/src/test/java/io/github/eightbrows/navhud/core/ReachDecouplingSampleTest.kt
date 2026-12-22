@@ -18,10 +18,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * 20261119-D01: 真横通過の判定を始める速さを、方位を止める / 戻す速度から切り離した。
- * 記録（D05 の track.csv と sample/compass の zip。git 管理外なので、なければスキップ）の上に仮の WP を道の左右に置き、
+ * 真横通過の判定を始める速さを、方位を止める / 戻す速度から切り離した。
+ * 記録（車の track.csv と sample/compass の zip。git 管理外なので、なければスキップ）の上に仮の WP を道の左右に置き、
  * 方位の値を変えても、到達の判定（理由・時刻）が同じことを確かめる。
- * 20261213-D01: ふだんは WP を 270 点ごと、調べ用（StudyTest）は前と同じ 90 点ごと。調べ用は、既定の設定での結果を
+ * ふだんは WP を 270 点ごと、調べ用（StudyTest）は 90 点ごと。調べ用は、既定の設定での結果を
  * app/build/reach-check.txt に書き出す（前の版と比べるため。build は git 管理外）。
  */
 class ReachDecouplingSampleTest {

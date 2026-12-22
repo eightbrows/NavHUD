@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 位置が決まる前の WP（20261102-D01）: LIVE で位置がまだないとき（NO FIX・起動直後）も、地図の中心（前回の位置か皇居）を基準に
+ * 位置が決まる前の WP: LIVE で位置がまだないとき（NO FIX・起動直後）も、地図の中心（前回の位置か皇居）を基準に
  * WP の印・WP どうしの線・名前を描く。自機から次の WP への線と、次の WP の距離・方位は出さない。
  */
 class NoFixWaypointsTest {

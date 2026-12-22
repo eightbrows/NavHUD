@@ -16,7 +16,7 @@ import java.time.Instant
 import java.time.ZoneId
 
 /**
- * 到達の理由・時刻・最接近の記録（§5.4。WP 一覧に出す）。道は南北の直線で、北 500m・東 lateralM の WP を通る。
+ * 到達の理由・時刻・最接近の記録（WP 一覧に出す）。道は南北の直線で、北 500m・東 lateralM の WP を通る。
  */
 class ReachReasonTest {
 

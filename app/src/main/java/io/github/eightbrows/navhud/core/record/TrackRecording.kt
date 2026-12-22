@@ -5,7 +5,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** 軌跡の記録の状態（20261216-D04） */
+/** 軌跡の記録の状態 */
 enum class RecState {
     /** 記録していない */
     IDLE,
@@ -18,7 +18,7 @@ enum class RecState {
 }
 
 /**
- * 記録のボタンを押したときに出す一覧の行。START は記録していないとき（20261216-D05）。
+ * 記録のボタンを押したときに出す一覧の行。START は記録していないとき。
  * LIVE_ONLY は REPLAY のときに出す知らせの行（「LIVE の時だけ記録できます」。押しても何もしない）
  */
 enum class RecMenu { START, PAUSE, RESUME, STOP_SAVE, CANCEL, LIVE_ONLY }
@@ -30,10 +30,10 @@ sealed interface RecStop {
 }
 
 /**
- * 軌跡の記録の決まり（20261216-D04）。Android に依存しない。時刻は端末の経過時間 [ms]（眠っている間も進む時計）を渡す。
+ * 軌跡の記録の決まり。Android に依存しない。時刻は端末の経過時間 [ms]（眠っている間も進む時計）を渡す。
  *
  * - 記録できるのは LIVE のときだけ（REPLAY ではボタンを押せない。canStart）
- * - どの状態でもボタンを押すと一覧（menu）を出す（20261216-D05 から、記録していないときも「記録を開始」の一覧。REPLAY では知らせの行だけ）
+ * - どの状態でもボタンを押すと一覧（menu）を出す（記録していないときも「記録を開始」の一覧。REPLAY では知らせの行だけ）
  * - 記録中は受け取った位置を 1 点ずつ書く（accepts）。一時停止の間は書かず、時間（elapsedMs）も数えない
  * - 位置のサービス（GPS）が止まるときは、記録も止めて保存する（stopsWith）。LIVE から REPLAY に切り替えた・「戻る」2 回で閉じた・
  *   最近のアプリの一覧から消した・通知の「終了」・裏の時間が過ぎた、はどれも GPS が止まるときなので、ここで 1 つにまとめる
@@ -134,7 +134,7 @@ class TrackRecording {
             return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
         }
 
-        /** 記録していないときの時間の文字（20261216-D05） */
+        /** 記録していないときの時間の文字 */
         const val NO_TIME = "--:--"
 
         /** 記録のボタンの時間の文字: 記録していなければ「--:--」、記録中・一時停止中は記録の時間（「12:34」。1 時間からは「1:02:34」） */

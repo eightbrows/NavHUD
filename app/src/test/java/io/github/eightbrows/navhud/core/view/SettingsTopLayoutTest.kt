@@ -17,7 +17,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 設定画面の上の固定の部分（20261215-D01）: 1 行目は 題（左の端）・プリセットのボタン（中央）・「閉じる」（右の端）。
+ * 設定画面の上の固定の部分: 1 行目は 題（左の端）・プリセットのボタン（中央）・「閉じる」（右の端）。
  * プリセットのボタンは名前が切れずに入る幅で、題・「閉じる」とすき間をあけて入らないときだけ縮める（名前を … で省く）。
  * その下は 2 つの列の札（「初期値」か「変えた所 N」、カスタムなら元の名前）。札はどれも同じ高さで 44dp 以上
  */
@@ -35,7 +35,7 @@ class SettingsTopLayoutTest {
         assertEquals("変えた所 %1\$d", str("values-ja", "band_changed"))
         assertEquals("（%1\$s）", str("values-ja", "band_origin"))
         assertEquals("(%1\$s)", str("values", "band_origin"))
-        // 「：」をそろえる決まり・前の元の書き方はなくした
+        // 「：」をそろえる決まりはない
         for (dir in listOf("values-ja", "values")) for (gone in listOf("band_sep", "band_origin_default", "band_origin_copied", "band_now")) {
             assertEquals("$dir $gone", null, str(dir, gone))
         }
@@ -43,7 +43,7 @@ class SettingsTopLayoutTest {
         assertEquals("凡例", str("values-ja", "settings_legend"))
     }
 
-    /** 凡例のダイアログの文と、長押しの確かめの文（D03 のまま） */
+    /** 凡例のダイアログの文と、長押しの確かめの文 */
     @Test
     fun legendAndResetTexts() {
         assertEquals("変更はすぐ画面に反映され、保存されます。", str("values-ja", "settings_note"))
@@ -67,7 +67,7 @@ class SettingsTopLayoutTest {
         assertEquals(SettingsTopLayout.Place(0f, 36f), car[0])
         assertEquals(SettingsTopLayout.Place((336f - 72f) / 2, 72f), car[1])
         assertEquals(SettingsTopLayout.Place(336f - 54f, 54f), car[2])
-        // 「カスタム3 ▼」（≈ 102）も切れずに入る（D03 の 4 等分では「カス… ▼」だった）
+        // 「カスタム3 ▼」（≈ 102）も切れずに入る
         assertEquals(102f, places(102f)[1].width, 1e-3f)
         assertEquals(168f, places(102f)[1].left + places(102f)[1].width / 2, 1e-3f)
         // 省かずに置ける行の幅の下限: 102 + 2 × 62 = 226。これより狭いと縮める

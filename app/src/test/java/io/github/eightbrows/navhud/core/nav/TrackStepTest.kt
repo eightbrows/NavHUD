@@ -17,7 +17,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 
-/** 20261122-D03: 軌跡の点の間隔（移動のプリセットの値）と軌跡の間引き（20261208-D01 で平均した方位線を外したので、名前を TrackStepTest にした） */
+/** 軌跡の点の間隔（移動のプリセットの値）と軌跡の間引き */
 class TrackStepTest {
 
     private val t0 = 1_800_000_000_000L
@@ -71,7 +71,7 @@ class TrackStepTest {
         val e = NavEngine(NavSettings(), ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY)
         val car = e.setReplayTrack(pts).replayTrack
         assertEquals(Trail.thin(pts, 10.0), car)
-        // 間隔だけを確かめる（軌跡のなめらかさ（20261122-D04）はなしにする。なめらかさは TrackDistanceAndSmoothTest）
+        // 間隔だけを確かめる（軌跡のなめらかさはなしにする。なめらかさは TrackDistanceAndSmoothTest）
         val walk = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(trackSmoothM = 0) }
         assertEquals(Trail.thin(pts, 3.0), e.updateSettings(walk).replayTrack)
         assertTrue(Trail.thin(pts, 3.0).size > car.size * 2)

@@ -23,11 +23,9 @@ import kotlin.math.abs
 
 /**
  * 予測の距離環の調べ（sample。git 管理外なので、なければスキップ）: 画面に 1 本残す環の時間が、速さの揺れでどのくらい切り替わるかを、
- * 車の記録で数えて app/build/predict_dump/keep_ring.csv に書く（20261209-D03）。
- * 20261208-D01〜20261209-D03 の予測の線の点の書き出し（tools/smooth_study.py --app-dump と比べるもの）と hdg_diff.csv は、
- * 20261216-D10 に予測の線をなくしたので外した。
+ * 車の記録で数えて app/build/predict_dump/keep_ring.csv に書く。
  *
- * 20261213-D01: 調べ用（StudyTest。`gradlew test -Pstudy` のときだけ動く）
+ * 調べ用（StudyTest。`gradlew test -Pstudy` のときだけ動く）
  */
 @Category(StudyTest::class)
 class PredictSampleTest {
@@ -54,7 +52,7 @@ class PredictSampleTest {
                 w.write("${fix.timeMs},${v ?: ""}\n")
             }
         }
-        // 20261209-D04: 収まる半径は長い方向の縁まで。画面はエミュレータ（NavHUD_Shots）の地図の枠に近い形
+        // 収まる半径は長い方向の縁まで。画面はエミュレータ（NavHUD_Shots）の地図の枠に近い形
         // （720×1232 px・密度 2・上 252 px（上部バーと数値）・下 130 px（WP ボタン列から下）。North Up の自機は上から 677 px・下から 555 px）
         val vp = io.github.eightbrows.navhud.core.view.HudViewport(
             io.github.eightbrows.navhud.core.view.HudRect(0f, 0f, 720f, 1232f),
@@ -69,7 +67,7 @@ class PredictSampleTest {
                 val e = NavEngine(s, ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY)
                 e.setViewport(vp)
                 val noHyst = KeepRing(upMargin = 0.0, upHoldMs = 0L)
-                // D03 の決まり（収まる半径 = 縮尺。ヒステリシスは同じ）を同じ記録で
+                // 1 本残す環の決まり（収まる半径 = 縮尺。ヒステリシスは同じ）を同じ記録で
                 val d03 = KeepRing()
                 var prevD: Int? = null
                 var swD = 0

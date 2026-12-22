@@ -2,7 +2,7 @@ package io.github.eightbrows.navhud.core.replay
 
 import io.github.eightbrows.navhud.core.Tuning
 
-/** リプレイの倍速（§6.7）の上げ下げ。端では null（それ以上は変えられない）。 */
+/** リプレイの倍速の上げ下げ。端では null（それ以上は変えられない）。 */
 object ReplaySpeed {
 
     /** 1段遅く。いちばん遅い段なら null。 */

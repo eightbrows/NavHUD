@@ -113,7 +113,7 @@ internal fun noFixHint(state: NavState, replay: ReplayUiState, live: LiveUiState
         }
     }
 
-/** 位置情報の権限が拒否されたときの案内（§6.8）。リプレイは使える。 */
+/** 位置情報の権限が拒否されたときの案内。リプレイは使える。 */
 @Composable
 internal fun PermissionBox(
     permission: LocationPermission,

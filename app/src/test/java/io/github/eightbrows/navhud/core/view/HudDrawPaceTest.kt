@@ -13,7 +13,7 @@ import org.junit.Test
 import java.time.ZoneId
 
 /**
- * 速い再生の HUD の描き直しの上限（HudDrawPace。20261216-D07）: 1 秒に 5 回まで。計算（NavState）は全部の点で行い、
+ * 速い再生の HUD の描き直しの上限（HudDrawPace）: 1 秒に 5 回まで。計算（NavState）は全部の点で行い、
  * 最後の点も描く。速い再生でないときは、いつも最新（今までと同じ）
  */
 class HudDrawPaceTest {

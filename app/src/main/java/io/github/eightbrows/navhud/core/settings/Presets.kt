@@ -5,10 +5,10 @@ import io.github.eightbrows.navhud.core.nav.MapItem
 import io.github.eightbrows.navhud.core.nav.MapRange
 
 /**
- * 移動のプリセットの決まり（20261121-D03）。Android に依存しない。
+ * 移動のプリセットの決まり。Android に依存しない。
  *
  * - どのプリセットも値を変えられる。変えたかどうかは、自動車は自動車の初期値、歩行は歩行の初期値、
- *   カスタムは元（自動車・歩行・航空機のどれか）の初期値と比べる（コピーで今の値を写したときも、写した値を元の初期値と比べる。20261215-D01 に確かめた）。共通の値はアプリの初期値（NavSettings()）と比べる。
+ *   カスタムは元（自動車・歩行・航空機のどれか）の初期値と比べる（コピーで今の値を写したときも、写した値を元の初期値と比べる）。共通の値はアプリの初期値（NavSettings()）と比べる。
  * - 端末には初期値から変えた所だけを保存する（SettingsCodec）。変えていない項目は、アプリの初期値が変わったら新しい値に付いていく。
  * - 初期値と同じ値に戻せば、変えた所ではなくなる（いつも初期値と比べるので、別に覚えない）。
  */
@@ -18,7 +18,7 @@ import io.github.eightbrows.navhud.core.nav.MapRange
  * @param common 共通の値の初期値（プリセットの値の所は使わない）
  * @param car 自動車の初期値
  * @param walk 歩行の初期値
- * @param air 航空機の初期値（20261212-D08）
+ * @param air 航空機の初期値
  */
 data class SettingsDefaults(val common: NavSettings, val car: PresetValues, val walk: PresetValues, val air: PresetValues = PresetValues.AIR) {
     /** 元のプリセット（自動車・歩行・航空機）の初期値 */
@@ -79,22 +79,21 @@ fun NavSettings.changedCount(m: TravelMode, d: SettingsDefaults = SettingsDefaul
     presetOf(m).changesFrom(defaultPresetOf(m, d)).size
 
 /**
- * 共通の値の変えた所の数（アプリの初期値と比べる。20261121-D04）。
+ * 共通の値の変えた所の数（アプリの初期値と比べる）。
  * 表示言語（NavSettings の外。初期値は端末に合わせる）も、設定画面で共通の値として強調するので数に入れる
  */
 fun NavSettings.commonChangedCount(language: LanguageMode = LanguageMode.SYSTEM, d: SettingsDefaults = SettingsDefaults.CURRENT): Int =
     SettingsCodec.commonChanges(this, d).size + if (language != LanguageMode.SYSTEM) 1 else 0
 
 /**
- * 確かめの枠の種類（20261121-D04 で、設定画面の決まりを core に移した）。
+ * 確かめの枠の種類。
  * RESET_PRESET: 自動車・歩行・航空機を初期値に戻す、RESET_CUSTOM: カスタムを自動車・歩行・航空機のどれかの初期値に、
- * RESET_COMMON: 共通の値（と表示言語）を初期値に戻す（20261214-D03）、COPY_OVERWRITE: コピーで変えた所を消すときの確かめ。
- * 前の RESET_ALL（設定画面のいちばん下の「設定を初期値に戻す」）は 20261214-D03 でなくした
+ * RESET_COMMON: 共通の値（と表示言語）を初期値に戻す、COPY_OVERWRITE: コピーで変えた所を消すときの確かめ。
  */
 enum class ConfirmKind { RESET_PRESET, RESET_CUSTOM, RESET_COMMON, COPY_OVERWRITE }
 
 /**
- * 設定画面の上の左の札（選んでいるプリセットの「変えた所 N」）を長押ししたときの確かめ（20261214-D03。前は帯の「初期値に戻す」）。
+ * 設定画面の上の左の札（選んでいるプリセットの「変えた所 N」）を長押ししたときの確かめ。
  * 変えた所がなければ null（「初期値」の札は長押ししても何もしない）。カスタムは元を選ぶ確かめ
  */
 fun NavSettings.presetResetConfirm(): ConfirmKind? = when {
@@ -103,7 +102,7 @@ fun NavSettings.presetResetConfirm(): ConfirmKind? = when {
     else -> ConfirmKind.RESET_PRESET
 }
 
-/** 右の札（共通の「変えた所 N」）を長押ししたときの確かめ（20261214-D03）。変えた所（表示言語も数える）がなければ null */
+/** 右の札（共通の「変えた所 N」）を長押ししたときの確かめ。変えた所（表示言語も数える）がなければ null */
 fun NavSettings.commonResetConfirm(language: LanguageMode = LanguageMode.SYSTEM): ConfirmKind? =
     if (commonChangedCount(language) > 0) ConfirmKind.RESET_COMMON else null
 
@@ -111,7 +110,7 @@ fun NavSettings.commonResetConfirm(language: LanguageMode = LanguageMode.SYSTEM)
 fun NavSettings.copyConfirm(m: TravelMode): ConfirmKind? = if (changedCount(m) > 0) ConfirmKind.COPY_OVERWRITE else null
 
 /**
- * 共通の値を初期値に戻す（20261214-D03）。プリセットの値（自動車・歩行・航空機・カスタムとその元）と選んでいるプリセットは変えない。
+ * 共通の値を初期値に戻す。プリセットの値（自動車・歩行・航空機・カスタムとその元）と選んでいるプリセットは変えない。
  * 表示言語は NavSettings の外なので、呼ぶ側が「端末に合わせる」に戻す
  */
 fun NavSettings.resetCommon(d: SettingsDefaults = SettingsDefaults.CURRENT): NavSettings = d.common.copy(
@@ -142,7 +141,7 @@ fun NavSettings.resetCustom(m: TravelMode, base: TravelMode, d: SettingsDefaults
 
 /**
  * カスタムに、今の自動車・歩行・航空機の値（変えた所も含めて）を入れる。元はそのプリセットになり、写した値の変えた所は
- * 元の初期値と比べて数える（画面の元の名前は「（航空機）」。20261215-D01 から「今の」は付けない）
+ * 元の初期値と比べて数える（画面の元の名前は「（航空機）」。「今の」は付けない）
  */
 fun NavSettings.copyToCustom(m: TravelMode, src: TravelMode): NavSettings {
     val i = m.customIndex!!
@@ -154,8 +153,8 @@ fun NavSettings.copyToCustom(m: TravelMode, src: TravelMode): NavSettings {
 }
 
 /**
- * 全部のプリセットと共通の値を初期値にする（§6.9。20261121-D03 から。前はカスタムの値を残した）。
- * 設定画面の「設定を初期値に戻す」のボタンは 20261214-D03 でなくした（プリセットごとの・共通の「変えた所」の長押しで同じことができる）。
+ * 全部のプリセットと共通の値を初期値にする。
+ * 設定画面では、プリセットごとの・共通の「変えた所」の長押しで初期値に戻す。
  * 今はテストで「初期値のままの設定」を作るのに使う
  */
 fun NavSettings.resetAll(d: SettingsDefaults = SettingsDefaults.CURRENT): NavSettings = d.initialSettings()

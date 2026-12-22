@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** ナビ画面の「戻る」の 2 回（20261209-D06）: 1 回目は案内だけ、2 秒のうちにもう一度で閉じる。過ぎたら元のまま */
+/** ナビ画面の「戻る」の 2 回: 1 回目は案内だけ、2 秒のうちにもう一度で閉じる。過ぎたら元のまま */
 class BackExitTest {
 
     @Test

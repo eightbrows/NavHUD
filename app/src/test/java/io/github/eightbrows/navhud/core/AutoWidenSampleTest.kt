@@ -19,9 +19,9 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * 調べ用（20261217-D01）: 車の記録（track.csv）を自動車の初期値（広域を広げる速さ 60 km/h・広げるまで 20 秒・戻すまで 10 秒。20261218-D01 から）で、
+ * 調べ用: 車の記録（track.csv）を自動車の初期値（広域を広げる速さ 60 km/h・広げるまで 20 秒・戻すまで 10 秒）で、
  * 段数 1（初期値）と段数 3 で REPLAY に流し、自動縮尺の広域の上限を広域側にした時刻・戻した時刻と、そのときの段数・GS・縮尺を書き出す
- * （build/auto_widen/car_1.txt・car_3.txt。段数を分けて 1 段ずつ見るのは 20261218-D02 から）。
+ * （build/auto_widen/car_1.txt・car_3.txt）。
  * 画面はエミュレータで測った寸法（REPLAY）、WP は wp_profile.csv。Fix の間も 1 秒ごとに時計を進める。track.csv がなければスキップする
  */
 @Category(StudyTest::class)

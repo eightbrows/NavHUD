@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 
-/** 軌跡の記録の決まり（TrackRecording。20261216-D04）。時計は数で置き換える（端末の経過時間 [ms]） */
+/** 軌跡の記録の決まり（TrackRecording）。時計は数で置き換える（端末の経過時間 [ms]） */
 class TrackRecordingTest {
 
     private val t0 = 5_000_000L
@@ -20,7 +20,7 @@ class TrackRecordingTest {
         // REPLAY では始められない
         assertFalse(r.canStart(live = false))
         assertTrue(r.canStart(live = true))
-        // 記録していない: LIVE は「記録を開始」だけ、REPLAY は「LIVE の時だけ記録できます」の知らせだけ（20261216-D05）
+        // 記録していない: LIVE は「記録を開始」だけ、REPLAY は「LIVE の時だけ記録できます」の知らせだけ
         assertEquals(listOf(RecMenu.START), r.menu(live = true))
         assertEquals(listOf(RecMenu.LIVE_ONLY), r.menu(live = false))
         assertTrue(r.start(t0, 1_797_000_000_000L))
@@ -92,7 +92,7 @@ class TrackRecordingTest {
 
     @Test
     fun labelsAndFileName() {
-        // 記録していない: 「--:--」。記録中・一時停止中: 1 時間未満は分:秒、1 時間からは時:分:秒（20261216-D05）
+        // 記録していない: 「--:--」。記録中・一時停止中: 1 時間未満は分:秒、1 時間からは時:分:秒
         assertEquals("--:--", TrackRecording.timeText(RecState.IDLE, 754_999))
         assertEquals("12:34", TrackRecording.timeText(RecState.RECORDING, 754_999))
         assertEquals("0:05", TrackRecording.timeText(RecState.PAUSED, 5_000))

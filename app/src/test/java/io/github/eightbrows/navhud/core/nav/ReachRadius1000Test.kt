@@ -14,7 +14,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 到着半径に 1000 m を足した（20261212-D09）: 選べる値・航空機の初期値・前の保存と設定ファイルの値はそのまま */
+/** 到着半径の 1000 m: 選べる値・航空機の初期値・前の保存と設定ファイルの値はそのまま */
 class ReachRadius1000Test {
 
     @Test
@@ -34,7 +34,7 @@ class ReachRadius1000Test {
 
     @Test
     fun oldSavesAreReadAsTheyAre() {
-        // D08 の保存: 航空機で 500 m を選んでいた（そのときは初期値なので保存していない）→ 新しい初期値 1000 m に付いていく
+        // 前の版の保存: 航空機で 500 m を選んでいた（そのころの初期値なので保存していない）→ 新しい初期値 1000 m に付いていく
         val d08 = SettingsCodec.encode(NavSettings().selectTravelMode(TravelMode.AIR))
         assertTrue(d08.keys.none { it.startsWith("air.reachRadiusM") })
         assertEquals(1000.0, SettingsCodec.decode(d08).airPreset.reachRadiusM, 0.0)

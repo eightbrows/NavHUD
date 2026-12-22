@@ -7,7 +7,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 
 /**
- * 軌跡の記録のファイルの形（20261216-D04）。列は時刻・緯度・経度・高度の 4 つだけで、列名と時刻の書き方は track.csv（GpsLogger の CSV）と同じ:
+ * 軌跡の記録のファイルの形。列は時刻・緯度・経度・高度の 4 つだけで、列名と時刻の書き方は track.csv（GpsLogger の CSV）と同じ:
  * `utc_iso8601,latitude,longitude,altitude_ellipsoid_m`（時刻は「2026-12-16T00:41:05.000Z」の形。UTC・ミリ秒まで）。
  * 読むのは今の TrackCsv（緯度・経度と、epoch_ms か utc_iso8601 があれば読める）。Android に依存しない。
  *

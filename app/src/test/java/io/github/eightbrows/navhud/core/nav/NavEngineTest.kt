@@ -49,27 +49,27 @@ class NavEngineTest {
     @Test
     fun defaultSettings() {
         val s = NavSettings()
-        // 方位の出し方は GPS（20261121-D01。前の「方位の求め方」の初期値も GPS）、方位精度の上限 20°、GS は今の点の速さ、ETA は 10 秒の平均
+        // 方位の出し方は GPS（前の「方位の求め方」の初期値も GPS）、方位精度の上限 20°、GS は今の点の速さ、ETA は 10 秒の平均
         assertEquals(HeadingMethod.GPS, s.activePreset.headingMethod)
         assertEquals(20f, s.activePreset.maxBearingAccDeg)
         assertEquals(1, s.activePreset.gsAverageSec)
         assertEquals(10, s.activePreset.etaAverageSec)
-        // 保持に入る / 解く速度は 4 / 6 km/h（20261119-D01 から。D04〜は 7 / 11 km/h、前は 2.0 / 3.0 m/s）
+        // 保持に入る / 解く速度は 4 / 6 km/h
         assertEquals(4 / 3.6f, NavSettings.kmhToMps(s.activePreset.holdEnterKmh), 1e-6f)
         assertEquals(6 / 3.6f, NavSettings.kmhToMps(s.activePreset.holdExitKmh), 1e-6f)
-        // 真横通過の判定を始める速さは 11 km/h（20261119-D01。前は保持を解く速度を使っていた）
+        // 真横通過の判定を始める速さは 11 km/h
         assertEquals(11, s.activePreset.sidePassMinKmh)
         assertEquals(15f, s.maxGpsAccM)
         assertEquals(20f, s.activePreset.maxBearingAccDeg)
         assertEquals(10, s.noFixTimeoutSec)
         assertEquals(36.0, s.altOffsetM, 0.0)
-        // D03 から: 今使っている端末の設定値を初期値にした（§6.9）
-        // 20261025-D01 から: 実機の設定を初期値にした。使う段は全部の 12 段（前は R1 25m〜25km の 10 段）（表示モードは 20261025-D03 で ARC に戻した）、
+        // 初期値
+        // 使う段の初期値は全部の 12 段、
         // ARC の自機の位置は下から4段目、線の太さ 2・線の明るさ 3・ランドマークの明るさ 3、軌跡の明るさ 100%
         assertEquals(RangeAuto.ALL_STEPS_KM, s.activePreset.rangeStepsKm)
         assertEquals(DisplayMode.ARC, s.displayMode)
         assertEquals(OwnshipPosition.NEAR_CENTER, s.ownshipPosition)
-        // 線の太さは 20261216-D11 に実機の設定の 4 にした
+        // 線の太さは 4
         assertEquals(4, s.mapLineWidth)
         assertEquals(3, s.mapLineBrightness)
         assertEquals(3, s.landmarkBrightness)
@@ -163,7 +163,7 @@ class NavEngineTest {
         assertEquals(0, s.nextWpIndex)
         assertEquals(0.0, s.nextWpBearingDeg!!, 1e-6)
         assertEquals(1000.0, s.nextWpDistanceM!!, 0.5)
-        // 20261209-D02: 進み具合の係数（自動車 0.6）を掛けた速さ 6 m/s で 1000 m → 166.7 秒後
+        // 進み具合の係数（自動車 0.6）を掛けた速さ 6 m/s で 1000 m → 166.7 秒後
         assertEquals((t0 + 60_000 + 100_000 / 0.6), s.etaMs!!.toDouble(), 100.0)
     }
 
@@ -171,7 +171,7 @@ class NavEngineTest {
     fun etaFromShortHistory() {
         val e = engine()
         e.setWaypoints(listOf(Waypoint("N", TestGeo.lat(2000.0, 33.0), 133.0)))
-        // 走り始めて 9 秒: ETA の平均速度（10 秒）はまだなく、ETA も出さない（V/S は 20261108-D01 から 8 秒で出る。高さが一定なので 0）
+        // 走り始めて 9 秒: ETA の平均速度（10 秒）はまだなく、ETA も出さない（V/S は 8 秒で出る。高さが一定なので 0）
         for (s in 0..9) e.onFix(fix(t0 + s * 1000L, lat = TestGeo.lat(10.0 * s, 33.0)), t0 + s * 1000L)
         assertEquals(0.0, e.state.verticalSpeedMpm!!, 1e-9)
         assertNull(e.state.etaMs)
@@ -265,7 +265,7 @@ class NavEngineTest {
 
     @Test
     fun pinchStepsActLikeThePlusAndMinusButtons() {
-        // ピンチ（§6.12）: 段の数だけ動く。AUTO は OFF（＋ / − と同じ）。20261024-D04 から、使う段（100 m〜20 km の段）に入れていない段も含めた
+        // ピンチ: 段の数だけ動く。AUTO は OFF（＋ / − と同じ）。使う段（100 m〜20 km の段）に入れていない段も含めた
         // 全段（50 m〜200 km の段 = R1 25 m〜100 km）を 1 段ずつ動き、全段の端で止まる
         val e = engine()
         assertEquals(1_000.0, e.state.rangeM, 0.0)
@@ -308,7 +308,7 @@ class NavEngineTest {
         assertEquals(SourceKind.LIVE, live.sourceKind)
     }
 
-    /** 20261119-D03: 方位を止める / 戻す速度は到達判定のプリセットの値。プリセットを切り替えると、次の Fix からその値で保持する */
+    /** 方位を止める / 戻す速度は到達判定のプリセットの値。プリセットを切り替えると、次の Fix からその値で保持する */
     @Test
     fun holdSpeedsFollowThePreset() {
         // 8 km/h で北へ走り続ける
@@ -333,7 +333,7 @@ class NavEngineTest {
         assertFalse(step().held)
     }
 
-    /** 20261121-D01: 画面の GS は移動のプリセットの「GS の平均」秒の平均（1 秒は今の点の速さ）。到達などほかの計算には使わない */
+    /** 画面の GS は移動のプリセットの「GS の平均」秒の平均（1 秒は今の点の速さ）。到達などほかの計算には使わない */
     @Test
     fun groundSpeedAverage() {
         val speeds = listOf(1f, 2f, 3f, 4f, 5f, 6f, 7f)
@@ -365,7 +365,7 @@ class NavEngineTest {
         assertEquals(9f, s.onFix(fix(t0 - 100_000, speed = 9f), t0 - 100_000).groundSpeedMps!!, 1e-6f)
     }
 
-    /** 20261121-D01: ETA の平均速度の秒数は移動のプリセットの値（自動車 10 秒・歩行 60 秒）。走り始めは、ある分（最低 10 秒） */
+    /** ETA の平均速度の秒数は移動のプリセットの値（自動車 10 秒・歩行 60 秒）。走り始めは、ある分（最低 10 秒） */
     @Test
     fun etaAverageSeconds() {
         fun run(s: NavSettings): List<Long?> {
@@ -392,7 +392,7 @@ class NavEngineTest {
         assertEquals(dist / (9.6 * 0.6) * 1000, ten[70]!!.toDouble(), 1000.0)
     }
 
-    /** 20261121-D01: 方位の出し方「GPS ＋ 位置」で、GPS の方位が使えないとき TRK。自動車（GPS）は位置から求める向きを使わない */
+    /** 方位の出し方「GPS ＋ 位置」で、GPS の方位が使えないとき TRK。自動車（GPS）は位置から求める向きを使わない */
     @Test
     fun trackHeadingOnlyWithGpsTrack() {
         // 東へ 1.5 m/s で歩く（GPS の方位は北を指すが、方位精度 40° で使えない）
@@ -421,7 +421,7 @@ class NavEngineTest {
         assertEquals(HeadingSrc.NONE, e.onFix(Fix(timeMs = t0 - 1000, lat = 33.0, lon = 133.0, speedMps = 0f), t0 - 1000).heading.src)
     }
 
-    /** 20261121-D04: 位置だけ。GPS の方位が使えても TRK。保存して読み直しても位置だけ */
+    /** 位置だけ。GPS の方位が使えても TRK。保存して読み直しても位置だけ */
     @Test
     fun trackOnlyInEngine() {
         val s = NavSettings().selectTravelMode(TravelMode.CUSTOM1).editPreset { it.copy(headingMethod = HeadingMethod.TRACK_ONLY) }
@@ -440,14 +440,14 @@ class NavEngineTest {
         assertEquals("TRACK_ONLY", SettingsCodec.encode(s)["custom1.headingMethod"])
         // 初期値は変えない（自動車 GPS・歩行 GPS ＋ 位置）
         assertEquals(HeadingMethod.GPS, PresetValues.CAR.headingMethod)
-        // 20261121-D06 から歩行は位置だけ
+        // 歩行は位置だけ
         assertEquals(HeadingMethod.TRACK_ONLY, PresetValues.WALK.headingMethod)
         assertEquals(listOf(HeadingMethod.GPS, HeadingMethod.GPS_TRACK, HeadingMethod.TRACK_ONLY), HeadingMethod.entries)
     }
 
     /**
-     * 20261121-D06: 途中で端末のタイムゾーンが変わっても、TGT・DDL のカウントダウンは TIME（その時のゾーンの時刻）と合う。
-     * 前はエンジンを作ったときのゾーンのままだった
+     * 途中で端末のタイムゾーンが変わっても、TGT・DDL のカウントダウンは TIME（その時のゾーンの時刻）と合う。
+     * エンジンを作ったときのゾーンのままにしない
      */
     @Test
     fun countdownFollowsTheCurrentZone() {

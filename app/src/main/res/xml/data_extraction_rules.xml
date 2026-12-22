@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-   バックアップと端末間の移行の決まり（Android 12 以上。20261216-D09）。含めるのは設定と設定ファイルだけ:
+   バックアップと端末間の移行の決まり（Android 12 以上）。含めるのは設定と設定ファイルだけ:
    - 設定の保存（SharedPreferences "settings"）
    - 設定ファイル（アプリの領域の files/settings_files）
    ほかは含めない（軌跡と WP の覚え "replay"・"waypoints"、選ぶ画面のキャッシュ、アプリの領域の Documents/NavHUD）。

@@ -4,7 +4,7 @@ import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Fix
 
-/** RATE の結果（§5.3）。 */
+/** RATE の結果。 */
 data class Rate(
     val windowSec: Int,
     val distanceM: Double,
@@ -12,7 +12,7 @@ data class Rate(
 )
 
 /**
- * 直近の Fix を保持して、窓ごとの移動距離・平均速度を出す（§5.3）。
+ * 直近の Fix を保持して、窓ごとの移動距離・平均速度を出す。
  * @param maxWindowSec 求める窓の最大（これ + 余裕分だけ履歴を持つ）
  */
 class RateTracker(private val maxWindowSec: Int = 60) {

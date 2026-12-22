@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * WP の操作（20261211-D02。20261212-D06 に整理した）: 読み込みは FILE の画面の WP タブの一覧から選んで「読み込む」だけ。
+ * WP の操作: 読み込みは FILE の画面の WP タブの一覧から選んで「読み込む」だけ。
  * ほかの操作は WP設定の画面にまとめ（インポートはない）、WP タブのいちばん下の「WP の一覧・編集…」から開く。前の「WP の操作」の行と古いファイルの画面はない
  */
 class WpOpsTest {
@@ -46,7 +46,7 @@ class WpOpsTest {
         for (k in SourceKind.entries) assertTrue("$k", MainLayout.TrackControl.FILE in MainLayout.trackControls(k))
     }
 
-    /** 20261212-D01: 「WP の一覧・編集…」から開いた WP設定の画面から戻ると FILE の画面の WP タブ。ほかの所から開いたときは今のまま地図 */
+    /** 「WP の一覧・編集…」から開いた WP設定の画面から戻ると FILE の画面の WP タブ。ほかの所から開いたときは今のまま地図 */
     @Test
     fun backFromTheList() {
         assertEquals(WpOps.Back.PICKER_WPS, WpOps.backFrom(WpOps.ListFrom.PICKER))

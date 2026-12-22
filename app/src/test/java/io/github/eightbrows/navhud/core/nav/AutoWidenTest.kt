@@ -20,9 +20,9 @@ import org.junit.Test
 import java.time.ZoneId
 
 /**
- * 速いときに自動縮尺の広域の上限を広域側にする（AutoWiden・RangeSelector.widenSteps・NavEngine。20261217-D01）。
- * 20261218-D01: 段数（1〜3）、広げるまでの時間と戻すまでの時間を別に、NO FIX は 60 秒までそのまま。
- * 20261218-D02: 広げるまでの時間ごとに 1 段ずつ（戻すのは一度に）
+ * 速いときに自動縮尺の広域の上限を広域側にする（AutoWiden・RangeSelector.widenSteps・NavEngine）。
+ * 段数（1〜3）、広げるまでの時間と戻すまでの時間を別に、NO FIX は 60 秒までそのまま。
+ * 広げるまでの時間ごとに 1 段ずつ（戻すのは一度に）
  */
 class AutoWidenTest {
 
@@ -303,7 +303,7 @@ class AutoWidenTest {
 
     @Test
     fun offDoesNothingAndShowsNoMark() {
-        // 巡航時の広域拡張が OFF（20261219-D01）: 段数 3・速い状態が続いても、上限も縮尺も動かさず、▲ も出さない
+        // 巡航時の広域拡張が OFF: 段数 3・速い状態が続いても、上限も縮尺も動かさず、▲ も出さない
         fun far(on: Boolean) = engine(wpNorthM = 30_000.0) { it.copy(autoWiden = on, autoWidenSteps = 3) }
         val off = far(false)
         for (i in 0..120) {

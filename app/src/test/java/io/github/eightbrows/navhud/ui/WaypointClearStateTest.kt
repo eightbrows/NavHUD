@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** WP リストをクリアしたあとの画面の状態（20261102-D01）: リストを読み込んでいないとき（起動時の「リストなし」）と同じ。 */
+/** WP リストをクリアしたあとの画面の状態: リストを読み込んでいないとき（起動時の「リストなし」）と同じ。 */
 class WaypointClearStateTest {
 
     @Test
@@ -16,7 +16,7 @@ class WaypointClearStateTest {
         )
         val msg = UiText(2)
         val cleared = loaded.cleared(msg)
-        // リストなしで起動したとき（20261212-D04 から起動のときのダイアログはない）と同じ。メッセージ（クリアしました）だけ違う
+        // リストなしで起動したとき（起動のときのダイアログはない）と同じ。メッセージ（クリアしました）だけ違う
         assertEquals(WaypointUiState(message = msg), cleared)
         assertNull(cleared.listName)
         assertFalse(cleared.dirty)

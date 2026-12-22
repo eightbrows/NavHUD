@@ -111,7 +111,7 @@ class HudDrawTest {
     }
 
     /**
-     * 20261214-D02: 前から 高度の印 → 目盛りのラベル → そのほか（地図・WP の印と名前・次の WP の文字・距離環の数字・矢印など）の順に描く。
+     * 前から 高度の印 → 目盛りのラベル → そのほか（地図・WP の印と名前・次の WP の文字・距離環の数字・矢印など）の順に描く。
      * 描いたものの順（あとのものが前）で、地図の文字 < 目盛りのラベル < 印 になる
      */
     @Test
@@ -154,7 +154,7 @@ class HudDrawTest {
 
     @Test
     fun replayTrackIsDrawnFromThePlaneWithATransform() {
-        // 20261216-D07: REPLAY の読み込んだ軌跡は平面の道筋を TRANSFORM で置く。置いた点は HudScene の点と同じ所（1/100 px 未満）。
+        // REPLAY の読み込んだ軌跡は平面の道筋を TRANSFORM で置く。置いた点は HudScene の点と同じ所（1/100 px 未満）。
         // 自機が動いても、全体の道筋は同じもの（作り直さない）
         val track = (0..40).map { TrackPoint(TestGeo.lat(it * 50.0 - 1_000.0), TestGeo.lon(it * 20.0), it * 1_000L) }
         val sceneCache = HudSceneCache()

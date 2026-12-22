@@ -12,7 +12,7 @@ import java.io.ByteArrayOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** 20261124-D01: GpsLogger の歩数（steps.csv）の読み込みと、軌跡との時刻合わせ（経過時間） */
+/** GpsLogger の歩数（steps.csv）の読み込みと、軌跡との時刻合わせ（経過時間） */
 class StepsCsvTest {
 
     /** 仕様の例 */
@@ -80,7 +80,7 @@ class StepsCsvTest {
         assertEquals(StepsStatus.TIMEBASE, StepsLoad.of(example, bad, listOf(1L, 2L)).status)
         assertEquals(StepsStatus.OK, StepsLoad.of(example, ok, listOf(1L, 2L)).status)
         assertEquals(StepsStatus.NO_ELAPSED, StepsLoad.of(example, ok, listOf(1L, null)).status)
-        // 合計の歩数（20261125-D01）: counter があれば区間の「最後の値 − 基準値」。この例の counter は基準値の 1 行だけなので 0
+        // 合計の歩数: counter があれば区間の「最後の値 − 基準値」。この例の counter は基準値の 1 行だけなので 0
         assertEquals(0, StepsLoad.of(example, ok, listOf(1L)).steps)
         assertEquals(3, StepsLoad.of(example.lines().filter { !it.startsWith("counter") }.joinToString("\n"), ok, listOf(1L)).steps)
         assertNull(StepsLoad.of(example, bad, listOf(1L)).steps)
@@ -164,7 +164,7 @@ class StepsCsvTest {
         assertEquals(1, tl.countUntil(t0))
         assertEquals(3, tl.countUntil(t0 + 1000))
         assertEquals(t0 + 1000, tl.lastStepMs(t0 + 1100))
-        // counter の 1 行は基準値なので、時刻は使わない（20261125-D01）
+        // counter の 1 行は基準値なので、時刻は使わない
         assertEquals(emptyList<Long>(), tl.counterCount.toList())
         // 経過時間のない点があれば合わせない
         assertNull(StepsTimeline.align(fixes.mapIndexed { i, f -> if (i == 1) f.copy(elapsedNs = null) else f }, csv))

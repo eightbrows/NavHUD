@@ -2,7 +2,7 @@ package io.github.eightbrows.navhud.core.io
 
 import java.io.ByteArrayOutputStream
 
-// 背景地図のテストの部品（20261213-D01 にアプリ側から移した）。アプリはファイル（assets/basemap.bin）を読むだけで、
+// 背景地図のテストの部品。アプリはファイル（assets/basemap.bin）を読むだけで、
 // 線を度の値から作る・全部読んで比べる・ファイルの形で書くのはテストだけ
 
 /** 度の配列から線を作る（座標は「度 × unit」の整数に丸める） */
@@ -37,7 +37,7 @@ fun runwayKind(airportKind: Int, widthM: Int, estimated: Boolean = false): Int =
     ((Math.round(widthM.toFloat() / RunwayKind.WIDTH_STEP_M)).coerceIn(0, 0x1F) shl 2) or
         (airportKind and RunwayKind.AIRPORT_MASK) or (if (estimated) RunwayKind.ESTIMATED else 0)
 
-/** 推定した滑走路か（20261024-D06） */
+/** 推定した滑走路か */
 fun isEstimatedRunway(kind: Int): Boolean = kind and RunwayKind.ESTIMATED != 0
 
 /** 背景地図のファイル（版 2）を書く。アプリに入れるファイルは tools/gm2basemap.ps1 が作る */

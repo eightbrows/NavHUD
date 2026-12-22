@@ -37,7 +37,7 @@ data class WaypointUiState(
         WaypointUiState(hasSavedList = false, message = message)
 }
 
-/** WP の係（§5.4, §6.4, §6.5）: WP リストのファイルを開く・外す・書き出す、一覧の編集 */
+/** WP の係: WP リストのファイルを開く・外す・書き出す、一覧の編集 */
 class WaypointController(private val core: NavCore, private val files: OpenedFiles, private val replay: ReplayController) {
 
     private val store get() = files.waypoints
@@ -155,13 +155,13 @@ class WaypointController(private val core: NavCore, private val files: OpenedFil
         edit(waypoints.toMutableList().also { it[index] = it[index].copy(enabled = enabled) })
     }
 
-    /** 逆順にする（§6.5）: 並びを反転し、到達済みをすべて解除する。 */
+    /** 逆順にする: 並びを反転し、到達済みをすべて解除する。 */
     fun reverse() {
         if (waypoints.size < 2) return
         edit(WaypointTimes.reverse(waypoints), uiText(R.string.msg_reversed))
     }
 
-    /** 時刻を一括調整する（§6.5）。基準の WP（index）の目標時刻を target にして、前後を決め直す。 */
+    /** 時刻を一括調整する。基準の WP（index）の目標時刻を target にして、前後を決め直す。 */
     fun adjustTimes(index: Int, target: LocalTime) {
         val next = WaypointTimes.adjust(waypoints, index, target)
         if (next == waypoints) return

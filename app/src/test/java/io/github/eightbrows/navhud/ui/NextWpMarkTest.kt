@@ -18,8 +18,8 @@ import org.junit.Test
 import kotlin.math.abs
 
 /**
- * 次の WP の見分け（20261216-D10・D11）。地図では次の WP の印は塗らない ◇ で、ほかの WP の 1.4 倍の大きさ（線の太さは同じ。
- * D10 の塗った ◆ はやめた）。WP ボタン列では次の WP を濃いマゼンタで不透明に塗り、枠はマゼンタ、文字は白の太字（WpStripLayout.look）
+ * 次の WP の見分け。地図では次の WP の印は塗らない ◇ で、ほかの WP の 1.4 倍の大きさ（線の太さは同じ。
+ * ◆ のように塗らない）。WP ボタン列では次の WP を濃いマゼンタで不透明に塗り、枠はマゼンタ、文字は白の太字（WpStripLayout.look）
  */
 class NextWpMarkTest {
 
@@ -55,7 +55,7 @@ class NextWpMarkTest {
             HudDrawRecorder(d) { ops += it }.drawHud(scene, d, 1f, 11f, 11f, 50, HudDrawCache())
             val ds = diamonds(ops)
             val what = "$mode $rangeM next=$next"
-            // 塗ったひし形はない（D10 の ◆ はやめた）
+            // 塗ったひし形はない
             assertTrue(what, ds.none { it.fill })
             val nextMark = scene.nextWpMarks.single()
             val n = ds.filter { abs(it.cx - nextMark.at.x) < 0.01f && abs(it.cy - nextMark.at.y) < 0.01f }
@@ -97,7 +97,7 @@ class NextWpMarkTest {
 
     @Test
     fun nextButtonIsOpaqueWithWhiteBoldText() {
-        // 20261216-D11: 次の WP は不透明の塗り（ボタンの不透明度によらない）・白の太字。ほかは前のまま
+        // 次の WP は不透明の塗り（ボタンの不透明度によらない）・白の太字。ほかは前のまま
         assertEquals(Look(Fill.OPAQUE, TextLook.WHITE_BOLD), WpStripLayout.look(Face.NEXT))
         assertEquals(Look(Fill.BUTTON, TextLook.DARK), WpStripLayout.look(Face.REACHED))
         assertEquals(Look(Fill.NONE, TextLook.COLOR), WpStripLayout.look(Face.ENABLED))

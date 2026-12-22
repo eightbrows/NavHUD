@@ -16,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 地図に表示を重ねたときの枠（§6.1）: 矢印と AUTO の枠（TargetFrame）、矢印を出す条件、数値の表示・ボタン類に重なる WP の名前。
+ * 地図に表示を重ねたときの枠: 矢印と AUTO の枠（TargetFrame）、矢印を出す条件、数値の表示・ボタン類に重なる WP の名前。
  * 寸法はエミュレータで測った値（LIVE）: 描画の枠 720×1239 px、上 211 px（上部バー 68 px・数値 143 px）、
  * 右の操作列 102 px（回避枠の縦中央 y 470..776）、下 204 px（WP 列 68 px・プロファイル・ナビゲーションバー）。描画の寸法は密度 1。
  */
@@ -103,9 +103,9 @@ class OverlayFrameTest {
 
     @Test
     fun nextWaypointUnderTheBottomOverlaysIsOnlyAMark() {
-        // 南 60m（y = 1119、プロファイルの下。矢印の枠の中）→ 下に重ねた表示の下も見えている扱いで、矢印は出さない（D02 の確認 1-A）。
-        // 次の WP の文字（印の上 y = 1101）は WP 列に重なるが、消さずに WP 列の上（見える範囲）に寄せて出す（D01 の 1。
-        // ほかの WP の名前は今まで通り出さない: D02 の確認 2-A）
+        // 南 60m（y = 1119、プロファイルの下。矢印の枠の中）→ 下に重ねた表示の下も見えている扱いで、矢印は出さない。
+        // 次の WP の文字（印の上 y = 1101）は WP 列に重なるが、消さずに WP 列の上（見える範囲）に寄せて出す
+        // （ほかの WP の名前は出さない）
         val s = build(state(listOf(wpAt("S", -60.0)), 0, 200.0))
         assertTrue(s.arrows.isEmpty())
         val mark = s.wpMarks.single()
@@ -178,7 +178,7 @@ class OverlayFrameTest {
     @Test
     fun overlappingNamesKeepOnlyTheNextWaypoint() {
         // 次の WP（北 300m）と、その先の WP（北 310m・東 5m）は 1km の段で 4 px ほどしか離れず、名前が重なる:
-        // 次の WP の名前だけ出し、もう一方は印と線だけ（D05 の回答 1-B）
+        // 次の WP の名前だけ出し、もう一方は印と線だけ
         val s = build(state(listOf(wpAt("NEXT", 300.0), wpAt("AFTER", 310.0, 5.0)), 0, 1_000.0))
         assertNotNull(s.wpMarks.single { it.name == "NEXT" }.nameAt)
         assertNull(s.wpMarks.single { it.name == "AFTER" }.nameAt)

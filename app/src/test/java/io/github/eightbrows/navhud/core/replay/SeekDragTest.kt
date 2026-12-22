@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 再生位置のスライダーの値（SeekDrag。20261216-D08）: 指が動いている間はいちばん新しい位置だけを持ち、
+ * 再生位置のスライダーの値（SeekDrag）: 指が動いている間はいちばん新しい位置だけを持ち、
  * 離したときに必ず最後に動かした所の時刻を一度だけ返す
  */
 class SeekDragTest {

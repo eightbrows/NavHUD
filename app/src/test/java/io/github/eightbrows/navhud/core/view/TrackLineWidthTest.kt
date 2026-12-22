@@ -15,7 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * 軌跡の線の太さ（20261216-D03。D04 から 2 つ）: 読み込んだ軌跡の太さ（trackWidthPct）は全体の線に、通った跡の太さ（trailWidthPct）は
+ * 軌跡の線の太さ（2 つ）: 読み込んだ軌跡の太さ（trackWidthPct）は全体の線に、通った跡の太さ（trailWidthPct）は
  * 再生済みの部分と LIVE の軌跡に、それぞれの今の太さを元に効く。初期値（100%）は今までの太さ。線の形（実線）・色の種類（Ink）は変えない。
  * 色（trackColor・trailColor）は描く色だけで、HudScene は同じ
  */
@@ -48,7 +48,7 @@ class TrackLineWidthTest {
             // 形は実線のまま
             assertEquals(setOf(LineDash.SOLID), (replay + live).map { it.dash }.toSet())
         }
-        // 初期値: 読み込んだ軌跡はちょうど今までの太さ（1 dp）、通った跡は 150%（20261216-D11 に実機の設定にした。前は 2・1.5 dp）
+        // 初期値: 読み込んだ軌跡はちょうど今までの太さ（1 dp）、通った跡は 150%
         assertEquals(listOf(1f, 3f), trails(SourceKind.REPLAY, NavSettings()).map { it.widthDp })
         assertEquals(listOf(2.25f), trails(SourceKind.LIVE, NavSettings()).map { it.widthDp })
     }

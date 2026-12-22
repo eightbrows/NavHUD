@@ -148,7 +148,7 @@ class HudSceneBuilderTest {
         assertFalse(route[0].dashed || route[0].fineDash)
     }
 
-    /** 20261214-D01: まだ到達していない WP どうしの線は、WP の色の細かい破線（無効 WP の破線・次の WP への長い破線とは別） */
+    /** まだ到達していない WP どうしの線は、WP の色の細かい破線（無効 WP の破線・次の WP への長い破線とは別） */
     @Test
     fun routeBetweenUnreachedWaypointsIsFineDashed() {
         val wps = listOf(wpAt("A", 300.0), wpAt("B", 600.0), wpAt("C", 900.0))
@@ -351,7 +351,7 @@ class HudSceneBuilderTest {
         for (mode in DisplayMode.entries) for (next in wps.indices) {
             val scene = build(state(wps = wps, next = next, mode = mode))
             assertEquals(1, scene.arrows.size)
-            // 距離環の数字（small）は避けなくてよい（§6.1）
+            // 距離環の数字（small）は避けなくてよい
             val obstacles = scene.labels.filter { !it.small }.map { l ->
                 HudSceneBuilder.Box(l.at, HudSceneBuilder.textHalfWidth(l.text, m) * 13f / 11f + 2f, m.compassLabelHalf)
             } + HudSceneBuilder.Box(scene.ownShip!!.at, m.ownShipClear, m.ownShipClear) +
@@ -461,7 +461,7 @@ class HudSceneBuilderTest {
 
     @Test
     fun ringLabelsSitAtFourPlacesOnEachRing() {
-        // 距離環の数字（§6.1）: 各距離環の、中心から見て画面の左上・右上・左下・右下（315°・45°・225°・135°）。
+        // 距離環の数字: 各距離環の、中心から見て画面の左上・右上・左下・右下（315°・45°・225°・135°）。
         // 外なら距離環に沿って画面の中へ（RingLabelPlacement）。
         // 角度は画面が基準で、ARC（機首 030）・North Up・PAN で同じ。文字が画面からはみ出さない枠（文字の半分だけ内側）で決める
         val pan = io.github.eightbrows.navhud.core.nav.PanView(TestGeo.lat(-2_400.0), TestGeo.lon(2_400.0), 0.0)
@@ -551,7 +551,7 @@ class HudSceneBuilderTest {
 
     @Test
     fun edgePointStaysOnTheLineToTheNextWaypoint() {
-        // 三角をやめたので、縁の点（文字の位置の基準）は方位目盛りの文字や方位マーカーがあってもずらさず、
+        // 三角はなく、縁の点（文字の位置の基準）は方位目盛りの文字や方位マーカーがあってもずらさず、
         // いつも自機から次の WP への線（マゼンタ）の上にある
         val wps = listOf(wpAt("W", 0.0, -20_000.0), wpAt("NW", 20_000.0, -20_000.0), wpAt("N", 30_000.0, 300.0), wpAt("NE", 20_000.0, 20_000.0), wpAt("S", -20_000.0, 500.0))
         for (mode in DisplayMode.entries) for (next in wps.indices) {
@@ -637,7 +637,7 @@ class HudSceneBuilderTest {
         assertEquals(listOf("北"), north.lines)
         // 1行の高さは WP の文字（Tuning.WP_LABEL_SP）の大きさ
         assertEquals(HudSceneBuilder.lineHeight(Tuning.WP_LABEL_SP, m), east.linePx, 1e-3f)
-        // 4 行の塊（20261209-D04 から先頭は ETA の分。ETA がなければ空の行）は印の上: いちばん下の行（方位）の中心が印から wpNameOffset
+        // 4 行の塊（先頭は ETA の分。ETA がなければ空の行）は印の上: いちばん下の行（方位）の中心が印から wpNameOffset
         assertEquals(east.at.y - m.wpNameOffset - east.linePx * 1.5f, east.nameAt!!.y, 1e-3f)
         assertEquals(north.at.y - m.wpNameOffset, north.nameAt!!.y, 1e-3f)
         // 文字の大きさは前より +2 sp（名前 13 → 15、矢印 11 → 13）
@@ -670,7 +670,7 @@ class HudSceneBuilderTest {
         val close = names(2.0)
         assertTrue(close["A"] != null)
         assertNull(close["B"])
-        // 4.5 行分離れていれば、どちらも出す（20261209-D04 から次の WP は 4 行: いちばん上は ETA の分。ETA がなくても空の行で場所を取る）
+        // 4.5 行分離れていれば、どちらも出す（次の WP は 4 行: いちばん上は ETA の分。ETA がなくても空の行で場所を取る）
         val apart = names(4.5)
         assertTrue(apart["A"] != null && apart["B"] != null)
         // 箱の高さは行数分
@@ -692,7 +692,7 @@ class HudSceneBuilderTest {
     }
 
     /**
-     * 20261212-D01: 右の操作列のボタン（− / 縮尺 / ＋・PAN 中の現在地）にかかる距離環の数字は書かない。かからない数字・ほかの文字はそのまま。
+     * 右の操作列のボタン（− / 縮尺 / ＋・PAN 中の現在地）にかかる距離環の数字は書かない。かからない数字・ほかの文字はそのまま。
      * ボタンを渡さなければ前と同じ
      */
     @Test

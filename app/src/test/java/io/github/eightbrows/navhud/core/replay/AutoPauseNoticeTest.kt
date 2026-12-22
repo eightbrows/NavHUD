@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * REPLAY が自動で止まったことの知らせ（AutoPauseNotice。20261216-D03）: いつ点滅を始めて、いつやめるか。時計は数で置き換える
+ * REPLAY が自動で止まったことの知らせ（AutoPauseNotice）: いつ点滅を始めて、いつやめるか。時計は数で置き換える
  */
 class AutoPauseNoticeTest {
 

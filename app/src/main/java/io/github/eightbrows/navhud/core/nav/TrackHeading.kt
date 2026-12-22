@@ -5,15 +5,15 @@ import io.github.eightbrows.navhud.core.geo.Geo
 import io.github.eightbrows.navhud.core.model.Fix
 
 /**
- * 位置から求める向き（画面の付記 TRK。20261121-D01。調べ 20261119-D03-WALK の「P 8 m」）。Android に依存しない。
+ * 位置から求める向き（画面の付記 TRK）。Android に依存しない。
  *
- * 点ごとに、直前に D m を歩いた所の点と今の点を結ぶ向きにする。D は、その点の水平精度に合わせて伸ばす（20261122-D04。distanceFor）:
+ * 点ごとに、直前に D m を歩いた所の点と今の点を結ぶ向きにする。D は、その点の水平精度に合わせて伸ばす（distanceFor）:
  * D = max(distanceM, min(Tuning.TRACK_HEADING_ACC_MAX_M（15 m）, 水平精度 × Tuning.TRACK_HEADING_ACC_FACTOR（1.0）))。distanceM は移動のプリセットの
  * 「向きを求める距離」（自動車 8 m・歩行 4 m）で、精度が良いときはこの距離、悪いときは長くなる。歩いた距離は速さの積分（RateTracker.segmentM と同じ。
  * 速さがない区間は直線の距離）。次の点では向きを変えない（前の向きのまま）:
  * - 向きを変えてよい点でない（TurnGate。決まりはそこだけ）: 速さが Tuning.TRACK_HEADING_MIN_KMH（1 km/h）未満・速さがない、または
  *   Tuning.TRACK_HEADING_MOVE_SEC（5 秒）前の位置から、Tuning.TRACK_HEADING_MOVE_KMH（3 km/h）× 5 秒 = 4.2 m 離れていない
- *   （20261124-D01。止まっている間・止まりの前後のゆっくり動く所で、位置の揺れで向きが回らないように。調べ 20261122-STOPHOLD）
+ *   （止まっている間・止まりの前後のゆっくり動く所で、位置の揺れで向きが回らないように）
  * - 水平精度が maxAccM（設定「使う位置精度の上限」。初期値 15 m）を超える（その点は結ぶ相手にもしない）
  * - 結ぶ相手が見つからない（歩いた距離が足りない・Tuning.TRACK_HEADING_MAX_AGE_SEC より古い・2 点の直線の距離が
  *   歩いた距離の Tuning.TRACK_HEADING_MIN_CHORD_RATIO 倍より短い）
@@ -24,7 +24,7 @@ class TrackHeading(
     private val minSpeedMps: Double = Tuning.TRACK_HEADING_MIN_KMH / 3.6,
     private val maxAgeMs: Long = Tuning.TRACK_HEADING_MAX_AGE_SEC * 1000L,
     private val minChordRatio: Double = Tuning.TRACK_HEADING_MIN_CHORD_RATIO,
-    /** 向きを変えてよい点の「この秒数前の位置から」（20261124-D01。0 なら決まりを使わない。テストで前の形と比べるため） */
+    /** 向きを変えてよい点の「この秒数前の位置から」（0 なら決まりを使わない。テストで前の形と比べるため） */
     moveSec: Int = Tuning.TRACK_HEADING_MOVE_SEC,
 ) {
     private class Pt(val timeMs: Long, val lat: Double, val lon: Double, val pathM: Double)
@@ -32,7 +32,7 @@ class TrackHeading(
     /** 結ぶ相手にできる点（水平精度が上限以内の点。古い順） */
     private val history = ArrayDeque<Pt>()
 
-    /** 向きを変えてよい点か（20261124-D01） */
+    /** 向きを変えてよい点か */
     private val gate = TurnGate(minSpeedMps, moveSec * 1000L, Tuning.TRACK_HEADING_MOVE_KMH / 3.6 * moveSec)
     private var prev: Fix? = null
     private var pathM = 0.0
@@ -79,7 +79,7 @@ class TrackHeading(
 
     companion object {
         /**
-         * その点で結ぶ相手までに歩いた距離 [m]（20261122-D04）: 水平精度 × 倍率を、設定の距離より短くしない・上限（15 m）より長くしない。
+         * その点で結ぶ相手までに歩いた距離 [m]: 水平精度 × 倍率を、設定の距離より短くしない・上限（15 m）より長くしない。
          * 設定の距離が上限より長いときは設定の距離。水平精度がない点は設定の距離
          */
         fun distanceFor(horizAccM: Float?, settingM: Double): Double {
@@ -98,11 +98,11 @@ class TrackHeading(
 }
 
 /**
- * 位置から求める向きを変えてよい点か（20261124-D01）。決まりはここだけに置く（あとで歩数を足すため）。Android に依存しない。
+ * 位置から求める向きを変えてよい点か。決まりはここだけに置く（あとで歩数を足すため）。Android に依存しない。
  * - 端末の速さが minSpeedMps（1 km/h）以上
  * - moveSec（Tuning.TRACK_HEADING_MOVE_SEC。5 秒）前の位置（それより前でいちばん新しい点。水平精度によらず）から、
  *   Tuning.TRACK_HEADING_MOVE_KMH（3 km/h）× moveSec = 4.2 m 以上離れている。まだ moveSec 秒ぶんの点がなければ変えない
- *   （止まっている間の位置の揺れは、行ったり来たりで積み重ならない。調べ 20261122-STOPHOLD の「5 秒前の位置から 4.2 m」）
+ *   （止まっている間の位置の揺れは、行ったり来たりで積み重ならない）
  * allow は点ごとに必ず 1 回呼ぶ（直近の位置を覚える）。測位の欠け・時刻の戻りでは reset（TrackHeading.reset）。
  */
 class TurnGate(

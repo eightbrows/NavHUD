@@ -40,7 +40,7 @@ import org.junit.Test
 import java.time.ZoneId
 
 /**
- * 20261210-D03: 高度の表示（試験）。目盛りの自動（選び方・すぐ大きく・10 秒で小さく）と手動、矢印の長さ、V/S のバーの振れ幅と端で止める、
+ * 高度の表示（試験）。目盛りの自動（選び方・すぐ大きく・10 秒で小さく）と手動、矢印の長さ、V/S のバーの振れ幅と端で止める、
  * WP の標高（WP の値・標高のデータ・テープの外の印）、地表面（AGL から・データなし・マイナスで止める・テープの外の印）、海面（中・外）、
  * 地面に近づいたときの色（黄・赤）、出さないとき（全体 OFF・NO FIX・高度なし）、置き場所、設定の保存と初期値、見た目だけ
  */
@@ -58,7 +58,7 @@ class AltTapeTest {
     private val cy = (frameTop + frameBottom) / 2
     private val h = frameBottom - frameTop
 
-    // 部品・目盛りは 20261216-D10 までの自動車の初期値（全部 ON・自動。D11 に初期値を実機の設定にした）
+    // 部品・目盛りは前の自動車の初期値（全部 ON・自動）
     private fun cfg(f: (AltTapeConfig) -> AltTapeConfig = { it }) = f(TestSettings.ALT_TAPE_CAR_BEFORE_D11.copy(on = true))
     private fun settings(c: AltTapeConfig = cfg()) = TestSettings.BEFORE_D11.editPreset { it.copy(altTape = c) }
 
@@ -152,21 +152,21 @@ class AltTapeTest {
 
     @Test
     fun scaleTicksAndLabelSteps() {
-        // 刻みの元 = 幅 ÷ 3 以上の 1・2・5 の値（20261215-D01 から手動の 10 m も）
+        // 刻みの元 = 幅 ÷ 3 以上の 1・2・5 の値（手動の 10 m も）
         val steps = AltTape.MANUAL_SPAN_CHOICES_M.associateWith { AltTapeBuilder.baseStepM(it) }
         assertEquals(mapOf(10 to 5, 20 to 10, 50 to 20, 100 to 50, 200 to 100, 500 to 200, 1000 to 500, 2000 to 1000, 5000 to 2000), steps)
         for (span in AltTape.MANUAL_SPAN_CHOICES_M) {
             for (alt in listOf(0.0, 3.0, 123.4, 777.0, 1999.0)) {
                 val d = draw(alt = alt, span = span, c = cfg { it.copy(sea = false) })!!
-                // 主な数字（中央の枠に隠れるものを除く）は 2 つ以上（20261215-D01。海面の印と同じ高さの数字は書かないので、海面は OFF）
+                // 主な数字（中央の枠に隠れるものを除く）は 2 つ以上（海面の印と同じ高さの数字は書かないので、海面は OFF）
                 assertTrue("span $span alt $alt", d.ticks.count { it.major && it.label != null } >= 2)
                 // 目盛りは高度の位置（上が高い）
                 for (t in d.ticks) assertTrue(t.y >= d.frame.top && t.y <= d.frame.bottom)
             }
         }
         // 高度 500・幅 100: 刻み 50 では 450・550 がテープの端（数字を書けない）、500 が中央の枠で、数字が 1 つも見えないので、刻み 20。
-        // 数字は目盛りの高さに書く（端の数字をテープの中へずらすのは 20261215-D01 でやめた）。
-        // 海面の印（20261212-D01。テープの下の外なので下の端）と同じ高さのラベルは書かないので、ここでは海面を OFF にして見る
+        // 数字は目盛りの高さに書く（端の数字をテープの中へずらさない）。
+        // 海面の印（テープの下の外なので下の端）と同じ高さのラベルは書かないので、ここでは海面を OFF にして見る
         val d = draw(c = cfg { it.copy(sea = false) })!!
         val majors = d.ticks.filter { it.major }.sortedBy { it.y }
         assertEquals(listOf("540", "520", null, "480", "460"), majors.map { it.label })
@@ -229,7 +229,7 @@ class AltTapeTest {
     fun wpElevationMarkAndEdges() {
         // テープの中: 高度 500・幅 100 で WP 530 → 中央から 30 m 上
         assertEquals(cy - 30 * h / 100, draw(wpElev = 530.0)!!.wpMark!!, 0.01f)
-        // テープより上・下: 20261212-D02 から「410 WP ▶」を上の端・下の端に止める（値は四捨五入。前は「▲ WP 410」「▼ WP 380」）
+        // テープより上・下: 「410 WP ▶」を上の端・下の端に止める（値は四捨五入）
         val up = draw(alt = 300.0, wpElev = 410.4)!!
         assertNull(up.wpMark)
         val e = up.marks.single { it.kind == AltMarkKind.WP }
@@ -302,7 +302,7 @@ class AltTapeTest {
         val under = draw(alt = -80.0)!!.sea!!
         assertNull(under.lineY)
         assertEquals(frameTop, under.fillTop, 0.01f)
-        // テープより下: 塗らず、下の端に「SEA ▶」の印だけ（20261212-D03。D01・D02 は「MSL 500」）
+        // テープより下: 塗らず、下の端に「SEA ▶」の印だけ
         val high = draw(alt = 500.0)!!
         assertNull(high.sea)
         assertEquals(listOf(AltMarkKind.SEA), high.marks.map { it.kind })
@@ -324,7 +324,7 @@ class AltTapeTest {
         // AGL が警告の高さ未満 → 赤（上りでも）
         assertEquals(GroundInk.WARNING, ink(29.0, 2.0))
         assertEquals(GroundInk.NORMAL, ink(30.0))
-        // テープの外の「▶AGL」の印も同じ色（20261212-D01。前は「▼ 地表」「AGL」）
+        // テープの外の「▶AGL」の印も同じ色
         val far = draw(c = warn.copy(spanM = 20, auto = false), span = 20, agl = 100.0, vsMps = -10.0)!!
         assertEquals(GroundInk.CAUTION, far.marks.single { it.kind == AltMarkKind.AGL }.ink)
         // 地面に近づいたときの色が OFF（初期値）なら、いつも茶色
@@ -363,7 +363,7 @@ class AltTapeTest {
 
     @Test
     fun placementAtTheRightEdge() {
-        // 20261211-D01: 画面の右端（すき間 3dp）、幅 20dp（20261211-D02 から 10dp）。数値の欄の下端から下の重ねた表示の上まで（右の操作列の幅 reserved.right には寄らない）
+        // 画面の右端（すき間 3dp）、幅 15dp。数値の欄の下端から下の重ねた表示の上まで（右の操作列の幅 reserved.right には寄らない）
         val d = draw(reserved = HudInsets(top = 300f, right = 96f, bottom = 200f), bands = listOf(120f..300f), vsMps = 1.0)!!
         assertEquals(720f - Tuning.ALT_TAPE_EDGE_GAP_DP, d.frame.right, 0.01f)
         assertEquals(15f, d.frame.width, 0.01f)
@@ -373,7 +373,7 @@ class AltTapeTest {
         val box = d.box!!.rect
         assertEquals(d.frame.right, box.right, 0.01f)
         assertEquals(Tuning.ALT_TAPE_BOX_WIDTH_DP, box.width, 0.01f)
-        // V/S のバーはテープのすぐ左、矢印はその左（20261212-D10。前はテープの中）、ラベルは矢印の左に右寄せ
+        // V/S のバーはテープのすぐ左、矢印はその左、ラベルは矢印の左に右寄せ
         val bar = d.vsBar!!
         assertEquals(d.frame.left - Tuning.ALT_TAPE_VS_BAR_GAP_DP, bar.right, 0.01f)
         assertTrue(d.labelRight < bar.left)
@@ -401,7 +401,7 @@ class AltTapeTest {
     @Test
     fun labelsAvoidTheColumnButtons() {
         // 目盛りのラベルはテープの左。操作列のボタン（avoid）にかかるラベルは書かない（かからないラベルは書く）
-        // 海面の印（20261212-D01。下の端）のラベルの間引きを除くため、海面は OFF
+        // 海面の印（下の端）のラベルの間引きを除くため、海面は OFF
         val st = NavState(fix = f, noFix = false, settings = settings(cfg { it.copy(sea = false) }), altM = 500.0, verticalSpeedMpm = 0.0, altTape = AltTapeState(100, null, null))
         val free = AltTapeBuilder.build(st, rect, HudInsets(), emptyList(), m)!!
         val labels = free.ticks.filter { it.label != null }
@@ -417,20 +417,20 @@ class AltTapeTest {
 
     @Test
     fun columnStaysAtTheRightEdgeAndTheTapeStopsAboveIt() {
-        // 20261212-D01: 高度の表示が ON でも右の操作列は右端（D01〜D02 は中央の枠の左）。テープは操作列の上の端の END_GAP 上で止める
+        // 高度の表示が ON でも右の操作列は右端。テープは操作列の上の端の END_GAP 上で止める
         assertTrue(AltTapeBuilder.isOn(NavState(settings = settings())))
         assertFalse(AltTapeBuilder.isOn(NavState(settings = settings(cfg { it.copy(on = false) }))))
         assertEquals(HudRect(660f, 900f, 720f, 1080f), io.github.eightbrows.navhud.core.view.MainLayout.sideColumn(720f, 60f, 900f, 1080f))
         val d = draw(reserved = HudInsets(top = 300f, right = 60f, bottom = 200f, rightSpan = 900f..1080f))!!
         assertEquals(900f - Tuning.ALT_TAPE_END_GAP_DP, d.frame.bottom, 0.01f)
         assertEquals(300f + Tuning.ALT_TAPE_END_GAP_DP, d.frame.top, 0.01f)
-        // 操作列がない（right が 0）なら前と同じく下の重ねた表示の上まで
+        // 操作列がない（right が 0）なら下の重ねた表示の上まで
         assertEquals(1080f - Tuning.ALT_TAPE_END_GAP_DP, draw(reserved = HudInsets(top = 300f, bottom = 200f, rightSpan = 900f..1080f))!!.frame.bottom, 0.01f)
     }
 
     @Test
     fun rangeMinutesStayRightOfOwnShipWithTheTape() {
-        // 20261211-D01: テープを出しても距離環に分は R1 の右の縦の線（D03 の「左に書く」はやめた）。テープ・中央の枠にかかる文字だけ省く
+        // テープを出しても距離環に分は R1 の右の縦の線。テープ・中央の枠にかかる文字だけ省く
         fun minutes(on: Boolean): Pair<List<io.github.eightbrows.navhud.core.view.RangeMinuteDraw>, List<HudRect>> {
             val s = NavSettings(displayMode = DisplayMode.NORTH_UP)
                 .editPreset { it.copy(predictRings = true, predictRingStyle = PredictRingStyle.ON_RANGE, altTape = cfg { c -> c.copy(on = on) }) }
@@ -454,7 +454,7 @@ class AltTapeTest {
 
     @Test
     fun rangeMinutesSkipTheTrackColumn() {
-        // 20261211-D01: 左の列（軌跡の操作）にかかる分の文字は書かない（ほかは同じ）
+        // 左の列（軌跡の操作）にかかる分の文字は書かない（ほかは同じ）
         val s = NavSettings(displayMode = DisplayMode.NORTH_UP)
             .editPreset { it.copy(predictRings = true, predictRingStyle = PredictRingStyle.ON_RANGE) }
         val st = NavState(fix = f, settings = s, rangeM = 1000.0, predictRings = PredictRingsState(3.0, emptyList()))
@@ -472,7 +472,7 @@ class AltTapeTest {
 
     @Test
     fun arrowsAvoidTheTapeAndTheMovedColumn() {
-        // 高度の表示が ON なら、画面外の矢印はテープ（と V/S のバー）より左。OFF は前と同じ（画面の右の縁まで）
+        // 高度の表示が ON なら、画面外の矢印はテープ（と V/S のバー）より左。OFF なら画面の右の縁まで
         fun arrows(on: Boolean): List<io.github.eightbrows.navhud.core.view.EdgeArrow> {
             val s = NavSettings(displayMode = DisplayMode.NORTH_UP).editPreset { it.copy(altTape = cfg { c -> c.copy(on = on) }) }
             val wp = Waypoint("E", TestGeo.lat(3000.0), TestGeo.lon(5000.0))
@@ -488,7 +488,7 @@ class AltTapeTest {
         assertEquals(1, on.size)
         val strip = 720f - (Tuning.ALT_TAPE_EDGE_GAP_DP + Tuning.ALT_TAPE_WIDTH_DP + Tuning.ALT_TAPE_VS_BAR_GAP_DP + Tuning.ALT_TAPE_VS_BAR_DP)
         assertTrue(on.single().at.x < strip - Tuning.HUD_EDGE_INSET_DP + 0.5f)
-        // この WP の矢印は操作列の切り欠きに当たる: 20261212-D01 から操作列は ON でも右端なので、ON / OFF とも同じ所
+        // この WP の矢印は操作列の切り欠きに当たる: 操作列は ON でも右端なので、ON / OFF とも同じ所
         assertEquals(off.single().at.x, on.single().at.x, 1f)
     }
 
@@ -523,7 +523,7 @@ class AltTapeTest {
             assertEquals(10, c.arrowSec)
             assertEquals(30, c.warnM)
         }
-        // 自動車の初期値（20261216-D11 に実機の設定にした）: 全体 ON、V/S のバーと矢印は OFF、地面に近づいたときの色は ON、目盛り 手動 20 m
+        // 自動車の初期値: 全体 ON、V/S のバーと矢印は OFF、地面に近づいたときの色は ON、目盛り 手動 20 m
         for (c in listOf(PresetValues.CAR.altTape, NavSettings().activePreset.altTape)) {
             assertTrue(c.on && c.tape && c.wpMark && c.ground && c.sea && c.warn)
             assertFalse(c.vsBar || c.arrow || c.auto)
@@ -531,15 +531,15 @@ class AltTapeTest {
             assertEquals(30, c.warnM)
         }
         val car = PresetValues.CAR.altTape
-        // 最小の幅は 20261217-D01 から 20 m（前は 50 m）
+        // 最小の幅は 20 m
         assertEquals(listOf(20, 30, 20), listOf(car.minSpanM, car.autoSec, car.spanM))
         assertEquals(2.0, car.vsFullMps, 1e-9)
         val walk = PresetValues.WALK.altTape
-        // 自動の秒数 30 秒・手動の幅 20 m（20261217-D01 から。前は 60 秒・50 m）
+        // 自動の秒数 30 秒・手動の幅 20 m
         assertEquals(listOf(20, 30, 20), listOf(walk.minSpanM, walk.autoSec, walk.spanM))
         assertEquals(0.5, walk.vsFullMps, 1e-9)
         assertEquals(walk, NavSettings().selectTravelMode(TravelMode.WALK).activePreset.altTape)
-        // 範囲: 最小の幅 20〜5000、手動の幅 10〜5000（20261215-D01 から 10 m を足した。小さい順）、自動の秒数 10〜120、矢印 5〜30、
+        // 範囲: 最小の幅 20〜5000、手動の幅 10〜5000（小さい順）、自動の秒数 10〜120、矢印 5〜30、
         // 振れ幅 0.2〜20、警告 10〜500
         assertEquals(listOf(20, 50, 100, 200, 500, 1000, 2000, 5000), AltTape.SPAN_CHOICES_M)
         assertEquals(listOf(10, 20, 50, 100, 200, 500, 1000, 2000, 5000), AltTape.MANUAL_SPAN_CHOICES_M)
@@ -563,7 +563,7 @@ class AltTapeTest {
         assertEquals(20, bad.activePreset.altTape.minSpanM)
         assertEquals(2.0, bad.activePreset.altTape.vsFullMps, 1e-9)
         assertEquals(30, bad.activePreset.altTape.warnM)
-        // 手動の幅: 10 m を選べて保存・読み込みで戻る。10 m より小さい値は 10 m として読む。選べない値（30 m）は初期値（20261215-D01）
+        // 手動の幅: 10 m を選べて保存・読み込みで戻る。10 m より小さい値は 10 m として読む。選べない値（30 m）は初期値
         val ten = NavSettings().editPreset { it.copy(altTape = it.altTape.copy(on = true, auto = false, spanM = 10)) }
         assertEquals("10", SettingsCodec.encode(ten)["car.altTapeSpanM"])
         assertEquals(10, SettingsCodec.decode(SettingsCodec.encode(ten)).activePreset.altTape.spanM)
@@ -576,7 +576,7 @@ class AltTapeTest {
 
     @Test
     fun settingsBox() {
-        // 20261212-D06 から「高度の表示」の欄のプリセットの値の囲み（前は「画面」の欄の試験）。囲みの中は全体・部品 7 つ・目盛り・幅と秒数・矢印の秒数・振れ幅・警告の高さ
+        // 「高度の表示」の欄のプリセットの値の囲み。囲みの中は全体・部品 7 つ・目盛り・幅と秒数・矢印の秒数・振れ幅・警告の高さ
         val display = SettingsOutline.SECTIONS.single { it.id == SettingsSectionId.ALT }
         assertEquals(listOf(SettingKey.ALT_TAPE_GROUP), display.preset)
         assertTrue(display.experimental.isEmpty())
@@ -601,32 +601,32 @@ class AltTapeTest {
     }
 
     /**
-     * 20261211-D02: テープの幅 10dp → 20261214-D01 から 15dp（1.5 倍）。目盛り・WP の印はテープの中に収まる。V/S のバーとラベルは前と同じくテープの左
-     * （矢印は 20261212-D10 からテープの左の外側）。中央の枠の幅は 60dp のまま
+     * テープの幅は 15dp。目盛り・WP の印はテープの中に収まる。V/S のバーとラベルはテープの左
+     * （矢印は テープの左の外側）。中央の枠の幅は 60dp のまま
      */
     @Test
     fun thinTapeKeepsItsPartsInside() {
         assertEquals(15f, Tuning.ALT_TAPE_WIDTH_DP, 0f)
         assertEquals(60f, Tuning.ALT_TAPE_BOX_WIDTH_DP, 0f)
-        // 主な目盛りはテープの幅いっぱい（2dp の線）、間の目盛りは幅の 6 割、細かい目盛りはそれより短い（20261215-D01）
+        // 主な目盛りはテープの幅いっぱい（2dp の線）、間の目盛りは幅の 6 割、細かい目盛りはそれより短い
         assertEquals(2f, Tuning.ALT_TAPE_TICK_MAJOR_LINE_DP, 0f)
         assertEquals(0.6f, Tuning.ALT_TAPE_TICK_MID_RATIO, 0f)
         assertTrue(Tuning.ALT_TAPE_TICK_FINE_DP < Tuning.ALT_TAPE_TICK_MID_RATIO * Tuning.ALT_TAPE_WIDTH_DP)
         assertTrue(Tuning.ALT_TAPE_WP_MARK_DP <= Tuning.ALT_TAPE_WIDTH_DP)
         val d = draw(vsMps = 2.0, wpElev = 520.0)!!
         val a = d.arrow!!
-        // 矢印は 20261212-D10 からテープの外（左）
+        // 矢印は テープの外（左）
         assertEquals(d.frame.left - Tuning.ALT_TAPE_ARROW_X_DP, a.x, 0.01f)
         assertNotNull(d.wpMark)
         val bar = d.vsBar!!
         assertEquals(d.frame.left - Tuning.ALT_TAPE_VS_BAR_GAP_DP, bar.right, 0.01f)
         assertEquals(Tuning.ALT_TAPE_VS_BAR_DP, bar.right - bar.left, 0.01f)
-        // 矢印の部品が OFF なら、ラベルは前と同じく V/S のバーのすぐ左
+        // 矢印の部品が OFF なら、ラベルは V/S のバーのすぐ左
         assertEquals(bar.left - Tuning.ALT_TAPE_LABEL_GAP_DP, draw(c = cfg { it.copy(arrow = false) }, vsMps = 2.0)!!.labelRight, 0.01f)
         assertEquals(Tuning.ALT_TAPE_BOX_WIDTH_DP, d.box!!.rect.width, 0.01f)
     }
 
-    /** 20261211-D02: 地表面は茶色の半透明の塗り（地表面の線から下）。境目の線（黄・赤も）は今のまま。海面は青の塗りのまま */
+    /** 地表面は茶色の半透明の塗り（地表面の線から下）。境目の線（黄・赤も）は今のまま。海面は青の塗りのまま */
     @Test
     fun groundIsAFillFromTheSurfaceDown() {
         val d = draw(agl = 30.0)!!
@@ -639,8 +639,8 @@ class AltTapeTest {
     }
 
     /**
-     * 20261212-D01: テープは右の操作列の上で止まるので、テープの端の文字と AGL / SEA の印は操作列のボタンにかからない（minLeft は決めない）。
-     * 同じ高さにボタンがあれば、前と同じくボタンの右まで（minLeft）
+     * テープは右の操作列の上で止まるので、テープの端の文字と AGL / SEA の印は操作列のボタンにかからない（minLeft は決めない）。
+     * 同じ高さにボタンがあれば、ボタンの右まで（minLeft）
      */
     @Test
     fun edgeTextsDoNotReachTheColumn() {
@@ -659,7 +659,7 @@ class AltTapeTest {
             assertNull(e.minLeft)
             assertTrue(e.y + lh / 2 <= buttons.minus.top)
         }
-        // 操作列がテープの横にある（前の置き方）なら、前と同じくボタンの右まで
+        // 操作列がテープの横にある（前の置き方）なら、ボタンの右まで
         val side = HudRect(600f, 800f, 660f, 1080f)
         val beside = AltTapeBuilder.build(st, rect, HudInsets(top = 300f, bottom = 200f), emptyList(), m, avoid = listOf(side))!!
         assertTrue(beside.marks.filter { it.y > 800f }.all { it.minLeft == side.right + Tuning.ALT_TAPE_VS_BAR_GAP_DP })
@@ -671,7 +671,7 @@ class AltTapeTest {
     private fun marks(d: AltTapeDraw) = d.marks.associateBy { it.kind }
 
     /**
-     * 20261212-D03: 印の形はいつも 1 行（20261212-D10 から「数字 名前 ▶」）（「20 AGL ▶」「50 WP ▶」）、海面は数字なしの「SEA ▶」（right はテープの左の縁）。▶ はその高さを指し、
+     * 印の形はいつも 1 行（「数字 名前 ▶」）（「20 AGL ▶」「50 WP ▶」）、海面は数字なしの「SEA ▶」（right はテープの左の縁）。▶ はその高さを指し、
      * テープの外なら端に止める（WP は上・下の端、AGL は下の端、SEA は下の外なら下の端・上の外なら上の端）。標高のデータがなければ AGL は出さない
      */
     @Test
@@ -687,9 +687,9 @@ class AltTapeTest {
             assertFalse(e.pushed)
             assertEquals(frameLeft, e.right, 0.01f)
         }
-        // WP がテープの中なら、前と同じくマゼンタの三角も描く
+        // WP がテープの中なら、マゼンタの三角も描く
         assertEquals(cy - 20 * h / 100, draw(alt = 30.0, agl = 20.0, wpElev = 50.0)!!.wpMark!!, 0.01f)
-        // テープの外: WP は上なら上の端、AGL・SEA は下の端（高度 1250・AGL 930・WP 1400）。20261212-D04 から端に止めた印は ▲ / ▼
+        // テープの外: WP は上なら上の端、AGL・SEA は下の端（高度 1250・AGL 930・WP 1400）。端に止めた印は ▲ / ▼
         val out = marks(draw(alt = 1250.4, agl = 930.0, wpElev = 1400.0)!!)
         assertEquals(frameTop, out.getValue(AltMarkKind.WP).y, 0.01f)
         assertEquals(frameBottom, out.getValue(AltMarkKind.SEA).y, 0.01f)
@@ -710,7 +710,7 @@ class AltTapeTest {
     }
 
     /**
-     * 20261212-D04: 印の三角は、指す高さがテープの範囲の中なら ▶、上の端を越えたら ▲（上の端に止める）、下の端を越えたら ▼（下の端に止める）。
+     * 印の三角は、指す高さがテープの範囲の中なら ▶、上の端を越えたら ▲（上の端に止める）、下の端を越えたら ▼（下の端に止める）。
      * 中央の枠の近くから押し出した印は範囲の中なので ▶。SEA も同じ。重なって 1 行ずらした印も、越えた向きの三角のまま
      */
     @Test
@@ -741,7 +741,7 @@ class AltTapeTest {
         assertEquals("0 AGL ▶", AltTapeBuilder.markText(draw(alt = 500.0, agl = -29.0)!!.marks.single { it.kind == AltMarkKind.AGL }))
     }
 
-    /** 20261212-D03: 重なるとき、SEA は AGL のすぐ下（下の端より下なら SEA が下の端・AGL がその上）、WP は空いている行へ 1 行ずつ。下の端では下から SEA・AGL・WP */
+    /** 重なるとき、SEA は AGL のすぐ下（下の端より下なら SEA が下の端・AGL がその上）、WP は空いている行へ 1 行ずつ。下の端では下から SEA・AGL・WP */
     @Test
     fun overlappingMarksAreShifted() {
         // 海の上 36 m（地面 = 海面 = 0 m）: AGL がその高さ、SEA はその 1 行下
@@ -770,7 +770,7 @@ class AltTapeTest {
     }
 
     /**
-     * 20261212-D03: 指す高さが中央の枠の近くなら枠の外へ押し出す（上なら枠のすぐ上、下か同じならすぐ下）。印は ▲ / ▼ にせず ▶ のまま。
+     * 指す高さが中央の枠の近くなら枠の外へ押し出す（上なら枠のすぐ上、下か同じならすぐ下）。印は ▲ / ▼ にせず ▶ のまま。
      * 同じ側に 2 つ以上なら今の高度に近い順に外へ 1 行ずつ。押し出した印の行の目盛りのラベルは書かない
      */
     @Test
@@ -820,7 +820,7 @@ class AltTapeTest {
         for (e in two.values) assertTrue(e.y - lh / 2 >= box.bottom - 0.01f || e.y + lh / 2 <= box.top + 0.01f)
     }
 
-    /** 20261212-D02: AGL の印の値は設定「AGL のマイナス」に従う（数値の欄と同じ）。20261212-D03 から「0 にする」は「0 AGL ▶」（枠のすぐ下）、「出す」は「-29 AGL ▶」（すぐ上） */
+    /** AGL の印の値は設定「AGL のマイナス」に従う（数値の欄と同じ）。「0 にする」は「0 AGL ▶」（枠のすぐ下）、「出す」は「-29 AGL ▶」（すぐ上） */
     @Test
     fun negativeAglFollowsTheSetting() {
         val zero = marks(draw(alt = 500.0, agl = -29.0)!!).getValue(AltMarkKind.AGL)
@@ -839,15 +839,15 @@ class AltTapeTest {
             assertEquals("0 AGL ▶", AltTapeBuilder.markText(e))
             assertEquals(cy + near, e.y, 0.01f)
         }
-        // 塗りは前と同じく中央の高さで止める
+        // 塗りは中央の高さで止める
         assertEquals(cy, draw(alt = 500.0, agl = -29.0, aglNeg = AglNegative.SHOW)!!.ground!!.lineY!!, 0.01f)
         // 正の AGL は設定によらず同じ
         assertEquals(marks(draw(alt = 500.0, agl = 20.0)!!), marks(draw(alt = 500.0, agl = 20.0, aglNeg = AglNegative.SHOW)!!))
     }
 
     /**
-     * 20261214-D01: 細かい目盛り（主な目盛りの間隔の 10 等分）と間の数字（半分の所。40 と 30 の間の 35）。
-     * 高度 500・幅 100（20261215-D01 から主な目盛り 20 m ごと）: 細かい目盛りは 2 m ごと、間の目盛りは 450〜550 の 10 の位が奇数の所、
+     * 細かい目盛り（主な目盛りの間隔の 10 等分）と間の数字（半分の所。40 と 30 の間の 35）。
+     * 高度 500・幅 100（主な目盛り 20 m ごと）: 細かい目盛りは 2 m ごと、間の目盛りは 450〜550 の 10 の位が奇数の所、
      * 主な目盛りは 460〜540。テープの端の 450・550 には数字を書かない
      */
     @Test

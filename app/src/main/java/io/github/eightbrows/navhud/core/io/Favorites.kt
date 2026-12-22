@@ -4,7 +4,7 @@ import io.github.eightbrows.navhud.core.Tuning
 import java.time.Instant
 
 /**
- * お気に入りの 1 組（20261209-D07。軌跡と WP を選ぶ画面）: お気に入りのフォルダにコピーした軌跡のファイルの名前・セッション
+ * お気に入りの 1 組（軌跡と WP を選ぶ画面）: お気に入りのフォルダにコピーした軌跡のファイルの名前・セッション
  * （zip の中の track.csv の名前。zip でなければ null）・WP のファイルの名前（WPなしは null）・登録日時 [epoch ms]
  */
 data class Favorite(val track: String, val session: String?, val wp: String?, val addedMs: Long) {
@@ -19,7 +19,7 @@ data class Favorite(val track: String, val session: String?, val wp: String?, va
 data class FavoriteKey(val track: String, val session: String?, val wp: String?)
 
 /**
- * お気に入りの決まり（20261209-D07）。一覧は新しく登録したものが上。max 組まで。Android に依存しない
+ * お気に入りの決まり。一覧は新しく登録したものが上。max 組まで。Android に依存しない
  */
 object Favorites {
 
@@ -88,7 +88,7 @@ sealed interface FavoritesRead {
 }
 
 /**
- * favorites.json（20261209-D07）: お気に入りのフォルダに置く組の一覧。アプリを入れ直したとき・機種を替えたときは、
+ * favorites.json: お気に入りのフォルダに置く組の一覧。アプリを入れ直したとき・機種を替えたときは、
  * フォルダを選び直せばこれを読んで戻す。
  * ```
  * { "kind": "NavHUD-favorites", "format": 1,
@@ -150,7 +150,7 @@ object FavoritesJson {
 }
 
 /**
- * どの組がお気に入りに入っているかの覚え（20261209-D07。この端末だけ）: 選んだ元のファイル（軌跡の場所・セッション・WP の場所か WPなし）から、
+ * どの組がお気に入りに入っているかの覚え（この端末だけ）: 選んだ元のファイル（軌跡の場所・セッション・WP の場所か WPなし）から、
  * 登録した組への対応。フォルダや履歴から選んだ組にも ★ を出すのに使う。1 行に 1 つ「軌跡 TAB セッション TAB WP（なしは -） TAB 組の軌跡 TAB 組のセッション TAB 組の WP（なしは -）」
  */
 class FavoriteSources(private val kv: KeyValueStore, private val key: String) {

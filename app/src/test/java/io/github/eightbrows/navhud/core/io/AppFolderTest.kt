@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 20261210-D01: アプリの保存フォルダ Documents/NavHUD（許可は NavHUD だけ・Favorites は中・Documents から移す・前の中身を使える）
+ * アプリの保存フォルダ Documents/NavHUD（許可は NavHUD だけ・Favorites は中・Documents から移す・前の中身を使える）
  */
 class AppFolderTest {
 
@@ -43,9 +43,9 @@ class AppFolderTest {
 
     @Test
     fun documentsTreeNeedsMoveToNavHud() {
-        // 20261209-D07 の Documents: 選び直してもらう
+        // 前の版の Documents: 選び直してもらう
         assertTrue(AppFolder.needsMove(documents, null))
-        // NavHUD を選んである（D07 でも NavHUD を選んだ端末は、そのまま）
+        // NavHUD を選んである（前の版で NavHUD を選んだ端末は、そのまま）
         assertFalse(AppFolder.needsMove(navhud, null))
         assertFalse(AppFolder.needsMove(navhud, navhud))
         // 保存フォルダとして選んだツリー（名前で分からないプロバイダでも）
@@ -86,7 +86,7 @@ class AppFolderTest {
         // 同じツリーなら変えない・書き換える所がなければそのまま
         assertEquals(text, AppFolder.rewrite(text, navhud, navhud))
         assertEquals(other, AppFolder.rewrite(other, documents, navhud))
-        // D07 で Favorites のフォルダそのものを選んでいた形からも
+        // 前の版で Favorites のフォルダそのものを選んでいた形からも
         val favTree = "$base/tree/primary%3ADocuments%2FNavHUD%2FFavorites"
         val favCopy = "$favTree/document/primary%3ADocuments%2FNavHUD%2FFavorites%2Fwp.csv"
         assertEquals("$navhud/document/primary%3ADocuments%2FNavHUD%2FFavorites%2Fwp.csv", AppFolder.rewrite(favCopy, favTree, navhud))

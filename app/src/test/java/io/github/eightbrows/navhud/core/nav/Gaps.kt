@@ -2,7 +2,7 @@ package io.github.eightbrows.navhud.core.nav
 
 import io.github.eightbrows.navhud.core.model.Fix
 
-/** 記録の欠損（テスト用。§5.5）。from/to は欠損前後の Fix。 */
+/** 記録の欠損（テスト用）。from/to は欠損前後の Fix。 */
 data class Gap(val from: Fix, val to: Fix) {
     val durationMs: Long get() = to.timeMs - from.timeMs
 }

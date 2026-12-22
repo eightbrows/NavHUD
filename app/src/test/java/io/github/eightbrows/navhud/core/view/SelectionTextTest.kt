@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
-/** 20261211-D02: 「今選んでいる」の 2 行は、ファイル名だけを省かずに全部（長い名前は区切りのあとで折り返せる） */
+/** 「今選んでいる」の 2 行は、ファイル名だけを省かずに全部（長い名前は区切りのあとで折り返せる） */
 class SelectionTextTest {
 
     private fun plain(s: String) = s.replace(SelectionText.BREAK.toString(), "")

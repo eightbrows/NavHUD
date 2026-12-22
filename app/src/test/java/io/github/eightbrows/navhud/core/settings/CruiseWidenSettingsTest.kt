@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 20261219-D01: 巡航時の広域拡張の ON / OFF と、前の版の「広域を広げる速さ」の OFF（0）の読み替え（OFF → 機能 OFF・速さは初期値、
+ * 巡航時の広域拡張の ON / OFF と、前の版の「広域を広げる速さ」の OFF（0）の読み替え（OFF → 機能 OFF・速さは初期値、
  * ほかの速さ → 機能 ON・速さはそのまま）。再生の欄のコマ送りの 2 つの読み書き
  */
 class CruiseWidenSettingsTest {

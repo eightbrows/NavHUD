@@ -8,8 +8,8 @@ import org.junit.Test
 /**
  * 20261216-D03 の新しい設定 3 つ（裏に回ったあとも位置を取る時間 backgroundGpsSec・通った跡の色 trailColor・軌跡の線の太さ trackWidthPct）:
  * 初期値・前の保存を読んだとき・保存の読み書き・変えた所の数・絞り込みと印。
- * 20261216-D04 から: 色は読み込んだ軌跡と同じ一覧（TrackColor。今の色は MAP）、太さは読み込んだ軌跡の太さ（保存の名前 trackLineWidthPct）と
- * 通った跡の太さに分けた（D04 の分は SettingsD04Test）、裏の時間に無制限（-1）を足した
+ * 色は読み込んだ軌跡と同じ一覧（TrackColor。今の色は MAP）、太さは読み込んだ軌跡の太さ（保存の名前 trackLineWidthPct）と
+ * 通った跡の太さに分かれている（SettingsD04Test）、裏の時間には無制限（-1）もある
  */
 class SettingsD03Test {
 
@@ -18,7 +18,7 @@ class SettingsD03Test {
     @Test
     fun defaults() {
         assertEquals(300, def.backgroundGpsSec)
-        // 通った跡の色は 20261216-D11 からオレンジ（実機の設定。前は地図の色）
+        // 通った跡の色はオレンジ
         assertEquals(TrackColor.ORANGE, def.trailColor)
         assertEquals(100, def.trackWidthPct)
         assertEquals(listOf(0, 300, 600, 1800, -1), NavSettings.BACKGROUND_GPS_CHOICES_SEC)
@@ -30,7 +30,7 @@ class SettingsD03Test {
 
     @Test
     fun oldSavesAndBadValuesReadAsDefaults() {
-        // 前の版（20261216-D02）の保存: 新しい名前がない
+        // 前の版の保存: 新しい名前がない
         val old = SettingsCodec.encode(def.copy(noFixTimeoutSec = 20, trackColor = TrackColor.CYAN))
         val read = SettingsCodec.decode(old)
         assertEquals(20, read.noFixTimeoutSec)
@@ -72,7 +72,7 @@ class SettingsD03Test {
             assertFalse(k.name, k in SettingsFilter.changedItems(def, LanguageMode.SYSTEM, false))
             // 設定を変えた回数は項目の名前で数える
             assertEquals(mapOf(k.name to 1), ChangeCounts.add(emptyMap(), listOf(k.name)))
-            // NEW の印（20261216-D02 から上げた）・設定画面の値の項目
+            // NEW の印（上げた）・設定画面の値の項目
             assertTrue(k.name, k in SettingsFilter.newItems("20261216-D02"))
             assertTrue(k.name, k in SettingsFilter.VALUE_ITEMS)
         }

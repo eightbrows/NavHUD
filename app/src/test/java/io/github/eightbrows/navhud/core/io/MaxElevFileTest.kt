@@ -12,7 +12,7 @@ import java.io.File
 import java.util.zip.Deflater
 
 /**
- * 最高標高のファイル（maxelev.bin。20261025-D07）。テストの中で小さなファイルを作る（tools/build_maxelev.py と同じ形）。
+ * 最高標高のファイル（maxelev.bin）。テストの中で小さなファイルを作る（tools/build_maxelev.py と同じ形）。
  */
 class MaxElevFileTest {
 

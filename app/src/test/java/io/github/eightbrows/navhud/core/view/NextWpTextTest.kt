@@ -13,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 次の WP の文字（距離・名前・方位）は、どんな場面でも消えない（§6.1）。
+ * 次の WP の文字（距離・名前・方位）は、どんな場面でも消えない。
  * 画面内の WP の文字か、画面外の矢印の文字のどちらかが必ずあり、文字の塊は見える範囲（数値の下・WP ボタン列の上・操作列の外）に入る。
  * 重ねた表示はエミュレータの寸法に近い形（720×900、上 211、右の操作列 102、下 120）。
  */
@@ -108,7 +108,7 @@ class NextWpTextTest {
         assertTrue("${failures.size} 件\n" + failures.take(40).joinToString("\n"), failures.isEmpty())
     }
 
-    // ---- 次の WP の ETA の分（20261209-D04）: 文字の塊のいちばん上の行 ----
+    // ---- 次の WP の ETA の分: 文字の塊のいちばん上の行 ----
 
     private fun withEta(s: NavState, etaMs: Long?) = s.copy(etaMs = etaMs)
 
@@ -122,7 +122,7 @@ class NextWpTextTest {
         val near = stateAt(listOf(wpAt("東", 0.0, 800.0)), 0)
         // 16 分 20 秒 → 16 分（四捨五入。画面の ETA と同じ値）
         assertEquals(listOf("16 min", "800 m", "東", "090°"), nextLines(withEta(near, 16 * 60_000L + 20_000L)))
-        // 16 分 31 秒 → 17 分（ちょうど 30 秒は偶数の方へ。D03 の次の WP の環の文字と同じ計算）
+        // 16 分 31 秒 → 17 分（ちょうど 30 秒は偶数の方へ。次の WP の環の文字と同じ計算）
         assertEquals("17 min", nextLines(withEta(near, 16 * 60_000L + 31_000L)).first())
         // 60 分を超えても分のまま
         assertEquals("75 min", nextLines(withEta(near, 75 * 60_000L)).first())
@@ -158,7 +158,7 @@ class NextWpTextTest {
     }
 
     /**
-     * 20261209-D06: いちばん上の行の残り時間は日本語・英語とも「16 min」。上限は 999 分（それより長くても「999 min」。「+」は付けない）
+     * いちばん上の行の残り時間は日本語・英語とも「16 min」。上限は 999 分（それより長くても「999 min」。「+」は付けない）
      */
     @Test
     fun minutesAreCappedAt999() {

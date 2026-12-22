@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
 
-/** 軌跡と WP を選ぶ画面のプレビュー（20261209-D07）: 縮め方（縦横の比・全部が入る）・間引き・距離と時間・縮尺の線・覚えておく形 */
+/** 軌跡と WP を選ぶ画面のプレビュー: 縮め方（縦横の比・全部が入る）・間引き・距離と時間・縮尺の線・覚えておく形 */
 class TrackPreviewTest {
 
     private val w = 360f
@@ -96,7 +96,7 @@ class TrackPreviewTest {
         assertNull(TrackPreview.decode("x"))
     }
 
-    // ---- 出すものの切り替え（20261211-D01） ----
+    // ---- 出すものの切り替え ----
 
     @Test
     fun previewShowCyclesThroughThree() {

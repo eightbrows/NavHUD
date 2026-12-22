@@ -54,8 +54,8 @@ class SettingsCodecTest {
             travelMode = TravelMode.CUSTOM2,
             customPresets = listOf(p1, p2, p3),
         )
-        // 20261121-D03: 保存は初期値から変えた所だけ。初期値のままなら、保存の形・移動のプリセット・カスタムの元だけ
-        // （20261217-D01 から予測の距離環の並びの印 predictRingOrder もいつも書く）
+        // 保存は初期値から変えた所だけ。初期値のままなら、保存の形・移動のプリセット・カスタムの元だけ
+        // （予測の距離環の並びの印 predictRingOrder もいつも書く）
         assertEquals(
             setOf("settingsFormat", "travelMode", "predictRingOrder", "custom1.base", "custom2.base", "custom3.base"),
             SettingsCodec.encode(NavSettings()).keys,
@@ -78,7 +78,7 @@ class SettingsCodecTest {
 
     @Test
     fun autoLimitsDefaultsAndInvalidValues() {
-        // 既定: 詳細の限度 100m の段（R1 50m）、広域の限度 500m の段（R1 250m。D03 から。前は 1km の段）
+        // 既定: 詳細の限度 100m の段（R1 50m）、広域の限度 500m の段（R1 250m）
         assertEquals(0.1, NavSettings().activePreset.autoMinRangeKm, 0.0)
         assertEquals(0.5, NavSettings().activePreset.autoMaxRangeKm, 0.0)
         // 段の一覧にない値・読めない値は既定値
@@ -94,7 +94,7 @@ class SettingsCodecTest {
         val choices = NavSettings.AUTO_ZOOM_IN_DIST_RATIO_CHOICES
         assertEquals(11, choices.size)
         assertEquals((10..20).map { it / 10.0 }, choices)
-        // 保存は新しいキー（20261121-D03 からプリセットの値: 「car.」を付けて、初期値と違うときだけ）
+        // 保存は新しいキー（プリセットの値: 「car.」を付けて、初期値と違うときだけ）
         assertEquals(null, SettingsCodec.encode(NavSettings())["car.autoZoomInR1Ratio"])
         assertEquals("1.5", SettingsCodec.encode(NavSettings().editPreset { it.copy(autoZoomInDistRatio = 1.5) })["car.autoZoomInR1Ratio"])
         assertEquals(null, SettingsCodec.encode(NavSettings())["autoZoomInDistRatio"])
@@ -112,18 +112,18 @@ class SettingsCodecTest {
 
     @Test
     fun opacityDefaultsAndInvalidValues() {
-        // 既定: ボタン 80%（20261104-D01 から。前は 70%）、数値 100%（Tuning.kt）
+        // 既定: ボタン 80%、数値 100%（Tuning.kt）
         val d = NavSettings()
         assertEquals(80, d.buttonOpacityPct)
         assertEquals(100, d.numbersOpacityPct)
-        // 選ぶボタンの 5 つ（20261104-D01。20% 刻み）。初期値を含む
+        // 選ぶボタンの 5 つ（20% 刻み）。初期値を含む
         assertEquals(listOf(20, 40, 60, 80, 100), NavSettings.OPACITY_CHOICES_PCT)
         for (v in NavSettings.OPACITY_CHOICES_PCT) {
             val s = SettingsCodec.decode(mapOf("buttonOpacityPct" to v.toString(), "numbersOpacityPct" to v.toString()))
             assertEquals(v, s.buttonOpacityPct)
             assertEquals(v, s.numbersOpacityPct)
         }
-        // 前の値（D02 の 30 / 50 / 70 / 90、その前の 10 刻み）は一番近い値。ちょうど真ん中なら大きい方
+        // 前の値（30 / 50 / 70 / 90、10 刻み）は一番近い値。ちょうど真ん中なら大きい方
         val old = mapOf(30 to 40, 50 to 60, 70 to 80, 90 to 100, 25 to 20, 35 to 40, 85 to 80, 95 to 100, 20 to 20, 100 to 100)
         for ((saved, expected) in old) {
             val s = SettingsCodec.decode(mapOf("buttonOpacityPct" to saved.toString(), "numbersOpacityPct" to saved.toString()))
@@ -140,7 +140,7 @@ class SettingsCodecTest {
 
     @Test
     fun trackBrightnessIsSavedAndInvalidValuesAreDefault() {
-        // 読み込んだ軌跡の明るさ: 既定 100%、20 / 40 / 60 / 80 / 100 から選ぶ（20261104-D01。前は 25 / 50 / 75 / 100）
+        // 読み込んだ軌跡の明るさ: 既定 100%、20 / 40 / 60 / 80 / 100 から選ぶ（前の保存は 25 / 50 / 75 / 100）
         assertEquals(100, NavSettings().trackBrightnessPct)
         assertEquals(listOf(20, 40, 60, 80, 100), NavSettings.TRACK_BRIGHTNESS_CHOICES_PCT)
         // 前の値は一番近い値（真ん中なら大きい方）: 25 → 20、50 → 60、75 → 80
@@ -150,7 +150,7 @@ class SettingsCodecTest {
         // 保存して読み直すと同じ値
         for (v in NavSettings.TRACK_BRIGHTNESS_CHOICES_PCT) {
             val s = NavSettings(trackBrightnessPct = v)
-            // 初期値は書かない（20261121-D03）
+            // 初期値は書かない
             assertEquals(v.toString().takeIf { v != NavSettings().trackBrightnessPct }, SettingsCodec.encode(s)["trackBrightnessPct"])
             assertEquals(s, SettingsCodec.decode(SettingsCodec.encode(s)))
         }
@@ -166,7 +166,7 @@ class SettingsCodecTest {
 
     @Test
     fun ringLabelScaleIsSavedAndOtherNumbersGoToTheNearestStep() {
-        // 距離環の数字の大きさ: 既定 125%（D03 から。前は 150%）、100 / 125 / 150 / 175 / 200 から選ぶ
+        // 距離環の数字の大きさ: 既定 125%、100 / 125 / 150 / 175 / 200 から選ぶ
         assertEquals(125, NavSettings().ringLabelScalePct)
         assertEquals(listOf(100, 125, 150, 175, 200), NavSettings.RING_LABEL_SCALE_CHOICES_PCT)
         // 保存して読み直すと同じ値
@@ -197,7 +197,7 @@ class SettingsCodecTest {
 
     @Test
     fun trackColorIsSavedAndOldSettingsKeepTheirColors() {
-        // 読み込んだ軌跡の色: 既定は黄（D03 から。前は白）。20261216-D04 から 9 色（通った跡の色と同じ一覧。前の 6 色の名前はそのまま）
+        // 読み込んだ軌跡の色: 既定は黄。9 色（通った跡の色と同じ一覧。前の 6 色の名前はそのまま）
         assertEquals(TrackColor.YELLOW, NavSettings().trackColor)
         assertEquals(listOf("MAP", "WHITE", "YELLOW", "CYAN", "GREEN", "AMBER", "ORANGE", "BLUE", "LAVENDER"), TrackColor.entries.map { it.name })
         for (c in TrackColor.entries) {
@@ -219,10 +219,10 @@ class SettingsCodecTest {
 
     @Test
     fun ownshipPositionKeepsTheSavedNames() {
-        // 5段（D04 から）。前からの3段の保存値（STANDARD / HIGH / HIGHER）は、同じ段のまま読む。足した2段は NEAR_CENTER / CENTER。
-        // 既定は下から4段目（NEAR_CENTER。20261025-D01 で実機の設定に合わせた。前は 3段目の HIGHER）
+        // 5段。前からの3段の保存値（STANDARD / HIGH / HIGHER）は、同じ段のまま読む。足した2段は NEAR_CENTER / CENTER。
+        // 既定は下から4段目（NEAR_CENTER）
         assertEquals(OwnshipPosition.NEAR_CENTER, NavSettings().ownshipPosition)
-        // 初期値は書かない（20261121-D03）
+        // 初期値は書かない
         assertEquals(null, SettingsCodec.encode(NavSettings())["ownshipPosition"])
         assertEquals("CENTER", SettingsCodec.encode(NavSettings(ownshipPosition = OwnshipPosition.CENTER))["ownshipPosition"])
         assertEquals(listOf("STANDARD", "HIGH", "HIGHER", "NEAR_CENTER", "CENTER"), OwnshipPosition.entries.map { it.name })
@@ -242,8 +242,8 @@ class SettingsCodecTest {
     @Test
     fun missingValuesAreDefaults() {
         assertEquals(NavSettings(), SettingsCodec.decode(emptyMap()))
-        // D06 より前に保存した設定（移動手段の項目がない）はカスタム1 として読む（値は保存してあったもの = ここでは既定値。
-        // 予測の距離環は前の並びの保存として読む。20261217-D01）
+        // 移動のプリセットができる前に保存した設定（移動手段の項目がない）はカスタム1 として読む（値は保存してあったもの = ここでは既定値。
+        // 予測の距離環は前の並びの保存として読む）
         assertEquals(NavSettings(uiTheme = ColorTheme.GREEN, travelMode = TravelMode.CUSTOM1).withOldRingOrder(), SettingsCodec.decode(mapOf("uiTheme" to "GREEN")))
     }
 
@@ -268,7 +268,7 @@ class SettingsCodecTest {
         val both = SettingsCodec.decode(mapOf("colorTheme" to "AMBER", "uiTheme" to "WHITE", "mapTheme" to "GREEN"))
         assertEquals(ColorTheme.WHITE, both.uiTheme)
         assertEquals(ColorTheme.GREEN, both.mapTheme)
-        // 既定は UI 白・地図 緑。HUD に描く WP の数は 10（D03 から。前は 15。1〜20）
+        // 既定は UI 白・地図 緑。HUD に描く WP の数は 10（1〜20）
         assertEquals(ColorTheme.WHITE, NavSettings().uiTheme)
         assertEquals(ColorTheme.GREEN, NavSettings().mapTheme)
         assertEquals(10, NavSettings().hudWpCount)
@@ -278,7 +278,7 @@ class SettingsCodecTest {
 
     @Test
     fun zoomInRatioAboveTheUpperLimitIsReadAsTwo() {
-        // 詳細へ切り替える距離の上限は 2.0 倍（D04 から。前は 3.0）。保存されていた値が 2.0 を超えていたら 2.0 として読む
+        // 詳細へ切り替える距離の上限は 2.0 倍。保存されていた値が 2.0 を超えていたら 2.0 として読む
         for (saved in listOf("2.1", "2.5", "3.0", "3.5", "99")) {
             assertEquals(saved, 2.0, SettingsCodec.decode(mapOf("autoZoomInR1Ratio" to saved)).activePreset.autoZoomInDistRatio, 0.0)
         }
@@ -298,7 +298,7 @@ class SettingsCodecTest {
 
     @Test
     fun valuesNotInTheChoicesGoToTheNearestChoice() {
-        // 決まった値から選ぶ3項目（D04 から）: 保存されていた値が選べる値にないときは、一番近い値に読み替える
+        // 決まった値から選ぶ3項目: 保存されていた値が選べる値にないときは、一番近い値に読み替える
         assertEquals(listOf(3, 5, 10, 15, 20, 30, 60, 120), NavSettings.NO_FIX_TIMEOUT_CHOICES_SEC)
         assertEquals(listOf(3f, 5f, 10f, 15f, 20f, 30f, 50f, 100f), NavSettings.MAX_GPS_ACC_CHOICES_M)
         assertEquals(listOf(0, 5, 10, 15, 20, 30, 60), NavSettings.AUTO_HOLD_AFTER_WP_CHOICES_SEC)
@@ -307,13 +307,13 @@ class SettingsCodecTest {
         assertEquals(10, d.noFixTimeoutSec)
         assertEquals(15f, d.maxGpsAccM, 0f)
         assertEquals(10, d.activePreset.autoHoldAfterWpSec)
-        // NO FIX とみなす時間（前は 3〜120 秒の 1 秒刻み）
+        // NO FIX とみなす時間（前の保存は 3〜120 秒の 1 秒刻み）
         val noFix = mapOf("3" to 3, "4" to 3, "7" to 5, "8" to 10, "12" to 10, "13" to 15, "25" to 20, "26" to 30, "45" to 30, "46" to 60, "90" to 60, "91" to 120, "120" to 120, "0" to 3, "999" to 120)
         for ((saved, expected) in noFix) assertEquals(saved, expected, SettingsCodec.decode(mapOf("noFixTimeoutSec" to saved)).noFixTimeoutSec)
-        // GPS の水平精度の上限（前は 3〜100 m の 1 m 刻み）
+        // GPS の水平精度の上限（前の保存は 3〜100 m の 1 m 刻み）
         val acc = mapOf("3" to 3f, "4" to 3f, "8" to 10f, "12" to 10f, "13" to 15f, "17" to 15f, "18" to 20f, "42" to 50f, "75" to 50f, "76" to 100f, "500" to 100f, "0.5" to 3f, "15.0" to 15f)
         for ((saved, expected) in acc) assertEquals(saved, expected, SettingsCodec.decode(mapOf("maxGpsAccM" to saved)).maxGpsAccM, 0f)
-        // WP を通り過ぎてから縮尺を変えるまで（前は 0〜60 秒の 1 秒刻み）
+        // WP を通り過ぎてから縮尺を変えるまで（前の保存は 0〜60 秒の 1 秒刻み）
         val hold = mapOf("0" to 0, "2" to 0, "3" to 5, "7" to 5, "8" to 10, "17" to 15, "18" to 20, "26" to 30, "45" to 30, "46" to 60, "61" to 60, "-5" to 0)
         for ((saved, expected) in hold) assertEquals(saved, expected, SettingsCodec.decode(mapOf("autoHoldAfterWpSec" to saved)).activePreset.autoHoldAfterWpSec)
         // 数でない値・保存がないときは既定値。ほかの項目はそのまま
@@ -378,7 +378,7 @@ class SettingsCodecTest {
 
     @Test
     fun outOfRangeValuesAreDefaults() {
-        // 設定画面で選べない値（範囲外・段にない値）は、その項目だけ初期値（§6.9）
+        // 設定画面で選べない値（範囲外・段にない値）は、その項目だけ初期値
         val d = NavSettings()
         val s = SettingsCodec.decode(
             mapOf(
@@ -389,7 +389,7 @@ class SettingsCodecTest {
                 "initialRangeKm" to "3.0",
             ),
         )
-        // 前の版の保存なので、予測の距離環は前の並びの保存として読む（20261217-D01）
+        // 前の版の保存なので、予測の距離環は前の並びの保存として読む
         assertEquals(d.withOldRingOrder(), s)
         // 範囲内なら使う（決まった値から選ぶ項目は valuesNotInTheChoicesGoToTheNearestChoice）
         val ok = SettingsCodec.decode(mapOf("travelMode" to "CUSTOM1", "custom1.maxBearingAccDeg" to "42", "altOffsetM" to "-200", "initialRangeKm" to "50.0"))
@@ -401,8 +401,8 @@ class SettingsCodecTest {
 
     @Test
     fun holdSpeedsAreWholeKmhAndInOrder() {
-        // 方位を止める / 戻す速度: 1〜36 km/h の整数、1 km/h 刻み。初期値は 4 / 6 km/h（20261119-D01。前は 7 / 11 km/h）。
-        // 20261119-D03 から到達判定のプリセットの値（保存は custom1.〜custom3. の holdEnterKmh / holdExitKmh。自動車は 4 / 6 km/h で決まった値）
+        // 方位を止める / 戻す速度: 1〜36 km/h の整数、1 km/h 刻み。初期値は 4 / 6 km/h。
+        // 到達判定のプリセットの値（保存は custom1.〜custom3. の holdEnterKmh / holdExitKmh。自動車は 4 / 6 km/h で決まった値）
         fun kmh(s: NavSettings) = s.activePreset.holdEnterKmh to s.activePreset.holdExitKmh
         fun custom1(enter: String?, exit: String?) =
             SettingsCodec.decode(listOfNotNull(enter?.let { "custom1.holdEnterKmh" to it }, exit?.let { "custom1.holdExitKmh" to it }, "travelMode" to "CUSTOM1").toMap())
@@ -415,7 +415,7 @@ class SettingsCodecTest {
         // カスタムの値
         assertEquals(5 to 15, kmh(custom1("5", "15")))
         assertEquals(5 / 3.6f, NavSettings.kmhToMps(custom1("5", "15").activePreset.holdEnterKmh), 1e-6f)
-        // 戻す速度は止める速度より 2 km/h 以上大きい（20261119-D01。前は 1 km/h）: 足りなければ 止める速度 + 2。止める速度は 1〜34
+        // 戻す速度は止める速度より 2 km/h 以上大きい（前の保存は 1 km/h 以上）: 足りなければ 止める速度 + 2。止める速度は 1〜34
         assertEquals(2, NavSettings.HOLD_SPEED_MIN_GAP_KMH)
         assertEquals(9 to 11, kmh(custom1("9", "9")))
         assertEquals(6 to 8, kmh(custom1("6", "7")))
@@ -441,7 +441,7 @@ class SettingsCodecTest {
         }
     }
 
-    /** 20261119-D03: 前の全体の方位を止める / 戻す速度の保存は使わない（消す）。D02 の移し替えの印も消す */
+    /** 前の全体の方位を止める / 戻す速度の保存は使わない（消す）。一度だけの移し替えの印も消す */
     @Test
     fun oldGlobalHoldSpeedsAreDropped() {
         assertTrue("holdEnterSpeedMps" in SettingsCodec.OBSOLETE_KEYS)
@@ -459,7 +459,7 @@ class SettingsCodecTest {
             )
             for (mode in TravelMode.entries) {
                 val s = SettingsCodec.decode(old + ("travelMode" to mode.name))
-                // 歩行（20261121-D01）は決まった値 1 / 3 km/h、航空機（20261212-D08）は 8 / 12 km/h、ほかは 4 / 6 km/h
+                // 歩行は決まった値 1 / 3 km/h、航空機は 8 / 12 km/h、ほかは 4 / 6 km/h
                 val (en, ex) = when (mode) {
                     TravelMode.WALK -> 1 to 3
                     TravelMode.AIR -> 8 to 12
@@ -471,7 +471,7 @@ class SettingsCodecTest {
                 assertEquals(listOf(6, 6, 6), s.customPresets.map { it.holdExitKmh })
             }
         }
-        // 前の全体の保存だけがある端末（D06 より前のように見えても）は「前の版の設定」として扱い、到達判定のプリセットはカスタム1
+        // 前の全体の保存だけがある端末（移動のプリセットができる前のように見えても）は「前の版の設定」として扱い、到達判定のプリセットはカスタム1
         // （前からの決まり。移動手段の項目がない設定は、保存してあった到達判定の値をカスタム1 に移す）
         val onlyHold = SettingsCodec.decode(mapOf("holdEnterSpeedMps" to "1.9444445", "holdExitSpeedMps" to "3.0555556"))
         assertEquals(TravelMode.CUSTOM1, onlyHold.travelMode)
@@ -508,7 +508,7 @@ class SettingsCodecTest {
 
     @Test
     fun rateWindowIsDiscarded() {
-        // 20261104-D03: RATE の窓（変化を測る時間）の設定はなくした。前の保存（rateWindowSec）は読まずに捨て、ほかの設定は変わらない
+        // RATE の窓（変化を測る時間）の設定はない。前の保存（rateWindowSec）は読まずに捨て、ほかの設定は変わらない
         assertTrue("rateWindowSec" in SettingsCodec.OBSOLETE_KEYS)
         assertFalse(SettingsCodec.encode(NavSettings()).containsKey("rateWindowSec"))
         val saved = SettingsCodec.encode(NavSettings(noFixTimeoutSec = 15, panReturnSec = 20))
@@ -519,7 +519,7 @@ class SettingsCodecTest {
         assertTrue(SettingsCodec.OBSOLETE_KEYS.none { it in SettingsCodec.encode(NavSettings()).keys })
     }
 
-    /** 20261121-D01: コンパスを外した。前の「方位の求め方」（HYBRID・COMPASS・GPS）と全体の方位精度の上限は読まずに消す */
+    /** コンパスを外した。前の「方位の求め方」（HYBRID・COMPASS・GPS）と全体の方位精度の上限は読まずに消す */
     @Test
     fun compassAndGlobalBearingAccuracyAreDropped() {
         assertTrue("sourceMode" in SettingsCodec.OBSOLETE_KEYS)
@@ -540,7 +540,7 @@ class SettingsCodecTest {
         assertEquals(TravelMode.CUSTOM1, SettingsCodec.decode(mapOf("sourceMode" to "HYBRID")).travelMode)
     }
 
-    /** 20261121-D01: プリセットの値（方位の出し方・方位精度・GS・ETA）の読み込み。選べない値はその項目だけ自動車の値 */
+    /** プリセットの値（方位の出し方・方位精度・GS・ETA）の読み込み。選べない値はその項目だけ自動車の値 */
     @Test
     fun presetHeadingAndAveragingValues() {
         fun c1(vararg kv: Pair<String, String>) = SettingsCodec.decode(mapOf("travelMode" to "CUSTOM1", *kv))
@@ -561,10 +561,10 @@ class SettingsCodecTest {
         assertEquals(PresetValues.WALK.withOldRingOrder(TravelMode.WALK), w.activePreset)
     }
 
-    /** 20261121-D01: 到着半径の選択肢に 10・15・20 m を足した（自動車は 30 m のまま） */
+    /** 到着半径の選択肢に 10・15・20 m がある（自動車は 30 m のまま） */
     @Test
     fun arrivalRadiusChoices() {
-        // 20261212-D09 から 1000 m も
+        // 1000 m も
         assertEquals(listOf(10.0, 15.0, 20.0, 30.0, 50.0, 100.0, 200.0, 500.0, 1000.0), NavSettings.REACH_RADIUS_CHOICES_M)
         assertEquals(30.0, NavSettings().activePreset.reachRadiusM, 0.0)
         for (r in listOf(10.0, 15.0, 20.0)) {

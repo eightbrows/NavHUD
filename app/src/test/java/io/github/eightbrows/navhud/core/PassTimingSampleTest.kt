@@ -17,16 +17,16 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * 到達判定のタイミング（§5.4）を track.csv で測る。走行ルートに沿って、道路から 10〜90m 横に仮の WP を置き、
+ * 到達判定のタイミングを track.csv で測る。走行ルートに沿って、道路から 10〜90m 横に仮の WP を置き、
  * 「到達した時刻 − 最接近の時刻」を、前の規則（到達半径 100m・通過判定）と新しい規則（自動車の推奨値）で比べる。
- * 結果は build/pass-timing/ に CSV で書き出す（レポート用）。track.csv は git 管理外なので、なければスキップする。
+ * 結果は build/pass-timing/ に CSV で書き出す。track.csv は git 管理外なので、なければスキップする。
  */
 class PassTimingSampleTest {
 
     companion object {
         private val OFFSETS = listOf(10.0, 30.0, 50.0, 70.0, 90.0)
 
-        /** 前の規則（D05 まで）: 到達半径 100m、真横通過なし、通過判定 300m・+50m・5 秒 */
+        /** 比べる相手の前の規則: 到達半径 100m、真横通過なし、通過判定 300m・+50m・5 秒 */
         val OLD = NavSettings().editPreset { it.copy(reachRadiusM = 100.0, sidePass = false) }
 
         /** 新しい規則: 自動車の推奨値（到着半径 30m、真横通過 150m・+10m、通過判定） */

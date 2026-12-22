@@ -45,7 +45,7 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /**
- * メイン画面（§6.1〜6.4）。NavState だけを見て描く。
+ * メイン画面。NavState だけを見て描く。
  * 地図はステータスバーの下から画面の下端まで、左右いっぱいに描き、ほかの表示はすべて地図の上に重ねる:
  * 上から 上部バー（HDG ｜ まん中に NO FIX ｜ ARC ｜ ⚙）・数値（4行）、右に操作列（回避枠の縦中央）、
  * 左に軌跡の操作の列（数値の下。LIVE は ⇄ だけ、REPLAY は ⇄ / FILE / スライダー / 再生の操作で WP ボタン列の上まで）、
@@ -58,10 +58,10 @@ fun MainScreen(
     /** 位置の状態の点滅（NavViewModel が状態の変わった時刻を覚える。設定画面などから戻っても数え直さない） */
     fixBlink: FixBlink,
     replay: ReplayUiState,
-    /** REPLAY の自動停止の知らせ（20261216-D03）: 決まりと、知らせ始めた時刻（知らせていなければ null）。再生ボタンが点滅する */
+    /** REPLAY の自動停止の知らせ: 決まりと、知らせ始めた時刻（知らせていなければ null）。再生ボタンが点滅する */
     autoPause: AutoPauseNotice?,
     autoPauseSince: Long?,
-    /** 上部バーの軌跡の記録のボタン（20261216-D04） */
+    /** 上部バーの軌跡の記録のボタン */
     rec: RecButtonUi,
     onPickTrack: () -> Unit,
     onTogglePlay: () -> Unit,
@@ -87,7 +87,7 @@ fun MainScreen(
     onOpenSettings: () -> Unit,
     onViewport: (HudViewport) -> Unit,
     modifier: Modifier = Modifier,
-    /** 背景地図（§8）。読み終わるまでは null */
+    /** 背景地図。読み終わるまでは null */
     baseMap: BaseMap? = null,
     /** 地図のダブルタップ: タップした所 [px] を基準に 1段詳細にする */
     onDoubleTap: (Float, Float) -> Unit = { _, _ -> },
@@ -164,7 +164,7 @@ fun MainScreen(
     // 左の列と右の操作列の所では、地図の操作を始めない（core の MainLayout）
     val gestures = MainLayout.gestures(w, topPx.toFloat(), stripTop, trackRect, sideRect, listOfNotNull(sideButtons.here))
 
-    // 部品に渡す値（20261216-D06。効率の E3）: NavState のうち、その部品が使う値だけ。値が前と同じなら前のものを渡すので、
+    // 部品に渡す値: NavState のうち、その部品が使う値だけ。値が前と同じなら前のものを渡すので、
     // 時刻だけが進む tick では上部バー・右の操作列・WP ボタン列を組み直さない
     val topValues = rememberEqual(TopBarValues.of(state))
     val sideValues = rememberEqual(SideValues.of(state))
@@ -231,6 +231,6 @@ fun MainScreen(
     }
 }
 
-/** 値が前と（equals で）同じなら前のものを返す（20261216-D06。部品が、中身の同じ値で組み直さないように） */
+/** 値が前と（equals で）同じなら前のものを返す（部品が、中身の同じ値で組み直さないように） */
 @Composable
 private fun <T> rememberEqual(value: T): T = remember(value) { value }

@@ -10,7 +10,7 @@ import io.github.eightbrows.navhud.core.nav.PredictRings
  * NavSettings ⇔ 文字列のマップ（SharedPreferences に保存するため）。Android に依存しない。
  * 読めない値・ない値は初期値にする（アプリの更新で項目が増減しても落ちない）。
  *
- * 20261121-D03 から（保存の形 2）: 初期値から変えた所だけを保存する。
+ * （保存の形 2）: 初期値から変えた所だけを保存する。
  * - 共通の値: アプリの初期値と違う所だけ（名前は前と同じ）
  * - 自動車・歩行: 「car.」「walk.」を頭に付けて、それぞれの初期値と違う所だけ
  * - カスタム1〜3: 「custom1.」などを頭に付けて、元（customN.base。自動車か歩行）・コピーしたか（customN.copied）と、元の初期値と違う所だけ
@@ -22,14 +22,14 @@ import io.github.eightbrows.navhud.core.nav.PredictRings
  */
 object SettingsCodec {
 
-    /** 保存の形（20261121-D03 から 2。前の版にはこの名前がない） */
+    /** 保存の形（2。前の版にはこの名前がない） */
     const val KEY_FORMAT = "settingsFormat"
     const val FORMAT = "2"
 
     /**
-     * 予測の距離環の 10 本の枠の並びの印（20261217-D01）。保存・設定ファイルにいつも書く（"2" = 分の小さい順の新しい並び）。
+     * 予測の距離環の 10 本の枠の並びの印。保存・設定ファイルにいつも書く（"2" = 分の小さい順の新しい並び）。
      * これがない前の保存・設定ファイルは、20261216-D11 までの並び（PredictRings.OLD_ORDER_*）で 10 本の分と ON / OFF を組み立ててから、
-     * ON の分だけを新しい初期値の 10 本に移して読む（PredictRings.fromOldOrder。20261218-D01 から。描く環の分は前と同じ）。
+     * ON の分だけを新しい初期値の 10 本に移して読む（PredictRings.fromOldOrder。描く環の分は前と同じ）。
      * 保存し直すと、新しい初期値と違う枠だけを書く。印のある保存（20261217-D01 が書き直したものも）はそのまま読む。
      * 何も保存していない（新しく入れた端末）ときは新しい並び
      */
@@ -37,25 +37,25 @@ object SettingsCodec {
     const val RING_ORDER = "2"
 
     /**
-     * もう使わない保存の名前（読まない。保存のときに消す）。rateWindowSec: RATE の窓（20261104-D03 で RATE を V/S にして、設定をなくした）
+     * もう使わない保存の名前（読まない。保存のときに消す）。rateWindowSec: RATE の窓
      */
     val OBSOLETE_KEYS: Set<String> = setOf(
         "rateWindowSec",
-        // 20261119-D03: 方位を止める / 戻す速度を到達判定のプリセットの値にした。前の全体の値は使わずに消す
+        // 方位を止める / 戻す速度を到達判定のプリセットの値にした。前の全体の値は使わずに消す
         OLD_KEY_HOLD_ENTER, OLD_KEY_HOLD_EXIT,
-        // 20261119-D02 の一度だけの移し替えの印（移し替えは 20261119-D03 で外した）
+        // 前の版の、一度だけの移し替えの印
         "holdDefaultsMigrated",
-        // 20261121-D01: コンパスを外したので、方位の求め方（HYBRID / GPS / COMPASS）は読まずに消す（方位の出し方は移動のプリセットの値）
+        // コンパスを外したので、方位の求め方（HYBRID / GPS / COMPASS）は読まずに消す（方位の出し方は移動のプリセットの値）
         OLD_KEY_SOURCE_MODE,
-        // 20261121-D01: 方位精度の上限を移動のプリセットの値にした。前の全体の値は読まずに消す（自動車は 20°）
+        // 方位精度の上限を移動のプリセットの値にした。前の全体の値は読まずに消す（自動車は 20°）
         OLD_KEY_MAX_BEARING_ACC,
-        // 20261212-D06: 設定「前回の WP リストを自動で開く」をなくした（起動のときはいつも前回の WP リストを開く）。読まずに消す
+        // 設定「前回の WP リストを自動で開く」をなくした（起動のときはいつも前回の WP リストを開く）。読まずに消す
         OLD_KEY_AUTO_OPEN_LAST,
-        // 20261216-D09: 標高プロファイルをなくした。前の形（20261121-D02 まで）の全体の値は読まずに消す
+        // 標高プロファイルをなくした。前の形の全体の値は読まずに消す
         OLD_FIELD_PROFILE_SIZE,
     )
 
-    /** 20261212-D06 でなくした「前回の WP リストを自動で開く」。設定ファイルにあっても読めない項目には数えない（読み飛ばす） */
+    /** なくした「前回の WP リストを自動で開く」。設定ファイルにあっても読めない項目には数えない（読み飛ばす） */
     const val OLD_KEY_AUTO_OPEN_LAST = "autoOpenLastList"
 
     /**
@@ -66,7 +66,7 @@ object SettingsCodec {
 
     /**
      * もう使わないプリセットの値の名前（頭 car. / walk. / custom1〜3. のあと。読まない。読み込みのときに消す）。
-     * 20261208-D01: 平均した方位線を外したので、平均した方位線・平均する秒数を変えていた保存は捨てる（変えた所の数にも入らない）
+     * 平均した方位線を外したので、平均した方位線・平均する秒数を変えていた保存は捨てる（変えた所の数にも入らない）
      */
     val OBSOLETE_PRESET_FIELDS: Set<String> = setOf("avgHeadingLine", "avgHeadingSec", OLD_FIELD_WP_RING, OLD_FIELD_WP_CENTER_RING, OLD_FIELD_PROFILE_SIZE) + OLD_PREDICT_LINE_FIELDS
 
@@ -90,7 +90,7 @@ object SettingsCodec {
     /** プリセットの頭（カスタムは 1〜3） */
     private const val CAR = "car."
     private const val WALK = "walk."
-    /** 航空機（20261212-D08） */
+    /** 航空機 */
     private const val AIR = "air."
     private fun customPrefix(i: Int) = "custom${i + 1}."
     private val PRESET_PREFIXES = listOf(CAR, WALK, AIR) + (0..2).map(::customPrefix)
@@ -139,7 +139,7 @@ object SettingsCodec {
     }
 
     /**
-     * 共通の値のうち、初期値 d.common から変えた所の保存の名前（帯の「共通 変えた所 3」。20261121-D04）。
+     * 共通の値のうち、初期値 d.common から変えた所の保存の名前（帯の「共通 変えた所 3」）。
      * 表示言語は NavSettings の外なので入らない
      */
     fun commonChanges(s: NavSettings, d: SettingsDefaults = SettingsDefaults.CURRENT): List<String> {
@@ -174,7 +174,7 @@ object SettingsCodec {
     /** 前の版の倍率（1つ詳細側の段の R1 が基準）。意味が違うので読まない（初期値にする） */
     private const val OLD_KEY_ZOOM_IN_RATIO = "autoZoomInDistRatio"
 
-    /** 地図の項目の表・ランドマークの表（20261022-D01 で項目を作り直し、ランドマークの名前を landmarkItems にした） */
+    /** 地図の項目の表・ランドマークの表 */
     private const val KEY_MAP_ITEMS = "mapItems"
     private const val KEY_LANDMARK_ITEMS = "landmarkItems"
 
@@ -194,7 +194,7 @@ object SettingsCodec {
     fun decode(m: Map<String, String?>, d: SettingsDefaults = SettingsDefaults.CURRENT): NavSettings = decode(m, d, reorder = true)
 
     /**
-     * 予測の距離環の枠が前の並び（20261216-D11 まで）の保存か（20261217-D01）。並びの印がなく、保存の形 2 か、前の形の設定の名前があるとき。
+     * 予測の距離環の枠が前の並びの保存か。並びの印がなく、保存の形 2 か、前の形の設定の名前があるとき。
      * 何も保存していない（新しく入れた端末）ときは false
      */
     fun oldRingOrder(m: Map<String, String?>): Boolean =
@@ -216,7 +216,7 @@ object SettingsCodec {
         val common = readCommon(r, d.common)
         val format2 = r.str(KEY_FORMAT) == FORMAT
         val savedMode = r.str("travelMode")
-        // 予測の距離環（20261217-D01）: 前の並びの保存は、読む元（書いていない枠の値）を前の並びの初期値にし、読んだあと新しい並びに移す
+        // 予測の距離環: 前の並びの保存は、読む元（書いていない枠の値）を前の並びの初期値にし、読んだあと新しい並びに移す
         val old = oldRingOrder(m)
         val ring = RingOrder(old, reorder)
         val s = if (format2) {
@@ -226,7 +226,7 @@ object SettingsCodec {
                 travelMode = travelMode,
                 carPreset = ring.after(readPreset(r, CAR, ring.base(d.car, TravelMode.CAR)), d.car),
                 walkPreset = ring.after(readPreset(r, WALK, ring.base(d.walk, TravelMode.WALK)), d.walk),
-                // 航空機（20261212-D08）: 前の版の保存・設定ファイルには「air.」がないので初期値
+                // 航空機: 前の版の保存・設定ファイルには「air.」がないので初期値
                 airPreset = ring.after(readPreset(r, AIR, ring.base(d.air, TravelMode.AIR)), d.air),
                 customBase = bases,
                 customCopied = (0..2).map { i -> r.bool(customPrefix(i) + "copied", false) },
@@ -238,7 +238,7 @@ object SettingsCodec {
         return s.selectTravelMode(s.travelMode)
     }
 
-    /** 予測の距離環の枠の読み替え（20261217-D01）。old: 前の並びの保存、reorder: 読んだあと新しい並びに移す */
+    /** 予測の距離環の枠の読み替え。old: 前の並びの保存、reorder: 読んだあと新しい並びに移す */
     private class RingOrder(val old: Boolean, val reorder: Boolean) {
         /** 読む元: 前の並びの保存なら、そのプリセットの元の前の並びの 10 本 */
         fun base(p: PresetValues, mode: TravelMode): PresetValues = if (old) p.copy(predictRingSlots = SettingsCodec.oldOrder(mode)) else p
@@ -249,11 +249,11 @@ object SettingsCodec {
     }
 
     /**
-     * 前の形（20261121-D02 まで）の読み替え。前と同じに見えるようにする:
+     * 前の形の読み替え。前と同じに見えるようにする:
      * - 全体の値だった縮尺・地図の表・ランドマークの表は、自動車・歩行・カスタム1〜3 の全部に入れる（初期値と違えば変えた所）
      * - カスタム1〜3 は「元：自動車の初期値」とし、保存の値で初期値と違う所が変えた所になる
      * - 自動車・歩行は前は変えられなかったので、上の全体の値のほかは初期値
-     * - 移動のプリセットの項目がない設定（D06 より前）は、保存してあった到達判定の値をカスタム1 に移す（前からの決まり）
+     * - 移動のプリセットの項目がない設定（20261119-D06 より前）は、保存してあった到達判定の値をカスタム1 に移す（前からの決まり）
      */
     private fun decodeLegacy(r: SettingsReader, m: Map<String, String?>, common: NavSettings, d: SettingsDefaults, savedMode: String?, ring: RingOrder): NavSettings {
         val travelMode = when {
@@ -304,7 +304,7 @@ object SettingsCodec {
         return p
     }
 
-    // ---- 設定ファイル（20261209-D04）: 違いの画面と、読み込むときの確かめ ----
+    // ---- 設定ファイル: 違いの画面と、読み込むときの確かめ ----
 
     /** プリセットの頭と、そのプリセット（違いの画面の分け方。自動車・歩行・カスタム1〜3 の順） */
     private val PRESET_GROUPS: List<Pair<String, TravelMode>> =
@@ -332,7 +332,7 @@ object SettingsCodec {
     }
 
     /**
-     * 違いの画面の 1 行（20261209-D04）。group: プリセット（null は共通の値）、field: 頭を取った名前（表は「mapItems.MOTORWAY」）、
+     * 違いの画面の 1 行。group: プリセット（null は共通の値）、field: 頭を取った名前（表は「mapItems.MOTORWAY」）、
      * mine: 自分の設定の値、other: 比べる設定の値（どちらも保存の文字）
      */
     data class DiffRow(val group: TravelMode?, val field: String, val mine: String, val other: String)
@@ -354,7 +354,7 @@ object SettingsCodec {
     }
 
     /**
-     * 読み込むときに読めなかった項目（20261209-D04）。used が null なら知らない項目（今の版にない名前・外した項目。読み飛ばす）、
+     * 読み込むときに読めなかった項目。used が null なら知らない項目（今の版にない名前・外した項目。読み飛ばす）、
      * そうでなければ範囲の外・選べない値で、used がそのかわりに使う値（初期値。選べる値に寄せる項目はいちばん近い値）
      */
     data class ImportIssue(val key: String, val value: String, val used: String?)
@@ -364,7 +364,7 @@ object SettingsCodec {
      * 表は行ごと（「car.mapItems.MOTORWAY」の名前で）に見る
      */
     fun importIssues(m: Map<String, String>): List<ImportIssue> {
-        // 予測の距離環の枠は、前の並びのファイルでも新しい並びに移さずに、ファイルの枠のまま比べる（20261217-D01）
+        // 予測の距離環の枠は、前の並びのファイルでも新しい並びに移さずに、ファイルの枠のまま比べる
         val full = fullValues(decode(m + (KEY_FORMAT to FORMAT), SettingsDefaults.CURRENT, reorder = false))
         val out = mutableListOf<ImportIssue>()
         for ((k, v) in m) {
@@ -384,15 +384,15 @@ object SettingsCodec {
                 }
                 continue
             }
-            // 20261211-D02: 前の次の WP の環・WP 中心の環は wpRing に移して読む
+            // 前の次の WP の環・WP 中心の環は wpRing に移して読む
             if (f == OLD_FIELD_WP_RING || f == OLD_FIELD_WP_CENTER_RING) continue
-            // 20261212-D06: なくした「前回の WP リストを自動で開く」は読み飛ばす
+            // なくした「前回の WP リストを自動で開く」は読み飛ばす
             if (k == OLD_KEY_AUTO_OPEN_LAST) continue
-            // 20261216-D09: なくした標高プロファイルは読み飛ばす
+            // なくした標高プロファイルは読み飛ばす
             if (f == OLD_FIELD_PROFILE_SIZE || k == OLD_FIELD_PROFILE_SIZE) continue
-            // 20261216-D10: なくした予測の線も読み飛ばす
+            // なくした予測の線も読み飛ばす
             if (f in OLD_PREDICT_LINE_FIELDS) continue
-            // 20261219-D01: 前の「広域を広げる速さ」の OFF（0）は、巡航時の広域拡張の OFF に移して読む
+            // 前の「広域を広げる速さ」の OFF（0）は、巡航時の広域拡張の OFF に移して読む
             if (f == SettingsTable.KEY_AUTO_WIDEN_KMH && SettingsTable.autoWidenSpeedOff(v) && "$pre${SettingsTable.KEY_AUTO_WIDEN}" !in m) continue
             val used = full[k]
             if (used == null) out += ImportIssue(k, v, null) else if (!sameValue(v, used)) out += ImportIssue(k, v, used)

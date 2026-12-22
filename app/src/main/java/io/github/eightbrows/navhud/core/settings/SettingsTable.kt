@@ -11,7 +11,7 @@ import io.github.eightbrows.navhud.core.nav.WpRingMode
 import kotlin.math.abs
 
 /**
- * 設定の表（20261213-D05）。設定の値 1 つを 1 行に書く: 保存の名前・設定画面の項目・値の取り方と入れ方・読み方・書き方・
+ * 設定の表。設定の値 1 つを 1 行に書く: 保存の名前・設定画面の項目・値の取り方と入れ方・読み方・書き方・
  * 絞り込みのタグ・入った版（NEW の印）。保存の読み書き（SettingsCodec）・変えた所の数（PresetFields）・絞り込みと変えた印（SettingsFilter）・
  * 設定ファイルの違いの画面の項目名（ui の SettingsFilesUi）は、この表から作る。Android に依存しない。
  *
@@ -89,7 +89,7 @@ object SettingsTable {
     /** 20261216-D03 に入った設定（裏に回ったあとも位置を取る時間・通った跡の色） */
     private const val SINCE_D03 = "20261216-D03"
 
-    /** 20261216-D04 に入った設定（読み込んだ軌跡の太さ・通った跡の太さ。D03 の「軌跡の線の太さ」を 2 つに分けた） */
+    /** 20261216-D04 に入った設定（読み込んだ軌跡の太さ・通った跡の太さ） */
     private const val SINCE_D04 = "20261216-D04"
 
     /** 20261217-D01 に入った設定（速いときに自動縮尺の広域の上限を広域側にする: 広域を広げる速さ・広げるまでの時間） */
@@ -165,7 +165,7 @@ object SettingsTable {
             "noFixTimeoutSec", SettingKey.NO_FIX_TIMEOUT, { it.noFixTimeoutSec }, { s, v -> s.copy(noFixTimeoutSec = v) },
             read = { k, d -> NavSettings.nearestInt(NavSettings.NO_FIX_TIMEOUT_CHOICES_SEC, int(k, d)) },
         ),
-        // 画面を離れた後の位置取得の秒数（20261216-D03）: 選べる値（D05 から 0 / 300 / 600 / 1800 / -1 の無制限）はそのまま、
+        // 画面を離れた後の位置取得の秒数: 選べる値（0 / 300 / 600 / 1800 / -1 の無制限）はそのまま、
         // なくした 1 分・2 分（60 / 120）は 5 分、ほかは初期値
         SettingField<NavSettings, Int>(
             "backgroundGpsSec", SettingKey.BACKGROUND_GPS, { it.backgroundGpsSec }, { s, v -> s.copy(backgroundGpsSec = v) },
@@ -175,7 +175,7 @@ object SettingsTable {
             "altOffsetM", SettingKey.ALT_OFFSET, { it.altOffsetM }, { s, v -> s.copy(altOffsetM = v) },
             read = { k, d -> dbl(k, d).inOr(NavSettings.ALT_OFFSET_M_RANGE, d) }, tags = ALT,
         ),
-        // 地上高の負の値（20261025-D08）: 保存がない（前の版）・読めない名前なら初期値の ZERO（0 にする）
+        // 地上高の負の値: 保存がない（前の版）・読めない名前なら初期値の ZERO（0 にする）
         enumRow("aglNegative", SettingKey.AGL_NEGATIVE, AglNegative.entries.toTypedArray(), { it.aglNegative }, { s, v -> s.copy(aglNegative = v) }, ALT),
         // 表示モード（設定画面にはない。地図のボタンで切り替える）
         enumRow("displayMode", null, DisplayMode.entries.toTypedArray(), { it.displayMode }, { s, v -> s.copy(displayMode = v) }),
@@ -206,15 +206,15 @@ object SettingsTable {
         boolRow("keepScreenOn", SettingKey.KEEP_SCREEN_ON, { it.keepScreenOn }, { s, v -> s.copy(keepScreenOn = v) }),
         boolRow("baseMap", SettingKey.BASE_MAP, { it.baseMap }, { s, v -> s.copy(baseMap = v) }),
         levelRow("landmarkBrightnessLevel", SettingKey.LANDMARK_BRIGHTNESS, { it.landmarkBrightness }, { s, v -> s.copy(landmarkBrightness = v) }),
-        // 線の太さ・明るさの段（1〜6）。20261018-D07 で 3 段から 6 段にしたので名前を変えた（前の mapLineWidth・mapLineBrightness は読まない）
+        // 線の太さ・明るさの段（1〜6）。前の mapLineWidth・mapLineBrightness は 3 段のころの値なので読まない（名前を変えてある）
         levelRow("mapLineWidthLevel", SettingKey.MAP_LINE_WIDTH, { it.mapLineWidth }, { s, v -> s.copy(mapLineWidth = v) }),
         levelRow("mapLineBrightnessLevel", SettingKey.MAP_LINE_BRIGHTNESS, { it.mapLineBrightness }, { s, v -> s.copy(mapLineBrightness = v) }),
-        // 不透明度: 選べる値は 20 / 40 / 60 / 80 / 100（20261104-D01）。前の値（20〜100）は一番近い値（真ん中なら大きい方）に読む
+        // 不透明度: 選べる値は 20 / 40 / 60 / 80 / 100。前の値（20〜100）は一番近い値（真ん中なら大きい方）に読む
         pctRow("buttonOpacityPct", SettingKey.BUTTON_OPACITY, { it.buttonOpacityPct }, { s, v -> s.copy(buttonOpacityPct = v) }),
         pctRow("numbersOpacityPct", SettingKey.NUMBERS_OPACITY, { it.numbersOpacityPct }, { s, v -> s.copy(numbersOpacityPct = v) }),
-        // 高度のテープの塗りの濃さ [%]（20261212-D07）
+        // 高度のテープの塗りの濃さ [%]
         pctRow("altFillPct", SettingKey.ALT_FILL, { it.altFillPct }, { s, v -> s.copy(altFillPct = v) }, LOOK + ALT, since = "20261212-D07"),
-        // 高度のテープの目盛り・印の文字の大きさ [%]（20261212-D10）
+        // 高度のテープの目盛り・印の文字の大きさ [%]
         SettingField<NavSettings, Int>(
             "altLabelPct", SettingKey.ALT_LABEL_SIZE, { it.altLabelPct }, { s, v -> s.copy(altLabelPct = v) },
             read = { k, d -> pick(int(k, d), NavSettings.ALT_TEXT_CHOICES_PCT, d) }, tags = LOOK + ALT, since = "20261212-D10",
@@ -223,16 +223,16 @@ object SettingsTable {
             "altMarkPct", SettingKey.ALT_MARK_SIZE, { it.altMarkPct }, { s, v -> s.copy(altMarkPct = v) },
             read = { k, d -> pick(int(k, d), NavSettings.ALT_TEXT_CHOICES_PCT, d) }, tags = LOOK + ALT, since = "20261212-D10",
         ),
-        // 軌跡の欄の共通の値（20261216-D04 に並べ直した。色と明るさは前の見え方の欄から移した。保存の名前は変えない）。
+        // 軌跡の欄の共通の値（保存の名前は変えない）。
         // 色は 2 つとも同じ一覧（TrackColor）。保存がない（前の版）・読めない名前なら初期値
         enumRow("trackColor", SettingKey.TRACK_COLOR, TrackColor.entries.toTypedArray(), { it.trackColor }, { s, v -> s.copy(trackColor = v) }, LOOK),
         pctRow("trackBrightnessPct", SettingKey.TRACK_BRIGHTNESS, { it.trackBrightnessPct }, { s, v -> s.copy(trackBrightnessPct = v) }),
-        // 太さ（20261216-D04）: 保存がなければ D03 の「軌跡の線の太さ」（3 本に効いていた）を、読み込んだ軌跡と通った跡の両方に読む
+        // 太さ: 保存がなければ前の「軌跡の線の太さ」（3 本に効いていた）を、読み込んだ軌跡と通った跡の両方に読む
         SettingField<NavSettings, Int>(
             "trackLineWidthPct", SettingKey.TRACK_WIDTH, { it.trackWidthPct }, { s, v -> s.copy(trackWidthPct = v) },
             read = { k, d -> pick(int(k, int(OLD_KEY_TRACK_WIDTH, d)), NavSettings.TRACK_WIDTH_CHOICES_PCT, d) }, tags = LOOK, since = SINCE_D04,
         ),
-        // 通った跡の色（20261216-D03）: D03 の CURRENT（今の色）は地図の色（薄い）に読む
+        // 通った跡の色: 前の保存の CURRENT（今の色）は地図の色（薄い）に読む
         SettingField<NavSettings, TrackColor>(
             "trailColor", SettingKey.TRAIL_COLOR, { it.trailColor }, { s, v -> s.copy(trailColor = v) },
             read = { k, d -> if (str(k) == OLD_TRAIL_CURRENT) TrackColor.MAP else enum(k, TrackColor.entries.toTypedArray(), d) },
@@ -242,7 +242,7 @@ object SettingsTable {
             "trailWidthPct", SettingKey.TRAIL_WIDTH, { it.trailWidthPct }, { s, v -> s.copy(trailWidthPct = v) },
             read = { k, d -> pick(int(k, int(OLD_KEY_TRACK_WIDTH, d)), NavSettings.TRACK_WIDTH_CHOICES_PCT, d) }, tags = LOOK, since = SINCE_D04,
         ),
-        // 再生の欄（20261219-D01）: シークバーのコマ送りに入る長押しの時間 [ms]・コマ送りの秒数（指を 8dp 動かすごと）
+        // 再生の欄: シークバーのコマ送りに入る長押しの時間 [ms]・コマ送りの秒数（指を 8dp 動かすごと）
         SettingField<NavSettings, Int>(
             "seekStepPressMs", SettingKey.SEEK_STEP_PRESS, { it.seekStepPressMs }, { s, v -> s.copy(seekStepPressMs = v) },
             read = { k, d -> pick(int(k, d), NavSettings.SEEK_STEP_PRESS_CHOICES_MS, d) }, since = SINCE_1219_D01,
@@ -256,7 +256,7 @@ object SettingsTable {
             "ringLabelScalePct", SettingKey.RING_LABEL_SIZE, { it.ringLabelScalePct }, { s, v -> s.copy(ringLabelScalePct = v) },
             read = { k, d -> str(k)?.toIntOrNull()?.let(NavSettings::nearestRingLabelScalePct) ?: d }, tags = LOOK,
         ),
-        // 距離環の明るさ [%]（20261104-D01 から）: 今の % → D02 の段（ringLineBrightnessLevel）→ D01 の段（ringBrightnessLevel）→ 初期値の順に探す
+        // 距離環の明るさ [%]: 今の % → 前の段（ringLineBrightnessLevel）→ その前の段（ringBrightnessLevel）→ 初期値の順に探す
         SettingField<NavSettings, Int>(
             "ringLineBrightnessPct", SettingKey.RING_BRIGHTNESS, { it.ringBrightnessPct }, { s, v -> s.copy(ringBrightnessPct = v) },
             read = { k, d ->
@@ -324,7 +324,7 @@ object SettingsTable {
             "etaAverageSec", SettingKey.ETA_AVERAGE, { it.etaAverageSec }, { p, v -> p.copy(etaAverageSec = v) },
             read = { k, d -> pick(int(k, d), NavSettings.ETA_AVERAGE_CHOICES_SEC, d) }, tags = WP + PREDICT,
         ),
-        // 進み具合の係数（20261209-D02）: 0.3〜1.0 の 0.05 刻みにない値はそのプリセットの初期値。設定画面は選べる値に直して比べる
+        // 進み具合の係数: 0.3〜1.0 の 0.05 刻みにない値はそのプリセットの初期値。設定画面は選べる値に直して比べる
         SettingField<PresetValues, Double>(
             "etaFactor", SettingKey.ETA_FACTOR, { it.etaFactor }, { p, v -> p.copy(etaFactor = v) },
             read = { k, d -> NavSettings.etaFactorChoice(dbl(k, d)) ?: d }, tags = WP + PREDICT,
@@ -334,7 +334,7 @@ object SettingsTable {
             "trackDistanceM", SettingKey.TRACK_DISTANCE, { it.trackDistanceM }, { p, v -> p.copy(trackDistanceM = v) },
             read = { k, d -> int(k, d).inOr(NavSettings.TRACK_DISTANCE_M_RANGE, d) },
         ),
-        // 予測の距離環（20261209-D01）・画面に 1 本残す環（20261209-D03）・形と文字の大きさ（20261210-D01）
+        // 予測の距離環・画面に 1 本残す環・形と文字の大きさ
         boolRow("predictRings", SettingKey.PREDICT_RINGS, { it.predictRings }, { p, v -> p.copy(predictRings = v) }, PREDICT),
         boolRow("predictKeepRing", SettingKey.PREDICT_KEEP_RING, { it.predictKeepRing }, { p, v -> p.copy(predictKeepRing = v) }, PREDICT),
         enumRow(
@@ -345,7 +345,7 @@ object SettingsTable {
             "predictTextPct", SettingKey.PREDICT_TEXT_SIZE, { it.predictTextPct }, { p, v -> p.copy(predictTextPct = v) },
             read = { k, d -> pick(int(k, d), NavSettings.PREDICT_TEXT_CHOICES_PCT, d) }, tags = LOOK + PREDICT,
         ),
-        // WP の環（20261211-D02）: 保存がなければ前の 2 つ（次の WP の環・WP 中心の環）から移す（WpRingMode.fromOld）
+        // WP の環: 保存がなければ前の 2 つ（次の WP の環・WP 中心の環）から移す（WpRingMode.fromOld）
         SettingField<PresetValues, WpRingMode>(
             "wpRing", SettingKey.WP_RING, { it.wpRing }, { p, v -> p.copy(wpRing = v) },
             read = { k, d ->
@@ -358,7 +358,7 @@ object SettingsTable {
             },
             write = { it.name }, tags = WP,
         ),
-        // 高度の表示（20261210-D03）: 全体・部品 7 つ・目盛り（自動 / 手動・最小の幅・自動の秒数・手動の幅）・矢印の秒数・振れ幅・警告の高さ
+        // 高度の表示: 全体・部品 7 つ・目盛り（自動 / 手動・最小の幅・自動の秒数・手動の幅）・矢印の秒数・振れ幅・警告の高さ
         altBool("altTape", SettingKey.ALT_TAPE, { it.on }, { c, v -> c.copy(on = v) }),
         altBool("altTapeTape", SettingKey.ALT_TAPE_TAPE, { it.tape }, { c, v -> c.copy(tape = v) }),
         altBool("altTapeVsBar", SettingKey.ALT_TAPE_VS_BAR, { it.vsBar }, { c, v -> c.copy(vsBar = v) }),
@@ -370,7 +370,7 @@ object SettingsTable {
         altBool("altTapeAuto", SettingKey.ALT_TAPE_SCALE, { it.auto }, { c, v -> c.copy(auto = v) }),
         altInt("altTapeMinSpanM", SettingKey.ALT_TAPE_MIN_SPAN, AltTape.SPAN_CHOICES_M, { it.minSpanM }, { c, v -> c.copy(minSpanM = v) }),
         altInt("altTapeAutoSec", SettingKey.ALT_TAPE_AUTO_SEC, AltTape.AUTO_SEC_CHOICES, { it.autoSec }, { c, v -> c.copy(autoSec = v) }),
-        // 手動の幅は 10 m から（20261215-D01。10 m より小さい値は 10 m として読む）
+        // 手動の幅は 10 m から（10 m より小さい値は 10 m として読む）
         SettingField<PresetValues, Int>(
             "altTapeSpanM", SettingKey.ALT_TAPE_SPAN, { it.altTape.spanM }, { p, v -> p.copy(altTape = p.altTape.copy(spanM = v)) },
             read = { k, d -> AltTape.readManualSpanM(int(k, d), d) }, tags = ALT,
@@ -382,10 +382,10 @@ object SettingsTable {
         ),
         altInt("altTapeWarnM", SettingKey.ALT_TAPE_WARN_M, AltTape.WARN_CHOICES_M, { it.warnM }, { c, v -> c.copy(warnM = v) }),
     ) +
-        // 予測の距離環の 10 本の枠（20261209-D03 から。前は 5 本）: 枠ごとに ON / OFF と分
+        // 予測の距離環の 10 本の枠: 枠ごとに ON / OFF と分
         (1..PredictRings.SLOTS).flatMap(::slotRows) +
         listOf(
-            // 軌跡の点の間隔（20261122-D03）・なめらかさ（20261122-D04）
+            // 軌跡の点の間隔・なめらかさ
             SettingField<PresetValues, Int>(
                 "trackStepM", SettingKey.TRACK_STEP, { it.trackStepM }, { p, v -> p.copy(trackStepM = v) },
                 read = { k, d -> pick(int(k, d), NavSettings.TRACK_STEP_CHOICES_M, d) },
@@ -422,13 +422,13 @@ object SettingsTable {
                 "autoMaxRangeKm", SettingKey.AUTO_MAX, { it.autoMaxRangeKm }, { p, v -> p.copy(autoMaxRangeKm = v) },
                 read = { k, d -> pick(dbl(k, d), RangeAuto.ALL_STEPS_KM, d) },
             ),
-            // 巡航時の広域拡張の ON / OFF（20261219-D01）: 保存がなければ、前の版の「広域を広げる速さ」が 0（OFF）なら OFF、ほかは初期値（ON）。
+            // 巡航時の広域拡張の ON / OFF: 保存がなければ、前の版の「広域を広げる速さ」が 0（OFF）なら OFF、ほかは初期値（ON）。
             // 速さの 0 は選べない値になったので、下の行で初期値の速さに読む
             SettingField<PresetValues, Boolean>(
                 KEY_AUTO_WIDEN, SettingKey.AUTO_WIDEN, { it.autoWiden }, { p, v -> p.copy(autoWiden = v) },
                 read = { k, d -> bool(k, d && !autoWidenSpeedOff(str(k.removeSuffix(KEY_AUTO_WIDEN) + KEY_AUTO_WIDEN_KMH))) }, since = SINCE_1219_D01,
             ),
-            // 巡航時の広域拡張の値（20261217-D01）: 広域を広げる速さ・広げる段数（1〜3）・広げるまでの時間・
+            // 巡航時の広域拡張の値: 広域を広げる速さ・広げる段数（1〜3）・広げるまでの時間・
             // 戻すまでの時間（5〜60 秒の 5 秒刻み）。選べない値・保存にない値は、そのプリセットの初期値
             SettingField<PresetValues, Int>(
                 KEY_AUTO_WIDEN_KMH, SettingKey.AUTO_WIDEN_SPEED, { it.autoWidenKmh }, { p, v -> p.copy(autoWidenKmh = v) },
@@ -444,7 +444,7 @@ object SettingsTable {
                 "autoHoldAfterWpSec", SettingKey.HOLD_AFTER_WP, { it.autoHoldAfterWpSec }, { p, v -> p.copy(autoHoldAfterWpSec = v) },
                 read = { k, d -> NavSettings.nearestInt(NavSettings.AUTO_HOLD_AFTER_WP_CHOICES_SEC, int(k, d)) }, tags = WP,
             ),
-            // 倍率（D10 で意味が変わった（1つ詳細側の段の R1 → 今の段の R1）ので、前の版の autoZoomInDistRatio とは別の名前）:
+            // 倍率（前の版の autoZoomInDistRatio は 1 つ詳細側の段の R1 が基準で意味が違うので、別の名前）:
             // 1.0〜2.0 の 0.1 刻み。上限を超えていた値（前の版の 3.0 まで）は 2.0 として読む
             SettingField<PresetValues, Double>(
                 KEY_ZOOM_IN_RATIO, SettingKey.ZOOM_IN_RATIO, { it.autoZoomInDistRatio }, { p, v -> p.copy(autoZoomInDistRatio = v) },
@@ -453,23 +453,23 @@ object SettingsTable {
             ),
         )
 
-    /** AUTO で詳細へ切り替える距離の倍率（今の段の R1 が基準。D10 から） */
+    /** AUTO で詳細へ切り替える距離の倍率（今の段の R1 が基準） */
     const val KEY_ZOOM_IN_RATIO = "autoZoomInR1Ratio"
 
     /** 巡航時の広域拡張の ON / OFF と、広域を広げる速さ */
     const val KEY_AUTO_WIDEN = "autoWiden"
     const val KEY_AUTO_WIDEN_KMH = "autoWidenKmh"
 
-    /** 前の版（20261218-D02 まで）の「広域を広げる速さ」の保存の文字が OFF（0）か。OFF なら、巡航時の広域拡張を OFF・速さを初期値に読む */
+    /** 前の版の「広域を広げる速さ」の保存の文字が OFF（0）か。OFF なら、巡航時の広域拡張を OFF・速さを初期値に読む */
     fun autoWidenSpeedOff(saved: String?): Boolean = saved?.trim()?.toIntOrNull() == 0
 
     /** 古い版の「色テーマ」（1 つ）。UI・地図の色の初期値として引き継ぐ */
     const val OLD_KEY_COLOR_THEME = "colorTheme"
 
-    /** 20261216-D03 の「軌跡の線の太さ」（3 本に効いていた）。D04 から読み込んだ軌跡と通った跡の太さの両方の初期値として読む */
+    /** 20261216-D03 の「軌跡の線の太さ」（3 本に効いていた）。読み込んだ軌跡と通った跡の太さの両方の初期値として読む */
     const val OLD_KEY_TRACK_WIDTH = "trackWidthPct"
 
-    /** 20261216-D03 の通った跡の色の「今の色」の保存値（D04 から地図の色（薄い）= TrackColor.MAP） */
+    /** 20261216-D03 の通った跡の色の「今の色」の保存値（地図の色（薄い）= TrackColor.MAP に読む） */
     private const val OLD_TRAIL_CURRENT = "CURRENT"
 
     /** 保存の名前（頭なし）→ 行（共通の値とプリセットの値。違いの画面の項目名に使う） */

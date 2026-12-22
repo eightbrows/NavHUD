@@ -28,7 +28,7 @@ class ReplayPositionSourceTest {
         assertTrue(source.finished)
     }
 
-    /** 再生中に終わりまでシークしたら、終わりの時刻で時計を止める（20261219-D01。前は進み続けて NO FIX になった）。終わりより前なら再生を続ける */
+    /** 再生中に終わりまでシークしたら、終わりの時刻で時計を止める。終わりより前なら再生を続ける */
     @Test
     fun seekToTheEndStopsTheClock() {
         val track = (0..9).map { Fix(timeMs = 1_000L + it * 1_000L, lat = 33.0, lon = 133.0) }

@@ -3,7 +3,7 @@ package io.github.eightbrows.navhud.core.settings
 import java.util.Locale
 
 /**
- * アプリの表示言語の選択（§6.9・§6.11）。既定は SYSTEM（端末に合わせる: 日本語の端末は日本語、それ以外は英語）。
+ * アプリの表示言語の選択。既定は SYSTEM（端末に合わせる: 日本語の端末は日本語、それ以外は英語）。
  * NavSettings には入れない（「設定を初期値に戻す」では変えない）。保存と切り替えは source/AppLanguage。
  *
  * @param tag 言語タグ（SYSTEM は null）

@@ -20,7 +20,7 @@ import org.junit.Test
 import java.time.ZoneId
 
 /**
- * 到達後に広域へ戻すタイミング（§6.1 の AUTO）: 到達した WP を通り過ぎるまで縮尺を変えず、通り過ぎてから待つ秒数（既定 10 秒）たって
+ * 到達後に広域へ戻すタイミング（AUTO）: 到達した WP を通り過ぎるまで縮尺を変えず、通り過ぎてから待つ秒数（既定 10 秒）たって
  * AUTO の規則で決める。真横通過・手動は到達したときから数え、シークは待たない。
  * 道は南北の直線で、北へ 10 m/s。A は北 405m（Fix の位置と重ならず、境目の計算にならない所）、次の B は北 5km
  * （AUTO の広域の限度 1km の段より遠い = 待ちが終われば広域にしたい）。
@@ -78,7 +78,7 @@ class AutoHoldAfterPassTest {
         assertTrue(atReach < 1_000.0)
         for (t in 38..51) assertEquals("t=$t", atReach, r.range[t], 0.0)
         assertTrue(r.range[52] > atReach)
-        // 前（D10）は到達から 10 秒（48 秒目）で変わっていた。今は通り過ぎてから数える
+        // 到達から 10 秒（48 秒目）では変えず、通り過ぎてから数える
         assertEquals(atReach, r.range[48], 0.0)
     }
 

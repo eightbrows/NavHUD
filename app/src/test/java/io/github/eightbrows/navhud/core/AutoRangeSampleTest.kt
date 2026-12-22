@@ -21,8 +21,8 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /**
- * AUTO 縮尺を track.csv の REPLAY（WP は wp_profile.csv）で通して、段が変わった回数と時刻を数える（§6.1）。
- * 画面はエミュレータで測った寸法（LIVE / REPLAY）。結果は build/auto-range/ に CSV で書き出す（レポート用）。
+ * AUTO 縮尺を track.csv の REPLAY（WP は wp_profile.csv）で通して、段が変わった回数と時刻を数える。
+ * 画面はエミュレータで測った寸法（LIVE / REPLAY）。結果は build/auto-range/ に CSV で書き出す。
  * track.csv は git 管理外なので、ファイルがなければスキップする。
  */
 class AutoRangeSampleTest {
@@ -85,7 +85,7 @@ class AutoRangeSampleTest {
         write("replay", replay)
         // 記録が取れていること（段は少なくとも一度は決まる）
         assertTrue(live.isNotEmpty() && replay.isNotEmpty())
-        // どの段も、今の既定の AUTO の範囲（詳細の限度〜広域の限度。速いときは広域の限度の 1 つ広域側の段まで。20261217-D01）の中。
+        // どの段も、今の既定の AUTO の範囲（詳細の限度〜広域の限度。速いときは広域の限度の 1 つ広域側の段まで）の中。
         // 範囲は数字で書かず、流すのに使った既定の設定から取る（既定が変わってもずれない）
         val p = settings.activePreset
         val widened = p.rangeStepsKm.sorted().firstOrNull { it > p.autoMaxRangeKm + 1e-9 } ?: p.autoMaxRangeKm
@@ -105,7 +105,7 @@ class AutoRangeSampleTest {
     )
 
     /**
-     * トラック全体を流して、WP ごとの到達・通り過ぎ・縮尺の変化を記録する（レポート用）。
+     * トラック全体を流して、WP ごとの到達・通り過ぎ・縮尺の変化を記録する。
      * 「通り過ぎた」は真横通過と同じ条件（WP が進行方向から 90° 以上・いちばん近づいた距離から離れる距離以上・速度と方位）で、
      * 距離の上限（sidePassMaxM）は使わない。SidePassDetector をそのまま使う（版をまたいで同じ測り方）。
      */

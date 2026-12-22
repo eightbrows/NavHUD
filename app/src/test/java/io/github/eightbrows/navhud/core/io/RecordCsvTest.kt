@@ -6,7 +6,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * 軌跡の記録のファイル（RecordCsv。20261216-D04）: 4 列（時刻・緯度・経度・高度）の CSV を、今の読み込み（TrackCsv）で読み直すと同じ点になる
+ * 軌跡の記録のファイル（RecordCsv）: 4 列（時刻・緯度・経度・高度）の CSV を、今の読み込み（TrackCsv）で読み直すと同じ点になる
  * （REPLAY で再生できる）。軌跡のファイルと見分けられる
  */
 class RecordCsvTest {

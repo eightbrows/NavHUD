@@ -135,17 +135,17 @@
     <string name="initial_range">Range at start</string>
     <string name="auto_min">Auto range Detail limit</string>
     <string name="auto_max">Auto range Wide limit</string>
-    <string name="auto_widen">Wide extension at cruise</string>
-    <string name="auto_widen_note">At speed, such as when cruising, the auto range Wide limit moves one step at a time toward Wide. It goes all the way back at once when you slow down</string>
-    <string name="auto_widen_speed">Speed to widen</string>
+    <string name="auto_widen">Cruise range extension</string>
+    <string name="auto_widen_note">At speed, such as when cruising, extends the auto range Wide limit toward Wide, one step at a time. Returns all the way at once when you slow down</string>
+    <string name="auto_widen_speed">Extension speed</string>
     <string name="auto_widen_speed_note">While GS is at or above this speed, the time to the next step is counted</string>
-    <string name="auto_widen_steps">Steps to widen</string>
+    <string name="auto_widen_steps">Extension steps</string>
     <string name="auto_widen_steps_value">%1$d</string>
-    <string name="auto_widen_steps_note">The limit stops here. Counted in the ranges in use, up to the widest one. The current steps show as ▲, ▲2 or ▲3 at the top right of the range button (not during PAN)</string>
-    <string name="auto_widen_sec">Time before widening</string>
+    <string name="auto_widen_steps_note">The extension stops here. Counted in the ranges in use, up to the widest one. The current steps show as ▲, ▲2 or ▲3 at the top right of the range button (not during PAN)</string>
+    <string name="auto_widen_sec">Time to extend</string>
     <string name="auto_widen_sec_note">Counted again for each step</string>
-    <string name="auto_widen_back_sec">Time before going back</string>
-    <string name="auto_widen_back_sec_note">How long GS must stay below 0.8 × “Speed to widen”. With a manual range, or when NO FIX lasts over %1$d s, it goes back without waiting</string>
+    <string name="auto_widen_back_sec">Time to return</string>
+    <string name="auto_widen_back_sec_note">How long GS must stay below 0.8 × “Extension speed”. With a manual range, or when NO FIX lasts over %1$d s, it returns without waiting</string>
     <string name="auto_max_note">If the next WP does not fit, an arrow at the screen edge</string>
     <string name="auto_on_start">Auto range at start</string>
     <string name="zoom_in_delay">Auto range wait before Detail</string>
@@ -630,7 +630,7 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="dev_versions_last">Last launched version: %1$s</string>
     <string name="dev_versions_none">none</string>
     <string name="dev_versions_first">none (first install)</string>
-    <!-- Location service notification (20261216-D04) -->
+    <!-- Location service notification -->
     <string name="notif_top_until_exit">Getting position · until app exit</string>
     <string name="notif_top_left">Getting position · stops in %1$s</string>
     <string name="notif_rec_none">Not recording</string>
@@ -639,7 +639,7 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="rec_start">Start recording</string>
     <string name="rec_live_only">Recording is available in LIVE only</string>
     <string name="notif_exit">Exit</string>
-    <!-- Track recording (20261216-D04) -->
+    <!-- Track recording -->
     <string name="rec_menu_title">Track recording</string>
     <string name="rec_pause">Pause</string>
     <string name="rec_resume">Resume</string>

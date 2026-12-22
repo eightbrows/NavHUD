@@ -8,7 +8,7 @@ import org.junit.Test
 import java.time.ZoneId
 
 /**
- * 位置の状態の表示（20261209-D06）: 緑の FIX・黄の WEAK（水平の精度が 30 m より悪い・最後に位置を受け取ってから 3 秒以上）・赤の NO FIX。
+ * 位置の状態の表示: 緑の FIX・黄の WEAK（水平の精度が 30 m より悪い・最後に位置を受け取ってから 3 秒以上）・赤の NO FIX。
  * しきい値は Tuning。REPLAY は記録の精度・時刻で（過去の点だけ）。見た目だけ（NO FIX の判定・HDG などは変えない）
  */
 class FixStatusTest {

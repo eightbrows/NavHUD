@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 
-/** 数値の表示の4行（§6.1。20261025-D09 の並び、20261104-D03 で 3・4 行目を変えた）と、欄の幅の見本、入りきらないときの縮め方。 */
+/** 数値の表示の4行と、欄の幅の見本、入りきらないときの縮め方。 */
 class NumberRowsTest {
 
     @Test
@@ -55,7 +55,7 @@ class NumberRowsTest {
         // V/S: 符号つきの 3 桁まで（それより大きい値は ±999 で出す）
         for (v in listOf(999.0, -999.0, 5_000.0, -5_000.0, 0.0, 42.0)) fits(NumberField.VS, HudFormat.verticalSpeed(v))
         assertEquals(sample(NumberField.VS).value.length, HudFormat.verticalSpeed(-999.0).length)
-        // HDG の小さな文字: 方位ソース 1 つ（GPS / HLD / TRK。20261121-D01 でコンパスの CMP・CAL・MAG をなくした）
+        // HDG の小さな文字: 方位ソース 1 つ（GPS / HLD / TRK）
         assertTrue(listOf("GPS", "HLD", "TRK").all { " $it".length <= sample(NumberField.HDG).small.length })
         assertEquals(" TRK", sample(NumberField.HDG).small)
     }

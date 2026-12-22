@@ -9,9 +9,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * AUTO 縮尺の規則（§6.1）。画面の代わりに、距離で答える RangeProbe を使う:
+ * AUTO 縮尺の規則。画面の代わりに、距離で答える RangeProbe を使う:
  * 次の WP が distM 先にあり、段 r で「distM × spread ≤ r」なら収まる。sepMaxM 以下の段でだけ WP を区別できる。
- * 段は 50m〜5km、AUTO の詳細の限度・広域の限度は D02 までの既定（100m〜1km の段 = R1 50m〜500m）。
+ * 段は 50m〜5km、AUTO の詳細の限度・広域の限度は前の既定（100m〜1km の段 = R1 50m〜500m）。
  */
 class RangeSelectorTest {
 
@@ -24,7 +24,7 @@ class RangeSelectorTest {
         override val distanceM = distM
     }
 
-    // AUTO の広域の限度は 1km の段（R1 500m）で確かめる（初期値は D03 から 500m の段）
+    // AUTO の広域の限度は 1km の段（R1 500m）で確かめる（初期値は 500m の段）
     private fun selector(initialKm: Double) = RangeSelector(stepsKm, initialKm, auto = true, autoMaxKm = 1.0)
 
     @Test
@@ -47,7 +47,7 @@ class RangeSelectorTest {
 
     @Test
     fun limitsAreSnappedToTheUsedSteps() {
-        // D02 までの既定: 詳細の限度 100m の段（R1 50m）、広域の限度 1km の段（R1 500m）
+        // 前の既定: 詳細の限度 100m の段（R1 50m）、広域の限度 1km の段（R1 500m）
         assertEquals(0.1 to 1.0, RangeAuto.limitsKm(NavSettings().activePreset.rangeStepsKm, 0.1, 1.0))
         assertEquals(listOf(100.0, 200.0, 500.0, 1_000.0), selector(1.0).autoSteps)
         // 使う段にない詳細の限度・広域の限度は、詳細の限度は上の段へ、広域の限度は下の段へ寄せる
@@ -279,7 +279,7 @@ class RangeSelectorTest {
         val r = selector(0.2)
         assertEquals(200.0, r.update(keyed(80.0, 80.0), 0), 0.0)
         assertEquals(100.0, r.update(keyed(80.0, 80.0), 5_000), 0.0)
-        // カーブで WP が正面から外れ、100m の段の枠に収まらなくなった（200m の段なら収まる）: 前はすぐ広域にした。
+        // カーブで WP が正面から外れ、100m の段の枠に収まらなくなった（200m の段なら収まる）。
         // 一度詳細にした WP なので、到達するまで広域にしない（62m・140m・162m）
         assertEquals(100.0, r.update(keyed(62.0, 150.0), 6_000), 0.0)
         assertEquals(100.0, r.update(keyed(140.0, 150.0), 7_000), 0.0)
@@ -327,8 +327,8 @@ class RangeSelectorTest {
 
     @Test
     fun allStepsList() {
-        // 20261017-D02 から R1 50 km・100 km（100・200 km の段）を足した 12 段。使う段の初期値は 20261025-D01 から全部の 12 段
-        // （前は R1 25 km までの 10 段）
+        // R1 25 m〜100 km の 12 段。使う段の初期値は全部の 12 段
+        // 
         assertEquals(listOf(0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0), RangeAuto.ALL_STEPS_KM)
         assertEquals(RangeAuto.ALL_STEPS_KM, NavSettings().activePreset.rangeStepsKm)
     }
@@ -347,8 +347,8 @@ class RangeSelectorTest {
             RangeSelector(steps, 1.0, auto = true, autoMinKm = 0.1, autoMaxKm = 200.0).autoSteps)
         assertEquals(100_000.0, RangeAuto.desired(steps.map { it * 1000 }, 80_000.0, null)!!, 0.0)
         assertEquals(200_000.0, RangeAuto.desired(steps.map { it * 1000 }, 150_000.0, null)!!, 0.0)
-        // 使う段に入っていなければ、AUTO の広域の限度にしても使う段の端に寄る（R1 25 km までの使う段（20261024-D09 までの初期値）では R1 25 km まで）。
-        // 20261025-D01 からの初期値の使う段（全部）では R1 100 km
+        // 使う段に入っていなければ、AUTO の広域の限度にしても使う段の端に寄る（R1 25 km までの使う段では R1 25 km まで）。
+        // 今の初期値の使う段（全部）では R1 100 km
         assertEquals(0.1 to 50.0, RangeAuto.limitsKm(io.github.eightbrows.navhud.core.TestSettings.BEFORE_1025_D01.activePreset.rangeStepsKm, 0.1, 200.0))
         assertEquals(0.1 to 200.0, RangeAuto.limitsKm(NavSettings().activePreset.rangeStepsKm, 0.1, 200.0))
     }

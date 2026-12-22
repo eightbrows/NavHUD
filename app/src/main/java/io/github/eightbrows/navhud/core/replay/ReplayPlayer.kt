@@ -9,7 +9,7 @@ import io.github.eightbrows.navhud.core.model.Fix
  */
 /**
  * シークの結果。last はシーク先の Fix、passed は前方へのシークで飛ばした Fix（時刻順）。
- * before は last の前の Tuning.VS_PRIME_MS（τ の 10 倍）の Fix（時刻順。last は含まない）。シークのすぐあとから V/S を出すために使う（20261104-D03・20261108-D01）
+ * before は last の前の Tuning.VS_PRIME_MS（τ の 10 倍）の Fix（時刻順。last は含まない）。シークのすぐあとから V/S を出すために使う
  */
 data class SeekResult(val last: Fix?, val passed: List<Fix>, val before: List<Fix> = emptyList())
 
@@ -59,7 +59,7 @@ class ReplayPlayer(private val track: List<Fix>) {
     val endMs: Long? get() = track.lastOrNull()?.timeMs
 
     companion object {
-        /** SeekResult.before の長さ [ms]: V/S を作っておく長さ（τ の 10 倍。20261108-D01） */
+        /** SeekResult.before の長さ [ms]: V/S を作っておく長さ（τ の 10 倍） */
         const val BEFORE_SPAN_MS = Tuning.VS_PRIME_MS
     }
 }

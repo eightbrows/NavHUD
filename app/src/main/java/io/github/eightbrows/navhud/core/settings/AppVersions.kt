@@ -1,7 +1,7 @@
 package io.github.eightbrows.navhud.core.settings
 
 /**
- * 版の名前（yyyyMMdd-Xnn）の比べ方（20261212-D09）。日付 → 番号の順で比べ、X（D・R など）の文字は比べない。
+ * 版の名前（yyyyMMdd-Xnn）の比べ方。日付 → 番号の順で比べ、X（D・R など）の文字は比べない。
  * 読めない名前は、どの読める名前よりも古いものとみなす（読めない名前どうしは同じ）
  */
 object AppVersions {
@@ -40,7 +40,7 @@ object AppVersions {
 }
 
 /**
- * 端末に覚える版（20261212-D09。設定ファイルには入れない）。
+ * 端末に覚える版（設定ファイルには入れない）。
  * @param lastLaunched 最後に起動した版（null は覚えがない）
  * @param prevUsed 前に使っていた版（null は初めて入れたので NEW を付けない、VersionMemory.NONE は「なし」で全部に NEW）
  */

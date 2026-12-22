@@ -68,7 +68,7 @@ object HudColors {
     /** 30° ごとの薄い方位線 */
     val BearingLine = Color(0xFF333333)
 
-    /** 背景地図（§8）: 海岸線（暗い灰色）と県境（明るめの灰色の太い点線）。HUD を邪魔しないよう、どのテーマでも同じ灰色 */
+    /** 背景地図: 海岸線（暗い灰色）と県境（明るめの灰色の太い点線）。HUD を邪魔しないよう、どのテーマでも同じ灰色 */
     val Coastline = Color(0xFF5C5C5C)
     /** 県境: 市区町村境（#787878 の細かい点線）より明るくし、太さ（2.0dp）と合わせて境の重さの順が分かるようにする */
     val PrefBoundary = Color(0xFF8A8A8A)
@@ -141,7 +141,7 @@ object HudColors {
     /** 読み込んだ軌跡の明るさ [%]（設定 trackBrightnessPct）。Compose の状態 */
     var trackBrightnessPct: Int by mutableIntStateOf(Tuning.TRACK_BRIGHTNESS_DEFAULT_PCT)
 
-    /** 通った跡（LIVE の軌跡・REPLAY の再生済みの部分）の色（設定 trailColor。20261216-D03）。Compose の状態 */
+    /** 通った跡（LIVE の軌跡・REPLAY の再生済みの部分）の色（設定 trailColor）。Compose の状態 */
     var trailColor: TrackColor by mutableStateOf(TrackColor.MAP)
 
     /**
@@ -154,8 +154,8 @@ object HudColors {
     }
 
     /**
-     * 軌跡の線の色（明るさ 100%。読み込んだ軌跡と通った跡で同じ一覧。20261216-D04）。黒い地で見分けやすく、次の WP のマゼンタ・警告の赤（・黄）・
-     * 地図の緑と紛れない色にする。白・緑・琥珀は基本色（HudPalette の自機・WP の色）と同じ。地図の色（薄い）は p.scaleDim（通った跡の今までの色）。
+     * 軌跡の線の色（明るさ 100%。読み込んだ軌跡と通った跡で同じ一覧）。黒い地で見分けやすく、次の WP のマゼンタ・警告の赤（・黄）・
+     * 地図の緑と紛れない色にする。白・緑・琥珀は基本色（HudPalette の自機・WP の色）と同じ。地図の色（薄い）は p.scaleDim。
      * シアンは予測の距離環と同じ系統の色（「これから・予測」の色として使う）
      */
     fun lineColor(c: TrackColor, p: HudPalette): Color = when (c) {
@@ -175,14 +175,14 @@ object HudColors {
         TrackColor.LAVENDER -> Color(0xFFC3A6FF)
     }
 
-    /** 再生位置のスライダーの、コマ送りの間のつまみ（20261218-D02）と棒（20261219-D01）: 設定画面の選んでいる値の印と同じ水色（UI の白・緑・琥珀のどれとも見分けられる） */
+    /** 再生位置のスライダーの、コマ送りの間のつまみと棒: 設定画面の選んでいる値の印と同じ水色（UI の白・緑・琥珀のどれとも見分けられる） */
     val SeekStep = SettingsSelected
 
     /** 次の WP とそこへの線 */
     val Active = Color(0xFFFF4FD8)
 
     /**
-     * WP ボタン列の次の WP のボタンの塗り（20261216-D11）: 濃いマゼンタ。ボタンの不透明度によらず不透明に塗る
+     * WP ボタン列の次の WP のボタンの塗り: 濃いマゼンタ。ボタンの不透明度によらず不透明に塗る
      * （枠は Active、文字は白の太字で、どちらもボタンの不透明度に従う）
      */
     val WpNextFill = Color(0xFFA3007F)
@@ -191,8 +191,8 @@ object HudColors {
     val Wp: Color get() = palette.wp
 
     /**
-     * 地図の有効な WP（印・名前・WP どうしをつなぐ線）と、軌跡と WP を選ぶ画面のプレビューの WP（点・番号・点線）: マゼンタ
-     * （20261214-D01。前は地図はテーマの色）。次の WP（Active）と同じ色で、HUD の緑・航空機のプリセットの橙・WEAK の黄と見分ける
+     * 地図の有効な WP（印・名前・WP どうしをつなぐ線）と、軌跡と WP を選ぶ画面のプレビューの WP（点・番号・点線）: マゼンタ。
+     * 次の WP（Active）と同じ色で、HUD の緑・航空機のプリセットの橙・WEAK の黄と見分ける
      */
     val WpMap = Color(0xFFFF4FD8)
 
@@ -208,7 +208,7 @@ object HudColors {
     /** NO FIX 中の最後の値 */
     val Stale = Color(0xFF6E6E6E)
 
-    /** 上部バーの記録のボタンの、記録していないときの暗い灰色（20261216-D04。D05 から暗く。記録中は Warning の赤、一時停止中は Caution の黄） */
+    /** 上部バーの記録のボタンの、記録していないときの暗い灰色（記録中は Warning の赤、一時停止中は Caution の黄） */
     val RecIdle = Color(0xFF6E6E6E)
 
     /** 数値の見出し（テーマ） */

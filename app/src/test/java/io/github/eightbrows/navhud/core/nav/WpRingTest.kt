@@ -33,7 +33,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
- * 20261211-D02: WP の環（OFF / 自機中心 / WP 中心 / 中点中心。前の 20261210-D02 の WP 中心の環と 20261209-D03 の次の WP の環をまとめた）。
+ * WP の環（OFF / 自機中心 / WP 中心 / 中点中心）。
  * 3 つの中心と半径・画面の外の WP・交わらないとき・次の WP がない・NO FIX・PAN・予測の距離環の全体が OFF でも出る・1 つだけ描く・
  * 初期値 OFF・保存と前の保存からの移し・設定画面の置き場所・見た目だけ・画面にかかる弧の求め方
  */
@@ -167,7 +167,7 @@ class WpRingTest {
         assertTrue(scene(settings(WpRingMode.OFF) { it.copy(predictRings = true) }, rings = PredictRingsState(10.0, emptyList())).wpRing.isEmpty())
         // エンジンから: 予測の距離環の全体が OFF のまま、どの形でも 1 つの環（1 本以上の弧）だけ。予測の距離環の中に WP の色の環はもうない
         fun engineScene(mode: WpRingMode): HudScene {
-            // 予測の距離環は 20261216-D11 から初期値 ON なので OFF にする
+            // 予測の距離環は初期値 ON なので OFF にする
             val s = NavSettings().selectTravelMode(TravelMode.WALK).editPreset { it.copy(wpRing = mode, predictRings = false) }
             val e = NavEngine(s, zone, SourceKind.REPLAY)
             e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(400.0))))
@@ -188,7 +188,7 @@ class WpRingTest {
 
     @Test
     fun defaultOffSavingAndSettingsScreen() {
-        // 初期値: どのプリセットも中点中心（自動車は 20261216-D11、歩行・航空機は 20261217-D01 から。前は OFF）
+        // 初期値: どのプリセットも中点中心
         assertEquals(WpRingMode.MID, PresetValues.CAR.wpRing)
         assertEquals(WpRingMode.MID, PresetValues.WALK.wpRing)
         assertEquals(WpRingMode.MID, PresetValues.AIR.wpRing)
@@ -211,7 +211,7 @@ class WpRingTest {
         // 前の 2 つの名前は書かない
         val enc = SettingsCodec.encode(NavSettings().editPreset { it.copy(wpRing = WpRingMode.OWN) })
         assertTrue(enc.keys.none { it.endsWith("predictWpRing") || it.endsWith("predictWpCenterRing") })
-        // 設定画面: 20261212-D06 から「WP」の欄のプリセットの値（前は予測の距離環の囲みのすぐ下）。予測の距離環の囲みの中ではない
+        // 設定画面: 「WP」の欄のプリセットの値。予測の距離環の囲みの中ではない
         val wp = SettingsOutline.SECTIONS.single { SettingKey.WP_RING in it.preset }
         assertEquals(io.github.eightbrows.navhud.core.settings.SettingsSectionId.WP, wp.id)
         assertFalse(SettingKey.WP_RING in SettingsOutline.PREDICT_RINGS_ITEMS)
@@ -226,7 +226,7 @@ class WpRingTest {
         // そうでなく WP 中心の環が ON → WP 中心
         assertEquals(WpRingMode.WP, read("walk.predictWpCenterRing" to "true").walkPreset.wpRing)
         assertEquals(WpRingMode.WP, read("walk.predictWpRing" to "false", "walk.predictWpCenterRing" to "true").walkPreset.wpRing)
-        // 両方 OFF → OFF。保存がない → 初期値（自動車は 20261216-D11、歩行は 20261217-D01 から中点中心）
+        // 両方 OFF → OFF。保存がない → 初期値（中点中心）
         assertEquals(WpRingMode.OFF, read("car.predictWpRing" to "false", "car.predictWpCenterRing" to "false").carPreset.wpRing)
         assertEquals(WpRingMode.MID, read().carPreset.wpRing)
         assertEquals(WpRingMode.MID, read().walkPreset.wpRing)

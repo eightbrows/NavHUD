@@ -7,7 +7,7 @@ import io.github.eightbrows.navhud.core.view.HudFormat.AglText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 地上高の負の値の出し方（設定「地上高の負の値」。20261025-D08）。 */
+/** 地上高の負の値の出し方（設定「地上高の負の値」）。 */
 class AglTextTest {
 
     @Test
@@ -50,7 +50,7 @@ class AglTextTest {
     fun settingIsSavedAndDefaultsToZero() {
         // 初期値は「0 にする」。保存の名前は aglNegative（値は ZERO / SHOW）
         assertEquals(AglNegative.ZERO, NavSettings().aglNegative)
-        // 初期値は書かない（20261121-D03）
+        // 初期値は書かない
         assertEquals(null, SettingsCodec.encode(NavSettings())["aglNegative"])
         val show = NavSettings(aglNegative = AglNegative.SHOW)
         assertEquals("SHOW", SettingsCodec.encode(show)["aglNegative"])

@@ -4,7 +4,7 @@ import io.github.eightbrows.navhud.core.Tuning
 import kotlin.math.abs
 
 /**
- * 高度の表示（20261210-D03）の設定（移動のプリセットの値）。Android に依存しない。見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定には使わない。
+ * 高度の表示の設定（移動のプリセットの値）。Android に依存しない。見た目だけで、HDG・GS・ETA・AUTO 縮尺・到達の判定には使わない。
  * - on: 全体の ON / OFF（初期値はどのプリセットも OFF）
  * - 部品の ON / OFF: テープ（目盛りと中央の枠）・V/S のバー・矢印・WP の標高の印・地表面・海面・地面に近づいたときの色（これだけ初期値 OFF）
  * - 目盛り: 自動（auto）/ 手動。手動の幅 spanM（AltTape.MANUAL_SPAN_CHOICES_M から選ぶ。下限 10 m）、自動の最小の幅 minSpanM と秒数 autoSec
@@ -30,12 +30,11 @@ data class AltTapeConfig(
 ) {
     companion object {
         /**
-         * 自動車の初期値（20261216-D11 に実機の設定にした）: 全体 ON・V/S のバーと矢印は OFF・ほかの部品と地面に近づいたときの色は ON・
+         * 自動車の初期値: 全体 ON・V/S のバーと矢印は OFF・ほかの部品と地面に近づいたときの色は ON・
          * 目盛り 手動 20 m（自動の最小 50 m・30 秒）・矢印 10 秒・振れ幅 2 m/s・警告 30 m。
-         * 前は 全体 OFF・部品は ON（地面に近づいたときの色だけ OFF）・目盛り 自動・手動 100 m
          */
         val CAR = AltTapeConfig(
-            // 20261216-D11: 実機の設定にした（全体 ON・V/S のバーと矢印は OFF・地面に近づいたときの色 ON・目盛りは手動 20 m）
+            // 全体 ON・V/S のバーと矢印は OFF・地面に近づいたときの色 ON・目盛りは手動 20 m
             on = true,
             vsBar = false,
             arrow = false,
@@ -52,7 +51,7 @@ data class AltTapeConfig(
         )
 
         /**
-         * 航空機の初期値（20261212-D08）: 全体 ON・地面に近づいたときの色も ON。20261210-D03 のレポートの「航空機のおすすめの値」
+         * 航空機の初期値: 全体 ON・地面に近づいたときの色も ON
          * （目盛り 自動・最小 200 m・30 秒・手動 1000 m・矢印 10 秒・振れ幅 10 m/s・警告 150 m）
          */
         val AIR = AltTapeConfig(
@@ -68,8 +67,8 @@ data class AltTapeConfig(
 }
 
 /**
- * 高度のテープの塗り（地表面の茶・海面の青）の濃さ（20261212-D07。共通の値。選べる値はボタンの不透明度と同じ。初期値 100% は不透明）。
- * 20261212-D08 から % がそのまま不透明度（100% は不透明・50% は半分。茶も青も同じ）。D07 の「60% が D06 と同じ濃さ」はやめた
+ * 高度のテープの塗り（地表面の茶・海面の青）の濃さ（共通の値。選べる値はボタンの不透明度と同じ。初期値 100% は不透明）。
+ * % がそのまま不透明度（100% は不透明・50% は半分。茶も青も同じ）
  */
 object AltFill {
     const val DEFAULT_PCT = 100
@@ -80,15 +79,15 @@ object AltFill {
     fun alpha(pct: Int): Float = pct.coerceIn(0, 100) / 100f
 }
 
-/** 高度の表示の決まり（20261210-D03）。Android に依存しない */
+/** 高度の表示の決まり。Android に依存しない */
 object AltTape {
     /** テープ全体の幅の選べる値 [m]（自動の最小の幅・自動で選ぶ幅） */
     val SPAN_CHOICES_M: List<Int> = Tuning.ALT_TAPE_SPAN_CHOICES_M
 
-    /** 手動の幅の選べる値 [m]（20261215-D01 から 10 m からで、自動の幅の選べる値に 10 m を足したもの） */
+    /** 手動の幅の選べる値 [m]（10 m からで、自動の幅の選べる値に 10 m を足したもの） */
     val MANUAL_SPAN_CHOICES_M: List<Int> = Tuning.ALT_TAPE_MANUAL_SPAN_CHOICES_M
 
-    /** 手動の幅の保存の値を読む: 下限 10 m より小さい値は 10 m、ほかは選べる値ならそのまま・選べない値なら def（20261215-D01） */
+    /** 手動の幅の保存の値を読む: 下限 10 m より小さい値は 10 m、ほかは選べる値ならそのまま・選べない値なら def */
     fun readManualSpanM(v: Int, def: Int): Int = if (v < MANUAL_SPAN_CHOICES_M.first()) MANUAL_SPAN_CHOICES_M.first() else if (v in MANUAL_SPAN_CHOICES_M) v else def
 
     /** 自動の秒数の選べる値 [秒]（10〜120・10 秒刻み） */
@@ -131,18 +130,18 @@ object AltTape {
     }
 }
 
-/** 地表面の線の色（20261210-D03）: 茶色・黄（矢印の先が地表面に届く）・赤（AGL が警告の高さ未満） */
+/** 地表面の線の色: 茶色・黄（矢印の先が地表面に届く）・赤（AGL が警告の高さ未満） */
 enum class GroundInk { NORMAL, CAUTION, WARNING }
 
 /**
- * 高度の表示の状態（NavState。20261210-D03）: テープ全体の幅 [m]（自動は AltTapeSpan が選んだ値）、足元の地面の標高 [m]（高度 − AGL。
+ * 高度の表示の状態（NavState）: テープ全体の幅 [m]（自動は AltTapeSpan が選んだ値）、足元の地面の標高 [m]（高度 − AGL。
  * 標高のデータがなければ null）、次の WP の標高 [m]（WP の値、なければ標高のデータのその地点の値。どちらもなければ null）。
  * 全体が OFF なら NavState.altTape は null。高度・V/S・AGL は数値の欄と同じ NavState の値を使う
  */
 data class AltTapeState(val spanM: Int, val groundM: Double?, val wpElevM: Double?)
 
 /**
- * 目盛りの自動の幅の選び方（20261210-D03）: 要る幅（AltTape.neededSpanM）が今の幅より大きければすぐその幅にする。
+ * 目盛りの自動の幅の選び方: 要る幅（AltTape.neededSpanM）が今の幅より大きければすぐその幅にする。
  * 小さい状態が shrinkHoldMs 続いたら小さくする（その間に要った幅のいちばん大きい値に）。過去の点だけを使う（今の V/S と今までの値・時刻）。
  * シーク・測り直しで reset する
  */

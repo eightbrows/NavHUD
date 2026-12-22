@@ -12,7 +12,7 @@ import java.util.Locale
 data class WaypointParseResult(val waypoints: List<Waypoint>, val skippedLines: Int)
 
 /**
- * WP の CSV（§7.1）。Excel で編集される前提で、文字コード・改行・時刻の書き方に寛容に読む。
+ * WP の CSV。Excel で編集される前提で、文字コード・改行・時刻の書き方に寛容に読む。
  * 列はヘッダ名で引く。reached は保存しない。
  */
 object WaypointCsv {

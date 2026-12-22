@@ -53,10 +53,10 @@ import kotlin.math.roundToInt
 /**
  * 設定画面の上の固定の部分（スクロールしても見える。並びは core/view の SettingsTopLayout）。
  * 1 行目: 題「設定」（左の端）・選んでいるプリセットのボタン「自動車 ▼」（行の中央。押すとプリセットの一覧。選ぶとすぐ切り替わって一覧は閉じる。
- *   カスタムのときは一覧のいちばん下に「コピーする…」）・「閉じる」（右の端）。20261215-D01 から「凡例」は目次の見出しの行。
+ *   カスタムのときは一覧のいちばん下に「コピーする…」）・「閉じる」（右の端）。「凡例」は目次の見出しの行。
  * その下: 2 つの列。左はプリセットの名前（プリセットの色）と札、右は「共通」と札。札は「初期値」か「変えた所 N」（黄色の枠）で、
  *   カスタムなら 2 行目に元のプリセットの名前（「（航空機）」）。「変えた所 N」の札は全体の長押しで初期値に戻す確かめ
- *   （左はそのプリセット、右は共通の値。20261214-D03 から）
+ *   （左はそのプリセット、右は共通の値）
  */
 @Composable
 internal fun SettingsTop(
@@ -82,7 +82,7 @@ internal fun SettingsTop(
         // 札の高さ: 2 行の文字が入る高さ（どの札も同じ。長押ししやすいように 44dp 以上）
         val measurer = rememberTextMeasurer()
         val density = LocalDensity.current
-        // 文字を測るのは、文字の大きさ（density）が変わったときだけ（20261216-D06。設定を変えるたびには測らない）
+        // 文字を測るのは、文字の大きさ（density）が変わったときだけ（設定を変えるたびには測らない）
         val chipH = remember(measurer, density) {
             with(density) {
                 SettingsTopLayout.chipHeight(
@@ -139,7 +139,7 @@ private fun HeadRow(s: NavSettings, onSelect: (TravelMode) -> Unit, onCopy: () -
                                 if (m != mode) onSelect(m)
                             }
                         }
-                        // カスタムを選んでいるときだけ、いちばん下に「コピーする…」（20261214-D03。前は帯のボタン）
+                        // カスタムを選んでいるときだけ、いちばん下に「コピーする…」
                         if (mode.customIndex != null) {
                             Box(Modifier.padding(vertical = 4.dp).fillMaxWidth().height(1.dp).background(HudColors.Frame))
                             MenuRow(stringResource(R.string.band_copy), HudColors.Scale, current = false) {
@@ -233,7 +233,7 @@ internal sealed interface PresetDialog {
     data class Copy(val mode: TravelMode) : PresetDialog
     /** コピーするとき、そのカスタムに変えた所があれば上書きの確かめ */
     data class CopyOverwrite(val mode: TravelMode, val src: TravelMode, val count: Int) : PresetDialog
-    /** 共通の値を初期値に戻す（3 行目の「変えた所 N」の長押し。20261214-D03）。language は表示言語を変えているか */
+    /** 共通の値を初期値に戻す（3 行目の「変えた所 N」の長押し）。language は表示言語を変えているか */
     data class ResetCommon(val count: Int, val language: Boolean) : PresetDialog
 }
 

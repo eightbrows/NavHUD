@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 移動のプリセット: 自動車 / 歩行 / カスタム1〜3（20261121-D03 から、どれも値を変えられる）。§5.4・§6.9 */
+/** 移動のプリセット: 自動車 / 歩行 / カスタム1〜3（どれも値を変えられる） */
 class TravelModeTest {
 
     private val car = PresetValues.CAR
@@ -15,7 +15,7 @@ class TravelModeTest {
         val s0 = NavSettings()
         assertEquals(TravelMode.CAR, s0.travelMode)
         assertEquals(car, s0.activePreset)
-        // 20261121-D03: 自動車も値を変えられる（自動車の値に残る）
+        // 自動車も値を変えられる（自動車の値に残る）
         val ce = s0.editPreset { it.copy(reachRadiusM = 100.0) }
         assertEquals(100.0, ce.activePreset.reachRadiusM, 0.0)
         assertEquals(100.0, ce.carPreset.reachRadiusM, 0.0)
@@ -54,7 +54,7 @@ class TravelModeTest {
 
     @Test
     fun resetAllResetsEveryPreset() {
-        // 20261121-D03: 「設定を初期値に戻す」は全部のプリセットと共通の値を初期値にする（前はカスタム1〜3 の値を残した）
+        // 「設定を初期値に戻す」は全部のプリセットと共通の値を初期値にする
         val edited = NavSettings(uiTheme = ColorTheme.AMBER, noFixTimeoutSec = 30)
             .editPreset { it.copy(reachRadiusM = 50.0) }
             .selectTravelMode(TravelMode.CUSTOM2)
@@ -67,28 +67,28 @@ class TravelModeTest {
 
     @Test
     fun migrationFromThePreviousVersion() {
-        // D06・D07 の「カスタム」: 保存してあった値をカスタム1 に移し、カスタム1 を選ぶ。カスタム2・3 は自動車の値
+        // 前の版の「カスタム」: 保存してあった値をカスタム1 に移し、カスタム1 を選ぶ。カスタム2・3 は自動車の値
         val old = mapOf(
             "travelMode" to "CUSTOM", "reachRadiusM" to "100.0", "sidePass" to "false", "sidePassMaxM" to "200.0",
             "sidePassDepartM" to "20.0", "passDetection" to "true", "passMaxApproachM" to "300.0", "passDepartM" to "50.0", "passHoldSec" to "5",
         )
         val m = SettingsCodec.decode(old)
         assertEquals(TravelMode.CUSTOM1, m.travelMode)
-        // 移した値のほかは自動車の初期値（20261216-D11 から予測の距離環などは実機の設定。前はコンストラクタの初期値と同じだった）
+        // 移した値のほかは自動車の初期値
         val p1 = PresetValues.CAR.copy(
             reachRadiusM = 100.0, sidePass = false, sidePassMaxM = 200.0, sidePassDepartM = 20.0, passDetection = true,
             passMaxApproachM = 300.0, passDepartM = 50.0, passHoldSec = 5,
         ).withOldRingOrder(TravelMode.CAR)
-        // 前の版の保存なので、予測の距離環は前の並びの保存として読む（20261217-D01）
+        // 前の版の保存なので、予測の距離環は前の並びの保存として読む
         val oldCar = car.withOldRingOrder(TravelMode.CAR)
         assertEquals(p1, m.activePreset)
         assertEquals(listOf(p1, oldCar, oldCar), m.customPresets)
-        // D06・D07 の「自動車」はそのまま（保存してあった値に関わらず推奨値）
+        // 前の版の「自動車」はそのまま（保存してあった値に関わらず推奨値）
         val c = SettingsCodec.decode(old + ("travelMode" to "CAR"))
         assertEquals(TravelMode.CAR, c.travelMode)
         assertEquals(oldCar, c.activePreset)
         assertEquals(listOf(oldCar, oldCar, oldCar), c.customPresets)
-        // D06 より前（移動手段の項目がない）: 到達半径 100m などをカスタム1 に
+        // 移動手段の項目がない前の保存: 到達半径 100m などをカスタム1 に
         val pre = SettingsCodec.decode(mapOf("reachRadiusM" to "100.0", "uiTheme" to "GREEN"))
         assertEquals(TravelMode.CUSTOM1, pre.travelMode)
         assertEquals(100.0, pre.activePreset.reachRadiusM, 0.0)
@@ -97,14 +97,14 @@ class TravelModeTest {
         assertEquals(NavSettings(), SettingsCodec.decode(emptyMap()))
     }
 
-    /** 20261119-D01: 真横通過の判定を始める速さは到達判定の値。自動車は 11 km/h で決まった値、カスタムの初期値も 11 km/h */
+    /** 真横通過の判定を始める速さは到達判定の値。自動車は 11 km/h で決まった値、カスタムの初期値も 11 km/h */
     @Test
     fun sidePassMinSpeedIsAReachValue() {
         assertEquals(11, PresetValues.CAR.sidePassMinKmh)
         val s0 = NavSettings()
         assertEquals(11, s0.activePreset.sidePassMinKmh)
         assertEquals(listOf(11, 11, 11), s0.customPresets.map { it.sidePassMinKmh })
-        // 自動車も変えられる（20261121-D03）
+        // 自動車も変えられる
         assertEquals(20, s0.editPreset { it.copy(sidePassMinKmh = 20) }.activePreset.sidePassMinKmh)
         // カスタムでは変えられ、枠に残る。自動車に戻すと 11 km/h
         val c1 = s0.selectTravelMode(TravelMode.CUSTOM1).editPreset { it.copy(sidePassMinKmh = 20) }
@@ -126,14 +126,14 @@ class TravelModeTest {
         assertEquals(20, h.activePreset.sidePassMinKmh)
     }
 
-    /** 20261119-D03: 方位を止める / 戻す速度は到達判定の値。自動車は 4 / 6 km/h で決まった値、カスタムの初期値も 4 / 6 km/h */
+    /** 方位を止める / 戻す速度は到達判定の値。自動車は 4 / 6 km/h で決まった値、カスタムの初期値も 4 / 6 km/h */
     @Test
     fun holdSpeedsAreReachValues() {
         fun kmh(s: NavSettings) = s.activePreset.holdEnterKmh to s.activePreset.holdExitKmh
         val s0 = NavSettings()
         assertEquals(4 to 6, kmh(s0))
         assertEquals(listOf(4 to 6, 4 to 6, 4 to 6), s0.customPresets.map { it.holdEnterKmh to it.holdExitKmh })
-        // 自動車も変えられる（20261121-D03）
+        // 自動車も変えられる
         assertEquals(9, s0.editPreset { it.copy(holdEnterKmh = 9, holdExitKmh = 20) }.carPreset.holdEnterKmh)
         // カスタムでは変えられ、枠に残る。プリセットを切り替えると、すぐにその値になる
         val c1 = s0.selectTravelMode(TravelMode.CUSTOM1).editPreset { it.copy(holdEnterKmh = 9, holdExitKmh = 20) }
@@ -143,7 +143,7 @@ class TravelModeTest {
         assertEquals(9 to 20, kmh(c1.selectTravelMode(TravelMode.CAR).selectTravelMode(TravelMode.CUSTOM1)))
         // 選んでいるプリセットの値（activePreset）にも入る
         assertEquals(9 to 20, c1.activePreset.holdEnterKmh to c1.activePreset.holdExitKmh)
-        // 「設定を初期値に戻す」: 全部初期値（20261121-D03 からカスタムも）
+        // 「設定を初期値に戻す」: 全部初期値（カスタムも）
         val r = c1.resetAll()
         assertEquals(4 to 6, kmh(r))
         assertEquals(4 to 6, kmh(r.selectTravelMode(TravelMode.CUSTOM1)))
@@ -154,7 +154,7 @@ class TravelModeTest {
         assertEquals(NavSettings.kmhToMps(20), NavSettings.kmhToMps(c1.activePreset.holdExitKmh), 1e-6f)
     }
 
-    /** 20261121-D01: 移動のプリセットは 自動車 / 歩行 / カスタム1〜3 の並び（画面のボタンの並び）。20261212-D08 から歩行のあとに航空機 */
+    /** 移動のプリセットは 自動車 / 歩行 / カスタム1〜3 の並び（画面のボタンの並び）。歩行のあとに航空機 */
     @Test
     fun presetOrder() {
         assertEquals(listOf(TravelMode.CAR, TravelMode.WALK, TravelMode.AIR, TravelMode.CUSTOM1, TravelMode.CUSTOM2, TravelMode.CUSTOM3), TravelMode.entries)
@@ -162,7 +162,7 @@ class TravelModeTest {
         assertEquals(listOf(TravelMode.CUSTOM1, TravelMode.CUSTOM2, TravelMode.CUSTOM3), TravelMode.CUSTOMS)
     }
 
-    /** 20261121-D01: 歩行のプリセットの初期値（20261121-D03 から変えられる。足した値は自動車と同じ） */
+    /** 歩行のプリセットの初期値（変えられる。足した値は自動車と同じ） */
     @Test
     fun walkPresetDefaults() {
         val w = PresetValues.WALK
@@ -176,13 +176,13 @@ class TravelModeTest {
         assertEquals(10.0, w.passDepartM, 0.0)
         assertEquals(3, w.passHoldSec)
         assertEquals(1 to 3, w.holdEnterKmh to w.holdExitKmh)
-        // 20261121-D06 から位置だけ（前は GPS ＋ 位置）。向きを求める距離は 20261122-D01 から 4 m（前は 8 m）
+        // 位置だけ。向きを求める距離は 4 m
         assertEquals(HeadingMethod.TRACK_ONLY, w.headingMethod)
         assertEquals(4, w.trackDistanceM)
         assertEquals(30f, w.maxBearingAccDeg)
         assertEquals(5, w.gsAverageSec)
         assertEquals(60, w.etaAverageSec)
-        // 選ぶと今の値が全部歩行の値になる。変えると歩行の値に残る（20261121-D03）
+        // 選ぶと今の値が全部歩行の値になる。変えると歩行の値に残る
         val s = NavSettings().selectTravelMode(TravelMode.WALK)
         assertEquals(w, s.activePreset)
         assertEquals(HeadingMethod.TRACK_ONLY, s.activePreset.headingMethod)
@@ -197,7 +197,7 @@ class TravelModeTest {
         assertEquals(car.rangeStepsKm, w.rangeStepsKm)
         assertEquals(car.mapItems, w.mapItems)
         assertEquals(car.landmarks, w.landmarks)
-        // 向きを求める距離は 20261122-D01 から歩行 4 m・自動車 8 m（前は両方 8 m）
+        // 向きを求める距離は歩行 4 m・自動車 8 m
         assertEquals(4, w.trackDistanceM)
         assertEquals(8, car.trackDistanceM)
         // 歩行の値は選べる値・範囲の中（設定画面・保存と同じ決まり）
@@ -218,7 +218,7 @@ class TravelModeTest {
         assertEquals(NavSettings(), c)
     }
 
-    /** 20261121-D01: 方位の出し方・方位精度の上限・GS の平均・ETA の平均速度もプリセットの値。カスタムでは変えられる */
+    /** 方位の出し方・方位精度の上限・GS の平均・ETA の平均速度もプリセットの値。カスタムでは変えられる */
     @Test
     fun headingAndAveragingAreReachValues() {
         assertEquals(HeadingMethod.GPS, car.headingMethod)
@@ -240,7 +240,7 @@ class TravelModeTest {
         assertEquals(c2, SettingsCodec.decode(SettingsCodec.encode(c2)))
     }
 
-    /** 20261121-D01: カスタムの「歩行の値にする」・「自動車の値にする」（どちらも枠の値を全部入れ替える） */
+    /** カスタムの「歩行の値にする」・「自動車の値にする」（どちらも枠の値を全部入れ替える） */
     @Test
     fun customCanTakeWalkOrCarValues() {
         val c1 = NavSettings().selectTravelMode(TravelMode.CUSTOM1).editPreset { PresetValues.WALK }

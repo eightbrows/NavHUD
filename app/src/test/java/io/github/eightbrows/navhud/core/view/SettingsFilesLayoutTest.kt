@@ -5,7 +5,7 @@ import io.github.eightbrows.navhud.core.view.SettingsFilesLayout.RowAction
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 設定ファイルの一覧の各行の操作と、違いの画面のボタン（20261209-D06） */
+/** 設定ファイルの一覧の各行の操作と、違いの画面のボタン */
 class SettingsFilesLayoutTest {
 
     @Test

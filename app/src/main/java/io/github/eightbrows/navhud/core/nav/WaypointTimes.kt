@@ -4,7 +4,7 @@ import io.github.eightbrows.navhud.core.model.Waypoint
 import java.time.LocalTime
 import kotlin.math.abs
 
-/** WP 設定画面の「逆順にする」「時刻を一括調整」（§6.5）。Android に依存しない。リストは変えずに新しいリストを返す。 */
+/** WP 設定画面の「逆順にする」「時刻を一括調整」。Android に依存しない。リストは変えずに新しいリストを返す。 */
 object WaypointTimes {
 
     private const val DAY_SEC = 24 * 3600L

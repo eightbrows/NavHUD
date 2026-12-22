@@ -18,7 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 
-/** 位置がまだないときの地図の中心（前回の位置か皇居）と、前回の位置を覚え直す決まり（20261024-D04）。 */
+/** 位置がまだないときの地図の中心（前回の位置か皇居）と、前回の位置を覚え直す決まり。 */
 class LastPositionTest {
 
     @Test

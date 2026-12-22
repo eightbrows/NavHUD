@@ -5,7 +5,7 @@ import io.github.eightbrows.navhud.core.nav.EtaMinutes
 import io.github.eightbrows.navhud.core.nav.NavState
 
 /**
- * 画面に出る値が前と変わったかの比べ方（20261216-D02）。比べるのは、この鍵が同じかどうか。
+ * 画面に出る値が前と変わったかの比べ方。比べるのは、この鍵が同じかどうか。
  *
  * 入れ忘れで表示が古いまま残らないように、比べない（または形を変えて比べる）値だけを一覧にし、NavState のほかの値はそのまま全部比べる
  * （NavState に値が増えたら、何もしなくても比べる側に入る）。一覧が NavState の項目の名前と合っていることは ShownKeysTest で確かめる。

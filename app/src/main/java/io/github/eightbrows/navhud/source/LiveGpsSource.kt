@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
 /**
- * 実機の GPS（§6.8）。LocationManager の GPS_PROVIDER を 1 秒間隔で使う（FusedLocation は使わない）。
+ * 実機の GPS。LocationManager の GPS_PROVIDER を 1 秒間隔で使う（FusedLocation は使わない）。
  * 位置情報の権限（ACCESS_FINE_LOCATION）がないと SecurityException で Flow が終わる。
  */
 class LiveGpsSource(context: Context, private val onGpsEnabledChanged: (Boolean) -> Unit = {}) : PositionSource {

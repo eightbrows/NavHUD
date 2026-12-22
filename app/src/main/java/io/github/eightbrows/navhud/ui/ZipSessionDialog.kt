@@ -22,7 +22,7 @@ import io.github.eightbrows.navhud.source.ZipSessions
 import java.time.ZoneId
 
 /**
- * GpsLogger の zip の中のセッションの一覧（§6.7）。1つ選んで再生する（セッションが1つだけでも出す）。
+ * GpsLogger の zip の中のセッションの一覧。1つ選んで再生する（セッションが1つだけでも出す）。
  * 1行に 開始時刻（端末の時刻帯）、長さ（最後の点 − 最初の点）と点の数、セッションの名前。読める行のないセッションは選べない。
  */
 @Composable

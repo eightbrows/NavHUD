@@ -17,7 +17,7 @@ import org.junit.Test
 import java.time.ZoneId
 
 /**
- * WP の到達判定（§5.4）: WP ごとの半径 → 到着半径 → 真横通過 → 通過判定（予備）。
+ * WP の到達判定: WP ごとの半径 → 到着半径 → 真横通過 → 通過判定（予備）。
  * 道は南北の直線（経度一定）。北へ走り、北 500m・東 lateralM の WP を通る（真横は北 500m）。設定は自動車の推奨値。
  */
 class ReachJudgeTest {
@@ -153,7 +153,7 @@ class ReachJudgeTest {
         assertNull(sidePassAt(w, drive(min - 0.1f)))
     }
 
-    /** 20261119-D01: 真横通過の速さは、方位を止める / 戻す速度と別の値（sidePassMinKmh）。方位の値を変えても判定は変わらない */
+    /** 真横通過の速さは、方位を止める / 戻す速度と別の値（sidePassMinKmh）。方位の値を変えても判定は変わらない */
     @Test
     fun sidePassSpeedIsSeparateFromHeadingHold() {
         val w = wp(500.0, 80.0)

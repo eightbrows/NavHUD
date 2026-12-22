@@ -13,7 +13,7 @@ import org.junit.Test
 import java.time.Instant
 
 /**
- * §9 受け入れテスト（track.csv）。
+ * 受け入れテスト（track.csv）。
  * track.csv は git 管理外なので、ファイルがなければスキップする。
  */
 class SampleTrackTest {

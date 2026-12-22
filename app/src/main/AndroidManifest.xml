@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 位置情報（§6.8）。バックグラウンドの位置情報は要求しない -->
+    <!-- 位置情報。バックグラウンドの位置情報は要求しない -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -33,7 +33,7 @@
             </intent-filter>
         </activity>
 
-        <!-- 位置の取得をするフォアグラウンドサービス。画面が前面にあるときに始め、裏に回ったら設定の時間だけ続けてから止める（20261216-D03） -->
+        <!-- 位置の取得をするフォアグラウンドサービス。画面が前面にあるときに始め、裏に回ったら設定の時間だけ続けてから止める -->
         <service
             android:name=".source.NavLocationService"
             android:exported="false"

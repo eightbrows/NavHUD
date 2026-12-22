@@ -16,7 +16,7 @@ import java.time.ZoneId
 import kotlin.math.cos
 
 /**
- * ステップ5: track.csv で通過判定を確かめる。道から外した WP でも通過で到達になる。
+ * track.csv で通過判定を確かめる。道から外した WP でも通過で到達になる。
  * track.csv は git 管理外なので、ファイルがなければスキップする。
  */
 class PassSampleTest {

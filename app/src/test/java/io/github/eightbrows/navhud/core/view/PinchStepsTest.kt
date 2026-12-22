@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/** ピンチの開き具合 → 変える段の数（§6.12。1.25 倍で詳細へ、0.8 倍で広域へ、1段ごとに基準を取り直す）。 */
+/** ピンチの開き具合 → 変える段の数（1.25 倍で詳細へ、0.8 倍で広域へ、1段ごとに基準を取り直す）。 */
 class PinchStepsTest {
 
     @Test

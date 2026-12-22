@@ -10,7 +10,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 
-/** 20261125-D01: 歩数の仕様の新しい版（合計は counter の区間ごと・基準値の行・gap_before・届いた時刻） */
+/** 歩数の仕様の新しい版（合計は counter の区間ごと・基準値の行・gap_before・届いた時刻） */
 class StepsSegmentsTest {
 
     /** 新しい版の仕様の例（counter は約 3 秒遅れて届くので、ファイルの中で detector のあと） */

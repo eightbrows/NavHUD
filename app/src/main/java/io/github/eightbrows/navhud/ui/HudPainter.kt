@@ -44,7 +44,7 @@ interface HudPainter {
     fun rotate(degrees: Float, px: Float, py: Float, block: () -> Unit)
 
     /**
-     * 原点を (dx, dy) に移し、そこを中心に degrees 回して描く（20261216-D07。REPLAY の軌跡の平面の道筋を、点を置き直さずに画面に置く）
+     * 原点を (dx, dy) に移し、そこを中心に degrees 回して描く（REPLAY の軌跡の平面の道筋を、点を置き直さずに画面に置く）
      */
     fun transform(dx: Float, dy: Float, degrees: Float, block: () -> Unit)
 }

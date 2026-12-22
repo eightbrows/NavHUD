@@ -43,7 +43,7 @@ class NavEngine(
     /** 高度の表示の目盛りの自動の幅 */
     private val altTapeSpan = AltTapeSpan()
 
-    /** 速いときに自動縮尺の広域の上限を広域側にする（20261217-D01） */
+    /** 速いときに自動縮尺の広域の上限を広域側にする */
     private val autoWiden = AutoWiden()
 
     /** 画面の GS の平均に使う、直前の Fix（GS の平均の選べる値のいちばん長い秒数まで持つ） */
@@ -66,7 +66,7 @@ class NavEngine(
     private val passDetector = PassDetector()
     private val sidePassDetector = SidePassDetector()
 
-    /** AUTO の待機（§6.1）: 到達した WP を通り過ぎたか。真横通過と同じ判定（SidePassDetector.updatePassed） */
+    /** AUTO の待機: 到達した WP を通り過ぎたか。真横通過と同じ判定（SidePassDetector.updatePassed） */
     private val passedDetector = SidePassDetector()
 
     /** 通り過ぎるのを待っている、最後に到達した WP の番号（null なら待っていない） */
@@ -395,7 +395,7 @@ class NavEngine(
     }
 
     /**
-     * ピンチ（§6.12）: steps 段だけ詳細（正）か広域（負）にする。AUTO の扱いは ＋ / − と同じ。
+     * ピンチ: steps 段だけ詳細（正）か広域（負）にする。AUTO の扱いは ＋ / − と同じ。
      * 使う段に入れていない段も含めた全段（R1 25 m〜100 km）を 1 段ずつ動く（＋ / − とダブルタップは使う段だけ）
      */
     fun zoomBy(steps: Int): NavState {
@@ -538,7 +538,7 @@ class NavEngine(
         return recompute()
     }
 
-    /** WP ごとの半径・到着半径（§5.4 の 1・2）: 次の WP がその半径に入ったら到達にする。 */
+    /** WP ごとの半径・到着半径（1・2）: 次の WP がその半径に入ったら到達にする。 */
     private fun checkRadius(fix: Fix) {
         val i = WaypointNav.nextIndex(waypoints) ?: return
         val wp = waypoints[i]
@@ -571,7 +571,7 @@ class NavEngine(
         }
     }
 
-    /** 真横通過（§5.4）。走行中に次の WP が真横か後ろになり、いちばん近づいた距離から離れたら到達にする。 */
+    /** 真横通過。走行中に次の WP が真横か後ろになり、いちばん近づいた距離から離れたら到達にする。 */
     private fun checkSidePass(fix: Fix) {
         val i = WaypointNav.nextIndex(waypoints)
         if (i == null) {
@@ -582,7 +582,7 @@ class NavEngine(
         if (sidePassDetector.update(fix, wp, Triple(i, wp.lat, wp.lon), settings)) markReached(i, ReachReason.SIDE, fix)
     }
 
-    /** 通過判定（§5.4 の予備。方位が取れない場面用）。次の WP に最接近したあと離れていったら到達にする。 */
+    /** 通過判定（予備。方位が取れない場面用）。次の WP に最接近したあと離れていったら到達にする。 */
     private fun checkPass(fix: Fix) {
         val i = WaypointNav.nextIndex(waypoints)
         if (!settings.activePreset.passDetection || i == null) {
@@ -594,7 +594,7 @@ class NavEngine(
     }
 
     /**
-     * 次の WP が変わったときの AUTO の待ち方（§6.1）。reached はこの Fix で到達にした WP と理由（手動のトグルは null）。
+     * 次の WP が変わったときの AUTO の待ち方。reached はこの Fix で到達にした WP と理由（手動のトグルは null）。
      * - 真横通過で到達・手動: もう通り過ぎている（手動は待たない）ので、すぐ秒数を数え始める
      * - WP ごとの半径・到着半径・通過判定で到達: その WP を通り過ぎるまで段を動かさない（待っている WP は最後に到達したもの）
      */
@@ -646,7 +646,7 @@ class NavEngine(
     private fun recompute(): NavState {
         val now = nowMs
         val fix = lastFix
-        // NO FIX（§5.5）: LIVE は「今 − 最後に Fix を受け取った時刻」。Fix の時刻は GPS の時刻で、端末の時計とずれることがあるため
+        // NO FIX: LIVE は「今 − 最後に Fix を受け取った時刻」。Fix の時刻は GPS の時刻で、端末の時計とずれることがあるため
         // （GS・RATE などは Fix の時刻のまま）。REPLAY は「今（トラックの時計）− 最後の Fix の時刻」
         val lastFixMs = if (sourceKind == SourceKind.LIVE) lastFixAtMs else fix?.timeMs
         val noFix = now == null || isNoFix(now, lastFixMs, settings.noFixTimeoutSec * 1000L)
@@ -668,8 +668,8 @@ class NavEngine(
             rangeSelector.holdForWpChange(now)
             wpChanged = false
         }
-        // 巡航時の広域拡張（20261217-D01）: 速いときに自動縮尺の広域の上限を広域側にする。GS（画面と同じ平均した速さ）で決める。AUTO でないとき・OFF のときは元に戻す。
-        // 1 段ずつ（20261218-D02）。NO FIX は 60 秒までそのまま（20261218-D01）。PAN 中も数える。時刻はトラックの時刻（REPLAY）・端末の時刻（LIVE）
+        // 巡航時の広域拡張: 速いときに自動縮尺の広域の上限を広域側にする。GS（画面と同じ平均した速さ）で決める。AUTO でないとき・OFF のときは元に戻す。
+        // 1 段ずつ。NO FIX は 60 秒までそのまま。PAN 中も数える。時刻はトラックの時刻（REPLAY）・端末の時刻（LIVE）
         if (now != null) {
             val p = settings.activePreset
             rangeSelector.widenSteps = autoWiden.update(
@@ -677,7 +677,7 @@ class NavEngine(
                 kmh = p.autoWidenKmh, maxSteps = minOf(p.autoWidenSteps, rangeSelector.stepsAboveMax), holdSec = p.autoWidenSec, backSec = p.autoWidenBackSec,
             )
         }
-        // 縮尺の AUTO（§6.1）: 次の WP を収める段を基本に、[詳細の限度, 広域の限度] の中で1段ずつ。WP を区別できる幅を優先する
+        // 縮尺の AUTO: 次の WP を収める段を基本に、[詳細の限度, 広域の限度] の中で1段ずつ。WP を区別できる幅を優先する
         val rangeM = when {
             // PAN 中は AUTO を止める（＋ / − は効く）
             pan != null -> rangeSelector.also { it.restartWait() }.rangeM

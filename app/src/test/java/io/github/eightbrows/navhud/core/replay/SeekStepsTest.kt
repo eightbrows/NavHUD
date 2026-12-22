@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 再生位置のスライダーの長押しからのコマ送り（SeekSteps。20261218-D02）: 指の動いた量から時刻を決める・始めと終わりで止まる・シークをまとめる */
+/** 再生位置のスライダーの長押しからのコマ送り（SeekSteps）: 指の動いた量から時刻を決める・始めと終わりで止まる・シークをまとめる */
 class SeekStepsTest {
 
     private val start = 1_000_000L
@@ -151,7 +151,7 @@ class SeekStepsTest {
 
     @Test
     fun longPressTimeOfTheSettingIsUsed() {
-        // 設定「コマ送りに入る長押しの時間」（20261219-D01）: その時間まではふつうのドラッグ、過ぎてから動いたら長押し
+        // 設定「コマ送りに入る長押しの時間」: その時間まではふつうのドラッグ、過ぎてから動いたら長押し
         assertEquals(800, NavSettings().seekStepPressMs)
         assertEquals(listOf(400, 600, 800, 1000, 1500), NavSettings.SEEK_STEP_PRESS_CHOICES_MS)
         for (ms in NavSettings.SEEK_STEP_PRESS_CHOICES_MS) {
@@ -165,7 +165,7 @@ class SeekStepsTest {
 
     @Test
     fun secondsOfTheSettingAreUsed() {
-        // 設定「コマ送りの秒数」（20261219-D01）: 8dp ごとにその秒数。始めと終わりで止まるのも同じ
+        // 設定「コマ送りの秒数」: 8dp ごとにその秒数。始めと終わりで止まるのも同じ
         assertEquals(listOf(1, 2, 5, 10, 15, 30, 60), NavSettings.SEEK_STEP_CHOICES_SEC)
         for (sec in NavSettings.SEEK_STEP_CHOICES_SEC) {
             val s = steps(sec = sec)

@@ -20,7 +20,7 @@ import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.random.Random
 
-/** 20261124-D01: 止まっている間に向きが回らない（TurnGate。調べ 20261122-STOPHOLD の 5節のテスト）と、歩数を REPLAY で流す */
+/** 止まっている間に向きが回らない（TurnGate の決まり）と、歩数を REPLAY で流す */
 class StopHoldAndStepsReplayTest {
 
     private val t0 = 1_800_000_000_000L
@@ -87,7 +87,7 @@ class StopHoldAndStepsReplayTest {
         assertTrue("歩き出し $at", at != null && at <= 5)
     }
 
-    /** 3. 4 km/h で曲がると、今まで（5 秒前の位置の決まりなし）と同じ遅れ */
+    /** 3. 4 km/h で曲がると、5 秒前の位置の決まりがないときと同じ遅れ */
     @Test
     fun turningAtFourKmhHasTheSameDelay() {
         fun delay(moveSec: Int): Int {

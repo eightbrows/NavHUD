@@ -88,7 +88,7 @@ class ShownTicksTest {
         val r = run(SourceKind.LIVE, fixes = 20, untilSec = 60)
         assertEquals(22_000L, r.weakAtMs)
         assertEquals(29_200L, r.noFixAtMs)
-        // 出すのは Fix（20 回）と、時刻か ETA の秒が変わったとき（1 秒に 2 回まで）だけ。前は tick ごと（5 回 / 秒）
+        // 出すのは Fix（20 回）と、時刻か ETA の秒が変わったとき（1 秒に 2 回まで）だけ
         println("LIVE: 出した ${r.published} / Fix 20 + tick ${r.ticks}")
         assertTrue("出した ${r.published}", r.published <= 20 + 2 * 61)
         assertTrue("tick ${r.ticks}", r.ticks >= 280)

@@ -25,7 +25,7 @@ import org.junit.Test
 import java.lang.reflect.Modifier
 
 /**
- * 画面に出す決まり・HUD を描き直す決まり（ShownKeys。20261216-D02）。
+ * 画面に出す決まり・HUD を描き直す決まり（ShownKeys）。
  * NavState の値を 1 つずつ変えて、比べる値なら鍵が変わる（出す・描き直す）こと、比べない値なら鍵が同じで HudScene も同じことを確かめる。
  * NavState に値が増えたら、下の CHANGES に足すまで everyFieldIsListed が通らない（比べる一覧の入れ忘れを防ぐ）
  */
@@ -34,7 +34,7 @@ class ShownKeysTest {
     /** 時刻 12:00:00.100（ETA の残りは 16 分 10 秒） */
     private val now = FIX_T0 + 100
 
-    // 20261216-D10 までの初期値（高度の表示の部品が全部 ON）で確かめる
+    // 前の初期値（高度の表示の部品が全部 ON）で確かめる
     private val settings = TestSettings.BEFORE_D11.editPreset { it.copy(altTape = TestSettings.ALT_TAPE_CAR_BEFORE_D11.copy(on = true)) }
 
     /** HUD に描くものが多い状態: 自機・次の WP・ETA・高度の表示・軌跡 */

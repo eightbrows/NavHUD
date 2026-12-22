@@ -3,10 +3,10 @@ package io.github.eightbrows.navhud.core.io
 import java.net.URLDecoder
 
 /**
- * アプリの保存フォルダ（20261210-D01）: Documents/NavHUD。読み書きの許可はこのフォルダ（ツリー）だけに付け、お気に入りは中の Favorites に置く
+ * アプリの保存フォルダ: Documents/NavHUD。読み書きの許可はこのフォルダ（ツリー）だけに付け、お気に入りは中の Favorites に置く
  * （Favorites はアプリが作る）。Android に依存しない（URI は文字で扱う）。
  *
- * 20261209-D07 は Documents を選んでもらい、その中に NavHUD/Favorites を作っていた（許可は Documents 全体）。その端末では、
+ * 前の版は Documents を選んでもらい、その中に NavHUD/Favorites を作っていた（許可は Documents 全体）。その端末では、
  * 次にお気に入りを使うときに NavHUD を選び直してもらい（needsMove）、取れたら Documents の許可を手放す。
  * Favorites の中身と favorites.json はそのまま使う（同じフォルダを NavHUD のツリーから読む）
  */
@@ -36,7 +36,7 @@ object AppFolder {
 
     /**
      * 今のお気に入りのフォルダ（ツリー）を NavHUD に選び直してもらうか: ツリーがあり、保存フォルダとして選んだもの（appTree）でも、
-     * 名前が NavHUD のツリーでもないとき（20261209-D07 の Documents など）
+     * 名前が NavHUD のツリーでもないとき（前の版の Documents など）
      */
     fun needsMove(favTree: String?, appTree: String?): Boolean {
         if (favTree == null) return false

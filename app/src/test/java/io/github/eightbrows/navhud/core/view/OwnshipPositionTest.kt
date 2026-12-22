@@ -9,7 +9,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** ARC の自機の位置（§6.2）: 下から5段（1 / 2 / 3 / 4 / 中央）。 */
+/** ARC の自機の位置: 下から5段（1 / 2 / 3 / 4 / 中央）。 */
 class OwnshipPositionTest {
 
     private val m = HudMetrics()

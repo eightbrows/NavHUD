@@ -4,7 +4,7 @@ import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.settings.SettingKey
 
 /**
- * 設定の値の項目の名前（20261213-D05）。設定画面の項目（SettingsItems の title()）と、設定ファイルの違いの画面・読めなかった項目の名前
+ * 設定の値の項目の名前。設定画面の項目（SettingsItems の title()）と、設定ファイルの違いの画面・読めなかった項目の名前
  * （SettingsFilesUi。保存の名前から設定の表 SettingsTable で項目を引く）の両方がここを使う。並びは設定の表のとおり。
  * 予測の距離環の枠（1〜10 本目）は枠の番号を入れた名前なので、ここには入れない
  */

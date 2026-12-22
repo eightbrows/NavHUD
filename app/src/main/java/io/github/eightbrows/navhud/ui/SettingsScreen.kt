@@ -64,10 +64,10 @@ import kotlinx.coroutines.launch
  * 設定画面。NavSettings のすべての値を変えられる。変えたらすぐ画面に反映し、保存する。
  *
  * 上に止まるのは設定ファイルの帯と、上の固定の部分（SettingsTop: 題・プリセットの一覧のボタン・「閉じる」の 1 行と、プリセットと
- * 共通の状態の 2 つの札。20261215-D01）。その下はスクロールし、目次（見出しの行の右の端に「凡例」）・絞り込みのボタンと、
+ * 共通の状態の 2 つの札）。その下はスクロールし、目次（見出しの行の右の端に「凡例」）・絞り込みのボタンと、
  * 選んだ欄（か、絞り込みに合う項目）だけを出す。並びと中身の項目は core の SettingsOutline・SettingsFilter、1 つの項目の描き方は SettingsItems。
  * どの項目にも「（初期値：…）」を出し、初期値から変えた値は強調する（印の説明は「凡例」のダイアログ）。
- * 初期値に戻すのは、上の「変えた所 N」の札の長押し（プリセット・共通の値。20261214-D03 から。いちばん下の「設定を初期値に戻す」はなくした）
+ * 初期値に戻すのは、上の「変えた所 N」の札の長押し（プリセット・共通の値）
  */
 @Composable
 fun SettingsScreen(
@@ -119,7 +119,7 @@ fun SettingsScreen(
     var confirmResetCounts by remember { mutableStateOf(false) }
     var legend by remember { mutableStateOf(false) }
 
-    // 初期値と色の一覧は、設定（と画面の言語）が変わったときだけ作る（20261216-D06）
+    // 初期値と色の一覧は、設定（と画面の言語）が変わったときだけ作る
     val defaults = remember(s) { s.defaultsForDisplay() }
     val white = stringResource(R.string.color_white)
     val green = stringResource(R.string.color_green)
@@ -335,7 +335,7 @@ private class SettingsBody(private val env: SettingsEnv, private val newItems: S
 
 /**
  * 目次: セクションの見出しを、選択肢と同じ形のボタンで並べる（折り返す）。押すと、その欄だけを出して見出しまでスクロールする。
- * 選んでいる欄のボタンは選択肢と同じく水色の枠。見出し「目次」の行の右の端に「凡例」（20261215-D01。前は上の固定の部分の 1 行目）
+ * 選んでいる欄のボタンは選択肢と同じく水色の枠。見出し「目次」の行の右の端に「凡例」
  */
 @Composable
 private fun Toc(titles: List<String>, selected: Int, marks: List<Boolean>, onJump: (Int) -> Unit, onLegend: () -> Unit) {
@@ -354,7 +354,7 @@ private fun Toc(titles: List<String>, selected: Int, marks: List<Boolean>, onJum
 
 /**
  * 絞り込みのボタン（目次の下。目次と同じくスクロールの中）: 「絞り込み」の見出しの下に、タグ（#見え方・#WP・#高度・#予測）・
- * 状態（変えた項目・試験・廃止予定・新しい項目）の順に全部並べる（折り返しは画面の幅に任せる。20261214-D02。前はタグと状態で行を分けた）。
+ * 状態（変えた項目・新しい項目）の順に全部並べる（折り返しは画面の幅に任せる）。
  * 目次の欄のボタンと合わせて、どれか 1 つだけを選ぶ
  */
 @Composable
@@ -409,8 +409,8 @@ private fun Section(
 
 /**
  * 印の説明（凡例。「塗り・灰色のマス ＝ 初期値」「水色の枠・水色の丸 ＝ 選んでいる値」など 4 行）。「凡例」のダイアログの中だけ。
- * 見本はボタン・表のマスと同じ描き方の小さな形。いちばん上に「変更はすぐ画面に反映され、保存されます。」（20261214-D02 から。前は画面の上）と、
- * その下に「変えた所を長押しすると、初期値に戻せます。」（20261214-D03）
+ * 見本はボタン・表のマスと同じ描き方の小さな形。いちばん上に「変更はすぐ画面に反映され、保存されます。」と、
+ * その下に「変えた所を長押しすると、初期値に戻せます。」
  */
 @Composable
 private fun MarkLegend() {

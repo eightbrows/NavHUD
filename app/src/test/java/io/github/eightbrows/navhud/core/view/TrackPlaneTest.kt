@@ -19,7 +19,7 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /**
- * REPLAY の軌跡の平面の座標（TrackPlane。20261216-D07）: 中心（自機・PAN）が動く・向きが変わるだけでは作り直さず、
+ * REPLAY の軌跡の平面の座標（TrackPlane）: 中心（自機・PAN）が動く・向きが変わるだけでは作り直さず、
  * 軌跡・縮尺・画面の大きさ・基準点（3 km より離れた）が変わったときだけ作り直す。画面の点は、毎回投影し直したもの（覚えなし）と 1 画素未満の違い
  */
 class TrackPlaneTest {

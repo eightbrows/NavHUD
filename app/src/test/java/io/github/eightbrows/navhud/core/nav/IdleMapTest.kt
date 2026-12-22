@@ -22,9 +22,9 @@ import org.junit.Test
 import java.time.ZoneId
 
 /**
- * 位置がまだないあいだの地図（20261024-D05）: 縮尺は R1 10 km、位置が来たら今までどおりの縮尺に移る。
+ * 位置がまだないあいだの地図: 縮尺は R1 10 km、位置が来たら今までどおりの縮尺に移る。
  * 位置がないときも PAN・ダブルタップ・ピンチが使える（前回の位置・皇居から動かせる）。
- * 20261024-D08: AUTO が OFF のとき、位置がないあいだに変えた段は、位置が来ても変えた段のまま（変えていなければ起動したときの段）。
+ * AUTO が OFF のとき、位置がないあいだに変えた段は、位置が来ても変えた段のまま（変えていなければ起動したときの段）。
  */
 class IdleMapTest {
 
@@ -78,7 +78,7 @@ class IdleMapTest {
 
     @Test
     fun manualRangeChangedWhileIdleIsKeptWhenTheFixArrives() {
-        // AUTO が OFF（起動時の縮尺 2 km）: 位置がないあいだに ＋ で変えた段は、位置が来ても戻さない（20261024-D08）
+        // AUTO が OFF（起動時の縮尺 2 km）: 位置がないあいだに ＋ で変えた段は、位置が来ても戻さない
         val plus = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0, autoRange = false) })
         assertEquals(20_000.0, plus.setIdleCenter(lat0, lon0).rangeM, 0.0)
         assertEquals(10_000.0, plus.zoomIn().rangeM, 0.0)
@@ -118,7 +118,7 @@ class IdleMapTest {
 
     @Test
     fun doubleTapWhileIdleWithAutoOffIsKeptAfterThePan() {
-        // AUTO が OFF: 位置がないあいだのダブルタップ（PAN になる）で変えた段も、PAN が終わったあと変えた段のまま（20261024-D08）
+        // AUTO が OFF: 位置がないあいだのダブルタップ（PAN になる）で変えた段も、PAN が終わったあと変えた段のまま
         val e = engine(NavSettings().editPreset { it.copy(initialRangeKm = 2.0, autoRange = false) })
         e.setIdleCenter(lat0, lon0)
         e.zoomInAt(300f, 300f)

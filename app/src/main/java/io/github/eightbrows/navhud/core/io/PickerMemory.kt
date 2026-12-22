@@ -2,24 +2,24 @@ package io.github.eightbrows.navhud.core.io
 
 import io.github.eightbrows.navhud.core.view.PreviewShow
 
-/** 軌跡と WP を選ぶ画面のタブ（20261209-D07） */
+/** 軌跡と WP を選ぶ画面のタブ */
 enum class PickerTab { FAVORITES, TRACKS, WPS }
 
-/** 軌跡・WP のタブの中の一覧の出どころ（20261209-D07）: 選んだフォルダか、履歴か */
+/** 軌跡・WP のタブの中の一覧の出どころ: 選んだフォルダか、履歴か */
 enum class PickerSource { FOLDER, HISTORY }
 
-/** フォルダの役目（20261209-D07）: 軌跡のフォルダ・WP のフォルダ・お気に入りのフォルダ */
+/** フォルダの役目: 軌跡のフォルダ・WP のフォルダ・お気に入りのフォルダ */
 enum class FolderRole { TRACK, WP, FAVORITES }
 
 /**
- * 軌跡と WP を選ぶ画面の覚え（20261209-D07）: 前回のタブ（初めは軌跡）、軌跡・WP のタブのフォルダ / 履歴（タブごと。初めはフォルダ）、
+ * 軌跡と WP を選ぶ画面の覚え: 前回のタブ（初めは軌跡）、軌跡・WP のタブのフォルダ / 履歴（タブごと。初めはフォルダ）、
  * 選んだフォルダ（ツリーの URI の文字）。お気に入りのフォルダは、ツリーと、その中の Favorites のフォルダ（文書の id）。
  * WP のフォルダを選んでいなければ、軌跡のフォルダを使う。Android に依存しない
  */
 class PickerMemory(private val kv: KeyValueStore) {
 
     init {
-        // 20261212-D08: 選び方のモード（20261212-D03 の履歴優先 / 選択優先）はなくしたので、前の覚えを消す
+        // 選び方のモード（履歴優先 / 選択優先）はなくしたので、前の覚えを消す
         OBSOLETE_KEYS.forEach { if (kv.get(it) != null) kv.remove(it) }
     }
 
@@ -53,19 +53,19 @@ class PickerMemory(private val kv: KeyValueStore) {
         set(v) = if (v == null) kv.remove(K_FAV_LAST) else kv.put(K_FAV_LAST, v)
 
     /**
-     * 保存フォルダ（NavHUD）として選んだツリー（20261210-D01）。お気に入りのフォルダ（folder(FAVORITES)）がこれと違い、名前も NavHUD でなければ、
-     * 選び直してもらう（AppFolder.needsMove。20261209-D07 の Documents から移す）
+     * 保存フォルダ（NavHUD）として選んだツリー。お気に入りのフォルダ（folder(FAVORITES)）がこれと違い、名前も NavHUD でなければ、
+     * 選び直してもらう（AppFolder.needsMove。前の版の Documents から移す）
      */
     var appTree: String?
         get() = kv.get(K_APP_TREE)
         set(v) = if (v == null) kv.remove(K_APP_TREE) else kv.put(K_APP_TREE, v)
 
-    /** プレビューに出すもの（20261211-D01。最後に選んだもの。初めは軌跡＋WP） */
+    /** プレビューに出すもの（最後に選んだもの。初めは軌跡＋WP） */
     var previewShow: PreviewShow
         get() = kv.get(K_PREVIEW_SHOW)?.let { v -> PreviewShow.entries.firstOrNull { it.name == v } } ?: PreviewShow.BOTH
         set(v) = kv.put(K_PREVIEW_SHOW, v.name)
 
-    /** お気に入りのフォルダを NavHUD に選び直してもらうか（20261210-D01） */
+    /** お気に入りのフォルダを NavHUD に選び直してもらうか */
     fun favoritesNeedMove(): Boolean = AppFolder.needsMove(chosenFolder(FolderRole.FAVORITES), appTree)
 
     /** 今使っているツリー（権限を返すか決めるのに使う） */
@@ -80,7 +80,7 @@ class PickerMemory(private val kv: KeyValueStore) {
         private const val K_APP_TREE = "picker_app_tree"
         private const val K_PREVIEW_SHOW = "picker_preview_show"
 
-        /** 前の版の覚えで、今は使わないもの（20261212-D08: 選び方のモード） */
+        /** 前の版の覚えで、今は使わないもの（選び方のモード） */
         val OBSOLETE_KEYS = listOf("picker_pick_mode")
 
         /**

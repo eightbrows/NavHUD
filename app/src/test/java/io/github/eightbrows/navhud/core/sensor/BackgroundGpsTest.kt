@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 裏に回ったあとも位置を取り続ける決まり（BackgroundGps。20261216-D03）。時計は数で置き換える（端末の経過時間 [ms]）
+ * 裏に回ったあとも位置を取り続ける決まり（BackgroundGps）。時計は数で置き換える（端末の経過時間 [ms]）
  */
 class BackgroundGpsTest {
 
@@ -54,7 +54,7 @@ class BackgroundGpsTest {
 
     @Test
     fun choices() {
-        // しない（0）: 裏に回るとすぐ止める（D02 と同じ）
+        // しない（0）: 裏に回るとすぐ止める
         BackgroundGps().apply {
             onForeground()
             onBackground(t0, 0)
@@ -72,7 +72,7 @@ class BackgroundGpsTest {
 
     @Test
     fun unlimitedKeepsUntilStopped() {
-        // 無制限（-1。20261216-D04）: 10 分を過ぎても、1 日たっても続ける。タイマーは要らない（残りは null）
+        // 無制限（-1）: 10 分を過ぎても、1 日たっても続ける。タイマーは要らない（残りは null）
         val g = BackgroundGps()
         g.onForeground()
         g.onBackground(t0, -1)

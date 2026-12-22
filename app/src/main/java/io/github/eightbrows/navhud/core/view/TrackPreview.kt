@@ -12,7 +12,7 @@ import kotlin.math.min
 import kotlin.math.pow
 
 /**
- * 軌跡のサムネイル（20261209-D07。軌跡と WP を選ぶ画面のプレビュー）: 間引いた点・距離 [m]・最初と最後の点の時刻
+ * 軌跡のサムネイル（軌跡と WP を選ぶ画面のプレビュー）: 間引いた点・距離 [m]・最初と最後の点の時刻
  */
 data class TrackThumb(val points: List<LatLon>, val distanceM: Double, val startMs: Long?, val endMs: Long?) {
     val durationMs: Long? get() = if (startMs != null && endMs != null) endMs - startMs else null
@@ -30,7 +30,7 @@ data class PreviewFrame(val originLat: Double, val originLon: Double, val scale:
 }
 
 /**
- * プレビューに出すもの（20261211-D01）: 軌跡＋WP・軌跡のみ・WP のみ。プレビューの左のボタンを押すたびにこの順に替わる（読み込む中身は変えない）
+ * プレビューに出すもの: 軌跡＋WP・軌跡のみ・WP のみ。プレビューの左のボタンを押すたびにこの順に替わる（読み込む中身は変えない）
  */
 enum class PreviewShow {
     BOTH, TRACK, WP;
@@ -42,7 +42,7 @@ enum class PreviewShow {
 }
 
 /**
- * プレビューの下の 1 行の中身（20261211-D01 から出している方だけ）: 距離 [m]・時間 [ms]（軌跡を出すとき）、
+ * プレビューの下の 1 行の中身（出している方だけ）: 距離 [m]・時間 [ms]（軌跡を出すとき）、
  * 軌跡を選んだのに読めない（trackMissing。出すとき）、WP の数（WP を出すとき）。どれもなければ空
  */
 data class PreviewLine(val distanceM: Double? = null, val durationMs: Long? = null, val trackMissing: Boolean = false, val wpCount: Int? = null) {
@@ -50,7 +50,7 @@ data class PreviewLine(val distanceM: Double? = null, val durationMs: Long? = nu
 }
 
 /**
- * 軌跡と WP を選ぶ画面のプレビューの計算（20261209-D07。見た目だけ。HUD の計算には使わない）。Android に依存しない
+ * 軌跡と WP を選ぶ画面のプレビューの計算（見た目だけ。HUD の計算には使わない）。Android に依存しない
  */
 object TrackPreview {
 
@@ -94,12 +94,12 @@ object TrackPreview {
         return PreviewFrame(oLat, oLon, scale, cx, cy)
     }
 
-    /** 出しているものの点（20261211-D01）: 軌跡の点・WP の点。出さない方は空。縮め方（fit）はこの 2 つを合わせたもので決める */
+    /** 出しているものの点: 軌跡の点・WP の点。出さない方は空。縮め方（fit）はこの 2 つを合わせたもので決める */
     fun shown(show: PreviewShow, track: List<LatLon>, wps: List<LatLon>): Pair<List<LatLon>, List<LatLon>> =
         (if (show.track) track else emptyList()) to (if (show.wps) wps else emptyList())
 
     /**
-     * プレビューの下の 1 行（20261211-D01）: 軌跡＋WP は前と同じ（距離・時間・WP の数。WP の数は軌跡を選んでいるか 1 個以上のとき）、
+     * プレビューの下の 1 行: 軌跡＋WP は前と同じ（距離・時間・WP の数。WP の数は軌跡を選んでいるか 1 個以上のとき）、
      * 軌跡のみは距離・時間、WP のみは WP の数（0 個も出す。WP を描かない = wpCount が null なら出さない）。
      * trackChosen は軌跡を選んでいるか（選んだのにサムネイルがなければ trackMissing）
      */

@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 移動のプリセットの決まり（20261121-D03）: どのプリセットも変えられる・変えた所だけを保存する・比べる初期値・初期値に戻す・コピーする・
+ * 移動のプリセットの決まり: どのプリセットも変えられる・変えた所だけを保存する・比べる初期値・初期値に戻す・コピーする・
  * 前の保存の読み替え・初期値が変わったときの付いていき方
  */
 class PresetsTest {
@@ -164,7 +164,7 @@ class PresetsTest {
         assertEquals(1, r.changedCount(TravelMode.WALK, new))
     }
 
-    /** 前の形（20261121-D02 まで）の保存の読み替え: 前と同じに見える */
+    /** 前の形の保存の読み替え: 前と同じに見える */
     @Test
     fun legacySaveIsConvertedWithoutChangingBehavior() {
         val legacy = mapOf(
@@ -195,7 +195,7 @@ class PresetsTest {
             assertEquals(MapRange.UPTO_10KM, p.mapItems[MapItem.RAILWAY])
             assertEquals(MapRange.OFF, p.landmarks[LandmarkItem.PEAK_LOW])
         }
-        // 自動車・歩行の到達の判定などは初期値のまま（前は変えられなかった）
+        // 自動車・歩行の到達の判定などは初期値のまま
         assertEquals(30.0, s.carPreset.reachRadiusM, 0.0)
         assertEquals(walk.reachRadiusM, s.walkPreset.reachRadiusM, 0.0)
         // カスタム1 は元：自動車の初期値。保存の値で違う所（到着半径）が変えた所
@@ -203,7 +203,7 @@ class PresetsTest {
         assertEquals(50.0, s.activePreset.reachRadiusM, 0.0)
         assertEquals(TravelMode.CUSTOM1, s.travelMode)
         // 変えた所の数: 全体の値（縮尺 8・表 2 行。標高プロファイルは 20261216-D09 になくしたので数えない）＋ カスタム1 は到着半径も。
-        // 前の版の保存の予測の距離環は、ON の分（5・10 分）だけを新しい初期値に移すので、変えた所に入らない（20261218-D01）
+        // 前の版の保存の予測の距離環は、ON の分（5・10 分）だけを新しい初期値に移すので、変えた所に入らない
         assertEquals(10, s.changedCount(TravelMode.CAR))
         assertEquals(11, s.changedCount(TravelMode.CUSTOM1))
         // 書き直すと新しい形になり、読み直して同じ。共通の値は初期値と違う所だけ
@@ -238,7 +238,7 @@ class PresetsTest {
         assertEquals(s, r)
     }
 
-    /** 位置から求める向きの距離（20261121-D03）: 3〜20 m、1 m 刻み。初期値は自動車 8 m・歩行 4 m（20261122-D01 から。前は 8 m） */
+    /** 位置から求める向きの距離: 3〜20 m、1 m 刻み。初期値は自動車 8 m・歩行 4 m */
     @Test
     fun trackDistanceSetting() {
         assertEquals(3..20, NavSettings.TRACK_DISTANCE_M_RANGE)
@@ -267,7 +267,7 @@ class PresetsTest {
         assertEquals(listOf(0.1, 0.5), s.selectTravelMode(TravelMode.CAR).selectTravelMode(TravelMode.WALK).activePreset.rangeStepsKm)
     }
 
-    /** 20261121-D04: 共通の値の変えた所の数（アプリの初期値と比べる。プリセットの値は入れない） */
+    /** 共通の値の変えた所の数（アプリの初期値と比べる。プリセットの値は入れない） */
     @Test
     fun commonChangedCount() {
         assertEquals(0, NavSettings().commonChangedCount())
@@ -291,7 +291,7 @@ class PresetsTest {
         assertEquals(0, NavSettings().commonChangedCount(LanguageMode.SYSTEM))
     }
 
-    /** 20261121-D04: 確かめの枠を出す決まり（設定画面はこのとおりに出す）。20261214-D03 から「変えた所 N」の長押し */
+    /** 確かめの枠を出す決まり（設定画面はこのとおりに出す）。「変えた所 N」の長押し */
     @Test
     fun confirmations() {
         val s = NavSettings()
@@ -314,7 +314,7 @@ class PresetsTest {
     }
 
     /**
-     * 20261214-D03: 共通の値を初期値に戻す（3 行目の長押し）。プリセットの値（カスタムとその元も）と選んでいるプリセットは変えない。
+     * 共通の値を初期値に戻す（3 行目の長押し）。プリセットの値（カスタムとその元も）と選んでいるプリセットは変えない。
      * 前の「設定を初期値に戻す」（resetAll）が戻していたものは、プリセットごとの戻し方と合わせて全部戻せる（選んでいるプリセットは一覧で選ぶ）
      */
     @Test
@@ -345,7 +345,7 @@ class PresetsTest {
     }
 
     /**
-     * 20261121-D06: 歩行の方位の出し方の初期値を GPS ＋ 位置 → 位置だけ に変えた。
+     * 歩行の方位の出し方の初期値を GPS ＋ 位置 → 位置だけ に変えた。
      * 20261121-D05 の保存で歩行の方位の出し方を変えていない端末（walk.headingMethod がない）は新しい初期値に付いていき、
      * 変えた端末はそのまま。自動車は変わらない
      */
@@ -354,7 +354,7 @@ class PresetsTest {
         // 20261121-D05 の保存（形 2）。歩行は到着半径だけ変えてある。カスタム1 は元が歩行で何も変えていない
         val unchanged = mapOf("settingsFormat" to "2", "travelMode" to "WALK", "walk.reachRadiusM" to "20",
             "custom1.base" to "WALK", "custom2.base" to "CAR", "custom3.base" to "CAR")
-        // 前の版の保存なので、歩行の予測の距離環は前に ON だった 5・10・15 分を ON にして読み、15 分の枠が変えた所に 1 つ入る（20261218-D01）
+        // 前の版の保存なので、歩行の予測の距離環は前に ON だった 5・10・15 分を ON にして読み、15 分の枠が変えた所に 1 つ入る
         val a = SettingsCodec.decode(unchanged)
         assertEquals(HeadingMethod.TRACK_ONLY, a.walkPreset.headingMethod)
         assertEquals(HeadingMethod.TRACK_ONLY, a.activePreset.headingMethod)
@@ -380,7 +380,7 @@ class PresetsTest {
     }
 
     /**
-     * 20261122-D01: 歩行の向きを求める距離の初期値を 8 m → 4 m に変えた。
+     * 歩行の向きを求める距離の初期値を 8 m → 4 m に変えた。
      * 20261121-D06 の保存で歩行の距離を変えていない端末（walk.trackDistanceM がない）は 4 m に付いていき、変えた端末はそのまま。自動車は 8 m のまま
      */
     @Test
@@ -388,7 +388,7 @@ class PresetsTest {
         // 20261121-D06 の保存（形 2）。歩行は到着半径だけ変えてある。カスタム1 は元が歩行、カスタム2 は元が自動車で何も変えていない
         val d06 = mapOf("settingsFormat" to "2", "travelMode" to "WALK", "walk.reachRadiusM" to "20",
             "custom1.base" to "WALK", "custom2.base" to "CAR", "custom3.base" to "CAR")
-        // 前の版の保存なので、歩行の予測の距離環は前に ON だった 5・10・15 分を ON にして読み、15 分の枠が変えた所に 1 つ入る（20261218-D01）
+        // 前の版の保存なので、歩行の予測の距離環は前に ON だった 5・10・15 分を ON にして読み、15 分の枠が変えた所に 1 つ入る
         val a = SettingsCodec.decode(d06)
         assertEquals(4, a.walkPreset.trackDistanceM)
         assertEquals(4, a.activePreset.trackDistanceM)

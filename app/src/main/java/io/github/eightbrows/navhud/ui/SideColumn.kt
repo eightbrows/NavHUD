@@ -50,7 +50,7 @@ internal fun SideColumn(
     onEndPan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // 組み直しの回数（開発者モードのログ。20261216-D06）
+    // 組み直しの回数（開発者モードのログ）
     SideEffect { RebuildCounts.side.incrementAndGet() }
     Column(
         modifier.padding(vertical = SidePaddingV, horizontal = (SideColumnWidth - SideButtonSize) / 2),
@@ -68,10 +68,10 @@ internal fun SideColumn(
 }
 
 /**
- * 縮尺のボタン（操作列の真ん中、§6.1）: 運転席からセンターコンソールの画面で読めるよう、中は R1 の距離（例「500m」）だけを
+ * 縮尺のボタン（操作列の真ん中）: 運転席からセンターコンソールの画面で読めるよう、中は R1 の距離（例「500m」）だけを
  * 太く大きく出す（ボタンの幅に収まる大きさ。上限 Tuning.RANGE_BUTTON_MAX_SP）。タップで AUTO の ON / OFF。
  * AUTO は塗りつぶし（ボタンの不透明度そのまま）に黒の文字とボタンの色の縁取り、手動は枠だけ（文字に黒の縁取り）。
- * PAN 中は黄色で「PAN」と距離（§6.10）。
+ * PAN 中は黄色で「PAN」と距離。
  */
 @Composable
 private fun RangeButton(face: RangeButtonFace, onClick: () -> Unit, alpha: Float) {
@@ -83,7 +83,7 @@ private fun RangeButton(face: RangeButtonFace, onClick: () -> Unit, alpha: Float
 }
 
 /**
- * 縮尺のボタンの右上の ▲（20261218-D01）: 自動縮尺の広域の上限を広域側にしている間だけ。2 段からは段数を添える。
+ * 縮尺のボタンの右上の ▲: 自動縮尺の広域の上限を広域側にしている間だけ。2 段からは段数を添える。
  * AUTO のボタンは UI の色で塗ってあるので、黒い地に UI の色で書き、右上の隅から少し外へ出す
  */
 @Composable
@@ -155,7 +155,7 @@ internal fun SideButton(
     alpha: Float = 1f,
     /** 地を少し透ける黒で塗る（右の操作列） */
     backdrop: Boolean = false,
-    /** 光っている（REPLAY の自動停止の知らせ。20261216-D03）: 地を文字の色で薄く塗る（ON の反転より薄い） */
+    /** 光っている（REPLAY の自動停止の知らせ）: 地を文字の色で薄く塗る（ON の反転より薄い） */
     flash: Boolean = false,
 ) {
     val c = if (enabled) color else HudColors.WpReached
@@ -176,7 +176,7 @@ internal fun SideButton(
 }
 
 /**
- * 地図に重ねるボタンの枠と塗り（§6.1）。背景は塗らず枠だけ。ON（反転）は塗るが、塗りの不透明度は
+ * 地図に重ねるボタンの枠と塗り。背景は塗らず枠だけ。ON（反転）は塗るが、塗りの不透明度は
  * ボタンの不透明度 × Tuning.BUTTON_ON_FILL_ALPHA（裏の地図の線が透けて見える）。枠もボタンの不透明度で薄くする。
  */
 private fun Modifier.sideBackdrop(alpha: Float, shape: Shape): Modifier =

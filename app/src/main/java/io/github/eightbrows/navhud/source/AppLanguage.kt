@@ -12,7 +12,7 @@ import androidx.core.content.edit
 import io.github.eightbrows.navhud.core.settings.LanguageMode
 
 /**
- * アプリの表示言語（§6.9・§6.11）。外部ライブラリ（AppCompat）は使わない。
+ * アプリの表示言語。外部ライブラリ（AppCompat）は使わない。
  *
  * - Android 13 以降: 端末（LocaleManager）に任せる。端末が保存し、画面・サービスを含むすべての Context に反映する。
  *   端末の設定の「アプリの言語」で変えても同じ値になる。変えると、端末が画面を作り直す。

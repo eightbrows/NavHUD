@@ -70,7 +70,7 @@ import java.util.Locale
 internal const val WP_EDITOR_URL = "https://eightbrows.github.io/navhud-wp-editor/"
 
 /**
- * WP設定画面（§6.5）。≡ のドラッグで並べ替え、有効/無効スイッチ、タップで編集。
+ * WP設定画面。≡ のドラッグで並べ替え、有効/無効スイッチ、タップで編集。
  * 追加・貼り付け・エクスポート・WP エディタ・逆順・時刻の一括調整・クリア
  * （読み込むのは FILE の画面の WP タブから）。アプリ内には保存しない。書き出していない変更があるときは、上に目立つ帯を出す（自動で保存はしない）
  */
@@ -318,7 +318,7 @@ private fun ReorderableWaypointList(
                     )
                     // 1 行に入らないときは、項目の切れ目で次の行へ
                     WrappedItems(details, "  ", HudText.mono12Dim)
-                    // 到達済みなら、到達の理由・時刻・最接近（§5.4）
+                    // 到達済みなら、到達の理由・時刻・最接近
                     wp.reach?.takeIf { wp.reached }?.let {
                         WrappedItems(reachItems(HudFormat.reach(it, ZoneId.systemDefault())), " ", HudText.mono12Dim.copy(color = HudColors.Caution))
                     }
@@ -336,7 +336,7 @@ private fun ReorderableWaypointList(
 
 /**
  * WP の編集（名前、"lat, lon"、標高、目標時刻、締切時刻、到達半径）。
- * 入力欄は 20261216-D09 から TextFieldState で持つ（見た目と動きは前と同じ。文字は「保存」のときに読む）
+ * 入力欄は TextFieldState で持つ（文字は「保存」のときに読む）
  */
 @Composable
 private fun WaypointEditDialog(
@@ -420,7 +420,7 @@ private fun WaypointEditDialog(
 }
 
 /**
- * 時刻を一括調整（§6.5）: 基準の WP（目標時刻の入った WP から選ぶ。既定は先頭の有効な WP）と、その新しい目標時刻。
+ * 時刻を一括調整: 基準の WP（目標時刻の入った WP から選ぶ。既定は先頭の有効な WP）と、その新しい目標時刻。
  * 元の隣どうしの時間差を保って、前後の目標時刻（と締切）を決め直す。
  */
 @Composable
@@ -431,7 +431,7 @@ private fun TimeAdjustDialog(
 ) {
     val timed = wps.indices.filter { wps[it].targetTime != null }
     var base by remember { mutableIntStateOf(WaypointTimes.defaultBaseIndex(wps) ?: timed.first()) }
-    // 新しい目標時刻の欄（20261216-D09 から TextFieldState。基準の WP を選び直すと、その WP の目標時刻を入れ直す）
+    // 新しい目標時刻の欄（TextFieldState。基準の WP を選び直すと、その WP の目標時刻を入れ直す）
     val time = rememberTextFieldState(wps[base].targetTime?.let(TimeText::format).orEmpty())
     var error by remember { mutableStateOf<Int?>(null) }
 
@@ -504,7 +504,7 @@ private fun coordinateItems(text: String): List<String> {
     return if (parts.size == 2) listOf(parts[0] + ",", parts[1]) else listOf(text)
 }
 
-/** 到達の理由の項目（§5.4）: 「真横」「08:12:34」「最接近 42 m」。シークで飛ばした区間なら「シーク・真横」。空白 1 つでつないで出す。 */
+/** 到達の理由の項目: 「真横」「08:12:34」「最接近 42 m」。シークで飛ばした区間なら「シーク・真横」。空白 1 つでつないで出す。 */
 @Composable
 private fun reachItems(r: HudFormat.ReachLine): List<String> {
     val reason = stringResource(

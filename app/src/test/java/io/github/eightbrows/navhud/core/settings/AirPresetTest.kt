@@ -16,7 +16,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 航空機のプリセット（20261212-D08）: 歩行のあと・カスタム1〜3 の前。自動車・歩行と同じく決まった初期値。
+ * 航空機のプリセット: 歩行のあと・カスタム1〜3 の前。自動車・歩行と同じく決まった初期値。
  * 前の保存・設定ファイル（航空機の値がない）は初期値。設定ファイルの形式は 2 のまま
  */
 class AirPresetTest {
@@ -33,13 +33,13 @@ class AirPresetTest {
     @Test
     fun defaults() {
         val a = PresetValues.AIR
-        // 広域の縮尺: 初期 5 km・AUTO の詳細側 0.5 km・広域側 5 km（R1 2.5 km。20261217-D01 から。前は 200 km（いちばん広域の段））
+        // 広域の縮尺: 初期 5 km・AUTO の詳細側 0.5 km・広域側 5 km（R1 2.5 km）
         assertEquals(5.0, a.initialRangeKm, 0.0)
         assertEquals(0.5, a.autoMinRangeKm, 0.0)
         assertEquals(5.0, a.autoMaxRangeKm, 0.0)
         assertTrue(a.autoRange)
         assertTrue(a.autoMaxRangeKm > PresetValues.CAR.autoMaxRangeKm)
-        // 到着半径 1000 m（20261212-D09。選べる値のいちばん大きい値）・横の通過・通過の判定
+        // 到着半径 1000 m（選べる値のいちばん大きい値）・横の通過・通過の判定
         assertEquals(1000.0, a.reachRadiusM, 0.0)
         assertTrue(a.sidePass && a.passDetection)
         // 進み具合の係数 1.0
@@ -48,7 +48,7 @@ class AirPresetTest {
         assertEquals(HeadingMethod.GPS, a.headingMethod)
         assertEquals(8, a.holdEnterKmh)
         assertEquals(12, a.holdExitKmh)
-        // 高度の表示 ON（前に挙げた航空機の値: 目盛り 自動・最小の幅 200 m・自動 30 秒・手動 200 m（20261217-D01 から。前は 1000 m）・矢印 10 秒・V/S 10 m/s・警告 150 m）
+        // 高度の表示 ON（前に挙げた航空機の値: 目盛り 自動・最小の幅 200 m・自動 30 秒・手動 200 m・矢印 10 秒・V/S 10 m/s・警告 150 m）
         val t = a.altTape
         assertTrue(t.on)
         assertEquals(AltTapeConfig.AIR, t)
@@ -66,7 +66,7 @@ class AirPresetTest {
         assertEquals(MapRange.UPTO_100KM, a.landmarks[LandmarkItem.RUNWAY])
         assertTrue(a.landmarks.getValue(LandmarkItem.RUNWAY).ordinal >= PresetValues.CAR.landmarks.getValue(LandmarkItem.RUNWAY).ordinal)
         assertEquals(MapRange.UPTO_10KM, a.mapItems[MapItem.NATIONAL_ROAD])
-        // 予測の距離環は ON（20261216-D11 に実機の設定にした。自動車・歩行と同じ）、WP の環は中点中心（20261217-D01 から。前は OFF）
+        // 予測の距離環は ON（自動車・歩行と同じ）、WP の環は中点中心
         assertTrue(a.predictRings)
         assertEquals(WpRingMode.MID, a.wpRing)
         // 自動車・歩行とは違う
@@ -89,11 +89,11 @@ class AirPresetTest {
         assertEquals(1, s.changedCount(TravelMode.AIR))
         // 初期値のままなら air. の値は書かない
         assertTrue(SettingsCodec.encode(NavSettings()).keys.none { it.startsWith("air.") })
-        // D07 の設定ファイル（形式 2・航空機の値なし）: 読める・航空機は初期値・知らない項目の知らせはない
+        // 前の設定ファイル（形式 2・航空機の値なし）: 読める・航空機は初期値・知らない項目の知らせはない
         val json = """{"kind":"NavHUD-settings","fileFormat":2,"name":"旧","shortName":"旧","comment":"","settings":{"settingsFormat":"2","car.reachRadiusM":"50.0"}}"""
         val read = SettingsFileJson.read(json.toByteArray()) as SettingsFileRead.Ok
         val fs = SettingsLibrary.settingsOf(read.doc.values, TravelMode.AIR)
-        // 前の版のファイルなので、予測の距離環は前の並びの保存として読む（20261217-D01）
+        // 前の版のファイルなので、予測の距離環は前の並びの保存として読む
         assertEquals(PresetValues.AIR.withOldRingOrder(TravelMode.AIR), fs.airPreset)
         assertEquals(50.0, fs.carPreset.reachRadiusM, 0.0)
         assertTrue(SettingsCodec.importIssues(read.doc.values).isEmpty())

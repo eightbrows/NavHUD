@@ -8,7 +8,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * REPLAY の読み込んだ軌跡の平面の座標（20261216-D07。20261216-A01 の G2）。
+ * REPLAY の読み込んだ軌跡の平面の座標。
  * 軌跡の全部の点を一度だけ、基準点（baseLat, baseLon）からの東・北 [m]（Geo.toEN）に直して持つ。画面に置くときは、
  * 基準点の画面の位置への平行移動と、画面の上の向きの回転だけをする（View）。点ごとに緯度・経度から投影し直さない。
  *

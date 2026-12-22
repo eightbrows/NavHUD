@@ -44,7 +44,7 @@ data class BaseMapScene(
 data class MapLayerStyle(val ink: Ink, val widthDp: Float = 0f, val dash: LineDash = LineDash.SOLID)
 
 /**
- * 背景地図（§8）: 画面に入る線・点だけを選び、地図（緯度・経度）から画面の位置に直す。Android に依存しない。
+ * 背景地図: 画面に入る線・点だけを選び、地図（緯度・経度）から画面の位置に直す。Android に依存しない。
  * - 今の R1（自機から 1 つ目の距離環の距離）に合う段（前もって点を間引いた線の組）を使う
  * - 地図から画面への直し方は、軌跡・WP と同じ（基準の地点からの東・北 [m] → HudProjection）
  * - 点の数を減らす: 画面の上で、前に残した点から minStepPx より近い点は飛ばす（線の最後の点は残す）

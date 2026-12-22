@@ -6,7 +6,7 @@ import io.github.eightbrows.navhud.core.model.Fix
 import kotlin.math.exp
 
 /**
- * 軌跡の点。速さ・水平精度は軌跡のなめらかさ（20261122-D04）に使う（その点の Fix の値。なければ null）。
+ * 軌跡の点。速さ・水平精度は軌跡のなめらかさに使う（その点の Fix の値。なければ null）。
  * 画面に描くのは位置だけ。
  */
 data class TrackPoint(
@@ -17,14 +17,14 @@ data class TrackPoint(
     val horizAccM: Float? = null,
 )
 
-/** 軌跡の表示（§6.7）の計算。Android に依存しない。 */
+/** 軌跡の表示の計算。Android に依存しない。 */
 object Trail {
 
     /** REPLAY のトラック全体: 前の点から minM 未満の点を間引く（最初と最後の点は残す）。 */
     fun decimate(fixes: List<Fix>, minM: Double = Tuning.TRACK_DECIMATE_M): List<TrackPoint> = thin(fixes.map { it.toPoint() }, minM)
 
     /**
-     * 軌跡の点を、前に残した点から minM 未満の点を間引く（最初と最後の点は残す。20261122-D03 で TrackPoint にも使えるようにした）。
+     * 軌跡の点を、前に残した点から minM 未満の点を間引く（最初と最後の点は残す）。
      * 間引いた結果をもう一度同じ minM で間引いても変わらない
      */
     fun thin(points: List<TrackPoint>, minM: Double): List<TrackPoint> {
@@ -58,7 +58,7 @@ object Trail {
     }
 
     /**
-     * 軌跡のなめらかさ（20261122-D04。調べ 20261122-SMOOTH の「前後 σ」）: 点ごとに、歩いた距離で前後 Tuning.TRACK_SMOOTH_WINDOW_SIGMA × σ 以内の点の位置を、
+     * 軌跡のなめらかさ: 点ごとに、歩いた距離で前後 Tuning.TRACK_SMOOTH_WINDOW_SIGMA × σ 以内の点の位置を、
      * ガウスの重み exp(−(距離 / σ)² / 2) で平均する。点の間が gapMs を超える（時刻が戻る）所はまたがない。水平精度が
      * Tuning.TRACK_SMOOTH_MAX_ACC_M を超える点は平均に使わない（使える点がなければその点のまま）。点の数・時刻は変えない。
      * 止まっている間は歩いた距離が増えないので、止まった所の点は 1 か所にまとまる。sigmaM が 0 以下なら、そのまま返す
@@ -125,7 +125,7 @@ object Trail {
 
     internal fun Fix.toPoint() = TrackPoint(lat, lon, timeMs, speedMps, horizAccM)
 
-    /** なめらかにして（sigmaM が 0 ならそのまま）、間引く（読み込んだ軌跡。20261122-D04） */
+    /** なめらかにして（sigmaM が 0 ならそのまま）、間引く（読み込んだ軌跡） */
     fun smoothThenThin(points: List<TrackPoint>, sigmaM: Double, gapMs: Long, stepM: Double): List<TrackPoint> =
         thin(smooth(points, sigmaM, gapMs), stepM)
 }
@@ -134,13 +134,13 @@ object Trail {
  * LIVE の軌跡（起動してからの分。保存はしない）。前の点から minStepM 以上動いたときだけ足し、
  * maxPoints を超えたら古い方から捨てる。
  *
- * 軌跡のなめらかさ（20261122-D04）: smoothM（σ）が 0 より大きいと、過去の点だけでなめらかにする。来た点を持っておき、その点から
+ * 軌跡のなめらかさ: smoothM（σ）が 0 より大きいと、過去の点だけでなめらかにする。来た点を持っておき、その点から
  * Tuning.TRACK_SMOOTH_WINDOW_SIGMA × σ 歩いた先の点が来たら（前後の窓がそろったら）、読み込んだ軌跡と同じ平均でその点の位置を決めて足す
  * （σ 3 m なら 9 m 遅れて決まる）。まだ決まっていない自機のすぐ後ろは、今と同じ線（来た点を minStepM ごと）でつなぐ。
  * 測位の欠け（gapMs を超える間・時刻が戻る）では、それまでの点を前の点だけで決める。
  */
 class LiveTrail(
-    /** 前の点からこれ以上動いたら足す [m]（20261122-D03 から移動のプリセットの値で変わる。足してある点はそのまま） */
+    /** 前の点からこれ以上動いたら足す [m]（移動のプリセットの値で変わる。足してある点はそのまま） */
     var minStepM: Double = Tuning.LIVE_TRAIL_MIN_STEP_M,
     private val maxPoints: Int = Tuning.LIVE_TRAIL_MAX_POINTS,
 ) {

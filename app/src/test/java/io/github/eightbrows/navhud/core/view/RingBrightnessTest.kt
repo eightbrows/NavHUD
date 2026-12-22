@@ -11,8 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 距離環の明るさ（20261103-D01・D02 は段、20261104-D01 から %）: 20 / 40 / 60 / 80 / 100%。距離環の線だけに掛ける。
- * 前の段（D01・D02）は、同じ明るさの % にしてから一番近い値（真ん中なら大きい方）に読む。
+ * 距離環の明るさ: 20 / 40 / 60 / 80 / 100%。距離環の線だけに掛ける。
+ * 前の段（2 つの形）は、同じ明るさの % にしてから一番近い値（真ん中なら大きい方）に読む。
  */
 class RingBrightnessTest {
 
@@ -25,11 +25,11 @@ class RingBrightnessTest {
 
     @Test
     fun choicesDefaultAndSaving() {
-        // 初期値は 80%（D02 の段 5・D01 の段 3 と同じ明るさ）。保存の名前は ringLineBrightnessPct（20261104-D01 から）
+        // 初期値は 80%。保存の名前は ringLineBrightnessPct
         assertEquals(listOf(20, 40, 60, 80, 100), NavSettings.RING_BRIGHTNESS_CHOICES_PCT)
         assertEquals(80, NavSettings().ringBrightnessPct)
         val enc = SettingsCodec.encode(NavSettings())
-        // 初期値は書かない（20261121-D03）
+        // 初期値は書かない
         assertNull(enc["ringLineBrightnessPct"])
         assertEquals("60", SettingsCodec.encode(NavSettings(ringBrightnessPct = 60))["ringLineBrightnessPct"])
         assertNull(enc["ringLineBrightnessLevel"])
@@ -46,10 +46,10 @@ class RingBrightnessTest {
 
     @Test
     fun earlierLevelsAreReadAsTheSameBrightness() {
-        // D02（ringLineBrightnessLevel。0.2 / 0.3 / 0.4 / 0.6 / 0.8 / 1.0）: 30% はちょうど真ん中なので 40%
+        // 2 つ目の形（ringLineBrightnessLevel。0.2 / 0.3 / 0.4 / 0.6 / 0.8 / 1.0）: 30% はちょうど真ん中なので 40%
         val d02 = mapOf(1 to 20, 2 to 40, 3 to 40, 4 to 60, 5 to 80, 6 to 100)
         for ((level, pct) in d02) assertEquals("D02 $level", pct, decode("ringLineBrightnessLevel" to level.toString()))
-        // D01（ringBrightnessLevel。0.4 / 0.6 / 0.8 / 1.0 / 1.3 / 1.6）: 130%・160% は一番近い 100%
+        // 1 つ目の形（ringBrightnessLevel。0.4 / 0.6 / 0.8 / 1.0 / 1.3 / 1.6）: 130%・160% は一番近い 100%
         val d01 = mapOf(1 to 40, 2 to 60, 3 to 80, 4 to 100, 5 to 100, 6 to 100)
         for ((level, pct) in d01) assertEquals("D01 $level", pct, decode("ringBrightnessLevel" to level.toString()))
         // 範囲の外の段は初期値
@@ -57,7 +57,7 @@ class RingBrightnessTest {
             assertEquals(80, decode("ringLineBrightnessLevel" to bad))
             assertEquals(80, decode("ringBrightnessLevel" to bad))
         }
-        // 新しいものを先に使う: % → D02 の段 → D01 の段
+        // 新しいものを先に使う: % → 2 つ目の形の段 → 1 つ目の形の段
         assertEquals(20, decode("ringLineBrightnessPct" to "20", "ringLineBrightnessLevel" to "6", "ringBrightnessLevel" to "6"))
         assertEquals(60, decode("ringLineBrightnessLevel" to "4", "ringBrightnessLevel" to "1"))
         assertEquals(Tuning.RING_BRIGHTNESS_D02_FACTORS, listOf(0.2f, 0.3f, 0.4f, 0.6f, 0.8f, 1f))

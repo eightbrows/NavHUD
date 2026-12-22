@@ -10,7 +10,7 @@ import java.time.temporal.ChronoUnit
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * GPX の WP 読み込み（§7.2）。<wpt lat lon> の <name> <ele> <time>（目標時刻）と <extensions><deadline>（締切時刻）。
+ * GPX の WP 読み込み。<wpt lat lon> の <name> <ele> <time>（目標時刻）と <extensions><deadline>（締切時刻）。
  * 読めない <wpt> はスキップして数える。
  */
 object WaypointGpx {

@@ -84,7 +84,7 @@ fun HudCanvas(
     numberBands: List<ClosedFloatingPointRange<Float>> = emptyList(),
     /** ボタン類（上部バー・操作列・WP ボタン列・再生の操作列）の矩形 [px]。WP の名前・矢印の文字を重ねない */
     buttonBoxes: List<HudRect> = emptyList(),
-    /** 背景地図（§8）。null なら描かない */
+    /** 背景地図。null なら描かない */
     baseMap: BaseMap? = null,
     /** 地図のダブルタップ: タップした所 [px]。そこを基準に 1段詳細にする */
     onDoubleTap: (Float, Float) -> Unit = { _, _ -> },
@@ -122,7 +122,7 @@ fun HudCanvas(
     val sceneCache = remember { HudSceneCache() }
     // 線の描き方と、背景地図・軌跡の道筋の作り置き
     val drawCache = remember { HudDrawCache() }
-    // 速い再生では、HUD に出す NavState を 1 秒に 5 回までにする（20261216-D07）。計算は全部の点で行い、ここは出す値を選ぶだけ。
+    // 速い再生では、HUD に出す NavState を 1 秒に 5 回までにする。計算は全部の点で行い、ここは出す値を選ぶだけ。
     // 前に出してから間隔がたっていなければ前の値のまま描き直さず、間隔がたったら（新しい値が来なくても）最新の値にする
     val pace = remember { HudDrawPace<NavState>() }
     var paceTick by remember { mutableIntStateOf(0) }
@@ -170,7 +170,7 @@ fun HudCanvas(
         }
     }
     Box(modifier.clipToBounds().onSizeChanged { size = it }) {
-        // HUD は描き終わった絵として持つ（20261216-D08。Offscreen の層）。HUD を描き直さない間は、ほかの部品（シークバーなど）が
+        // HUD は描き終わった絵として持つ（Offscreen の層）。HUD を描き直さない間は、ほかの部品（シークバーなど）が
         // 描き直されても、その絵を重ねるだけで、線や文字を描き直さない
         Canvas(Modifier.fillMaxSize().graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen), onDraw)
         // 地図の操作を受け付ける所: 描画の枠の全体ではなく、この枠だけに指の操作を付ける。
@@ -201,7 +201,7 @@ private fun Modifier.gestures(
     twoFingerTapHandler: () -> Unit,
     doubleTapHandler: (Float, Float) -> Unit,
 ): Modifier = this
-    // 2本指のピンチで縮尺を1段ずつ変える（§6.12。段の数は core の PinchSteps）。下のドラッグより先に（Initial で）見て、
+    // 2本指のピンチで縮尺を1段ずつ変える（段の数は core の PinchSteps）。下のドラッグより先に（Initial で）見て、
     // 指が2本以上の間はその動きを消費する。1本に戻っても、指を全部離すまでドラッグ（PAN）はしない。
     // 指が1本だけのタッチでは何も消費しないので、1本指の操作は今まで通り。
     // 2 本指のタップ: 同じタッチの指の動きを TwoFingerTap に渡し、指を全部離したときにタップだったら − と同じにする

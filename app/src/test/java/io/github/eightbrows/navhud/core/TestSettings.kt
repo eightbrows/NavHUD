@@ -17,9 +17,9 @@ import io.github.eightbrows.navhud.core.settings.editPreset
 /** テスト用の設定。 */
 object TestSettings {
     /**
-     * 20261010-D02 までの初期値のうち、縮尺と RATE に関わるもの（使う段 100m〜20km、起動時 1km、AUTO の広域の限度 1km の段、
-     * ARC の自機の位置 高め、HUD に描く WP の数 15。RATE 60 秒は 20261104-D03 で設定がなくなった）。表示モードはそのころの初期値の ARC（20261025-D01 で初期値が North Up になったので書いた）。
-     * D03 で初期値を変えたあとも、AUTO 縮尺の計算の決まりを、前と同じ値で確かめるために使う。
+     * 20261010-D02 までの初期値のうち、縮尺に関わるもの（使う段 100m〜20km、起動時 1km、AUTO の広域の限度 1km の段、
+     * ARC の自機の位置 高め、HUD に描く WP の数 15）。表示モードは ARC。
+     * 今の初期値によらず、AUTO 縮尺の計算の決まりを、前と同じ値で確かめるために使う。
      */
     val BEFORE_D03 = NavSettings(
         displayMode = DisplayMode.ARC,
@@ -46,7 +46,7 @@ object TestSettings {
     }
 
     /**
-     * 20261024-D09 までの初期値（20261025-D01 で実機の設定を初期値にした。変わった項目だけ前の値に戻す）。
+     * 20261024-D09 までの初期値（変わった項目だけ前の値に戻す）。
      * 初期値を「ふつうの設定」として使っていた動きのテストを、前と同じ値で確かめるために使う。
      */
     val BEFORE_1025_D01 = NavSettings(
@@ -61,7 +61,7 @@ object TestSettings {
         mapItems = MAP_ITEMS_BEFORE_1025_D01,
         landmarks = LANDMARKS_BEFORE_1025_D01,
     ) }
-    /** 20261216-D10 までの自動車の高度の表示（全体 OFF・部品は ON・目盛り 自動・最小の幅 50 m・手動の幅 100 m。D11・20261217-D01 に初期値を変えた） */
+    /** 20261216-D10 までの自動車の高度の表示（全体 OFF・部品は ON・目盛り 自動・最小の幅 50 m・手動の幅 100 m） */
     val ALT_TAPE_CAR_BEFORE_D11 = AltTapeConfig(minSpanM = 50, spanM = 100)
 
     /** 20261216-D10 までの背景地図の項目の初期値（国道「〜25k」・県道 OFF） */
@@ -75,7 +75,7 @@ object TestSettings {
         listOf(30, 60, 120, 240, 480, 5, 10, 15, 90, 180).mapIndexed { i, m -> PredictRing(i < 3, m) }
 
     /**
-     * 20261216-D10 までの自動車・歩行・航空機の初期値（D11 に実機の設定を初期値にした。変わった項目だけ前の値に戻す）。
+     * 20261216-D10 までの自動車・歩行・航空機の初期値（変わった項目だけ前の値に戻す）。
      * 初期値を「ふつうの値」として使っていた動きのテストを、前と同じ値で確かめるために使う
      */
     val CAR_BEFORE_D11: PresetValues = PresetValues.CAR.copy(
@@ -86,10 +86,10 @@ object TestSettings {
         wpRing = WpRingMode.OFF,
         altTape = ALT_TAPE_CAR_BEFORE_D11,
         mapItems = MAP_ITEMS_BEFORE_D11,
-        // 速いときに広域の上限を広域側にする（20261217-D01 に足した）は、前はなかったので OFF
+        // 速いときに広域の上限を広域側にするは、前はなかったので OFF
         autoWiden = false,
     )
-    // 歩行・航空機は 20261217-D01 にも初期値を変えたので、D10 の値を全部書く
+    // 歩行・航空機は、そのころの値を全部書く
     val WALK_BEFORE_D11: PresetValues = PresetValues.WALK.copy(
         predictRings = false,
         mapItems = MAP_ITEMS_BEFORE_D11,

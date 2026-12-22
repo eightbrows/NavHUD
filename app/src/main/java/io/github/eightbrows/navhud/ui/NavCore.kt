@@ -88,7 +88,7 @@ class NavCore(val app: Application, val scope: CoroutineScope, val engine: NavEn
         }
     }
 
-    /** 背景地図（§8）。起動のあとに読み終わるまでは null（その間は描かない） */
+    /** 背景地図。起動のあとに読み終わるまでは null（その間は描かない） */
     val baseMap = MutableStateFlow<BaseMap?>(null)
 
     /** 設定を計算に入れる（保存はしない）。描くレイヤが増えたら、その線を別のスレッドで読む（読み終わるまでは、そのレイヤだけ描かない） */

@@ -9,7 +9,7 @@ import io.github.eightbrows.navhud.core.settings.commonChangedCount
 import io.github.eightbrows.navhud.core.settings.customIndex
 
 /**
- * 設定画面の上の固定の部分（20261214-D02。20261215-D01 から 1 行目は 3 つ、その下は 2 つの札）の並び。Android に依存しない。
+ * 設定画面の上の固定の部分（1 行目は 3 つ、その下は 2 つの札）の並び。Android に依存しない。
  *
  * 1 行目: 題「設定」（左の端）・選んでいるプリセットのボタン（「自動車 ▼」。行の中央。押すとプリセットの一覧）・「閉じる」（右の端）（headPlaces）。
  *   プリセットのボタンは名前が切れずに入る幅にし、題・「閉じる」とすき間をあけて入らないときだけ名前を … で省く（▼ は残す）。

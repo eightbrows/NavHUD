@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 
-/** 軌跡と WP リストのクリア（20261102-D01）: クリアしたあとは、読み込んでいないときと同じ。 */
+/** 軌跡と WP リストのクリア: クリアしたあとは、読み込んでいないときと同じ。 */
 class ClearTrackTest {
 
     private val lat0 = TestGeo.LAT0

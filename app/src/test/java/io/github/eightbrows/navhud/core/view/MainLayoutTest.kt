@@ -10,7 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** メイン画面のボタンの置き場所（20261108-D02）: 上部バー・左の列・地図の操作を受け付けない所・WP ボタン列。 */
+/** メイン画面のボタンの置き場所: 上部バー・左の列・地図の操作を受け付けない所・WP ボタン列。 */
 class MainLayoutTest {
 
     companion object {
@@ -40,8 +40,8 @@ class MainLayoutTest {
     }
 
     /**
-     * 幅 360dp の画面（日本語・英語）: いちばん長いプリセットの名前と全角 4 文字の識別名（20261209-D05）でも文字を縮めずに入り、
-     * 位置の状態は左のプリセット・識別名と右のボタンにかからない（20261121-D05）
+     * 幅 360dp の画面（日本語・英語）: いちばん長いプリセットの名前と全角 4 文字の識別名でも文字を縮めずに入り、
+     * 位置の状態は左のプリセット・識別名と右のボタンにかからない
      */
     @Test
     fun topBarFitsIn360dpWithoutShrinking() {
@@ -89,7 +89,7 @@ class MainLayoutTest {
 
     @Test
     fun trackColumnOrder() {
-        // 20261211-D02: LIVE でも FILE を出す（WP の操作を FILE の WP タブに移したので）。前は ⇄ だけ
+        // LIVE でも FILE を出す（WP の操作が FILE の WP タブにあるので）
         assertEquals(listOf(TrackControl.SOURCE, TrackControl.FILE), MainLayout.trackControls(SourceKind.LIVE))
         assertEquals(
             listOf(
@@ -149,7 +149,7 @@ class MainLayoutTest {
 
     @Test
     fun wpStripIsAlwaysShown() {
-        // 20261211-D02: 左端の「WP」はなくした（WP の操作は FILE の WP タブ）。WP リストがないときは空の列
+        // 左端に「WP」はない（WP の操作は FILE の WP タブ）。WP リストがないときは空の列
         assertEquals(emptyList<WpStripLayout.Item>(), WpStripLayout.items(0))
         assertEquals(
             listOf(WpStripLayout.Item.Wp(0), WpStripLayout.Item.Wp(1), WpStripLayout.Item.Wp(2)),
@@ -157,7 +157,7 @@ class MainLayoutTest {
         )
     }
 
-    // ---- 20261209-D06 ----
+    // ---- ボタンの置き場所 ----
 
     /**
      * 左の列の左端: ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の左の大きい方 + 8dp。
@@ -167,7 +167,7 @@ class MainLayoutTest {
     fun trackColumnLeftIgnoresTheBackGestureArea() {
         val m = io.github.eightbrows.navhud.core.Tuning.REPLAY_COLUMN_EDGE_MARGIN_DP
         assertEquals(8f, m, 0f)
-        // ジェスチャー（縦）: 「戻る」の範囲は左 30dp だが、tappableElement・displayCutout は 0 → 8dp（前は 30 + 8 = 38dp）
+        // ジェスチャー（縦）: 「戻る」の範囲は左 30dp だが、tappableElement・displayCutout は 0 → 8dp
         assertEquals(8f, MainLayout.trackColumnLeft(tappableLeft = 0f, cutoutLeft = 0f, margin = m), 0f)
         // 3 ボタン（縦）: ナビゲーションバーは下 → 8dp
         assertEquals(8f, MainLayout.trackColumnLeft(0f, 0f, m), 0f)
@@ -210,10 +210,10 @@ class MainLayoutTest {
         assertEquals((154f + 146f) / 2, MainLayout.statusStart(150f, 200f, 50f, 4f), 0f)
     }
 
-    // ---- 高度の表示と右の操作列（20261211-D01。20261212-D01 から操作列はテープの下の右端） ----
+    // ---- 高度の表示と右の操作列（操作列はテープの下の右端） ----
 
     /**
-     * 20261212-D01: 右の操作列は右下（WP ボタン列のすぐ上）の右端で、上から − / 縮尺、いちばん下の行に「現在地」（PAN 中だけ）と ＋。
+     * 右の操作列は右下（WP ボタン列のすぐ上）の右端で、上から − / 縮尺、いちばん下の行に「現在地」（PAN 中だけ）と ＋。
      * 高度の表示の ON / OFF・PAN の有無で − / 縮尺 / ＋ は動かない。テープは操作列の上の端の少し上まで。
      * 360dp × 740dp の縦の画面（px = dp）: 上部バー 0〜36、数値の欄 36〜200、WP ボタン列から下 600〜740、左の列は左端から 8dp。
      * WP ボタン列・左の列（LIVE・REPLAY）・数値の欄・上部バー・テープ（と V/S のバー・中央の枠）と重ならない
@@ -280,7 +280,7 @@ class MainLayoutTest {
             assertTrue(b.plus.bottom < strip.top)
             if (tapeOn) {
                 val frame = AltTapeBuilder.frame(rect, reserved, bands, 1f)!!
-                // テープは右端で幅 15dp（20261214-D01 から。前は 10dp）、操作列の上の端の END_GAP 上まで
+                // テープは右端で幅 15dp、操作列の上の端の END_GAP 上まで
                 assertEquals(15f, frame.width, 0.01f)
                 assertEquals(w - Tuning.ALT_TAPE_EDGE_GAP_DP, frame.right, 0.01f)
                 assertEquals(span.start - Tuning.ALT_TAPE_END_GAP_DP, frame.bottom, 0.01f)

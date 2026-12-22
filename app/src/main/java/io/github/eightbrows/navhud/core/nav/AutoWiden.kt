@@ -3,7 +3,7 @@ package io.github.eightbrows.navhud.core.nav
 import io.github.eightbrows.navhud.core.Tuning
 
 /**
- * 巡航時の広域拡張（20261219-D01 からの名前）: 速いときに自動縮尺の広域の上限を、1 段ずつ広域側にする（20261217-D01。1 段ずつは 20261218-D02 から）。
+ * 巡航時の広域拡張: 速いときに自動縮尺の広域の上限を、1 段ずつ広域側にする。
  * Android に依存しない。設定はプリセットの値（autoWiden（ON / OFF）・autoWidenKmh・autoWidenSteps・autoWidenSec・autoWidenBackSec）。ここは「今、何段広域側にしているか」（steps）だけを決め、
  * RangeSelector.widenSteps に渡す。
  * - GS（画面の GS と同じ平均した速さ）が「広域を広げる速さ」以上の状態が「広げるまでの時間」続いたら、1 段広域側にする。そこから数え直して、
@@ -13,9 +13,9 @@ import io.github.eightbrows.navhud.core.Tuning
  * - NO FIX の間は、段はそのまま、続けた時間は数えずに止める（測位が戻ったら続きから）。NO FIX が
  *   Tuning.AUTO_WIDEN_NO_FIX_KEEP_SEC（60 秒）を超えたら、元に戻して数え直す。NO FIX の始まりは「最後の Fix ＋ 途切れたとみなす時間」
  *   （tick が来ない間に過ぎた分も、次の Fix との間から数える）。
- * - 自動縮尺でないとき（手動で縮尺を選んだ・自動縮尺が OFF）・巡航時の広域拡張が OFF のときは、元に戻して数え直す。PAN 中は、自動縮尺のままなら今までどおり動かす。
+ * - 自動縮尺でないとき（手動で縮尺を選んだ・自動縮尺が OFF）・巡航時の広域拡張が OFF のときは、元に戻して数え直す。PAN 中は、自動縮尺のままならふだんどおり動かす。
  * - 時刻は Fix・時計の時刻（REPLAY は再生の時刻）。シーク・新しい軌跡では reset で数え直す。過去の点だけを使う。
- * 変えるのは上限だけで、縮尺そのものは今までどおり RangeSelector が決める
+ * 変えるのは上限だけで、縮尺そのものはふだんどおり RangeSelector が決める
  */
 class AutoWiden {
     /** 広域側にしている段数（0 は元の上限） */

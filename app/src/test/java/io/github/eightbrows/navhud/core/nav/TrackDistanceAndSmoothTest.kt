@@ -19,7 +19,7 @@ import org.junit.Test
 import java.time.ZoneId
 import kotlin.math.abs
 
-/** 20261122-D04: 位置から求める向きの距離を水平精度に合わせて伸ばす・軌跡のなめらかさ */
+/** 位置から求める向きの距離を水平精度に合わせて伸ばす・軌跡のなめらかさ */
 class TrackDistanceAndSmoothTest {
 
     private val t0 = 1_800_000_000_000L

@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 
 /**
- * track.csv のリプレイ（§6.7）。元の時刻間隔どおりに Fix を流す。
+ * track.csv のリプレイ。元の時刻間隔どおりに Fix を流す。
  * 送出は clock（トラック時刻）を基準にするので、欠損区間では Fix が来ずに時計だけ進む。倍速は clock の速さで変える。
  * 操作は再生 / 一時停止（clock の play / pause）、倍速（clock の setSpeed）、シーク（seek）。
  */
@@ -60,7 +60,7 @@ class ReplayPositionSource(
 
     /**
      * シーク: トラック時刻を trackMs にする。シーク先の Fix と、前方へのシークで飛ばした Fix を返す。
-     * 最後の点までシークしたら、再生中でも時計を止める（もう出す点がないのに時計だけ進んで NO FIX にならないように。20261219-D01）
+     * 最後の点までシークしたら、再生中でも時計を止める（もう出す点がないのに時計だけ進んで NO FIX にならないように）
      */
     fun seek(trackMs: Long): SeekResult {
         if (endMs.let { it != null && trackMs >= it }) clock.pause()

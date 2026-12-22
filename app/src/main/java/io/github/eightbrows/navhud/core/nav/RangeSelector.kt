@@ -50,17 +50,17 @@ interface MapViewport {
     /** 縮尺 rangeM での 1 m あたりの画面の長さ [px]。 */
     fun pxPerM(rangeM: Double, settings: NavSettings): Double
 
-    /** PAN の中心を描く画面の位置 [px]（x, y。横は画面の中央、縦は回避枠の中央）。ダブルタップの位置を中心からの差にするのに使う（20261023-D02） */
+    /** PAN の中心を描く画面の位置 [px]（x, y。横は画面の中央、縦は回避枠の中央）。ダブルタップの位置を中心からの差にするのに使う */
     fun panCenterPx(): Pair<Float, Float>
 
     /**
-     * 画面に 1 本残す環（20261209-D03）が収まる半径 [m]: ARC は基準の距離環（画面の左右の縁に接する環 = 縮尺）、
+     * 画面に 1 本残す環が収まる半径 [m]: ARC は基準の距離環（画面の左右の縁に接する環 = 縮尺）、
      * North Up は自機から地図の枠の左右の縁までの距離。
      */
     fun keepRingLimitM(rangeM: Double, settings: NavSettings): Double = rangeM
 }
 
-/** AUTO の判定に使う、段ごとの問い（§6.1）。NavEngine が次の WP と画面（MapViewport）から作る。 */
+/** AUTO の判定に使う、段ごとの問い。NavEngine が次の WP と画面（MapViewport）から作る。 */
 interface RangeProbe {
     /** 段 rangeM で、次の WP が枠に収まるか。spread: 自機から見た位置をこの倍率だけ遠くにして判定する */
     fun fits(rangeM: Double, spread: Double = 1.0): Boolean
@@ -76,7 +76,7 @@ interface RangeProbe {
 }
 
 /**
- * 今の縮尺と AUTO の状態（§6.1）。AUTO は次の WP を収める段を基本に、[詳細の限度, 広域の限度] の中で1段ずつ動かす。
+ * 今の縮尺と AUTO の状態。AUTO は次の WP を収める段を基本に、[詳細の限度, 広域の限度] の中で1段ずつ動かす。
  * 1回の判定（Fix・時計の刻み）で動かすのは1段だけ:
  * 1. 次の WP がない: 詳細の限度〜広域の限度の段の中央（2つあれば広域の方）へすぐ。
  * 2. 今の段が [詳細の限度, 広域の限度] の外: すぐ範囲の端の段へ。
@@ -134,7 +134,7 @@ class RangeSelector(
     private var narrowedFor: Any? = null
 
     /**
-     * 有効な段を変える（設定の変更）。段が変わったときだけ、今の縮尺を近い段に合わせる（20261024-D04: ピンチで使う段にない段にいるとき、
+     * 有効な段を変える（設定の変更）。段が変わったときだけ、今の縮尺を近い段に合わせる（ピンチで使う段にない段にいるとき、
      * ほかの設定を変えただけで段が動かないように）。
      */
     fun setSteps(stepsKm: List<Double>) {
@@ -151,7 +151,7 @@ class RangeSelector(
     }
 
     /**
-     * 広域の限度を何段広域側にするか（0 はしない。速いとき。AutoWiden が 1 段ずつ決める。20261217-D01）。使う段のうち、
+     * 広域の限度を何段広域側にするか（0 はしない。速いとき。AutoWiden が 1 段ずつ決める）。使う段のうち、
      * 広域の限度より広域の段をこの数まで使う（いちばん広域の段は超えない）。縮尺そのものは今までどおり AUTO の規則で決める
      */
     var widenSteps: Int = 0
@@ -172,10 +172,10 @@ class RangeSelector(
             return (steps.filter { it >= lo * 1000 - EPS && it <= hi * 1000 + EPS } + widenedSteps(hi)).ifEmpty { listOf(steps.first()) }
         }
 
-    /** 今より詳細な段があるか（いちばん詳細な段でなければ true。ダブルタップで使う。20261023-D02） */
+    /** 今より詳細な段があるか（いちばん詳細な段でなければ true。ダブルタップで使う） */
     val canZoomIn: Boolean get() = steps.any { it < rangeM }
 
-    /** 今より広域な段があるか（いちばん広域な段でなければ true。2 本指のタップで使う。20261024-D09） */
+    /** 今より広域な段があるか（いちばん広域な段でなければ true。2 本指のタップで使う） */
     val canZoomOut: Boolean get() = steps.any { it > rangeM }
 
     /** ＋: 1段詳細へ。AUTO は OFF（keepAuto なら AUTO はそのまま。PAN 中）。 */
@@ -186,7 +186,7 @@ class RangeSelector(
     }
 
     /**
-     * ピンチ（20261024-D04）: 使う段に入れていない段も含めた全段（RangeAuto.ALL_STEPS_KM。R1 25 m〜100 km）で 1 段詳細へ（inward）か広域へ。
+     * ピンチ: 使う段に入れていない段も含めた全段（RangeAuto.ALL_STEPS_KM。R1 25 m〜100 km）で 1 段詳細へ（inward）か広域へ。
      * AUTO の扱いは ＋ / − と同じ。使う段にない段にいるときに ＋ / − を押すと、その向きでいちばん近い使う段に移る（zoomIn / zoomOut のまま）
      */
     fun pinchStep(inward: Boolean, keepAuto: Boolean = false) {
@@ -197,7 +197,7 @@ class RangeSelector(
     }
 
     /**
-     * 段を m [m] にする（使う段にない段でもよい。AUTO はそのまま）。位置がまだないあいだの縮尺に入るとき・出るときに使う（20261024-D05）
+     * 段を m [m] にする（使う段にない段でもよい。AUTO はそのまま）。位置がまだないあいだの縮尺に入るとき・出るときに使う
      */
     fun setRange(m: Double) {
         zoomInSince = null
@@ -353,7 +353,7 @@ class RangeSelector(
     private companion object {
         const val EPS = 1e-6
 
-        /** ピンチで使う全段 [m]（20261024-D04） */
+        /** ピンチで使う全段 [m] */
         val ALL_STEPS_M: List<Double> = RangeAuto.ALL_STEPS_KM.map { it * 1000 }
 
         fun normalize(stepsKm: List<Double>): List<Double> =

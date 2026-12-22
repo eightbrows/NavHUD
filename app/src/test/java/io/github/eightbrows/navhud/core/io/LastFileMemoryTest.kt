@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 前回のファイルの覚えとクリア（20261102-D01）。クリアしたら、次の起動（同じ保存から作り直したもの）でも覚えていない。 */
+/** 前回のファイルの覚えとクリア。クリアしたら、次の起動（同じ保存から作り直したもの）でも覚えていない。 */
 class LastFileMemoryTest {
 
     /** 保存の代わり（Map）。アプリを開き直したことは、同じ Map から LastFileMemory を作り直すことで確かめる */
@@ -76,7 +76,7 @@ class LastFileMemoryTest {
 
     @Test
     fun permissionIsKeptWhileTheOtherFileUsesIt() {
-        // 20261103-D01: 軌跡として WP リストのファイルを選んで読めなかったとき、WP リストが同じファイルを覚えていれば権限は返さない
+        // 軌跡として WP リストのファイルを選んで読めなかったとき、WP リストが同じファイルを覚えていれば権限は返さない
         val wp = "content://a/wp_profile.csv"
         assertEquals(false, LastFileMemory.shouldRelease(wp, keep = wp))
         assertEquals(true, LastFileMemory.shouldRelease(wp, keep = "content://a/track.csv"))

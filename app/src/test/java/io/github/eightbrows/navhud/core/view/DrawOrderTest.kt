@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 描く順番（§6.1）: 次の WP の情報（自機からの線・印・文字、画面外のときの文字）を、方位の三角・方位目盛りの文字・距離環の数字より
+ * 描く順番: 次の WP の情報（自機からの線・印・文字、画面外のときの文字）を、方位の三角・方位目盛りの文字・距離環の数字より
  * 上に描くための分け方（HudScene の nextWpSegments / baseSegments / nextWpMarks / otherWpMarks）。
  */
 class DrawOrderTest {
@@ -87,7 +87,7 @@ class DrawOrderTest {
     }
 
     /**
-     * 20261214-D02: 高度のあたりは、前から 高度の印 → 目盛りのラベル（主な数字と間の数字）→ そのほか の順に描く。
+     * 高度のあたりは、前から 高度の印 → 目盛りのラベル（主な数字と間の数字）→ そのほか の順に描く。
      * テープの地・塗り・枠・目盛りの線（TAPE）・WP の三角・V/S のバー・矢印・中央の枠の順は前のまま（HUD に描くときの順は HudDrawTest）
      */
     @Test

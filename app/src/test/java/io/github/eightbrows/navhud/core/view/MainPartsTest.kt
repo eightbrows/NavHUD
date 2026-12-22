@@ -14,7 +14,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 /**
- * メイン画面の部品に渡す値（MainParts。20261216-D06・効率の E3）: 時刻だけが進む tick では同じ値になり（部品を組み直さない）、
+ * メイン画面の部品に渡す値（MainParts）: 時刻だけが進む tick では同じ値になり（部品を組み直さない）、
  * 部品が使う値が変わったときは違う値になる（表示が古いまま残らない）
  */
 class MainPartsTest {
@@ -55,12 +55,12 @@ class MainPartsTest {
         assertNotEquals(side, SideValues.of(base.copy(rangeAuto = false)))
         assertNotEquals(side, SideValues.of(base.copy(pan = PanView(0.0, 0.0, 0.0))))
         assertEquals(RangeButtonFace.of(base.rangeM, base.rangeAuto, false), side.face)
-        // 自動縮尺の広域の上限を広域側にしている段数（20261218-D01）: ボタンの右上の ▲ だけが変わる
+        // 自動縮尺の広域の上限を広域側にしている段数: ボタンの右上の ▲ だけが変わる
         for ((n, mark) in listOf(1 to "▲", 2 to "▲2", 3 to "▲3")) {
             val w = SideValues.of(base.copy(rangeWidenedSteps = n))
             assertNotEquals(side, w)
             assertEquals(side.face.copy(mark = mark), w.face)
-            // PAN 中は ▲ を出さない。段数は持ったままなので、PAN が終わればすぐ出る（20261218-D02）
+            // PAN 中は ▲ を出さない。段数は持ったままなので、PAN が終わればすぐ出る
             val p = SideValues.of(base.copy(rangeWidenedSteps = n, pan = PanView(0.0, 0.0, 0.0)))
             assertEquals(null, p.face.mark)
             assertEquals(n, p.widenedSteps)

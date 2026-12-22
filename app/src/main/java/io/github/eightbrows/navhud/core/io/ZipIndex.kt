@@ -3,7 +3,7 @@ package io.github.eightbrows.navhud.core.io
 import java.io.IOException
 import java.util.zip.Inflater
 
-/** 好きな位置から読めるファイル（20261209-D07。zip の目次だけを読むのに使う）。size はファイルの長さ */
+/** 好きな位置から読めるファイル（zip の目次だけを読むのに使う）。size はファイルの長さ */
 interface RandomAccessBytes {
     val size: Long
 
@@ -17,7 +17,7 @@ data class ZipIndexEntry(val name: String, val method: Int, val compressedSize: 
 }
 
 /**
- * zip の目次（ファイルの終わりにある中央ディレクトリ）を読む（20261209-D07。軌跡と WP を選ぶ画面のフォルダの一覧）。
+ * zip の目次（ファイルの終わりにある中央ディレクトリ）を読む（軌跡と WP を選ぶ画面のフォルダの一覧）。
  * 中身は全部は読まず、目次と、要る項目（meta.json）だけを読む。zip64・暗号・分割の zip は読まない（IOException。呼んだ側は流し読みに戻る）。
  * Android に依存しない
  */

@@ -6,7 +6,7 @@ import io.github.eightbrows.navhud.core.Tuning
 data class TouchPoint(val id: Long, val x: Float, val y: Float, val pressed: Boolean)
 
 /**
- * 2 本指のタップ（20261024-D09。20261023-D02 の提案）: 1 回のタッチ（最初の指を置いてから全部離すまで）が次の全部を満たしたら、
+ * 2 本指のタップ: 1 回のタッチ（最初の指を置いてから全部離すまで）が次の全部を満たしたら、
  * 2 本指のタップとみなす。
  * - 同時に置いた指が、ちょうど 2 本になった（3 本以上になったら違う）
  * - どちらの指も、置いた所から slopPx（端末のタッチのずれの許し方）より動かなかった

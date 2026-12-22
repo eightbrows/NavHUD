@@ -12,14 +12,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 設定画面の作り直し（20261104-D02）: セクションと項目の並び、選んだ欄だけを出すこと（20261212-D07。前は閉じたセクションの覚え）、縮尺の段のマス、地図・ランドマークの表の選び方。
+ * 設定画面の作り直し: セクションと項目の並び、選んだ欄だけを出すこと、縮尺の段のマス、地図・ランドマークの表の選び方。
  * 画面（SettingsScreen）はこの並びのとおりに描く
  */
 class SettingsOutlineTest {
 
     private val sections = SettingsOutline.SECTIONS
 
-    /** 欄の並び（20261212-D07 に並べ直した 14 の欄と、20261219-D01 に軌跡のすぐ後ろへ足した再生）。目次は同じ並び（セクションの enum の並びとも同じ） */
+    /** 欄の並び。目次は同じ並び（セクションの enum の並びとも同じ） */
     @Test
     fun sectionsInOrder() {
         assertEquals(
@@ -35,13 +35,13 @@ class SettingsOutlineTest {
     }
 
     /**
-     * 20261212-D06: 欄の構成。どの欄も 共通の値（common・commonGroups・commonFine）→ プリセットの値（preset・presetFine）→ 試験（experimental）。
+     * 欄の構成。どの欄も 共通の値（common・commonGroups・commonFine）→ プリセットの値（preset・presetFine）→ 試験（experimental）。
      * ないまとまりは空（小見出しを出さない）
      */
     @Test
     fun itemsOfEachSection() {
         fun sec(id: SettingsSectionId) = sections.single { it.id == id }
-        // B 測位と方位: 共通は裏に回ったあとも位置を取る時間（20261216-D03）と細かい調整の 2 つ、プリセットは方位の出し方と 2 つの囲み
+        // B 測位と方位: 共通は裏に回ったあとも位置を取る時間と細かい調整の 2 つ、プリセットは方位の出し方と 2 つの囲み
         with(sec(SettingsSectionId.POSITION_HEADING)) {
             assertEquals(listOf(SettingKey.BACKGROUND_GPS), common)
             assertEquals(listOf(SettingKey.MAX_GPS_ACC, SettingKey.NO_FIX_TIMEOUT), commonFine)
@@ -65,7 +65,7 @@ class SettingsOutlineTest {
         // D 縮尺: 共通（地図を動かしたあと戻るまで）が先
         with(sec(SettingsSectionId.RANGE)) {
             assertEquals(listOf(SettingKey.PAN_RETURN), common)
-            // 広域の上限のすぐ後に、巡航時の広域拡張の囲み（20261219-D01）
+            // 広域の上限のすぐ後に、巡航時の広域拡張の囲み
             assertEquals(
                 listOf(
                     SettingKey.RANGE_STEPS, SettingKey.INITIAL_RANGE, SettingKey.AUTO_ON_START, SettingKey.AUTO_MIN, SettingKey.AUTO_MAX,
@@ -86,12 +86,12 @@ class SettingsOutlineTest {
         }
         // G 高度の表示: 共通は AGL のマイナス・標高オフセット、プリセットは高度の表示の囲み（試験ではない）
         with(sec(SettingsSectionId.ALT)) {
-            // 20261212-D07 から塗りの濃さ
+            // 塗りの濃さ
             assertEquals(listOf(SettingKey.AGL_NEGATIVE, SettingKey.ALT_OFFSET, SettingKey.ALT_FILL, SettingKey.ALT_LABEL_SIZE, SettingKey.ALT_MARK_SIZE), common)
             assertEquals(listOf(SettingKey.ALT_TAPE_GROUP), preset)
             assertTrue(experimental.isEmpty())
         }
-        // H 予測: プリセットは予測の距離環の囲み（試験の予測の線の囲みは 20261216-D10 になくした）
+        // H 予測: プリセットは予測の距離環の囲み
         with(sec(SettingsSectionId.PREDICT)) {
             assertFalse(hasCommon)
             assertEquals(listOf(SettingKey.PREDICT_RINGS_GROUP), preset)
@@ -114,14 +114,14 @@ class SettingsOutlineTest {
         }
         // J 軌跡
         with(sec(SettingsSectionId.TRACK)) {
-            // 20261216-D03 から共通の値。20261216-D04 から 読み込んだ軌跡の色・明るさ（見え方の欄から移した）・太さ、通った跡の色・太さの順
+            // 共通の値。読み込んだ軌跡の色・明るさ（見え方の欄から移した）・太さ、通った跡の色・太さの順
             assertEquals(
                 listOf(SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS, SettingKey.TRACK_WIDTH, SettingKey.TRAIL_COLOR, SettingKey.TRAIL_WIDTH),
                 common,
             )
             assertEquals(listOf(SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH), preset)
         }
-        // 再生（20261219-D01）: コマ送りの 2 つ（共通の値だけ）
+        // 再生: コマ送りの 2 つ（共通の値だけ）
         with(sec(SettingsSectionId.REPLAY)) {
             assertEquals(listOf(SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC), common)
             assertEquals(common, allItems)
@@ -150,13 +150,13 @@ class SettingsOutlineTest {
             assertEquals(SettingsGroupId.entries.toList(), commonGroups.map { it.id })
         }
         // M その他・N 権限…は前のまま
-        // 20261212-D07 から開発者モードと「回数を 0 に戻す」（ON のときだけ出す）。20261212-D09 から版の表示（ON のときだけ）
+        // 開発者モードと「回数を 0 に戻す」（ON のときだけ出す）。版の表示（ON のときだけ）
         assertEquals(
             listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS),
             sec(SettingsSectionId.OTHER).common,
         )
         assertEquals(listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES), sec(SettingsSectionId.INFO).plain)
-        // 試験がある欄はない（20261216-D10 に予測の線をなくした）。commonGroups があるのは見え方だけ
+        // 試験がある欄はない。commonGroups があるのは見え方だけ
         assertEquals(emptyList<SettingsSectionId>(), sections.filter { it.experimental.isNotEmpty() }.map { it.id })
         assertEquals(listOf(SettingsSectionId.LOOK), sections.filter { it.commonGroups.isNotEmpty() }.map { it.id })
         // 共通の値の項目はどれも共通の値（プリセットの値の項目と重ならない）
@@ -202,7 +202,7 @@ class SettingsOutlineTest {
 
     @Test
     fun displayModeIsOnlyOnTheTopBar() {
-        // 20261105-D01: 表示モード（ARC / North Up）は設定画面にない。前のモードを覚える決まりと、設定を初期値に戻すと ARC になる決まりは今のまま
+        // 表示モード（ARC / North Up）は設定画面にない。前のモードを覚える決まりと、設定を初期値に戻すと ARC になる決まりは今のまま
         assertFalse(SettingKey.entries.any { it.name.contains("DISPLAY_MODE") })
         val nu = NavSettings(displayMode = DisplayMode.NORTH_UP)
         assertEquals(DisplayMode.NORTH_UP, SettingsCodec.decode(SettingsCodec.encode(nu)).displayMode)
@@ -210,7 +210,7 @@ class SettingsOutlineTest {
         assertEquals(DisplayMode.ARC, NavSettings().displayMode)
     }
 
-    /** 20261212-D07: 目次で選んだ欄だけを出す */
+    /** 目次で選んだ欄だけを出す */
     @Test
     fun onlyTheSelectedSectionIsShown() {
         for (id in SettingsSectionId.entries) {
@@ -218,7 +218,7 @@ class SettingsOutlineTest {
         }
     }
 
-    /** 20261212-D07: 最後に選んだ欄を覚える。初めて（覚えがない）は数値の表示。知らない名前（前の版の閉じた欄の文字など）も数値の表示 */
+    /** 最後に選んだ欄を覚える。初めて（覚えがない）は数値の表示。知らない名前（前の版の閉じた欄の文字など）も数値の表示 */
     @Test
     fun lastSelectedSectionIsRemembered() {
         assertEquals(SettingsSectionId.NUMBERS, SettingsOutline.DEFAULT_SECTION)
@@ -310,7 +310,7 @@ class SettingsOutlineTest {
         for (item in SettingsOutline.MAP_TABLE_ROWS) assertEquals(1, SettingsOutline.tableRow(d.mapRangeOf(item), d.mapRangeOf(item)).count { it.isDefault })
     }
 
-    /** 20261212-D08: 「凡例」のダイアログに出す印の説明の 4 行（20261214-D02 から「凡例」は上の固定の部分の 2 行目。並びは SettingsTopLayoutTest） */
+    /** 「凡例」のダイアログに出す印の説明の 4 行（「凡例」は上の固定の部分の 2 行目。並びは SettingsTopLayoutTest） */
     @Test
     fun legendHasFourMarks() {
         assertEquals(

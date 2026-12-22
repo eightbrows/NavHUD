@@ -8,7 +8,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 /**
- * 軌跡と WP を選ぶ画面のキャッシュ（20261209-D07）: 鍵（場所・大きさ・更新日時）が変わったら作り直す・上限を超えたら使っていない古いものから消す・
+ * 軌跡と WP を選ぶ画面のキャッシュ: 鍵（場所・大きさ・更新日時）が変わったら作り直す・上限を超えたら使っていない古いものから消す・
  * 消されても動く。あわせて画面の覚え（PickerMemory）
  */
 class PickerCacheTest {

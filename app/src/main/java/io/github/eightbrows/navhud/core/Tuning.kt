@@ -24,7 +24,7 @@ object Tuning {
      */
     const val IDLE_RANGE_KM = 20.0
 
-    // ---- 方位（§5.2）。方位は GPS と、位置から求める向き（コンパスは使わない） ----
+    // ---- 方位。方位は GPS と、位置から求める向き（コンパスは使わない） ----
 
     /**
      * 位置から求める向き（TRK。歩きの記録の調べで決めた 8 m）: 直前にこの距離 [m] を歩いた所（速さの積分で測る）と
@@ -61,12 +61,12 @@ object Tuning {
     const val TRACK_HEADING_MOVE_KMH = 3.0
     const val TRACK_HEADING_MOVE_SEC = 5
 
-    // ---- 測位・欠損（§5.5・§6.8） ----
+    // ---- 測位・欠損 ----
 
     /** GPS の更新間隔 [ms] */
     const val GPS_INTERVAL_MS = 1_000L
 
-    // ---- V/S・ETA（§5.3・§5.4） ----
+    // ---- V/S・ETA ----
 
     /**
      * ファイルの画面の「最近のファイル」の数（WP リストと軌跡で別々に、新しい順にこの数まで。
@@ -173,14 +173,14 @@ object Tuning {
     const val WALK_ETA_FACTOR = 0.8
     val ETA_FACTOR_CHOICES: List<Double> = (30..100 step 5).map { it / 100.0 }
 
-    // ---- 縮尺（§6.1） ----
+    // ---- 縮尺 ----
 
     /**
      * 選べる縮尺の全段 [km]（使う段は設定で選ぶ）。値は縮尺の段（R1 = 1つ目の距離環の距離の 2 倍）で、R1 25m〜100km の 12 段
      */
     val RANGE_ALL_STEPS_KM = listOf(0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0, 200.0)
 
-    /** 使う縮尺の段の初期値 [km]: 全部の 12 段（R1 25m〜100km。開発者の実機の設定に合わせた） */
+    /** 使う縮尺の段の初期値 [km]: 全部の 12 段（R1 25m〜100km） */
     val RANGE_DEFAULT_STEPS_KM = RANGE_ALL_STEPS_KM
 
     /** 画面の大きさがまだ分からないときの AUTO: 次の WP が「縮尺 × これ」以内 */
@@ -219,14 +219,14 @@ object Tuning {
      */
     const val AUTO_ZOOM_OUT_DIST_RATIO = 1.25
 
-    /** ピンチ（§6.12）: 2本指の開き具合が、基準のこの倍以上で1段詳細へ（距離のレンジを小さく）、この倍以下で1段広域へ。1段変えたら基準を取り直す */
+    /** ピンチ: 2本指の開き具合が、基準のこの倍以上で1段詳細へ（距離のレンジを小さく）、この倍以下で1段広域へ。1段変えたら基準を取り直す */
     const val PINCH_ZOOM_IN_RATIO = 1.25f
     const val PINCH_ZOOM_OUT_RATIO = 0.8f
 
     /** 2 本指のタップ: 最初の指を置いてから全部の指を離すまでが、この時間 [ms] 以内なら 2 本指のタップ（指の動きは端末のタッチのずれの許し方まで） */
     const val TWO_FINGER_TAP_MAX_MS = 300L
 
-    // ---- WP の到達判定（§5.4）。移動のプリセット「自動車」の値 ----
+    // ---- WP の到達判定。移動のプリセット「自動車」の値 ----
 
     /** 到着半径 [m]（停車・目的地そのものへ行く場合）。入ったら到達 */
     const val CAR_ARRIVAL_RADIUS_M = 30.0
@@ -295,22 +295,22 @@ object Tuning {
     /** 軌跡の点の間隔 [m] */
     const val AIR_TRACK_STEP_M = 20
     /**
-     * 縮尺: 起動時 R1 2.5 km・自動縮尺の詳細の下限 R1 250 m・広域の上限 R1 2.5 km（20261217-D01 から。前は R1 100 km（いちばん広域の段））
+     * 縮尺: 起動時 R1 2.5 km・自動縮尺の詳細の下限 R1 250 m・広域の上限 R1 2.5 km
      */
     const val AIR_INITIAL_RANGE_KM = 5.0
     const val AIR_AUTO_MIN_RANGE_KM = 0.5
     const val AIR_AUTO_MAX_RANGE_KM = 5.0
-    /** 自動縮尺: 詳細に切り替える待機時間 [秒]・WP を過ぎてから縮尺を保つ時間 [秒]（20261217-D01 から自動車と同じ 5 秒・10 秒。前は 10 秒・20 秒） */
+    /** 自動縮尺: 詳細に切り替える待機時間 [秒]・WP を過ぎてから縮尺を保つ時間 [秒]（自動車と同じ 5 秒・10 秒） */
     const val AIR_AUTO_RANGE_ZOOM_IN_DELAY_SEC = 5
     const val AIR_AUTO_HOLD_AFTER_WP_SEC = 10
 
-    /** 歩行の縮尺（20261217-D01）: 起動時 R1 100 m・自動縮尺の広域の上限 R1 100 m（前は自動車と同じ R1 250 m） */
+    /** 歩行の縮尺: 起動時 R1 100 m・自動縮尺の広域の上限 R1 100 m */
     const val WALK_INITIAL_RANGE_KM = 0.2
     const val WALK_AUTO_MAX_RANGE_KM = 0.2
 
     /**
-     * 巡航時の広域拡張（速いときに自動縮尺の広域の上限を広域側にする。20261217-D01。core/nav の AutoWiden）: 広域を広げる速さ [km/h] の初期値と、
-     * 広げる段数・広げるまでの時間 [秒]（1 段ごと。20261218-D02 から 1 段ずつ）・戻すまでの時間 [秒] の初期値（段数と戻すまでの時間は 20261218-D01 から）。
+     * 巡航時の広域拡張（速いときに自動縮尺の広域の上限を広域側にする。core/nav の AutoWiden）: 広域を広げる速さ [km/h] の初期値と、
+     * 広げる段数・広げるまでの時間 [秒]（1 段ごと。1 段ずつ）・戻すまでの時間 [秒] の初期値。
      * 設定にしない決まり: 戻すのは速さがこの割合（BACK_RATIO）を下回ったとき、NO FIX でもこの秒数（NO_FIX_KEEP_SEC）までは広域側のまま
      */
     const val CAR_AUTO_WIDEN_KMH = 60
@@ -368,12 +368,12 @@ object Tuning {
     /** 方位目盛りの文字の大きさの目安（半幅・半高） */
     const val HUD_COMPASS_LABEL_HALF_DP = 10f
 
-    // ---- 文字の重なりの避け方（§6.1） ----
+    // ---- 文字の重なりの避け方 ----
 
     /** 矢印の文字をずらして探す最大の行数 */
     const val ARROW_TEXT_MAX_SHIFT_LINES = 3
 
-    // ---- 軌跡（§6.7・§6.8） ----
+    // ---- 軌跡 ----
 
     /**
      * REPLAY のトラック全体: この間隔未満の点を間引く [m]。移動のプリセットの値（軌跡の点の間隔）で、
@@ -409,7 +409,7 @@ object Tuning {
     val PREDICT_RING_MIN_CHOICES: List<Int> = (1..10).toList() + listOf(15, 20, 25, 30, 40, 50, 60, 90, 120, 150, 180) + (240..600 step 60)
 
     /**
-     * 予測の距離環の初期値（20261217-D01 から、どのプリセットも同じ）: 10 本の分は小さい順に 1・2・3・5・10・15・20・30・40・60 分で、
+     * 予測の距離環の初期値（どのプリセットも同じ）: 10 本の分は小さい順に 1・2・3・5・10・15・20・30・40・60 分で、
      * 4 本目（5 分）と 5 本目（10 分）だけ ON。前の並び（分が小さい順でない）は PredictRings.OLD_ORDER_*（前の保存の読み替えに使う）
      */
     val PREDICT_RING_MIN = listOf(1, 2, 3, 5, 10, 15, 20, 30, 40, 60)
@@ -422,7 +422,7 @@ object Tuning {
 
     /**
      * 予測の距離環の文字の大きさ [%]（プリセットの値。距離環の数字の大きさに掛ける）: 初期値と選べる値（80〜150 の 10 刻み）。
-     * 初期値は 20261217-D01 からどのプリセットも 120%（D11 は自動車だけ 120%、前は 100%）
+     * 初期値はどのプリセットも 120%
      */
     const val PREDICT_TEXT_DEFAULT_PCT = 120
     val PREDICT_TEXT_CHOICES_PCT: List<Int> = (80..150 step 10).toList()
@@ -461,8 +461,8 @@ object Tuning {
 
     /**
      * 地図の WP どうしをつなぐ線（まだ到達していない WP の間。色はマゼンタ HudColors.WpMap）: 太さ [dp] と、細かい破線の 線 / すき間 [dp]
-     * （20261214-D01。前は細い線（LINE_THIN_DP）の実線）。自機から次の WP への長い破線（ACTIVE_DASH）・無効 WP の破線（DASH）と見分けられる細かさ。
-     * 20261214-D02 から線 2・すき間 4（D01 は 3 / 2）
+     * 自機から次の WP への長い破線（ACTIVE_DASH）・無効 WP の破線（DASH）と見分けられる細かさ。
+     * 線 2・すき間 4
      */
     const val WP_LINE_DP = 1f
     const val WP_LINE_DASH_ON_DP = 2f
@@ -474,13 +474,13 @@ object Tuning {
     val ALT_TAPE_SPAN_CHOICES_M = listOf(20, 50, 100, 200, 500, 1000, 2000, 5000)
 
     /**
-     * 手動の幅の選べる値 [m]（20261215-D01 から いちばん小さい値は 10 m。自動の幅の選べる値に 10 m を足したもの）。
+     * 手動の幅の選べる値 [m]（いちばん小さい値は 10 m。自動の幅の選べる値に 10 m を足したもの）。
      * 前の保存・設定ファイルに 10 m より小さい値があれば、読むときに 10 m にする
      */
     val ALT_TAPE_MANUAL_SPAN_CHOICES_M = listOf(10) + ALT_TAPE_SPAN_CHOICES_M
 
     /**
-     * 自動車の初期値: 最小の幅 20 m（20261217-D01 から。前は 50 m）・自動の秒数 30 秒・手動の幅 20 m（20261216-D11 に実機の設定にした。前は 100 m）・
+     * 自動車の初期値: 最小の幅 20 m・自動の秒数 30 秒・手動の幅 20 m・
      * V/S の振れ幅 2 m/s
      */
     const val CAR_ALT_TAPE_MIN_SPAN_M = 20
@@ -488,7 +488,7 @@ object Tuning {
     const val CAR_ALT_TAPE_SPAN_M = 20
     const val CAR_ALT_TAPE_VS_FULL_MPS = 2.0
 
-    /** 歩行の初期値: 最小の幅 20 m・自動の秒数 30 秒・手動の幅 20 m（20261217-D01 から。前は 60 秒・50 m）・V/S の振れ幅 0.5 m/s */
+    /** 歩行の初期値: 最小の幅 20 m・自動の秒数 30 秒・手動の幅 20 m・V/S の振れ幅 0.5 m/s */
     const val WALK_ALT_TAPE_MIN_SPAN_M = 20
     const val WALK_ALT_TAPE_AUTO_SEC = 30
     const val WALK_ALT_TAPE_SPAN_M = 20
@@ -526,7 +526,7 @@ object Tuning {
     const val ALT_TAPE_LABEL_GAP_DP = 2f
 
     /**
-     * 次の WP の文字（分・距離・名前・方位）と高度の印（「80 AGL ▶」など）のすき間 [dp]（20261214-D02）。次の WP の文字は、印がある高さの範囲を
+     * 次の WP の文字（分・距離・名前・方位）と高度の印（「80 AGL ▶」など）のすき間 [dp]。次の WP の文字は、印がある高さの範囲を
      * このすき間をあけて避けて置く。印の幅の目安は 1 文字の幅の目安（HUD_LABEL_CHAR_WIDTH_DP。等幅の文字なので三角も 1 文字）
      */
     const val ALT_MARK_TEXT_GAP_DP = 2f
@@ -534,14 +534,14 @@ object Tuning {
     /** 細かい目盛りの線の長さ [dp]（テープの左の縁から右へ） */
     const val ALT_TAPE_TICK_FINE_DP = 3f
 
-    /** 主な目盛りの線の太さ [dp]（20261215-D01 から テープの幅いっぱいに引く。前は 9dp の長さで細い線） */
+    /** 主な目盛りの線の太さ [dp]（テープの幅いっぱいに引く） */
     const val ALT_TAPE_TICK_MAJOR_LINE_DP = 2f
 
-    /** 間の目盛りの線の長さ（テープの幅に対する割合。20261215-D01。前は 6dp） */
+    /** 間の目盛りの線の長さ（テープの幅に対する割合） */
     const val ALT_TAPE_TICK_MID_RATIO = 0.6f
 
     /**
-     * 目盛りの数字とテープの上下の端の余裕 [dp] の下限（20261215-D01）: いちばん上の数字の上・いちばん下の数字の下に、細かい目盛り 1 つ分
+     * 目盛りの数字とテープの上下の端の余裕 [dp] の下限: いちばん上の数字の上・いちばん下の数字の下に、細かい目盛り 1 つ分
      * （主な目盛りの間隔 ÷ 10）の余裕を取る。それがこれより小さいときはこの値
      */
     const val ALT_TAPE_LABEL_END_MIN_DP = 2f
@@ -598,7 +598,7 @@ object Tuning {
     /** LIVE の軌跡: 点の上限（超えたら古い方から捨てる） */
     const val LIVE_TRAIL_MAX_POINTS = 5_000
 
-    /** 背景地図（§8）の線の太さ [dp]: 海岸線 / 県境 / 市区町村境 / 河川 / 湖沼などの輪郭 / 道路 / 鉄道 / フェリー */
+    /** 背景地図の線の太さ [dp]: 海岸線 / 県境 / 市区町村境 / 河川 / 湖沼などの輪郭 / 道路 / 鉄道 / フェリー */
     const val BASEMAP_COAST_LINE_DP = 1.2f
     const val BASEMAP_PREF_LINE_DP = 2f
     const val BASEMAP_MUNI_LINE_DP = 0.8f
@@ -711,7 +711,7 @@ object Tuning {
     const val TRACK_DONE_LINE_DP = 2f
     const val LIVE_TRAIL_LINE_DP = 1.5f
 
-    // ---- 画面の配置（§6.1・§6.4・§6.7。dp） ----
+    // ---- 画面の配置（dp） ----
 
     /**
      * 右の操作列（− / 縮尺 / ＋。右下の WP ボタン列のすぐ上）: 幅、ボタンの大きさ、ボタンの間隔、上下の余白
@@ -740,8 +740,8 @@ object Tuning {
     const val REPLAY_SEEK_THUMB_DP = 26f
 
     /**
-     * スライダーの長押しでコマ送り（20261218-D02。core/replay の SeekSteps）: 長押しとみなす時間 [ms] の初期値（設定の
-     * 「再生」の欄で選ぶ。20261219-D01 から。前は 400）、その間に指がこれより動いたら
+     * スライダーの長押しでコマ送り（core/replay の SeekSteps）: 長押しとみなす時間 [ms] の初期値（設定の
+     * 「再生」の欄で選ぶ）、その間に指がこれより動いたら
      * ふつうのドラッグ [dp]、時間が来たあと長押しと決める前に、まだ届いていない指の動きを待つ時間 [ms]（画面の処理が詰まっていたときのため）、つまみの中心からこの中を押したら今の時刻から始める（外なら触った所の時刻から）[dp]、
      * 1 コマの指の量 [dp] と記録の時間 [秒] の初期値（時間は設定の「再生」の欄で選ぶ）、シークの間隔の下限 [ms]（1 秒に 12.5 回まで。最後の位置は必ずシークする）
      */
@@ -766,7 +766,7 @@ object Tuning {
     /** WP ボタン列の上下の余白（ボタンの高さ = 列の高さ − 2 × これ） */
     const val WP_STRIP_PADDING_V_DP = 3f
 
-    /** WP ボタン列のボタンの文字の大きさ [sp]（20261216-D11 に 12sp の 1.15 倍にした。列とボタンの高さは同じ） */
+    /** WP ボタン列のボタンの文字の大きさ [sp]（12sp の 1.15 倍） */
     const val WP_STRIP_TEXT_SP = 12f * 1.15f
 
     /**
@@ -811,7 +811,7 @@ object Tuning {
 
     /**
      * 読み込んだ軌跡（REPLAY のトラック全体の線）の明るさ [%] の既定と選べる値。色（設定。既定は白）の RGB に p / 100 を掛ける
-     * （白なら 25% = 0x40、50% = 0x80 のグレー）。初期値は開発者の実機の設定に合わせた。選べる値は PCT_CHOICES
+     * （白なら 25% = 0x40、50% = 0x80 のグレー）。選べる値は PCT_CHOICES
      */
     const val TRACK_BRIGHTNESS_DEFAULT_PCT = 100
 
@@ -868,7 +868,7 @@ object Tuning {
     const val RANGE_BUTTON_TEXT_PAD_DP = 4f
 
     /**
-     * 縮尺のボタンの右上の ▲（20261218-D01。自動縮尺の広域の上限を広域側にしている間）: 文字の大きさ [sp]、黒い地の左右の余白 [dp]、
+     * 縮尺のボタンの右上の ▲（自動縮尺の広域の上限を広域側にしている間）: 文字の大きさ [sp]、黒い地の左右の余白 [dp]、
      * ボタンの右上の隅から外へ出す量 [dp]（右・上）
      */
     const val RANGE_WIDEN_MARK_SP = 10f
@@ -895,18 +895,18 @@ object Tuning {
     /** 図形の大きさ [dp]: WP の印（ひし形の半径）/ 自機（三角の基準 / 方位なしの丸の半径） */
     const val WP_MARK_DP = 6f
 
-    /** 次の WP の印（塗らないひし形）の半径 [dp]: ほかの WP の 1.4 倍（20261216-D11。線の太さは同じ） */
+    /** 次の WP の印（塗らないひし形）の半径 [dp]: ほかの WP の 1.4 倍（線の太さは同じ） */
     const val WP_NEXT_MARK_DP = WP_MARK_DP * 1.4f
     const val OWN_SHIP_DP = 11f
     const val OWN_SHIP_CIRCLE_DP = 7f
 
-    // ---- リプレイ（§6.7） ----
+    // ---- リプレイ ----
 
     /** 倍速の選択肢（タップで順に切り替える） */
     val REPLAY_SPEEDS = listOf(1, 2, 5, 10, 30)
 
     /**
-     * REPLAY を再生中に画面が裏に回って一時停止になったとき、前に戻ったあと再生ボタンを点滅させる時間 [ms]（20261216-D03。core の AutoPauseNotice）。
+     * REPLAY を再生中に画面が裏に回って一時停止になったとき、前に戻ったあと再生ボタンを点滅させる時間 [ms]（core の AutoPauseNotice）。
      * 点滅は REPLAY_AUTO_PAUSE_FLASH_PERIOD_MS ごとに REPLAY_AUTO_PAUSE_FLASH_MS だけ光る（控えめに、数秒に 1 回短く）
      */
     const val REPLAY_AUTO_PAUSE_NOTICE_MS = 120_000L
@@ -916,14 +916,14 @@ object Tuning {
     /** 再生ボタンが光っている間の塗りの不透明度（ボタンの不透明度に掛ける。ON のボタンの塗りより薄い） */
     const val REPLAY_AUTO_PAUSE_FLASH_ALPHA = 0.35f
 
-    /** 位置のサービスの通知の「01:45後に停止」の刻み [秒]（20261216-D04。残りをこの刻みに切り上げ、変わるときだけ通知を直す） */
+    /** 位置のサービスの通知の「01:45後に停止」の刻み [秒]（残りをこの刻みに切り上げ、変わるときだけ通知を直す） */
     const val GPS_NOTICE_STEP_SEC = 15
 
-    /** 上部バーの記録のボタンの印の大きさ（文字の大きさに掛ける）と、印と時間の間 [dp]（20261216-D05） */
+    /** 上部バーの記録のボタンの印の大きさ（文字の大きさに掛ける）と、印と時間の間 [dp] */
     const val REC_ICON_SCALE = 0.85f
     const val REC_ICON_GAP_DP = 4f
 
-    /** 一時停止の印の縦線の太さと間（印の幅に掛ける。間は線の太さ以上。20261216-D05） */
+    /** 一時停止の印の縦線の太さと間（印の幅に掛ける。間は線の太さ以上） */
     const val REC_PAUSE_BAR = 0.3f
     const val REC_PAUSE_GAP = 0.4f
 
@@ -931,13 +931,13 @@ object Tuning {
     const val REPLAY_POLL_MS = 50L
 
     /**
-     * 速い再生（×2 以上で再生中）のとき、HUD を描き直す回数の上限 [回/秒]（20261216-D07。core の HudDrawPace）。
+     * 速い再生（×2 以上で再生中）のとき、HUD を描き直す回数の上限 [回/秒]（core の HudDrawPace）。
      * 位置の計算（NavState）は全部の点で行い、HUD に出す回数だけを抑える
      */
     const val FAST_REPLAY_DRAWS_PER_SEC = 5
 
     /**
-     * REPLAY の軌跡の平面の座標（core の TrackPlane）の基準点を作り直す距離 [m]（20261216-D07）。地図の基準の地点（自機・PAN の中心）が
+     * REPLAY の軌跡の平面の座標（core の TrackPlane）の基準点を作り直す距離 [m]。地図の基準の地点（自機・PAN の中心）が
      * 基準点からこれより離れたら作り直す。画面の点のずれは 3 km で 0.1 px ほど（TrackPlane の説明）
      */
     const val TRACK_PLANE_REBASE_M = 3_000.0

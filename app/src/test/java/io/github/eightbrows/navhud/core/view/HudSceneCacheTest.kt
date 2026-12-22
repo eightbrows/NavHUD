@@ -99,7 +99,7 @@ class HudSceneCacheTest {
         val b = build(replay(3_000, nowMs = 3_400), cache)
         assertEquals(0, counts().trails)
         assertSame(a.trails, b.trails)
-        // 次の点まで再生した: 再生済みの線は伸びるが、軌跡の平面の座標は作り直さない（20261216-D07。位置が 50 m 動いただけ）
+        // 次の点まで再生した: 再生済みの線は伸びるが、軌跡の平面の座標は作り直さない（位置が 50 m 動いただけ）
         val c = build(replay(4_000), cache)
         assertEquals(0, counts().trails)
         assertNotSame(a.trails, c.trails)

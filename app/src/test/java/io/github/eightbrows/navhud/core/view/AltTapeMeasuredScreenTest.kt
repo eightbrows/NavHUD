@@ -13,7 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 20261216-D09: 高度の表示の目盛りの数字が、測り直した画面（MeasuredScreen。NavHUD_Shots のメイン画面）で 2 つ以上見える。
+ * 高度の表示の目盛りの数字が、測り直した画面（MeasuredScreen。NavHUD_Shots のメイン画面）で 2 つ以上見える。
  * プリセットの初期値 3 つ（自動車・歩行・航空機）× 幅の全部 × 文字の大きさの全部 × 海面の ON / OFF × 高度 × LIVE / REPLAY
  */
 class AltTapeMeasuredScreenTest {

@@ -6,12 +6,11 @@ import io.github.eightbrows.navhud.core.nav.SourceKind
 import io.github.eightbrows.navhud.core.settings.DisplayMode
 
 /**
- * メイン画面のボタンの置き場所（20261108-D02）。Android に依存しない。
- * 上部バー = 「今の移動のプリセット ｜ 設定ファイルの識別名 ｜（まん中: 位置の状態 FIX / WEAK / NO FIX。20261209-D06 からいつも）｜ ARC ｜ ⚙」
- * （20261121-D01 でコンパスを外し、左の「HDG ○○」のボタンをなくした。20261121-D05 で左に今のプリセットの名前。
- * 20261209-D05 からプリセットは押すと一覧を出し、その右に設定ファイルのボタン（識別名。押すと設定ファイルの一覧））、
+ * メイン画面のボタンの置き場所。Android に依存しない。
+ * 上部バー = 「今の移動のプリセット ｜ 設定ファイルの識別名 ｜（まん中: 位置の状態 FIX / WEAK / NO FIX。いつも）｜ ARC ｜ ⚙」
+ * プリセットは押すと一覧を出し、その右に設定ファイルのボタン（識別名。押すと設定ファイルの一覧）を置く。
  * 左の列（軌跡の操作。数値の欄の下）= LIVE は ⇄ だけ、REPLAY は ⇄ / FILE / スライダー / ▶ / ＋ / ×N / −、
- * WP ボタン列 = いつも出す（20261211-D02 から左端の「WP」はない）。
+ * WP ボタン列 = いつも出す（左端の「WP」はない）。
  */
 object MainLayout {
 
@@ -20,13 +19,13 @@ object MainLayout {
 
     const val SETTINGS_LABEL = "⚙"
 
-    /** まん中の位置の状態の枠の幅を決める文字（20261209-D06。FIX / WEAK / NO FIX のいちばん長い「NO FIX」。3 つとも同じ幅） */
+    /** まん中の位置の状態の枠の幅を決める文字（FIX / WEAK / NO FIX のいちばん長い「NO FIX」。3 つとも同じ幅） */
     val NO_FIX_LABEL: String = FixStatus.LONGEST
 
     val LONGEST_DISPLAY: String = DisplayMode.entries.map(::displayLabel).maxBy { it.length }
 
     /**
-     * 識別名の幅の見積もりに使う文字（20261209-D05）: 全角 4 文字（識別名は 4 文字までで、全角がいちばん幅が大きい）。
+     * 識別名の幅の見積もりに使う文字: 全角 4 文字（識別名は 4 文字までで、全角がいちばん幅が大きい）。
      * 上部バーの倍率はこれと今の識別名の幅の大きい方で決める（設定ファイルを切り替えても大きさを変えない）
      */
     const val SHORT_NAME_REFERENCE = "全角四字"
@@ -35,7 +34,7 @@ object MainLayout {
     fun longestBy(names: List<String>, widthOf: (String) -> Float): String = names.maxBy(widthOf)
 
     /**
-     * 位置の状態（FIX / WEAK / NO FIX。20261209-D06）の枠の左端: 左（プリセット・識別名）と右（表示モード・⚙）の間で右に寄せる
+     * 位置の状態（FIX / WEAK / NO FIX）の枠の左端: 左（プリセット・識別名）と右（表示モード・⚙）の間で右に寄せる
      * （表示モードのすぐ左。すき間 gap）。入りきらないときは、その間のまん中
      */
     fun statusStart(leftEnd: Float, rightStart: Float, itemW: Float, gap: Float): Float {
@@ -45,7 +44,7 @@ object MainLayout {
     }
 
     /**
-     * 上部バーの幅の見積もり（20261209-D06）。scaledTextDp は倍率で縮める文字（プリセット・位置の状態・表示モード）の幅の合計、
+     * 上部バーの幅の見積もり。scaledTextDp は倍率で縮める文字（プリセット・位置の状態・表示モード）の幅の合計、
      * fixedDp は縮めない幅（縮める文字のボタンの余白と枠、識別名と ⚙ のボタン全部、すき間、上部バーの左右の余白）。
      * 入りきらないときに詰めるのは、プリセット・位置の状態・表示モードの文字だけ（識別名と ⚙ は縮めない。TopBarFit.textScale に渡す）
      */
@@ -58,7 +57,7 @@ object MainLayout {
      * @param displayDp 表示モードの文字の幅（いちばん長い N-UP）
      * @param gearDp ⚙ の文字の幅
      * @param buttonPadDp 1 つのボタンの文字のほかの幅（左右の余白と枠と丸めの分）
-     * @param recDp 記録のボタン（20261216-D04）の記号の幅（時間は入れない。時間は並べて入るときだけ出す: recTimeFits）。0 はボタンなし
+     * @param recDp 記録のボタンの記号の幅（時間は入れない。時間は並べて入るときだけ出す: recTimeFits）。0 はボタンなし
      */
     fun topBarWidths(
         presetDp: Float,
@@ -79,32 +78,31 @@ object MainLayout {
     )
 
     /**
-     * 記録のボタンに時間を出すか（20261216-D04）: 上部バーの幅 barW に、左（プリセット・識別名）・まん中（位置の状態）・時間つきの記録のボタン・
+     * 記録のボタンに時間を出すか: 上部バーの幅 barW に、左（プリセット・識別名）・まん中（位置の状態）・時間つきの記録のボタン・
      * 右（表示モード・⚙）を、すき間 gap を 3 つ挟んで並べて入るなら出す。入らない狭い画面では記号だけ（「●」）。
      * 幅は画面で測ったもの（今のプリセットの名前・識別名・時間の文字）。どれも同じ単位（px でも dp でもよい）
      */
     fun recTimeFits(barW: Float, leftW: Float, centerW: Float, recW: Float, rightW: Float, gap: Float): Boolean =
         leftW + centerW + recW + rightW + gap * 3 <= barW
 
-    /** ⚙ のボタンの幅（20261209-D06。ほかのボタンと同じ決まりで出した幅の gearScale 倍。縮めない） */
+    /** ⚙ のボタンの幅（ほかのボタンと同じ決まりで出した幅の gearScale 倍。縮めない） */
     fun gearWidthDp(gearDp: Float, buttonPadDp: Float, gearScale: Float = Tuning.TOP_BAR_SETTINGS_WIDTH_SCALE): Float = (gearDp + buttonPadDp) * gearScale
 
     /**
-     * 右の操作列（− / 縮尺 / ＋）の矩形: 画面の右端（20261212-D01 から高度の表示が ON でも右端。テープは操作列の上で止める。
-     * 20261211-D01〜D02 は ON なら中央の枠の左）。幅は sideW、上下は top..bottom。PAN 中の「現在地」（＋ の左）は入れない（sideButtons）
+     * 右の操作列（− / 縮尺 / ＋）の矩形: 画面の右端（高度の表示が ON でも右端。テープは操作列の上で止める）。
+     * 幅は sideW、上下は top..bottom。PAN 中の「現在地」（＋ の左）は入れない（sideButtons）
      */
     fun sideColumn(width: Float, sideW: Float, top: Float, bottom: Float): HudRect =
         HudRect(width - sideW, top, width, bottom)
 
     /**
-     * 右の操作列の上下 [px か dp]（20261211-D02 から右下）: 下の端は WP ボタン列の上端（stripTop。列の上下の余白の分だけボタンは離れる）。
-     * 上の端は 3 行（− / 縮尺 / 現在地と ＋）の高さ（groupH）の上。20261212-D01 から PAN でも変わらない（「現在地」は ＋ の左に並べる。
-     * D02 は ＋ の下に足して組が 1 つ分上がった）
+     * 右の操作列の上下 [px か dp]（右下）: 下の端は WP ボタン列の上端（stripTop。列の上下の余白の分だけボタンは離れる）。
+     * 上の端は 3 行（− / 縮尺 / 現在地と ＋）の高さ（groupH）の上。PAN でも変わらない（「現在地」は ＋ の左に並べる）
      */
     fun sideColumnSpan(stripTop: Float, groupH: Float): ClosedFloatingPointRange<Float> = (stripTop - groupH)..stripTop
 
     /**
-     * 右の操作列のボタンの矩形（20261212-D01）: 上から −・縮尺、いちばん下の行に「現在地」と ＋（現在地は ＋ の左。PAN 中だけ。
+     * 右の操作列のボタンの矩形: 上から −・縮尺、いちばん下の行に「現在地」と ＋（現在地は ＋ の左。PAN 中だけ。
      * PAN でないときはその場所を空けておかず、地図にする）。− / 縮尺 / ＋ はどれも列の右寄せで、PAN でも動かない。
      * @param column 右の操作列の矩形（sideColumn）
      * @param button ボタンの一辺、gap ボタンのすき間、padV 列の上下の余白
@@ -129,13 +127,13 @@ object MainLayout {
     }
 
     /**
-     * 左の列の左端 [px か dp]（20261209-D06）: ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の左の大きい方 + margin。
+     * 左の列の左端 [px か dp]: ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の左の大きい方 + margin。
      * 「戻る」ジェスチャーの範囲（systemGestures）は使わない（ジェスチャーの端末でも 3 ボタンの端末と同じく左端から margin）
      */
     fun trackColumnLeft(tappableLeft: Float, cutoutLeft: Float, margin: Float): Float = maxOf(tappableLeft, cutoutLeft, 0f) + margin
 
     /**
-     * 左の列のスライダーで「戻る」ジェスチャーを止める縦の範囲（20261209-D06。systemGestureExclusion）。スライダーが maxLen 以下なら全部。
+     * 左の列のスライダーで「戻る」ジェスチャーを止める縦の範囲（systemGestureExclusion）。スライダーが maxLen 以下なら全部。
      * 長いときは、つまみ（thumbY）を中心に maxLen だけ（スライダーの中に収める）。Android が受け付けるのは片側の縦 200dp まで
      */
     fun seekExclusion(top: Float, bottom: Float, thumbY: Float, maxLen: Float): ClosedFloatingPointRange<Float> {
@@ -163,7 +161,7 @@ object MainLayout {
     }
 
     /**
-     * 左の列の上からの並び。LIVE は ⇄ と FILE（20261211-D02 から。WP の操作を FILE の WP タブに移したので、LIVE でも FILE を出す。前は ⇄ だけ）、
+     * 左の列の上からの並び。LIVE は ⇄ と FILE（WP の操作が FILE の WP タブにあるので、LIVE でも FILE を出す）、
      * REPLAY は ⇄ の下に FILE、その下は前の再生の操作列と同じ
      */
     fun trackControls(kind: SourceKind): List<TrackControl> = when (kind) {
@@ -188,7 +186,7 @@ object MainLayout {
      * @param stripTop WP ボタン列の上端 [px]
      * @param trackColumn 左の列の矩形 [px]（LIVE は ⇄ だけの高さ、REPLAY は WP ボタン列の上まで）
      * @param sideColumn 右の操作列の矩形 [px]
-     * @param extra ほかに地図の操作を始めない所 [px]（20261212-D01: PAN 中の「現在地」。＋ の左）
+     * @param extra ほかに地図の操作を始めない所 [px]（PAN 中の「現在地」。＋ の左）
      */
     fun gestures(width: Float, top: Float, stripTop: Float, trackColumn: HudRect, sideColumn: HudRect, extra: List<HudRect> = emptyList()): Gestures =
         Gestures(HudRect(0f, top, width, stripTop), listOf(trackColumn, sideColumn) + extra)

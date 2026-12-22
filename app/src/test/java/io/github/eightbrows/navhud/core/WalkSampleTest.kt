@@ -17,7 +17,7 @@ import java.io.File
 import java.time.ZoneId
 
 /**
- * 20261121-D01: 歩行の記録（sample/walk の zip。git 管理外なので、なければスキップ）で、歩行のプリセットの HDG を確かめる。
+ * 歩行の記録（sample/walk の zip。git 管理外なので、なければスキップ）で、歩行のプリセットの HDG を確かめる。
  * 位置から求める向き（TRK）になる所があり、GPS の方位がそのまま使えるときは GPS のまま。自動車のプリセットでは TRK にならない。
  */
 class WalkSampleTest {

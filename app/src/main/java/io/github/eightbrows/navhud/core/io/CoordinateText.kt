@@ -2,7 +2,7 @@ package io.github.eightbrows.navhud.core.io
 
 data class LatLon(val lat: Double, val lon: Double)
 
-/** 座標の貼り付け（§7.3）。Google マップのピン座標 "34.69370, 135.50230" 形式だけを読む。 */
+/** 座標の貼り付け。Google マップのピン座標 "34.69370, 135.50230" 形式だけを読む。 */
 object CoordinateText {
 
     private val PATTERN = Regex("""([+-]?\d+(?:\.\d+)?)\s*,\s*([+-]?\d+(?:\.\d+)?)""")

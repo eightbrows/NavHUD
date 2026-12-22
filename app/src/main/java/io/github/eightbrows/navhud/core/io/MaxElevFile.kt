@@ -4,14 +4,14 @@ import java.util.zip.DataFormatException
 import java.util.zip.Inflater
 import kotlin.math.floor
 
-/** 緯度・経度からその場所の最高標高を返すもの（地上高の計算に使う。20261025-D07）。 */
+/** 緯度・経度からその場所の最高標高を返すもの（地上高の計算に使う）。 */
 fun interface TerrainLookup {
     /** 最高標高 [m]。範囲外・不明（unknown）は null。海などデータのない所は 0 */
     fun maxElevationM(lat: Double, lon: Double): Int?
 }
 
 /**
- * 最高標高のファイル（assets/maxelev.bin。tools/build_maxelev.py で作る。20261025-D07）。
+ * 最高標高のファイル（assets/maxelev.bin。tools/build_maxelev.py で作る）。
  * 国土数値情報「標高・傾斜度5次メッシュ（G04-d）」の各 5 次メッシュ（約 250 m 四方）の最高標高。
  *
  * 形（リトルエンディアン）: ヘッダ 10 バイト（"MXEL"・版 u16 = 1・ブロック数 N u16・刻み STEP u16 [m]）、

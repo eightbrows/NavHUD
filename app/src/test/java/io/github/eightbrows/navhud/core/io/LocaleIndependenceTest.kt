@@ -10,7 +10,7 @@ import java.time.ZoneId
 import java.util.Locale
 
 /**
- * 端末の言語で書き方が変わらないこと（§6.11）: 小数点は「.」、数字は 0-9、時刻は HH:MM:SS。
+ * 端末の言語で書き方が変わらないこと: 小数点は「.」、数字は 0-9、時刻は HH:MM:SS。
  * WP の CSV は、どの言語の端末で書き出しても同じ中身になり、同じように読める。
  */
 class LocaleIndependenceTest {

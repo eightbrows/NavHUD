@@ -27,7 +27,7 @@ import java.time.ZoneId
 import kotlin.math.roundToInt
 
 /**
- * 20261209-D03: 予測の距離環の 10 本の枠・画面に 1 本残す環（時間は自動・ヒステリシス）・次の WP の環・文字が重なるときに省く。
+ * 予測の距離環の 10 本の枠・画面に 1 本残す環（時間は自動・ヒステリシス）・次の WP の環・文字が重なるときに省く。
  */
 class PredictKeepWpRingTest {
 
@@ -35,7 +35,7 @@ class PredictKeepWpRingTest {
     private val rect = HudRect(0f, 0f, 720f, 1280f)
 
     private fun engine(mode: TravelMode = TravelMode.CAR, display: DisplayMode = DisplayMode.ARC, f: (PresetValues) -> PresetValues = { it }): NavEngine =
-        // 20261216-D10 までの初期値（自動車 30・60・120 分・1 本残す環 ON）で確かめる（D11 に実機の設定を初期値にした）
+        // 前の初期値（自動車 30・60・120 分・1 本残す環 ON）で確かめる
         NavEngine(TestSettings.BEFORE_D11.copy(displayMode = display).selectTravelMode(mode).editPreset { f(it.copy(predictRings = true)) }, zone, SourceKind.REPLAY)
 
     /** 東へ v [m/s] で n 秒 */
@@ -97,7 +97,7 @@ class PredictKeepWpRingTest {
 
     @Test
     fun keepRingLimitInArcAndNorthUp() {
-        // 20261209-D04 から長い方向の縁まで: ARC は自機から地図の枠の上の縁まで、North Up は自機から上下の縁まで（枠の高さの半分）
+        // 長い方向の縁まで: ARC は自機から地図の枠の上の縁まで、North Up は自機から上下の縁まで（枠の高さの半分）
         val vp = HudViewport(rect, HudMetrics())
         val arc = NavSettings(displayMode = DisplayMode.ARC)
         val nup = NavSettings(displayMode = DisplayMode.NORTH_UP)
@@ -142,7 +142,7 @@ class PredictKeepWpRingTest {
         assertNull(goEast(engine { it.copy(autoRange = false, initialRangeKm = 20.0, predictKeepRing = false) }, 30, 15.0).predictRings!!.keep)
         // 全体が OFF なら何も出さない
         assertNull(goEast(engine { it.copy(predictRings = false) }, 30, 15.0).predictRings)
-        // North Up（画面が分かる）: 収まる半径は上下の縁まで（20261209-D04。前は左右の縁まで）
+        // North Up（画面が分かる）: 収まる半径は上下の縁まで
         val en = engine(display = DisplayMode.NORTH_UP) { it.copy(autoRange = false, initialRangeKm = 20.0) }
         val vp = HudViewport(rect, HudMetrics())
         en.setViewport(vp)
@@ -182,7 +182,7 @@ class PredictKeepWpRingTest {
             e.setWaypoints(listOf(Waypoint("A", TestGeo.lat(0.0), TestGeo.lon(3000.0))))
             return goEast(e, 30, 15.0)
         }
-        // 20261211-D02: 次の WP の環は WP の環（WpRingTest）に移した。予測の距離環の中に WP の色の環はない（自機中心にしても）
+        // 次の WP の環は WP の環（WpRingTest）に移した。予測の距離環の中に WP の色の環はない（自機中心にしても）
         val st = run { it.copy(predictRings = true, wpRing = WpRingMode.OWN) }
         assertTrue(HudSceneBuilder.build(st, rect).predictRings.none { it.kind != PredictRingKind.SET && it.kind != PredictRingKind.KEEP })
         // 次の WP の文字のいちばん上の行の分（WP の ETA の残り時間。四捨五入）は、環の設定によらず出る
@@ -215,7 +215,7 @@ class PredictKeepWpRingTest {
 
     @Test
     fun tenSlotsAndSaving() {
-        // 前の並び（20261216-D11 まで）の保存: 保存してある枠と、前の並びの初期値で 10 本を組み立て、ON の分を新しい初期値の 10 本に移す（20261218-D01）
+        // 前の並びの保存: 保存してある枠と、前の並びの初期値で 10 本を組み立て、ON の分を新しい初期値の 10 本に移す
         val old = mapOf(
             SettingsCodec.KEY_FORMAT to SettingsCodec.FORMAT,
             "car.predictRings" to "true", "car.predictRing4On" to "true", "car.predictRing5Min" to "600",
@@ -227,7 +227,7 @@ class PredictKeepWpRingTest {
             listOf(1 to false, 2 to false, 3 to false, 5 to true, 10 to true, 15 to false, 20 to false, 30 to false, 40 to false, 240 to true),
             car.predictRingSlots.map { it.min to it.on },
         )
-        // 自動車の初期値: 1 本残す環 ON（20261217-D01 に戻した）・WP の環 中点中心
+        // 自動車の初期値: 1 本残す環 ON・WP の環 中点中心
         assertTrue(car.predictKeepRing)
         assertEquals(WpRingMode.MID, car.wpRing)
         // 1 本残す（初期値 ON）・WP の環（初期値 中点中心）・6〜10 本目を変えると保存する。変えた所は 1 つずつ

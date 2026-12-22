@@ -3,7 +3,7 @@ package io.github.eightbrows.navhud.core.view
 import io.github.eightbrows.navhud.core.Tuning
 
 /**
- * ピンチ（§6.12）: 2本指の開き具合から、縮尺の段をいくつ変えるかを決める。
+ * ピンチ: 2本指の開き具合から、縮尺の段をいくつ変えるかを決める。
  * - 最初の開き具合を基準にする。基準の zoomInRatio 倍以上に開いたら1段詳細へ（距離のレンジを小さく）、
  *   zoomOutRatio 倍以下に閉じたら1段広域へ。1段変えるたびに、基準をその倍率の所に取り直す。
  * - 一度に大きく動いたら、越えた分だけ段を返す（1.25 倍ずつなら、1.6 倍で2段）。

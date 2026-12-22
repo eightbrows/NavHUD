@@ -8,9 +8,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 20261211-D02: 高度のテープの地表面は茶色の半透明の塗り（前は斜線）。色は地表面の線と同じ茶色、海面の塗りは青のまま。
- * 20261212-D07: 濃さは設定「塗りの濃さ」（共通の値。ボタンの不透明度と同じ並び・初期値 100% は不透明）。
- * 20261212-D08: % がそのまま不透明度（茶も青も。50% は半分）
+ * 高度のテープの地表面は茶色の半透明の塗り。色は地表面の線と同じ茶色、海面の塗りは青のまま。
+ * 濃さは設定「塗りの濃さ」（共通の値。ボタンの不透明度と同じ並び・初期値 100% は不透明）。
+ * % がそのまま不透明度（茶も青も。50% は半分）
  */
 class AltGroundFillColorTest {
     @Test
@@ -34,7 +34,7 @@ class AltGroundFillColorTest {
         assertEquals(100, NavSettings().altFillPct)
         assertEquals(1f, HudColors.altGroundFill(NavSettings().altFillPct).alpha, 0f)
         assertEquals(1f, HudColors.altSeaFill(100).alpha, 0f)
-        // 20261212-D08: % がそのまま不透明度。茶も青も同じ（色の不透明度は 8 ビットに丸まる）
+        // % がそのまま不透明度。茶も青も同じ（色の不透明度は 8 ビットに丸まる）
         for (pct in AltFill.CHOICES_PCT) {
             assertEquals(pct / 100f, AltFill.alpha(pct), 0f)
             assertEquals(HudColors.AltGround.copy(alpha = pct / 100f), HudColors.altGroundFill(pct))
