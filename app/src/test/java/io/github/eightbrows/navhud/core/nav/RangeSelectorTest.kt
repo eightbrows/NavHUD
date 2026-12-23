@@ -80,27 +80,27 @@ class RangeSelectorTest {
 
     @Test
     fun narrowsOneStepAfterTheWait() {
-        // 100m 先: 1km の段から、1つ詳細側の段（500m）で 1.25 倍遠く（125m）でも収まる状態が 5 秒続いたら1段詳細にする
+        // 101m 先: 1km の段から、1つ詳細側の段（500m）に収まる状態が 2 秒（初期値）続いたら1段詳細にする
         val r = selector(1.0)
-        assertEquals(1_000.0, r.update(probe(100.0), 0), 0.0)
-        assertEquals(1_000.0, r.update(probe(100.0), 4_999), 0.0)
-        assertEquals(500.0, r.update(probe(100.0), 5_000), 0.0)
-        // 次の1段も、また 5 秒待つ
-        assertEquals(500.0, r.update(probe(100.0), 5_001), 0.0)
-        assertEquals(500.0, r.update(probe(100.0), 10_000), 0.0)
-        assertEquals(200.0, r.update(probe(100.0), 10_001), 0.0)
-        // 100m の段では 125m が収まらないので、200m の段で止まる
-        assertEquals(200.0, r.update(probe(100.0), 60_000), 0.0)
+        assertEquals(1_000.0, r.update(probe(101.0), 0), 0.0)
+        assertEquals(1_000.0, r.update(probe(101.0), 1_999), 0.0)
+        assertEquals(500.0, r.update(probe(101.0), 2_000), 0.0)
+        // 次の1段も、また 2 秒待つ
+        assertEquals(500.0, r.update(probe(101.0), 2_001), 0.0)
+        assertEquals(500.0, r.update(probe(101.0), 4_000), 0.0)
+        assertEquals(200.0, r.update(probe(101.0), 4_001), 0.0)
+        // 100m の段には収まらないので、200m の段で止まる
+        assertEquals(200.0, r.update(probe(101.0), 60_000), 0.0)
     }
 
     @Test
-    fun zoomInNeedsTheMargin() {
-        // 1km の段で 450m 先: 500m の段に 1.25 倍（562.5m）は収まらないので詳細にしない
+    fun zoomInNeedsOnlyToFitTheNextStep() {
+        // 1km の段で 501m 先: 500m の段に収まらないので詳細にしない
         val r = selector(1.0)
-        for (t in 0..30L) assertEquals(1_000.0, r.update(probe(450.0), t * 1_000), 0.0)
-        // 390m（× 1.25 = 487.5m）なら詳細にする
-        r.update(probe(390.0), 40_000)
-        assertEquals(500.0, r.update(probe(390.0), 45_000), 0.0)
+        for (t in 0..30L) assertEquals(1_000.0, r.update(probe(501.0), t * 1_000), 0.0)
+        // 500m ちょうど（枠のすぐ内）なら、余裕を見ずに詳細にする
+        r.update(probe(500.0), 40_000)
+        assertEquals(500.0, r.update(probe(500.0), 42_000), 0.0)
     }
 
     @Test
@@ -204,8 +204,8 @@ class RangeSelectorTest {
     @Test
     fun zoomInDistanceRatioDecidesWhenToStartNarrowing() {
         // 1km の段（今の R1 は 500m）で次の WP に近づいていく（1 秒に 10m）。
-        // 画面は ARC の前方のように「段の 2 倍」まで収まるものとする（500m の段に 1.25 倍で収まるのは 800m 以内）
-        // 倍率 1.3（既定）: 650m 以内で詳細へ切り替え始め、5 秒続いたら詳細にする。倍率 1.0: 今の1つ目の円（500m）に入ってから
+        // 画面は ARC の前方のように「段の 2 倍」まで収まるものとする（500m の段に収まるのは 1000m 以内）
+        // 倍率 1.3（既定）: 650m 以内で詳細へ切り替え始め、2 秒続いたら詳細にする。倍率 1.0: 今の1つ目の円（500m）に入ってから
         fun wide(d: Double) = object : RangeProbe {
             override fun fits(rangeM: Double, spread: Double) = d * spread <= rangeM * 2
             override val distanceM = d
@@ -213,29 +213,29 @@ class RangeSelectorTest {
         fun firstNarrowAt(ratio: Double): Long {
             val r = selector(1.0).apply { zoomInDistRatio = ratio }
             for (t in 0..100L) {
-                val d = 1_000.0 - t * 10
+                val d = 1_200.0 - t * 10
                 if (r.update(wide(d), t * 1_000) < 1_000.0) return t
             }
             return -1
         }
-        // 1.3: 35 秒目に 650m 以内 → 40 秒目に 500m の段（WP は今の1つ目の円の外、600m）
-        assertEquals(40L, firstNarrowAt(1.3))
-        // 1.0: 50 秒目に 500m 以内 → 55 秒目
-        assertEquals(55L, firstNarrowAt(1.0))
-        // 3.0: 1500m 以内なので距離では止めない。1.25 倍の余裕で決まる（800m 以内 = 20 秒目 → 25 秒目）
-        assertEquals(25L, firstNarrowAt(3.0))
+        // 1.3: 55 秒目に 650m 以内 → 57 秒目に 500m の段（WP は今の1つ目の円の外、630m）
+        assertEquals(57L, firstNarrowAt(1.3))
+        // 1.0: 70 秒目に 500m 以内 → 72 秒目
+        assertEquals(72L, firstNarrowAt(1.0))
+        // 3.0: 1500m 以内なので距離では止めない。枠に収まるかで決まる（1000m 以内 = 20 秒目 → 22 秒目）
+        assertEquals(22L, firstNarrowAt(3.0))
     }
 
     @Test
     fun zoomInWaitIsCancelledWhenConditionBreaks() {
         val r = selector(1.0)
         r.update(probe(100.0), 0)
-        r.update(probe(100.0), 4_000)
-        // 一度でも条件が崩れたら（1つ詳細側の段に余裕をもって収まらない）、待ちはやり直し
-        r.update(probe(450.0), 4_500)
-        assertEquals(1_000.0, r.update(probe(100.0), 5_000), 0.0)
-        assertEquals(1_000.0, r.update(probe(100.0), 9_999), 0.0)
-        assertEquals(500.0, r.update(probe(100.0), 10_000), 0.0)
+        r.update(probe(100.0), 1_000)
+        // 一度でも条件が崩れたら（1つ詳細側の段に収まらない）、待ちはやり直し
+        r.update(probe(550.0), 1_500)
+        assertEquals(1_000.0, r.update(probe(100.0), 2_000), 0.0)
+        assertEquals(1_000.0, r.update(probe(100.0), 3_999), 0.0)
+        assertEquals(500.0, r.update(probe(100.0), 4_000), 0.0)
     }
 
     @Test
@@ -244,7 +244,7 @@ class RangeSelectorTest {
         r.update(probe(100.0), 100_000)
         // リプレイの巻き戻しなどで時刻が戻っても、すぐには詳細にしない
         assertEquals(1_000.0, r.update(probe(100.0), 1_000), 0.0)
-        assertEquals(500.0, r.update(probe(100.0), 6_000), 0.0)
+        assertEquals(500.0, r.update(probe(100.0), 3_000), 0.0)
     }
 
     @Test
@@ -274,11 +274,23 @@ class RangeSelectorTest {
     }
 
     @Test
+    fun leavingTheFrameJustAfterNarrowingDoesNotWiden() {
+        // 枠のすぐ内（100m の段に 100m 先）で詳細にした直後に、枠のすぐ外へ出たり戻ったりしても、縮尺は動かない
+        val r = selector(0.2)
+        assertEquals(200.0, r.update(keyed(100.0, 100.0), 0), 0.0)
+        assertEquals(200.0, r.update(keyed(100.0, 100.0), 1_999), 0.0)
+        assertEquals(100.0, r.update(keyed(100.0, 100.0), 2_000), 0.0)
+        for (t in 0..60L) assertEquals("t=$t", 100.0, r.update(keyed(100.0, if (t % 4 < 2) 101.0 else 99.0), 2_200 + t * 1_000), 0.0)
+        // 詳細にしていない WP（次の WP が変わった）なら、枠の外はすぐ広域にする
+        assertEquals(200.0, r.update(keyed(101.0, 101.0, key = "B"), 70_000), 0.0)
+    }
+
+    @Test
     fun afterNarrowingItDoesNotWidenUntilTheWaypointIsReached() {
-        // 200m の段（R1 100m）で、80m 先の WP が1つ詳細側の段に余裕をもって収まる → 5 秒で 100m の段（R1 50m）まで詳細にする
+        // 200m の段（R1 100m）で、80m 先の WP が1つ詳細側の段に収まる → 2 秒で 100m の段（R1 50m）まで詳細にする
         val r = selector(0.2)
         assertEquals(200.0, r.update(keyed(80.0, 80.0), 0), 0.0)
-        assertEquals(100.0, r.update(keyed(80.0, 80.0), 5_000), 0.0)
+        assertEquals(100.0, r.update(keyed(80.0, 80.0), 2_000), 0.0)
         // カーブで WP が正面から外れ、100m の段の枠に収まらなくなった（200m の段なら収まる）。
         // 一度詳細にした WP なので、到達するまで広域にしない（62m・140m・162m）
         assertEquals(100.0, r.update(keyed(62.0, 150.0), 6_000), 0.0)
@@ -302,15 +314,16 @@ class RangeSelectorTest {
         // 130m なら、待機時間のあと 1段詳細にする。枠の外でも、そのあと広域に戻さない（次の 65m より外では、さらに詳細にもしない）
         val r = selector(0.5)
         assertEquals(500.0, r.update(keyed(130.0, 300.0), 0), 0.0)
-        assertEquals(500.0, r.update(keyed(130.0, 300.0), 4_999), 0.0)
-        assertEquals(200.0, r.update(keyed(130.0, 300.0), 5_000), 0.0)
-        for (t in 6..60L) assertEquals(200.0, r.update(keyed(130.0, 300.0), t * 1_000), 0.0)
+        assertEquals(500.0, r.update(keyed(130.0, 300.0), 1_999), 0.0)
+        assertEquals(200.0, r.update(keyed(130.0, 300.0), 2_000), 0.0)
+        for (t in 3..60L) assertEquals(200.0, r.update(keyed(130.0, 300.0), t * 1_000), 0.0)
         // 待っている間に 130m より離れたら、待ち直す
         val w = selector(0.5)
         w.update(keyed(129.0, 300.0), 0)
-        w.update(keyed(131.0, 300.0), 3_000)
-        assertEquals(500.0, w.update(keyed(129.0, 300.0), 6_000), 0.0)
-        assertEquals(200.0, w.update(keyed(129.0, 300.0), 11_000), 0.0)
+        w.update(keyed(131.0, 300.0), 1_000)
+        assertEquals(500.0, w.update(keyed(129.0, 300.0), 2_000), 0.0)
+        assertEquals(500.0, w.update(keyed(129.0, 300.0), 3_999), 0.0)
+        assertEquals(200.0, w.update(keyed(129.0, 300.0), 4_000), 0.0)
         // 距離が分からなければ、近さでは詳細にしない
         val u = selector(0.5)
         for (t in 0..60L) assertEquals(500.0, u.update(object : RangeProbe { override fun fits(rangeM: Double, spread: Double) = 300.0 * spread <= rangeM }, t * 1_000), 0.0)

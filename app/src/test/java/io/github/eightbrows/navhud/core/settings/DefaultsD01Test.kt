@@ -55,10 +55,10 @@ class DefaultsD01Test {
         assertEquals(listOf(20, 20, 200), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.altTape.minSpanM })
         assertEquals(listOf(30, 30, 30), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.altTape.autoSec })
         assertEquals(listOf(20, 20, 200), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.altTape.spanM })
-        // 縮尺: 起動時 R1 250 m / 100 m / 2.5 km、自動縮尺の広域の上限 R1 250 m / 100 m / 2.5 km、待機 5 秒、WP を過ぎてから 10 秒
+        // 縮尺: 起動時 R1 250 m / 100 m / 2.5 km、自動縮尺の広域の上限 R1 250 m / 100 m / 2.5 km、待機 2 秒、WP を過ぎてから 10 秒
         assertEquals(listOf(0.5, 0.2, 5.0), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.initialRangeKm })
         assertEquals(listOf(0.5, 0.2, 5.0), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.autoMaxRangeKm })
-        assertEquals(listOf(5, 5, 5), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.autoRangeZoomInDelaySec })
+        assertEquals(listOf(2, 2, 2), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.autoRangeZoomInDelaySec })
         assertEquals(listOf(10, 10, 10), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.autoHoldAfterWpSec })
         // 速いときに自動縮尺の広域の上限を広域側にする: 60 / 15 / 150 km/h、1 段、広げるまで 20 秒、戻すまで 10 秒
         assertEquals(listOf(60, 15, 150), listOf(PresetValues.CAR, PresetValues.WALK, PresetValues.AIR).map { it.autoWidenKmh })
@@ -71,6 +71,17 @@ class DefaultsD01Test {
         for (v in listOf(5, 15, 60, 150, 300)) assertTrue("$v", v in NavSettings.AUTO_WIDEN_KMH_CHOICES)
         assertEquals(NavSettings.AUTO_WIDEN_KMH_CHOICES.sorted(), NavSettings.AUTO_WIDEN_KMH_CHOICES)
         assertEquals(5..60, NavSettings.AUTO_WIDEN_SEC_RANGE)
+    }
+
+    @Test
+    fun theZoomInWaitFollowsTheDefaultUnlessChanged() {
+        // 変えていない保存は新しい初期値（2 秒）。変えてある保存は、前の初期値と同じ 5 秒でも、そのまま読む
+        val s = SettingsCodec.decode(mapOf("settingsFormat" to "2", "custom1.base" to "AIR", "walk.autoRangeZoomInDelaySec" to "5", "custom2.base" to "CAR", "custom2.autoRangeZoomInDelaySec" to "10"))
+        assertEquals(listOf(2, 5, 2, 2, 10, 2), TravelMode.entries.map { s.presetOf(it).autoRangeZoomInDelaySec })
+        val enc = SettingsCodec.encode(s)
+        assertEquals("5", enc["walk.autoRangeZoomInDelaySec"])
+        assertFalse("car.autoRangeZoomInDelaySec" in enc)
+        assertEquals(s, SettingsCodec.decode(enc))
     }
 
     @Test

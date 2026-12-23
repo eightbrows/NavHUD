@@ -18,7 +18,7 @@ import io.github.eightbrows.navhud.core.settings.editPreset
 object TestSettings {
     /**
      * 20261010-D02 までの初期値のうち、縮尺に関わるもの（使う段 100m〜20km、起動時 1km、AUTO の広域の限度 1km の段、
-     * ARC の自機の位置 高め、HUD に描く WP の数 15）。表示モードは ARC。
+     * ARC の自機の位置 高め、HUD に描く WP の数 15、詳細に切り替える待機 5 秒）。表示モードは ARC。
      * 今の初期値によらず、AUTO 縮尺の計算の決まりを、前と同じ値で確かめるために使う。
      */
     val BEFORE_D03 = NavSettings(
@@ -29,6 +29,7 @@ object TestSettings {
         rangeStepsKm = listOf(0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0),
         initialRangeKm = 1.0,
         autoMaxRangeKm = 1.0,
+        autoRangeZoomInDelaySec = 5,
     ) }
 
     /** 20261024-D09 までの背景地図の項目の初期値（高速道路・国道は「〜100k」、ほかは OFF） */
@@ -60,6 +61,7 @@ object TestSettings {
         rangeStepsKm = listOf(0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0),
         mapItems = MAP_ITEMS_BEFORE_1025_D01,
         landmarks = LANDMARKS_BEFORE_1025_D01,
+        autoRangeZoomInDelaySec = 5,
     ) }
     /** 20261216-D10 までの自動車の高度の表示（全体 OFF・部品は ON・目盛り 自動・最小の幅 50 m・手動の幅 100 m） */
     val ALT_TAPE_CAR_BEFORE_D11 = AltTapeConfig(minSpanM = 50, spanM = 100)
@@ -88,6 +90,7 @@ object TestSettings {
         mapItems = MAP_ITEMS_BEFORE_D11,
         // 速いときに広域の上限を広域側にするは、前はなかったので OFF
         autoWiden = false,
+        autoRangeZoomInDelaySec = 5,
     )
     // 歩行・航空機は、そのころの値を全部書く
     val WALK_BEFORE_D11: PresetValues = PresetValues.WALK.copy(
@@ -100,6 +103,7 @@ object TestSettings {
         initialRangeKm = 0.5,
         autoMaxRangeKm = 0.5,
         autoWiden = false,
+        autoRangeZoomInDelaySec = 5,
     )
     val AIR_BEFORE_D11: PresetValues = PresetValues.AIR.copy(
         predictRings = false,

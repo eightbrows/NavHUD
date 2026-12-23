@@ -191,7 +191,7 @@ object Tuning {
     const val INITIAL_RANGE_KM = 0.5
 
     /** 自動縮尺で詳細に切り替える待機時間 [秒] の初期値（移動のプリセットの値） */
-    const val AUTO_RANGE_ZOOM_IN_DELAY_SEC = 5
+    const val AUTO_RANGE_ZOOM_IN_DELAY_SEC = 2
 
     const val AUTO_MIN_RANGE_KM = 0.1
     const val AUTO_MAX_RANGE_KM = 0.5
@@ -199,11 +199,14 @@ object Tuning {
     /** AUTO: 描画の枠の中に見えている隣り合う目標どうしの、画面上の最小の間隔 [dp]。これより近くなる段は使わない */
     const val AUTO_WP_MIN_SEP_DP = 40f
 
-    /** AUTO: 1段詳細にするのは、次の WP を自機から 1 / これ 倍遠くに置いても1つ詳細側の段の枠に収まるとき（詳細にした直後に広域に戻さないための余裕） */
-    const val AUTO_ZOOM_IN_FIT_RATIO = 0.8
+    /**
+     * AUTO: 1段詳細にするのは、次の WP を自機から 1 / これ 倍遠くに置いても1つ詳細側の段の枠に収まるとき。1.0 は余裕を見ない
+     * （詳細にした直後に枠の外へ出ても、その WP から離れるまで広域に戻さないので、縮尺は揺れない）
+     */
+    const val AUTO_ZOOM_IN_FIT_RATIO = 1.0
 
     /**
-     * AUTO: 次の WP までの距離が「1つ詳細側の段の R1 × これ」以下なら、余裕をもって枠に収まらなくても 1段詳細にしてよい（R1 100m へは 130m 以下）。
+     * AUTO: 次の WP までの距離が「1つ詳細側の段の R1 × これ」以下なら、枠に収まらなくても 1段詳細にしてよい（R1 100m へは 130m 以下）。
      * 自機が中央の North Up は、収まる距離が ARC より短いので
      */
     const val AUTO_ZOOM_IN_NEAR_RATIO = 1.3
@@ -306,8 +309,8 @@ object Tuning {
     const val AIR_INITIAL_RANGE_KM = 5.0
     const val AIR_AUTO_MIN_RANGE_KM = 0.5
     const val AIR_AUTO_MAX_RANGE_KM = 5.0
-    /** 自動縮尺: 詳細に切り替える待機時間 [秒]・WP を過ぎてから縮尺を保つ時間 [秒]（自動車と同じ 5 秒・10 秒） */
-    const val AIR_AUTO_RANGE_ZOOM_IN_DELAY_SEC = 5
+    /** 自動縮尺: 詳細に切り替える待機時間 [秒]・WP を過ぎてから縮尺を保つ時間 [秒]（自動車と同じ 2 秒・10 秒） */
+    const val AIR_AUTO_RANGE_ZOOM_IN_DELAY_SEC = 2
     const val AIR_AUTO_HOLD_AFTER_WP_SEC = 10
 
     /** 歩行の縮尺: 起動時 R1 100 m・自動縮尺の広域の上限 R1 100 m */
@@ -365,8 +368,8 @@ object Tuning {
     const val HUD_LABEL_CHAR_WIDTH_DP = 7f
     /** 上の2つ（1行の高さ・1文字の幅）を測った文字の大きさ [sp] */
     const val HUD_TEXT_METRICS_SP = 11f
-    /** AUTO 縮尺: 矢印の枠から、さらにこれだけ内側に収める */
-    const val HUD_FIT_MARGIN_DP = 16f
+    /** AUTO 縮尺: 縁の余白（HUD_EDGE_INSET_DP）から、さらにこれだけ内側に収める。0 は縁の余白だけ */
+    const val HUD_FIT_MARGIN_DP = 0f
     /** 自機の記号の大きさの目安（半幅・半高） */
     const val HUD_OWN_SHIP_CLEAR_DP = 16f
     /** WP の印の中心から、いちばん近い行（名前）の中心まで（WP の文字の大きさに合わせる） */

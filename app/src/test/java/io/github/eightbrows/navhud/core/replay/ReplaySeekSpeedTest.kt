@@ -140,7 +140,7 @@ class ReplaySeekSpeedTest {
         val e = NavEngine(NavSettings().editPreset { it.copy(initialRangeKm = 10.0, autoMaxRangeKm = 10.0) }, sourceKind = SourceKind.REPLAY)
         e.setWaypoints(wps)
         e.onFix(track[0], track[0].timeMs)
-        assertEquals(10_000.0, e.state.rangeM, 0.0) // 詳細にする方向は 5 秒待つ
+        assertEquals(10_000.0, e.state.rangeM, 0.0) // 詳細にする方向は待つ
         // シークしたら、時計が進まなくても（一時停止中）すぐ決め直す
         e.seekReset(toStart = true)
         assertEquals(1_000.0, e.onFix(track[0], track[0].timeMs).rangeM, 0.0)

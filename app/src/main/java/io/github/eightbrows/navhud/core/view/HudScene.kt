@@ -271,7 +271,7 @@ data class HudMetrics(
     val arrowLabelLine: Float = Tuning.HUD_ARROW_LABEL_LINE_DP,
     /** 矢印の文字の1文字の幅の目安（等幅 11sp） */
     val labelCharWidth: Float = Tuning.HUD_LABEL_CHAR_WIDTH_DP,
-    /** AUTO 縮尺: 次の WP を、矢印の枠からさらにこれだけ内側に収める（名前の文字の分） */
+    /** AUTO 縮尺: 次の WP を、縁の余白（edgeInset）からさらにこれだけ内側に収める */
     val fitMargin: Float = Tuning.HUD_FIT_MARGIN_DP,
     /** 自機の記号の大きさの目安（半幅・半高）。WP の名前・矢印の文字はここを避ける */
     val ownShipClear: Float = Tuning.HUD_OWN_SHIP_CLEAR_DP,

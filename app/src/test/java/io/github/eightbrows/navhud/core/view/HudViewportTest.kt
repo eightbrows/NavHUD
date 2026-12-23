@@ -41,7 +41,7 @@ class HudViewportTest {
     private val arcHigh = arc.copy(ownshipPosition = OwnshipPosition.HIGH)
     private val northUp = NavSettings(displayMode = DisplayMode.NORTH_UP, ownshipPosition = OwnshipPosition.STANDARD)
 
-    // 余白は 22 + 16 dp = 64.6 px。収まる範囲: x 64.6..655.4、y 275.6..1174.4（操作列の高さの範囲でも同じ）
+    // 余白は 22 dp = 37.4 px。収まる範囲: x 37.4..682.6、y 248.4..1201.6（操作列の高さの範囲でも同じ）
     // ARC（標準）: 自機は画面の横中央、WP 列の上端から 24dp。LIVE (360, 994.2)、REPLAY (360, 933.2)。1 m = 360 / 縮尺 px
     private fun auto(target: EN, headingDeg: Double?, s: NavSettings, vp: HudViewport = viewport): Double =
         RangeAuto.desired(stepsM) { vp.fits(it, target, headingDeg, s) }!!
@@ -52,22 +52,22 @@ class HudViewportTest {
 
     @Test
     fun arcAhead() {
-        // 前方 1.9km: 上まで 718.6 px（LIVE）→ 1km の段（684 px）に収まる。REPLAY は 657.6 px → 2km
-        assertEquals(1_000.0, auto(EN(0.0, 1_900.0), 0.0, arc), 0.0)
-        assertEquals(2_000.0, auto(EN(0.0, 1_900.0), 0.0, arc, replayViewport), 0.0)
-        assertEquals(5_000.0, RangeAuto.desired(stepsM, 1_900.0, null)!!, 0.0)
-        // 機首方位で回る: 東を向いて東 1.9km も前方
-        assertEquals(1_000.0, auto(EN(1_900.0, 0.0), 90.0, arc), 0.0)
+        // 前方 2km: 上まで 745.8 px（LIVE）→ 1km の段（720 px）に収まる。REPLAY は 684.8 px → 2km
+        assertEquals(1_000.0, auto(EN(0.0, 2_000.0), 0.0, arc), 0.0)
+        assertEquals(2_000.0, auto(EN(0.0, 2_000.0), 0.0, arc, replayViewport), 0.0)
+        assertEquals(5_000.0, RangeAuto.desired(stepsM, 2_000.0, null)!!, 0.0)
+        // 機首方位で回る: 東を向いて東 2km も前方
+        assertEquals(1_000.0, auto(EN(2_000.0, 0.0), 90.0, arc), 0.0)
     }
 
     @Test
     fun arcBehindUsesTheSpaceUnderTheBottomOverlays() {
-        // 真後ろ 1km: 下は描画の枠の下端まで使う。自機の下に 180.2 px（LIVE）/ 241.2 px（REPLAY）→ 2km（180 px）
+        // 真後ろ 1km: 下は描画の枠の下端まで使う。自機の下に 207.4 px（LIVE）/ 268.4 px（REPLAY）→ 2km（180 px）
         assertEquals(2_000.0, auto(EN(0.0, -1_000.0), 0.0, arc), 0.0)
         assertEquals(2_000.0, auto(EN(0.0, -1_000.0), 0.0, arc, replayViewport), 0.0)
-        // 自機の位置「高め」（84dp）でも自機の下は 282.2 px / 343.2 px で、1km の段（360 px）には足りない → 2km
+        // 自機の位置「高め」（84dp）なら自機の下は 309.4 px / 370.4 px で、1km の段（360 px）は REPLAY だけ入る
         assertEquals(2_000.0, auto(EN(0.0, -1_000.0), 0.0, arcHigh), 0.0)
-        assertEquals(2_000.0, auto(EN(0.0, -1_000.0), 0.0, arcHigh, replayViewport), 0.0)
+        assertEquals(1_000.0, auto(EN(0.0, -1_000.0), 0.0, arcHigh, replayViewport), 0.0)
     }
 
     @Test
@@ -77,17 +77,17 @@ class HudViewportTest {
         assertEquals(5_000.0, auto(at(126.0, 4_190.0), 0.0, arc), 0.0)
         assertEquals(5_000.0, auto(at(126.0, 4_190.0), 0.0, arc, replayViewport), 0.0)
         // ほぼ真後ろ（右回り 166°、REPLAY 0:01 の展望台）4.19km: 5km の段では自機の 292.7 px 下で、下の余裕
-        // （180.2 / 241.2 px）に入らない → 10km
+        // （207.4 / 268.4 px）に入らない → 10km
         assertEquals(10_000.0, auto(at(166.0, 4_190.0), 0.0, arc), 0.0)
         assertEquals(10_000.0, auto(at(166.0, 4_190.0), 0.0, arc, replayViewport), 0.0)
-        // 「高め」なら自機の下は 282.2 px（LIVE）/ 343.2 px（REPLAY）→ REPLAY は 5km
-        assertEquals(10_000.0, auto(at(166.0, 4_190.0), 0.0, arcHigh), 0.0)
+        // 「高め」なら自機の下は 309.4 px（LIVE）/ 370.4 px（REPLAY）→ どちらも 5km
+        assertEquals(5_000.0, auto(at(166.0, 4_190.0), 0.0, arcHigh), 0.0)
         assertEquals(5_000.0, auto(at(166.0, 4_190.0), 0.0, arcHigh, replayViewport), 0.0)
     }
 
     @Test
     fun arcSideIsBelowTheColumn() {
-        // 真横 800m: 左右とも 295.4 px → 1km（288 px）
+        // 真横 800m: 左右とも 322.6 px → 1km（288 px）
         assertEquals(1_000.0, auto(EN(800.0, 0.0), 0.0, arc), 0.0)
         assertEquals(1_000.0, auto(EN(-800.0, 0.0), 0.0, arc), 0.0)
         assertEquals(1_000.0, auto(EN(800.0, 0.0), 0.0, arc, replayViewport), 0.0)
@@ -105,12 +105,12 @@ class HudViewportTest {
     @Test
     fun northUpUsesTheSameFunction() {
         // North Up: 中心は (画面の横中央 360, 回避枠の縦中央 623)。方位サークルの半径 = min(360, 412) − 8dp = 346.4 px
-        // 北 3km: 上まで 347.4 px → 2km の段（519.6 px）は入らず 5km
+        // 北 3km: 上まで 374.6 px → 2km の段（519.6 px）は入らず 5km
         assertEquals(5_000.0, auto(EN(0.0, 3_000.0), 0.0, northUp), 0.0)
-        // 南 1km: 下まで 551.4 px → 1km（346.4 px）。500m の段（692.8 px）は入らない
+        // 南 1km: 下まで 578.6 px → 1km（346.4 px）。500m の段（692.8 px）は入らない
         assertEquals(1_000.0, auto(EN(0.0, -1_000.0), 0.0, northUp), 0.0)
         assertEquals(1_000.0, auto(EN(0.0, -1_000.0), 123.0, northUp), 0.0)
-        // 東 1km・西 1km: 左右とも 295.4 px（操作列の裏も使う）→ 2km の段（173.2 px）。1km の段（346.4 px）は入らない
+        // 東 1km・西 1km: 左右とも 322.6 px（操作列の裏も使う）→ 2km の段（173.2 px）。1km の段（346.4 px）は入らない
         assertEquals(2_000.0, auto(EN(1_000.0, 0.0), 0.0, northUp), 0.0)
         assertEquals(2_000.0, auto(EN(-1_000.0, 0.0), 0.0, northUp), 0.0)
         // REPLAY（中心 592.5、半径は同じ 346.4 px）も同じ段
@@ -120,8 +120,8 @@ class HudViewportTest {
     }
 
     @Test
-    fun fitsWithTheZoomInMargin() {
-        // 前方 1.9km は 1km の段で上へ 684 px（収まる範囲は 718.6 px）。1.25 倍遠く（855 px）にすると収まらない
+    fun spreadPutsTheTargetFarther() {
+        // 前方 1.9km は 1km の段で上へ 684 px（収まる範囲は 745.8 px）。1.25 倍遠く（855 px）にすると収まらない
         assertTrue(viewport.fits(1_000.0, EN(0.0, 1_900.0), 0.0, arc))
         assertFalse(viewport.fits(1_000.0, EN(0.0, 1_900.0), 0.0, arc, spread = 1.25))
         assertTrue(viewport.fits(2_000.0, EN(0.0, 1_900.0), 0.0, arc, spread = 1.25))
@@ -158,7 +158,7 @@ class HudViewportTest {
         // 遠い次の WP（ほぼ真後ろ 4.19km）: 広域の限度の 1km の段（R1 500m）で止まり、矢印で示す
         assertEquals(1_000.0, autoRange(30, at(166.0, 4_190.0)), 0.0)
         assertEquals(1_000.0, autoRange(30, at(166.0, 4_190.0), initialKm = 0.1), 0.0)
-        // 前方 1.9km: 1km の段に収まる。500m の段には 1.25 倍で収まらないので 1km の段のまま
+        // 前方 1.9km: 1km の段に収まる。500m の段には収まらないので 1km の段のまま
         assertEquals(1_000.0, autoRange(30, EN(0.0, 1_900.0)), 0.0)
         // 前方 140m: 1段ずつ、それぞれ 5 秒待って詳細にする（5 秒で 500m、11 秒で 200m の段）。100m の段へは、
         // 次の WP が 1.3 × 200m の段の R1（100m）= 130m 以内になるまで詳細にしない
@@ -191,15 +191,15 @@ class HudViewportTest {
         val metrics = HudMetrics().scaled(MeasuredScreen.DENSITY)
         val screens = listOf(MeasuredScreen.LIVE, MeasuredScreen.REPLAY).map { HudViewport(MeasuredScreen.RECT, metrics, it) }
         for (d in DisplayMode.entries) {
-            // 西 129m の WP: ARC では R1 100m に余裕をもって収まらない（余裕の分で 290 px。左は 284 px）が、130m 以内なので 5 秒で
-            // R1 100m にし、広域に戻さない。North Up では余裕をもって収まる（277 px）
+            // 左は 316 px（余白 22dp = 44 px）まで。R1 100m に収まるのは、ARC（1.8 px/m）が西 175.5m、North Up（1.72 px/m）が 183.7m まで
             val replay = screens[1]
             val s = NavSettings(displayMode = d)
-            assertEquals("$d", d == DisplayMode.NORTH_UP, replay.fits(200.0, EN(-129.0, 0.0), null, s, spread = 1.25))
-            val r = westRun(d, replay, 129.0)
-            assertEquals("$d", List(5) { 500.0 } + List(56) { 200.0 }, r)
-            // 135m なら R1 250m のまま（近さの条件も、余裕をもって収まる条件（ARC 126m・North Up 132m まで）も成り立たない）
-            assertEquals("$d", List(61) { 500.0 }, westRun(d, replay, 135.0))
+            val inside = if (d == DisplayMode.ARC) 175.0 else 183.0
+            assertTrue("$d", replay.fits(200.0, EN(-inside, 0.0), null, s))
+            assertFalse("$d", replay.fits(200.0, EN(-inside - 1.5, 0.0), null, s))
+            // すぐ内なら、待機の 2 秒で R1 100m にし、広域に戻さない。すぐ外なら R1 250m のまま
+            assertEquals("$d", List(2) { 500.0 } + List(59) { 200.0 }, westRun(d, replay, inside))
+            assertEquals("$d", List(61) { 500.0 }, westRun(d, replay, inside + 1.5))
             // 64m: R1 50m（詳細の限度）まで。LIVE の画面でも同じ
             for (vp in screens) {
                 val n = westRun(d, vp, 64.0)
@@ -213,6 +213,25 @@ class HudViewportTest {
         }
     }
 
+    @Test
+    fun leavingTheFrameJustAfterNarrowingKeepsTheRange() {
+        // 枠のすぐ内で R1 100m にした直後に、WP が枠の少し外へ出ても（自機が東へ 10m 動く）、広域に戻さない
+        val metrics = HudMetrics().scaled(MeasuredScreen.DENSITY)
+        for (d in DisplayMode.entries) for (insets in listOf(MeasuredScreen.LIVE, MeasuredScreen.REPLAY)) {
+            val vp = HudViewport(MeasuredScreen.RECT, metrics, insets)
+            val s = NavSettings(displayMode = d)
+            val e = NavEngine(s, sourceKind = SourceKind.LIVE)
+            e.setViewport(vp)
+            e.setWaypoints(listOf(Waypoint("W", TestGeo.LAT0, TestGeo.lon(-175.0))))
+            fun at(sec: Long, eastM: Double) = e.onFix(Fix(timeMs = sec * 1_000, lat = TestGeo.LAT0, lon = TestGeo.lon(eastM)), sec * 1_000).rangeM
+            assertEquals("$d", 500.0, at(0, 0.0), 0.0)
+            assertEquals("$d", 500.0, at(1, 0.0), 0.0)
+            assertEquals("$d", 200.0, at(2, 0.0), 0.0)
+            assertFalse("$d", vp.fits(200.0, EN(-185.0, 0.0), null, s))
+            for (t in 3..60L) assertEquals("$d t=$t", 200.0, at(t, 10.0), 0.0)
+        }
+    }
+
     /** 今の画面（MeasuredScreen）の点 (x, y) [px] に見える地図の点（機首 000） */
     private fun under(x: Float, y: Float, rangeM: Double, s: NavSettings, vp: HudViewport): EN {
         val p = HudSceneBuilder.projection(s, vp.rect, HudSceneBuilder.avoidFrame(vp.rect, vp.reserved), rangeM, 0.0, vp.metrics)
@@ -221,7 +240,7 @@ class HudViewportTest {
 
     @Test
     fun theFrameUsesTheSpaceBehindTheButtonColumns() {
-        // 今の画面: 720×1232、数値の下端 252、余白 38dp = 76 px → x 76..644、y 328..1156。
+        // 今の画面: 720×1232、数値の下端 252、余白 22dp = 44 px → x 44..676、y 296..1188。
         // 左の列（REPLAY）は x 16..136・y 252..1104、右の操作列は x 600..720・y 744..1104
         val metrics = HudMetrics().scaled(MeasuredScreen.DENSITY)
         for (d in DisplayMode.entries) for (insets in listOf(MeasuredScreen.LIVE, MeasuredScreen.REPLAY)) {
@@ -232,15 +251,15 @@ class HudViewportTest {
             assertTrue("$d", fits(100f, 700f))
             assertTrue("$d", fits(620f, 900f))
             // 左右の縁の余白は残る
-            assertTrue("$d", fits(77f, 700f))
-            assertFalse("$d", fits(75f, 700f))
-            assertTrue("$d", fits(643f, 900f))
-            assertFalse("$d", fits(645f, 900f))
+            assertTrue("$d", fits(45f, 700f))
+            assertFalse("$d", fits(43f, 700f))
+            assertTrue("$d", fits(675f, 900f))
+            assertFalse("$d", fits(677f, 900f))
             // 上（数値の下端から）と下（画面の下端から）
-            assertTrue("$d", fits(360f, 329f))
-            assertFalse("$d", fits(360f, 327f))
-            assertTrue("$d", fits(360f, 1155f))
-            assertFalse("$d", fits(360f, 1157f))
+            assertTrue("$d", fits(360f, 297f))
+            assertFalse("$d", fits(360f, 295f))
+            assertTrue("$d", fits(360f, 1187f))
+            assertFalse("$d", fits(360f, 1189f))
         }
     }
 
@@ -311,7 +330,7 @@ class HudViewportTest {
     @Test
     fun farWaypointGetsTheLargestStep() {
         // いちばん広域の段（200 km の段 = R1 100 km）
-        assertEquals(stepsM.last(), auto(EN(0.0, 200_000.0), 0.0, arc), 0.0)
+        assertEquals(stepsM.last(), auto(EN(0.0, 250_000.0), 0.0, arc), 0.0)
         assertEquals(stepsM.last(), auto(EN(0.0, -200_000.0), 0.0, northUp), 0.0)
     }
 
@@ -344,11 +363,11 @@ class HudViewportTest {
         // 画面が分からないうちは距離で判定（1.9km は 2km の段の 0.9 倍を超える）: 1段ずつ広域にして 5km
         assertEquals(2_000.0, e.onFix(Fix(timeMs = 0, lat = lat0, lon = lon0), 0).rangeM, 0.0)
         assertEquals(5_000.0, e.onTick(1_000).rangeM, 0.0)
-        // 画面が分かれば、2km の段に 1.25 倍遠く（2375m、上へ 427.5 px）でも収まるので、5 秒待って1段詳細にする
+        // 画面が分かれば、2km の段に収まる（上へ 342 px）ので、5 秒待って1段詳細にする
         e.setViewport(viewport)
         assertEquals(5_000.0, e.onTick(5_999).rangeM, 0.0)
         assertEquals(2_000.0, e.onTick(6_000).rangeM, 0.0)
-        // 1km の段には、1.9km は収まる（684 px）が 1.25 倍（855 px）は収まらないので、2km の段のまま
+        // 1km の段にも収まる（684 px）が、詳細へ切り替える距離（1.3 × R1 1000m）より遠いので、2km の段のまま
         assertEquals(2_000.0, e.onTick(60_000).rangeM, 0.0)
     }
 }

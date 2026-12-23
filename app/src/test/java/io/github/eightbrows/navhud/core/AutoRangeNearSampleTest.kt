@@ -28,10 +28,12 @@ import java.util.Locale
  * 調べ用: 記録の道の上に WP を等間隔に置いて流し、WP に近づいて縮尺が変わったときの残りの距離を書き出す（app/build/auto_range_near/）。
  * 前の版の木で同じテストを動かして、ファイルを比べる。組: 移動のプリセット × ARC / North Up × LIVE / REPLAY の画面の大きさ。
  * - changes.tsv: 縮尺が変わった所（秒・WP の番号・残り・GS・変わる前と後の R1・進む向きから見た WP の向き・詳細にした条件・
- *   変わった直後に WP の印がボタンの列の裏か）。条件: fit = 1 段詳細に余裕をもって入る、near = 近さの条件だけ、other = ほか
+ *   変わった直後に WP の印がボタンの列の裏か・WP の印から画面のいちばん近い端まで（数値の下・左右・下。外なら負）の dp）。
+ *   条件: fit = 1 段詳細に入る、near = 近さの条件だけ、other = ほか
  * - summary.tsv: 変わった回数・行き戻り（同じ WP に向かう間に、詳細にした後で広域にした回数。巡航時の広域拡張によるものは別に数える）・
- *   WP が今の縮尺の距離（R1 の 2 倍）以内なのに枠の外にいた秒数（ボタンの列を除いた枠・画面の端までの枠。どちらの版でも両方を同じ計算で出す）・
+ *   その WP に向けて詳細にした後、通過する前に、WP の印の中心が画面の外・縁の余白（edgeInset）の枠の外にいた秒数・
  *   近さの条件だけで詳細にした回数・その WP に向けて初めて詳細にしてから通過するまでの秒数と、そのうち WP の印が左の列・右の操作列の裏にあった秒数
+ * - outside.tsv: その WP に向けて詳細にした後、通過する前に画面の外に出た場面（始めの秒・続いた秒・WP・残り・GS・R1・向き・いちばん外の dp）
  */
 @Category(StudyTest::class)
 class AutoRangeNearSampleTest {
@@ -70,8 +72,9 @@ class AutoRangeNearSampleTest {
     @Test
     fun dumpChanges() {
         val dir = File("build/auto_range_near").apply { mkdirs() }
-        val changes = StringBuilder("preset\tview\tscreen\tsec\twp\tdist_m\tgs_kmh\tfrom_r1\tto_r1\trel_deg\tby\tbehind\n")
-        val summary = StringBuilder("preset\tview\tscreen\twps\tchanges\tback\tback_widen\tout_columns_sec\tout_edges_sec\tnear_only\tto_pass_sec\tbehind_left_sec\tbehind_right_sec\n")
+        val changes = StringBuilder("preset\tview\tscreen\tsec\twp\tdist_m\tgs_kmh\tfrom_r1\tto_r1\trel_deg\tby\tbehind\tedge_dp\n")
+        val summary = StringBuilder("preset\tview\tscreen\twps\tchanges\tback\tback_widen\tout_screen_sec\tout_inset_sec\tnear_only\tto_pass_sec\tbehind_left_sec\tbehind_right_sec\n")
+        val outside = StringBuilder("preset\tview\tscreen\tsec\tlast_sec\twp\tdist_m\tgs_kmh\tr1\trel_deg\tworst_dp\n")
         for (c in cases) {
             val fixes = load(c.path)
             val wps = place(fixes, c.spacingM)
@@ -80,9 +83,10 @@ class AutoRangeNearSampleTest {
                 val m = HudMetrics().scaled(MeasuredScreen.DENSITY)
                 val rect = MeasuredScreen.RECT
                 val vp = HudViewport(rect, m, insets)
-                val margin = m.edgeInset + m.fitMargin
-                val columnsFrame = HudSceneBuilder.targetFrame(rect, insets).inset(margin)
-                val edgesFrame = HudRect(rect.left, rect.top + insets.top, rect.right, rect.bottom).inset(margin)
+                val screenFrame = HudRect(rect.left, rect.top + insets.top, rect.right, rect.bottom)
+                val insetFrame = screenFrame.inset(m.edgeInset)
+                /** 画面のいちばん近い端まで [dp]（外なら負） */
+                fun edgeDp(p: P) = minOf(p.x - screenFrame.left, screenFrame.right - p.x, p.y - screenFrame.top, screenFrame.bottom - p.y) / m.density
                 val left = leftColumn(screen)
                 val e = NavEngine(s, ZoneId.of("Asia/Tokyo"), SourceKind.REPLAY)
                 e.setWaypoints(wps)
@@ -94,8 +98,10 @@ class AutoRangeNearSampleTest {
                 var n = 0
                 var back = 0
                 var backWiden = 0
-                var outColumnsMs = 0L
-                var outEdgesMs = 0L
+                var outScreenMs = 0L
+                var outInsetMs = 0L
+                /** 画面の外に出ている場面: 始めの時刻・始めの行・いちばん外の dp */
+                var out: Triple<Long, String, Float>? = null
                 var nearOnly = 0
                 var toPassMs = 0L
                 var leftMs = 0L
@@ -125,13 +131,19 @@ class AutoRangeNearSampleTest {
                         val rel = if (wp != null && heading != null) Geo.angleDiff(heading, Geo.bearingDeg(f.lat, f.lon, wps[wp].lat, wps[wp].lon)) else null
                         n++
                         changes.append("$id\t${(t - t0) / 1000}\t${wp?.plus(1) ?: "-"}\t${dist?.let { "%.1f".format(Locale.US, it) } ?: "-"}\t")
-                            .append("%.0f".format(Locale.US, (f.speedMps ?: 0f) * 3.6)).append("\t${(last / 2).toInt()}\t${(st.rangeM / 2).toInt()}\t${rel?.let { "%.0f".format(Locale.US, it) } ?: "-"}\t$by\t${wp?.let { behind(at(it)) } ?: "-"}\n")
+                            .append("%.0f".format(Locale.US, (f.speedMps ?: 0f) * 3.6)).append("\t${(last / 2).toInt()}\t${(st.rangeM / 2).toInt()}\t${rel?.let { "%.0f".format(Locale.US, it) } ?: "-"}\t$by\t${wp?.let { behind(at(it)) } ?: "-"}\t${wp?.let { "%.0f".format(Locale.US, edgeDp(at(it))) } ?: "-"}\n")
                         if (st.rangeM < last) narrowedWp = wp else if (wp != null && wp == narrowedWp) { if (st.rangeM > maxM) backWiden++ else back++ }
                         last = st.rangeM
                     }
-                    if (wp != null && dist != null && dist <= st.rangeM) {
-                        val p = at(wp)
-                        prevT?.let { if (!columnsFrame.contains(p)) outColumnsMs += t - it; if (!edgesFrame.contains(p)) outEdgesMs += t - it }
+                    val p = if (wp != null && wp == narrowedWp) at(wp) else null
+                    if (p != null) prevT?.let { if (!screenFrame.contains(p)) outScreenMs += t - it; if (!insetFrame.contains(p)) outInsetMs += t - it }
+                    if (p != null && !screenFrame.contains(p)) {
+                        val rel = heading?.let { h -> Geo.angleDiff(h, Geo.bearingDeg(f.lat, f.lon, wps[wp!!].lat, wps[wp].lon)) }
+                        val o = out ?: Triple(t, "${wp!! + 1}\t${"%.0f".format(Locale.US, dist)}\t${"%.0f".format(Locale.US, (f.speedMps ?: 0f) * 3.6)}\t${(st.rangeM / 2).toInt()}\t${rel?.let { "%.0f".format(Locale.US, it) } ?: "-"}", 0f)
+                        out = o.copy(third = minOf(o.third, edgeDp(p)))
+                    } else {
+                        out?.let { (from, row, worst) -> outside.append("$id\t${(from - t0) / 1000}\t${(t - from) / 1000}\t$row\t${"%.0f".format(Locale.US, worst)}\n") }
+                        out = null
                     }
                     for ((k, before) in towards.toMap()) {
                         val d = Geo.distanceM(f.lat, f.lon, wps[k].lat, wps[k].lon)
@@ -156,10 +168,11 @@ class AutoRangeNearSampleTest {
                     prev = f
                 }
                 assertTrue(id, n > 0)
-                summary.append("$id\t${wps.size}\t$n\t$back\t$backWiden\t${outColumnsMs / 1000}\t${outEdgesMs / 1000}\t$nearOnly\t${toPassMs / 1000}\t${leftMs / 1000}\t${rightMs / 1000}\n")
+                summary.append("$id\t${wps.size}\t$n\t$back\t$backWiden\t${outScreenMs / 1000}\t${outInsetMs / 1000}\t$nearOnly\t${toPassMs / 1000}\t${leftMs / 1000}\t${rightMs / 1000}\n")
             }
         }
         File(dir, "changes.tsv").writeText(changes.toString())
+        File(dir, "outside.tsv").writeText(outside.toString())
         File(dir, "summary.tsv").writeText(summary.toString())
     }
 }

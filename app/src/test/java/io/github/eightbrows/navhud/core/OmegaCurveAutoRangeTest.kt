@@ -131,8 +131,8 @@ class OmegaCurveAutoRangeTest {
     fun theWaypointLeavesTheFrameInTheCurveButTheRangeStays() {
         // 次の WP が収まらないときの決まり: カーブの途中で、WP は R1 50m の段の枠に収まらなくなる（1つ広域側の段なら収まる）。
         // この瞬間も広域にせず、縮尺をそのままにする（画面外の次の WP の文字で示す）。
-        // 枠は画面の端まで（余白を除いて、幅 360dp の端末の R1 50m の段で左右 79m）なので、WP がその少し外に出る半径 80m のカーブで確かめる
-        val curve = OmegaCurve(radiusM = 80.0)
+        // 枠は画面の端まで（余白を除いて、幅 360dp の端末の R1 50m の段で左右 88m）なので、WP がその少し外に出る半径 90m のカーブで確かめる
+        val curve = OmegaCurve(radiusM = 90.0)
         val rows = run(curve.road, listOf(curve.waypoint(), curve.waypointAhead("先", 1_500.0)), phone360)
         val outOfFrame = rows.filter { it.nextIndex == 0 && it.fitsNow == false && it.fitsWider == true }
         assertTrue(outOfFrame.isNotEmpty())
