@@ -7,13 +7,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** WAV の読み方とつなぎ方。アプリに入れた 10 個（res/raw）も読む */
+/** WAV の読み方とつなぎ方。アプリに入れた 13 個（res/raw）も読む */
 class WavPcmTest {
 
     private val raw = listOf(File("src/main/res/raw"), File("app/src/main/res/raw")).first { it.exists() }
 
     private val names = listOf(
-        "snd_marker_outer", "snd_marker_middle", "snd_marker_inner", "snd_voice_1000", "snd_voice_500", "snd_voice_100",
+        "snd_marker_outer", "snd_marker_middle", "snd_marker_inner", "snd_voice_5000", "snd_voice_2500", "snd_voice_1000",
+        "snd_voice_500", "snd_voice_250", "snd_voice_100",
         "snd_voice_50", "snd_voice_30", "snd_voice_10", "snd_passed_chord",
     )
 

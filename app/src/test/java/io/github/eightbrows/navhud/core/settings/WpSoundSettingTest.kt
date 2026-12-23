@@ -22,16 +22,23 @@ class WpSoundSettingTest {
         assertTrue(def.wpSoundDuck)
         assertTrue(def.wpSoundBackground)
         assertEquals(listOf(0, 10, 20, 30, 40, 50, 60, 70, 80, 90), NavSettings.WP_SOUND_VOLUME_CHOICES_PCT)
-        assertEquals(listOf(10, 20, 30, 50, 100, 200, 300, 500, 1_000, 2_000, 3_000, 5_000, 10_000, 20_000, WpSoundSlot.PASSED), WpSoundSlot.DISTANCE_CHOICES_M)
+        assertEquals(listOf(10, 20, 30, 50, 100, 200, 250, 300, 500, 1_000, 2_000, 2_500, 3_000, 5_000, 10_000, 20_000, WpSoundSlot.PASSED), WpSoundSlot.DISTANCE_CHOICES_M)
         assertEquals(
             listOf(
-                slot(true, 1_000, WpSound.MARKER_OUTER), slot(false, 1_000, WpSound.VOICE_1000),
-                slot(true, 500, WpSound.MARKER_MIDDLE), slot(false, 500, WpSound.VOICE_500),
-                slot(true, 100, WpSound.MARKER_INNER), slot(false, 100, WpSound.VOICE_100),
+                slot(false, 5_000, WpSound.VOICE_5000), slot(false, 2_500, WpSound.VOICE_2500), slot(false, 1_000, WpSound.VOICE_1000),
+                slot(false, 500, WpSound.VOICE_500), slot(false, 250, WpSound.VOICE_250), slot(false, 100, WpSound.VOICE_100),
                 slot(false, 50, WpSound.VOICE_50), slot(false, 30, WpSound.VOICE_30), slot(false, 10, WpSound.VOICE_10),
                 slot(false, WpSoundSlot.PASSED, WpSound.PASSED_CHORD),
             ),
             def.wpSoundSlots,
+        )
+        // 選ぶ一覧の順: マーカー・読み上げ（距離の大きい順）・和音
+        assertEquals(
+            listOf(
+                WpSound.MARKER_OUTER, WpSound.MARKER_MIDDLE, WpSound.MARKER_INNER, WpSound.VOICE_5000, WpSound.VOICE_2500, WpSound.VOICE_1000,
+                WpSound.VOICE_500, WpSound.VOICE_250, WpSound.VOICE_100, WpSound.VOICE_50, WpSound.VOICE_30, WpSound.VOICE_10, WpSound.PASSED_CHORD,
+            ),
+            WpSound.entries.toList(),
         )
         assertTrue(SettingsCodec.encode(def).keys.none { it.startsWith("wpSound") })
     }
@@ -40,7 +47,7 @@ class WpSoundSettingTest {
     fun onlyChangedSlotsAreSaved() {
         val s = def.copy(wpSound = true, wpSoundSlots = def.wpSoundSlots.mapIndexed { i, x -> if (i == 9) x.copy(on = true) else if (i == 1) x.copy(distanceM = 20_000) else x })
         val saved = SettingsCodec.encode(s).filterKeys { it.startsWith("wpSound") }
-        assertEquals(mapOf("wpSound" to "true", "wpSoundSlot2" to "OFF:20000:VOICE_1000", "wpSoundSlot10" to "ON:PASSED:PASSED_CHORD"), saved)
+        assertEquals(mapOf("wpSound" to "true", "wpSoundRow2" to "OFF:20000:VOICE_2500", "wpSoundRow10" to "ON:PASSED:PASSED_CHORD"), saved)
         assertEquals(s, SettingsCodec.decode(SettingsCodec.encode(s)))
         assertEquals(setOf(SettingKey.WP_SOUND, SettingKey.SOUND_SLOT_2, SettingKey.SOUND_SLOT_10), SettingsFilter.changedItems(s, LanguageMode.SYSTEM, false))
         assertEquals(3, s.commonChangedCount())
@@ -71,9 +78,41 @@ class WpSoundSettingTest {
         }
         for (bad in listOf("", "x", "ON:1000", "ON:0:PASSED_CHORD", "ON:15:VOICE_10", "ON:1000:NOPE", "true:1000:VOICE_10", "ON:-1:VOICE_10")) {
             assertNull(bad, WpSoundSlot.decode(bad))
-            assertEquals(bad, def.wpSoundSlots, SettingsCodec.decode(mapOf("wpSoundSlot1" to bad)).wpSoundSlots)
+            assertEquals(bad, def.wpSoundSlots, SettingsCodec.decode(mapOf("wpSoundRow1" to bad)).wpSoundSlots)
         }
         for (bad in listOf("5", "100", "-1", "x")) assertEquals(0, SettingsCodec.decode(mapOf("wpSoundVolumePct" to bad)).wpSoundVolumePct)
+    }
+
+    /** 20261223-D06 の保存: 枠（wpSoundSlot1〜10）は使わずに新しい初期値、ほかはそのまま読む */
+    @Test
+    fun slotsSavedByD06AreDropped() {
+        val d06 = mapOf(
+            "settingsFormat" to "2", "travelMode" to "WALK", "predictRingOrder" to "2",
+            "wpSound" to "true", "wpSoundVolumePct" to "70", "wpSoundDuck" to "false", "wpSoundBackground" to "false",
+            "wpSoundSlot1" to "OFF:1000:MARKER_OUTER", "wpSoundSlot2" to "ON:1000:VOICE_1000", "wpSoundSlot10" to "ON:PASSED:PASSED_CHORD",
+        )
+        val s = SettingsCodec.decode(d06)
+        assertEquals(def.copy(wpSound = true, wpSoundVolumePct = 70, wpSoundDuck = false, wpSoundBackground = false).selectTravelMode(TravelMode.WALK), s)
+        assertTrue(s.wpSoundSlots.none { it.on })
+        // 端末の保存からは読み込みのときに消し、設定ファイルでは読めない項目に数えない
+        assertEquals((1..10).map { "wpSoundSlot$it" }.toSet(), SettingsCodec.OLD_SOUND_SLOT_KEYS)
+        for (k in SettingsCodec.OLD_SOUND_SLOT_KEYS) assertTrue(k, SettingsCodec.isObsoleteKey(k) && SettingsCodec.isSettingsKey(k))
+        assertEquals(emptyList<SettingsCodec.ImportIssue>(), SettingsCodec.importIssues(d06))
+        val next = SettingsCodec.encode(s)
+        assertTrue(next.keys.none { it in SettingsCodec.OLD_SOUND_SLOT_KEYS })
+        assertEquals(s, SettingsCodec.decode(next))
+    }
+
+    /** 今の版で保存した枠は、前の名前が一緒に残っていても、そのまま読む */
+    @Test
+    fun slotsSavedNowReadBack() {
+        val s = def.copy(wpSound = true, wpSoundSlots = def.wpSoundSlots.mapIndexed { i, x -> WpSoundSlot(i % 2 == 0, WpSoundSlot.DISTANCE_CHOICES_M[i + 5], WpSound.entries[12 - i]) })
+        val saved = SettingsCodec.encode(s)
+        for (i in 1..10) assertEquals(s.wpSoundSlots[i - 1].encode(), saved["wpSoundRow$i"])
+        assertEquals(s, SettingsCodec.decode(saved))
+        assertEquals(s, SettingsCodec.decode(saved + ("wpSoundSlot1" to "ON:20000:VOICE_10")))
+        assertTrue(saved.keys.none(SettingsCodec::isObsoleteKey))
+        assertEquals(emptyList<SettingsCodec.ImportIssue>(), SettingsCodec.importIssues(saved))
     }
 
     @Test

@@ -86,7 +86,7 @@ private fun SoundSlotRow(number: Int, now: WpSoundSlot, default: WpSoundSlot, on
     }
 }
 
-/** 今の値を出すボタン（右に ▼）。押すと一覧を出して選ぶ。一覧の初期値の行には「（初期値）」 */
+/** 今の値を出すボタン（右に ▼。長い名前は 2 行まで）。押すと一覧を出して選ぶ。一覧の初期値の行には「（初期値）」 */
 @Composable
 private fun <T> PickMenu(options: List<Pair<String, T>>, current: T, default: T, modifier: Modifier, onPick: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -99,7 +99,10 @@ private fun <T> PickMenu(options: List<Pair<String, T>>, current: T, default: T,
                 .clickable { open = true }.padding(horizontal = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(options.first { it.second == current }.first, style = style, modifier = Modifier.weight(1f), textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                options.first { it.second == current }.first, style = style.copy(lineHeight = 15.sp), modifier = Modifier.weight(1f),
+                textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
             Text("▼", style = style.copy(fontSize = 9.sp))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -114,12 +117,13 @@ private fun <T> PickMenu(options: List<Pair<String, T>>, current: T, default: T,
     }
 }
 
-/** 枠の距離の文字（「500 m」「1 km」「通過」） */
+/** 枠の距離の文字（「500 m」「2.5 km」「通過」） */
 @Composable
 internal fun soundDistance(m: Int): String = when {
     m == WpSoundSlot.PASSED -> stringResource(R.string.sound_passed)
     m < 1_000 -> "$m m"
-    else -> "${m / 1_000} km"
+    m % 1_000 == 0 -> "${m / 1_000} km"
+    else -> "${m / 1_000.0} km"
 }
 
 @Composable
@@ -128,8 +132,11 @@ internal fun soundName(s: WpSound): String = stringResource(
         WpSound.MARKER_OUTER -> R.string.sound_marker_outer
         WpSound.MARKER_MIDDLE -> R.string.sound_marker_middle
         WpSound.MARKER_INNER -> R.string.sound_marker_inner
+        WpSound.VOICE_5000 -> R.string.sound_voice_5000
+        WpSound.VOICE_2500 -> R.string.sound_voice_2500
         WpSound.VOICE_1000 -> R.string.sound_voice_1000
         WpSound.VOICE_500 -> R.string.sound_voice_500
+        WpSound.VOICE_250 -> R.string.sound_voice_250
         WpSound.VOICE_100 -> R.string.sound_voice_100
         WpSound.VOICE_50 -> R.string.sound_voice_50
         WpSound.VOICE_30 -> R.string.sound_voice_30

@@ -23,10 +23,17 @@ import java.time.ZoneId
  */
 class WpSoundCuesTest {
 
-    private val allOn = NavSettings(wpSound = true, wpSoundSlots = WpSoundSlot.DEFAULTS.map { it.copy(on = true) })
+    /** 決まりを確かめる枠（アプリの初期値とは別。同じ距離にマーカーと声の 2 枠がある）。ON はマーカーと通過の和音 */
+    private val slots = listOf(
+        1_000 to WpSound.MARKER_OUTER, 1_000 to WpSound.VOICE_1000, 500 to WpSound.MARKER_MIDDLE, 500 to WpSound.VOICE_500,
+        100 to WpSound.MARKER_INNER, 100 to WpSound.VOICE_100, 50 to WpSound.VOICE_50, 30 to WpSound.VOICE_30, 10 to WpSound.VOICE_10,
+        WpSoundSlot.PASSED to WpSound.PASSED_CHORD,
+    ).map { (m, s) -> WpSoundSlot(!s.name.startsWith("VOICE"), m, s) }
 
-    /** 初期値の ON（1000 外側・500 中間・100 内側）に、通過の和音を足したもの */
-    private val base = NavSettings(wpSound = true, wpSoundSlots = WpSoundSlot.DEFAULTS.map { if (it.distanceM == WpSoundSlot.PASSED) it.copy(on = true) else it })
+    private val allOn = NavSettings(wpSound = true, wpSoundSlots = slots.map { it.copy(on = true) })
+
+    /** 1000 外側・500 中間・100 内側と、通過の和音 */
+    private val base = NavSettings(wpSound = true, wpSoundSlots = slots)
 
     private val a = wpAt("A", 3_000.0)
     private val b = wpAt("B", 6_000.0)
@@ -60,6 +67,19 @@ class WpSoundCuesTest {
     }
 
     private fun assertEquals(expected: Int, actual: Int, within: Int) = assertTrue("$actual", kotlin.math.abs(actual - expected) <= within)
+
+    @Test
+    fun defaultSlotsRingFromFarToNear() {
+        // アプリの初期値の 10 枠を全部 ON にしたとき。10 m は、10 m より近い点がある道で
+        val s = NavSettings(wpSound = true, wpSoundSlots = WpSoundSlot.DEFAULTS.map { it.copy(on = true) })
+        val d = Drive(s, listOf(wpAt("A", 6_000.0)))
+        d.go(500, 6_200, 5)
+        assertEquals(WpSoundSlot.DEFAULTS.map { it.sound.name }, d.log.map { it.substringAfter(':') })
+        // 全体だけを ON にしても、枠が OFF なら鳴らない
+        val off = Drive(NavSettings(wpSound = true), listOf(wpAt("A", 6_000.0)))
+        off.go(500, 6_200, 5)
+        assertEquals(emptyList<String>(), off.log)
+    }
 
     @Test
     fun offRingsNothing() {
@@ -114,7 +134,7 @@ class WpSoundCuesTest {
 
     @Test
     fun sameDistanceInSlotOrder() {
-        val slots = WpSoundSlot.DEFAULTS.mapIndexed { i, s ->
+        val same = slots.mapIndexed { i, s ->
             when (i) {
                 1 -> WpSoundSlot(true, 500, WpSound.VOICE_10)
                 2 -> s.copy(on = false)
@@ -123,7 +143,7 @@ class WpSoundCuesTest {
                 else -> s.copy(on = false)
             }
         }
-        val d = Drive(NavSettings(wpSound = true, wpSoundSlots = slots), listOf(a))
+        val d = Drive(NavSettings(wpSound = true, wpSoundSlots = same), listOf(a))
         d.go(2_400, 2_600, 50)
         assertEquals(listOf("2500:VOICE_10+PASSED_CHORD+MARKER_OUTER"), d.log)
     }

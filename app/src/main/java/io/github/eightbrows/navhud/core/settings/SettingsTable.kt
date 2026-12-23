@@ -135,15 +135,15 @@ object SettingsTable {
     private fun soundRow(name: String, key: SettingKey, get: (NavSettings) -> Boolean, set: (NavSettings, Boolean) -> NavSettings) =
         SettingField(name, key, get, set, read = { k, d -> bool(k, d) }, tags = WP, since = SINCE_1223_D06)
 
-    /** WP の音の枠 i（1〜）。1 つの枠を「ON:1000:MARKER_OUTER」の形で書くので、保存に残るのは変えた枠だけ */
+    /** WP の音の枠 i（1〜）。1 つの枠を「ON:1000:VOICE_1000」の形で書くので、保存に残るのは変えた枠だけ */
     private fun soundSlotRow(i: Int) = SettingField<NavSettings, WpSoundSlot>(
         "$SOUND_SLOT_PREFIX$i", SettingsOutline.SOUND_SLOT_ITEMS[i - 1], { it.wpSoundSlots[i - 1] },
         { s, v -> s.copy(wpSoundSlots = s.wpSoundSlots.mapIndexed { j, slot -> if (j == i - 1) v else slot }) },
         read = { k, d -> WpSoundSlot.decode(str(k)) ?: d }, write = { it.encode() }, tags = WP, since = SINCE_1223_D06,
     )
 
-    /** WP の音の枠の保存の名前の頭（うしろに枠の番号。違いの画面が値の書き方を決めるのにも使う） */
-    const val SOUND_SLOT_PREFIX = "wpSoundSlot"
+    /** WP の音の枠の保存の名前の頭（うしろに枠の番号。違いの画面が値の書き方を決めるのにも使う）。前の名前は SettingsCodec.OLD_SOUND_SLOT_KEYS */
+    const val SOUND_SLOT_PREFIX = "wpSoundRow"
 
     /** 地図の線・ランドマークの段（1〜6。外は初期値） */
     private fun levelRow(name: String, key: SettingKey, get: (NavSettings) -> Int, set: (NavSettings, Int) -> NavSettings) =

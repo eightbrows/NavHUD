@@ -91,8 +91,11 @@ class WpSoundPlayer(private val context: Context, private val scope: CoroutineSc
         WpSound.MARKER_OUTER -> R.raw.snd_marker_outer
         WpSound.MARKER_MIDDLE -> R.raw.snd_marker_middle
         WpSound.MARKER_INNER -> R.raw.snd_marker_inner
+        WpSound.VOICE_5000 -> R.raw.snd_voice_5000
+        WpSound.VOICE_2500 -> R.raw.snd_voice_2500
         WpSound.VOICE_1000 -> R.raw.snd_voice_1000
         WpSound.VOICE_500 -> R.raw.snd_voice_500
+        WpSound.VOICE_250 -> R.raw.snd_voice_250
         WpSound.VOICE_100 -> R.raw.snd_voice_100
         WpSound.VOICE_50 -> R.raw.snd_voice_50
         WpSound.VOICE_30 -> R.raw.snd_voice_30

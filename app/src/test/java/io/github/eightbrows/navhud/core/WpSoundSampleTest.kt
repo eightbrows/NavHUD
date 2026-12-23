@@ -25,11 +25,15 @@ import kotlin.math.sin
 /**
  * 調べ用: 車の記録（track.csv）を、WP の音 ON・10 枠とも ON で流し、鳴った時刻・WP・枠・距離・速さを
  * build/wp_sound/car.txt・air.txt に書き出す。
- * - 自動車の初期値: 走った距離で等しい間隔の WP 8 つ（6 つは記録の上、2 つは道から 60 m 離す）
+ * - 自動車の初期値: 5 km と 2.5 km も鳴るように、直線で SPACING_M ずつ離れた WP（3 つに 1 つは道から 60 m 離す）
  * - 航空機の初期値（到着半径 1000 m）: 同じ WP。記録の速さと位置は車のまま
  */
 @Category(StudyTest::class)
 class WpSoundSampleTest {
+
+    private companion object {
+        const val SPACING_M = 5_600.0
+    }
 
     private val fmt = DateTimeFormatter.ofPattern("HH:mm:ss").withZone(ZoneId.of("Asia/Tokyo"))
 
@@ -43,15 +47,15 @@ class WpSoundSampleTest {
         return Waypoint(name, TestGeo.lat(offsetM * cos(r), fixes[i].lat), TestGeo.lon(offsetM * sin(r), fixes[i].lat, fixes[i].lon))
     }
 
-    /** 記録の走った距離（止まっている間のゆれは数えない）を 9 等分した所の WP 8 つ */
+    /** 記録の始めから、前の WP（はじめは始めの点）から直線で SPACING_M 離れるたびに置く WP */
     private fun waypoints(fixes: List<Fix>): List<Waypoint> {
-        val run = DoubleArray(fixes.size)
-        for (i in 1..fixes.lastIndex) {
-            val a = fixes[i - 1]
-            val b = fixes[i]
-            run[i] = run[i - 1] + if ((b.speedMps ?: 0f) > 1f) Geo.distanceM(a.lat, a.lon, b.lat, b.lon) else 0.0
+        val out = mutableListOf<Waypoint>()
+        var from = fixes.first()
+        for ((i, f) in fixes.withIndex()) if (Geo.distanceM(from.lat, from.lon, f.lat, f.lon) >= SPACING_M) {
+            out += wpNear(fixes, i, "WP${out.size + 1}", if (out.size % 3 == 2) 60.0 else 0.0)
+            from = f
         }
-        return (1..8).map { k -> wpNear(fixes, run.indexOfFirst { it >= run.last() * k / 9 }, "WP$k", if (k == 3 || k == 6) 60.0 else 0.0) }
+        return out
     }
 
     private fun run(fixes: List<Fix>, mode: TravelMode, name: String): List<Ring> {
@@ -90,8 +94,9 @@ class WpSoundSampleTest {
     @Test
     fun carTrack() {
         val rings = run(SampleTrack.fixes(), TravelMode.CAR, "car")
-        assertTrue(rings.isNotEmpty())
         checkOnce(rings)
+        // 10 枠のどれも、どこかで鳴る
+        assertEquals(WpSoundSlot.DEFAULTS.map { it.sound }.toSet(), rings.map { it.slot.sound }.toSet())
     }
 
     @Test
@@ -99,7 +104,7 @@ class WpSoundSampleTest {
         val rings = run(SampleTrack.fixes(), TravelMode.AIR, "air")
         checkOnce(rings)
         // 到着半径 1000 m で到達になった後も 500 m と 100 m が鳴る。曲がった道で近づく前にいったん離れた WP は、そこで通り過ぎたことになる（自動縮尺と同じ決まり）
-        val both = (1..8).filter { k -> listOf(500, 100).all { m -> rings.any { it.wp == "WP$k" && it.slot.distanceM == m } } }
+        val both = (1..20).filter { k -> listOf(500, 100).all { m -> rings.any { it.wp == "WP$k" && it.slot.distanceM == m } } }
         assertTrue("$both", both.size >= 4)
     }
 

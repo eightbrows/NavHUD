@@ -37,6 +37,12 @@ object SettingsCodec {
     const val RING_ORDER = "2"
 
     /**
+     * 20261223-D06 の WP の音の枠の保存の名前。変えた枠だけを枠の番号で書いていて、枠の並びの初期値が今と違うので、読まずに捨てる
+     * （今の名前は SettingsTable.SOUND_SLOT_PREFIX）。設定ファイルにあっても読めない項目には数えない
+     */
+    val OLD_SOUND_SLOT_KEYS: Set<String> = (1..10).map { "wpSoundSlot$it" }.toSet()
+
+    /**
      * もう使わない保存の名前（読まない。保存のときに消す）。rateWindowSec: RATE の窓
      */
     val OBSOLETE_KEYS: Set<String> = setOf(
@@ -53,7 +59,7 @@ object SettingsCodec {
         OLD_KEY_AUTO_OPEN_LAST,
         // 標高プロファイルをなくした。前の形の全体の値は読まずに消す
         OLD_FIELD_PROFILE_SIZE,
-    )
+    ) + OLD_SOUND_SLOT_KEYS
 
     /** なくした「前回の WP リストを自動で開く」。設定ファイルにあっても読めない項目には数えない（読み飛ばす） */
     const val OLD_KEY_AUTO_OPEN_LAST = "autoOpenLastList"
@@ -388,6 +394,8 @@ object SettingsCodec {
             if (f == OLD_FIELD_WP_RING || f == OLD_FIELD_WP_CENTER_RING) continue
             // なくした「前回の WP リストを自動で開く」は読み飛ばす
             if (k == OLD_KEY_AUTO_OPEN_LAST) continue
+            // 前の WP の音の枠も読み飛ばす
+            if (k in OLD_SOUND_SLOT_KEYS) continue
             // なくした標高プロファイルは読み飛ばす
             if (f == OLD_FIELD_PROFILE_SIZE || k == OLD_FIELD_PROFILE_SIZE) continue
             // なくした予測の線も読み飛ばす

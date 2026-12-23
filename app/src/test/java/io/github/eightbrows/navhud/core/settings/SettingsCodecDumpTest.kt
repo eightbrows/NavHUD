@@ -144,6 +144,8 @@ class SettingsCodecDumpTest {
         for (added in listOf(::isNew1223, ::isNewBrightness, ::isNewSound)) for ((k, def) in SettingsCodec.fullValues(NavSettings()).filterKeys(added)) for (v in candidates(k, def)) {
             out.appendLine(line("$k=$v", mapOf(k to v, "travelMode" to TravelMode.CAR.name), true))
         }
+        // 20261223-D06 の WP の音の枠の名前（読まずに捨てる）: いちばん後ろ
+        for (k in SettingsCodec.OLD_SOUND_SLOT_KEYS) out.appendLine(line("$k=ON:1000:VOICE_1000", mapOf(k to "ON:1000:VOICE_1000", "travelMode" to "CAR"), true))
         val dir = File("build/settings_codec_dump").apply { mkdirs() }
         File(dir, "dump.txt").writeText(out.toString())
         println("settings codec dump: ${out.lines().size - 1} lines")

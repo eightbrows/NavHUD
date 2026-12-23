@@ -3,7 +3,7 @@ package io.github.eightbrows.navhud.core.sound
 /** WP の音で選べる音（アプリに入れた WAV。ファイルは source の WpSoundPlayer で res/raw につなぐ）。並びは設定画面の一覧の順。名前は保存に使うので変えない */
 enum class WpSound {
     MARKER_OUTER, MARKER_MIDDLE, MARKER_INNER,
-    VOICE_1000, VOICE_500, VOICE_100, VOICE_50, VOICE_30, VOICE_10,
+    VOICE_5000, VOICE_2500, VOICE_1000, VOICE_500, VOICE_250, VOICE_100, VOICE_50, VOICE_30, VOICE_10,
     PASSED_CHORD,
 }
 
@@ -21,15 +21,15 @@ data class WpSoundSlot(val on: Boolean, val distanceM: Int, val sound: WpSound) 
         private const val PASSED_NAME = "PASSED"
 
         /** 選べる距離 [m]（最後は通過） */
-        val DISTANCE_CHOICES_M = listOf(10, 20, 30, 50, 100, 200, 300, 500, 1_000, 2_000, 3_000, 5_000, 10_000, 20_000, PASSED)
+        val DISTANCE_CHOICES_M = listOf(10, 20, 30, 50, 100, 200, 250, 300, 500, 1_000, 2_000, 2_500, 3_000, 5_000, 10_000, 20_000, PASSED)
 
-        /** 10 枠の初期値 */
+        /** 10 枠の初期値（距離の大きい順。どれも OFF） */
         val DEFAULTS = listOf(
-            WpSoundSlot(true, 1_000, WpSound.MARKER_OUTER),
+            WpSoundSlot(false, 5_000, WpSound.VOICE_5000),
+            WpSoundSlot(false, 2_500, WpSound.VOICE_2500),
             WpSoundSlot(false, 1_000, WpSound.VOICE_1000),
-            WpSoundSlot(true, 500, WpSound.MARKER_MIDDLE),
             WpSoundSlot(false, 500, WpSound.VOICE_500),
-            WpSoundSlot(true, 100, WpSound.MARKER_INNER),
+            WpSoundSlot(false, 250, WpSound.VOICE_250),
             WpSoundSlot(false, 100, WpSound.VOICE_100),
             WpSoundSlot(false, 50, WpSound.VOICE_50),
             WpSoundSlot(false, 30, WpSound.VOICE_30),

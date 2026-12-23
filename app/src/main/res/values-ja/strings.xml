@@ -662,7 +662,7 @@
     <!-- 音の欄（WP までの距離で鳴らす音）と、その声の出典 -->
     <string name="sec_sound">音</string>
     <string name="wp_sound">WP の音</string>
-    <string name="wp_sound_note">次の WP までの直線距離で鳴らす。1 つの WP で各枠 1 回だけ。REPLAY は ×1 の再生中だけ。</string>
+    <string name="wp_sound_note">次の WP までの直線距離で鳴らす。ここと枠の両方を ON にすると鳴る。1 つの WP で各枠 1 回だけ。REPLAY は ×1 の再生中だけ。</string>
     <string name="sound_volume">音量</string>
     <string name="sound_volume_device">端末と同じ</string>
     <string name="sound_volume_note" formatted="false">% は、端末のメディアの音量に対する割合。</string>
@@ -683,8 +683,11 @@
     <string name="src_org_voice">hexgrad</string>
     <string name="src_use_voice">WP の音の声</string>
     <string name="about_voice_source">音声モデル Kokoro-82M で作成</string>
+    <string name="sound_voice_5000">Five thousand</string>
+    <string name="sound_voice_2500">Two thousand five hundred</string>
     <string name="sound_voice_1000">One thousand</string>
     <string name="sound_voice_500">Five hundred</string>
+    <string name="sound_voice_250">Two hundred fifty</string>
     <string name="sound_voice_100">One hundred</string>
     <string name="sound_voice_50">Fifty</string>
     <string name="sound_voice_30">Thirty</string>
