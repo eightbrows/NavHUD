@@ -74,7 +74,7 @@ class SettingsCodecDumpTest {
     private fun names(): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         for ((k, v) in SettingsCodec.fullValues(NavSettings())) {
-            if (isNew1219(k) || isNew1223(k)) continue
+            if (isNew1219(k) || isNew1223(k) || isNewBrightness(k)) continue
             val i = k.indexOf("mapItems.")
             if (i > 0) k.substring(0, i).let { pre -> if ("${pre}profileSize" !in out) out["${pre}profileSize"] = "OFF" }
             // 20261216-D10 でなくした予測の線の 5 つ（前は予測の距離環の前。初期値は前の版の値）
@@ -96,6 +96,9 @@ class SettingsCodecDumpTest {
 
     /** 20261223-D03 に足した保存の名前か（止めた後も点けておく時間） */
     private fun isNew1223(k: String) = k == "keepScreenAfterMin"
+
+    /** 20261223-D05 に足した保存の名前か（画面の明るさ 1・2） */
+    private fun isNewBrightness(k: String) = k.startsWith("screenBrightness")
 
     @Test
     fun dumpReadAndWriteBack() {
@@ -132,7 +135,7 @@ class SettingsCodecDumpTest {
         for ((pre, mode) in listOf("car." to "CAR", "walk." to "WALK", "air." to "AIR", "custom1." to "CUSTOM1")) for (v in listOf("0", "100")) {
             out.appendLine(line("${pre}autoWidenKmh=$v (1219)", mapOf("${pre}autoWidenKmh" to v, "travelMode" to mode), true))
         }
-        for ((k, def) in SettingsCodec.fullValues(NavSettings()).filterKeys(::isNew1223)) for (v in candidates(k, def)) {
+        for (added in listOf(::isNew1223, ::isNewBrightness)) for ((k, def) in SettingsCodec.fullValues(NavSettings()).filterKeys(added)) for (v in candidates(k, def)) {
             out.appendLine(line("$k=$v", mapOf(k to v, "travelMode" to TravelMode.CAR.name), true))
         }
         val dir = File("build/settings_codec_dump").apply { mkdirs() }

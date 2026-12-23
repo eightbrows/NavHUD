@@ -104,6 +104,9 @@ object SettingsTable {
     /** 20261223-D03 に入った設定（止めた後も点けておく時間） */
     private const val SINCE_1223_D03 = "20261223-D03"
 
+    /** 20261223-D05 に入った設定（画面の明るさ 1・2） */
+    private const val SINCE_1223_D05 = "20261223-D05"
+
     // ---- 行を作る道具（値の形ごと）----
 
     private fun <S, E : Enum<E>> enumRow(
@@ -117,6 +120,12 @@ object SettingsTable {
     private fun pctRow(
         name: String, key: SettingKey, get: (NavSettings) -> Int, set: (NavSettings, Int) -> NavSettings, tags: Set<SettingsTag> = LOOK, since: String? = null,
     ) = SettingField(name, key, get, set, read = { k, d -> str(k)?.toIntOrNull()?.let(NavSettings::readPct) ?: d }, tags = tags, since = since)
+
+    /** 画面の明るさ 1・2 [%]（0 は端末に合わせる。選べる値のほかは初期値） */
+    private fun brightnessRow(name: String, key: SettingKey, get: (NavSettings) -> Int, set: (NavSettings, Int) -> NavSettings) =
+        SettingField(
+            name, key, get, set, read = { k, d -> pick(int(k, d), NavSettings.SCREEN_BRIGHTNESS_CHOICES_PCT, d) }, tags = LOOK, since = SINCE_1223_D05,
+        )
 
     /** 地図の線・ランドマークの段（1〜6。外は初期値） */
     private fun levelRow(name: String, key: SettingKey, get: (NavSettings) -> Int, set: (NavSettings, Int) -> NavSettings) =
@@ -211,6 +220,8 @@ object SettingsTable {
             "keepScreenAfterMin", SettingKey.KEEP_SCREEN_AFTER, { it.keepScreenAfterMin }, { s, v -> s.copy(keepScreenAfterMin = v) },
             read = { k, d -> pick(int(k, d), NavSettings.KEEP_SCREEN_AFTER_CHOICES_MIN, d) }, since = SINCE_1223_D03,
         ),
+        brightnessRow("screenBrightness1Pct", SettingKey.SCREEN_BRIGHTNESS_1, { it.screenBrightness1Pct }, { s, v -> s.copy(screenBrightness1Pct = v) }),
+        brightnessRow("screenBrightness2Pct", SettingKey.SCREEN_BRIGHTNESS_2, { it.screenBrightness2Pct }, { s, v -> s.copy(screenBrightness2Pct = v) }),
         boolRow("baseMap", SettingKey.BASE_MAP, { it.baseMap }, { s, v -> s.copy(baseMap = v) }),
         levelRow("landmarkBrightnessLevel", SettingKey.LANDMARK_BRIGHTNESS, { it.landmarkBrightness }, { s, v -> s.copy(landmarkBrightness = v) }),
         // 線の太さ・明るさの段（1〜6）。前の mapLineWidth・mapLineBrightness は 3 段のころの値なので読まない（名前を変えてある）

@@ -130,6 +130,7 @@ internal fun ItemScope.SettingItem() {
         SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH, SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS, SettingKey.TRACK_WIDTH,
         SettingKey.TRAIL_COLOR, SettingKey.TRAIL_WIDTH -> TrackItems()
         SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC -> ReplayItems()
+        SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2,
         SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY,
         SettingKey.MAP_LINE_BRIGHTNESS, SettingKey.LANDMARK_BRIGHTNESS, SettingKey.RING_BRIGHTNESS,
         SettingKey.MAP_LINE_WIDTH, SettingKey.RING_LABEL_SIZE -> LookItems()
@@ -630,6 +631,15 @@ private fun trackWidthChoices(): List<Pair<String, Int>> = NavSettings.TRACK_WID
 @Composable
 private fun ItemScope.LookItems() {
     when (key) {
+        // 画面の明るさ 1・2（数値の欄のタップで切り替える。使っている方を変えると、すぐ画面の明るさになる）
+        SettingKey.SCREEN_BRIGHTNESS_1 -> Choice(
+            title(), NavSettings.SCREEN_BRIGHTNESS_CHOICES_PCT.map { brightnessValue(it) to it }, s.screenBrightness1Pct,
+            note = stringResource(R.string.brightness_1_note), default = def.screenBrightness1Pct, changed = changed,
+        ) { v -> onChange { it.copy(screenBrightness1Pct = v) } }
+        SettingKey.SCREEN_BRIGHTNESS_2 -> Choice(
+            title(), NavSettings.SCREEN_BRIGHTNESS_CHOICES_PCT.map { brightnessValue(it) to it }, s.screenBrightness2Pct,
+            note = stringResource(R.string.brightness_2_note), default = def.screenBrightness2Pct, changed = changed,
+        ) { v -> onChange { it.copy(screenBrightness2Pct = v) } }
         SettingKey.UI_COLOR -> Choice(
             title(), env.colors, s.uiTheme, note = stringResource(R.string.ui_color_note), default = def.uiTheme, changed = changed,
         ) { v -> onChange { it.copy(uiTheme = v) } }

@@ -116,8 +116,9 @@ class SettingsD04Test {
         }
         // 20261217-D01・20261218-D01 の 4 つ（速いときに自動縮尺の広域の上限を広域側にする）も
         val widen = setOf(SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC)
-        // 20261219-D01 の 3 つ（巡航時の広域拡張の ON / OFF・コマ送りの 2 つ）と、20261223-D03 の 1 つ（止めた後も点けておく時間）も
-        val d1219 = setOf(SettingKey.AUTO_WIDEN, SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC, SettingKey.KEEP_SCREEN_AFTER)
+        // 20261219-D01 の 3 つ（巡航時の広域拡張の ON / OFF・コマ送りの 2 つ）と、20261223-D03 の 1 つ（止めた後も点けておく時間）・20261223-D05 の 2 つ（画面の明るさ 1・2）も
+        val d1219 = setOf(SettingKey.AUTO_WIDEN, SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC, SettingKey.KEEP_SCREEN_AFTER) +
+            setOf(SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2)
         assertEquals(setOf(SettingKey.TRACK_WIDTH, SettingKey.TRAIL_WIDTH) + widen + d1219, SettingsFilter.newItems("20261216-D03"))
     }
 }

@@ -41,6 +41,8 @@ class SettingsCodecTest {
             panReturnSec = 45,
             keepScreenOn = false,
             keepScreenAfterMin = 30,
+            screenBrightness1Pct = 60,
+            screenBrightness2Pct = 0,
             baseMap = false,
             landmarkBrightness = 2,
             mapLineWidth = 3,
@@ -64,7 +66,8 @@ class SettingsCodecTest {
         // 共通の値は、全部初期値と違うので全部書く
         val common = listOf(
             "maxGpsAccM", "noFixTimeoutSec", "altOffsetM", "aglNegative", "displayMode", "wpButtonsMax", "hudWpCount", "uiTheme", "mapTheme",
-            "ownshipPosition", "panReturnSec", "keepScreenOn", "keepScreenAfterMin", "baseMap", "landmarkBrightnessLevel", "mapLineWidthLevel",
+            "ownshipPosition", "panReturnSec", "keepScreenOn", "keepScreenAfterMin", "screenBrightness1Pct", "screenBrightness2Pct",
+            "baseMap", "landmarkBrightnessLevel", "mapLineWidthLevel",
             "mapLineBrightnessLevel", "buttonOpacityPct", "numbersOpacityPct", "trackColor", "trackBrightnessPct", "ringLabelScalePct", "ringLineBrightnessPct",
         )
         val enc = SettingsCodec.encode(s)

@@ -131,12 +131,13 @@ class SettingsOutlineTest {
             assertEquals(listOf(SettingKey.OWNSHIP_POSITION), common)
             assertEquals(listOf(SettingKey.GS_AVERAGE, SettingKey.ETA_AVERAGE, SettingKey.ETA_FACTOR), preset)
         }
-        // L 見え方: 共通の値だけを 4 つの小さな見出しで
+        // L 見え方: 共通の値だけを 5 つの小さな見出しで
         with(sec(SettingsSectionId.LOOK)) {
             assertTrue(common.isEmpty())
             assertTrue(preset.isEmpty())
             assertEquals(
                 listOf(
+                    SettingsGroup(SettingsGroupId.SCREEN, listOf(SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2)),
                     SettingsGroup(SettingsGroupId.COLOR, listOf(SettingKey.UI_COLOR, SettingKey.MAP_COLOR)),
                     SettingsGroup(SettingsGroupId.OPACITY, listOf(SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY)),
                     SettingsGroup(

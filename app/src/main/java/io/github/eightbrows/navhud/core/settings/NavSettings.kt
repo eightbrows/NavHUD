@@ -321,6 +321,9 @@ data class NavSettings(
     val keepScreenOn: Boolean = true,
     /** 止めた後も点けておく時間 [分]: 常時点灯にする場面から離れたあと、やめるまで（0 は「すぐ」） */
     val keepScreenAfterMin: Int = KEEP_SCREEN_AFTER_DEFAULT_MIN,
+    /** 画面の明るさ 1・2 [%]（数値の欄のタップで切り替える。SCREEN_BRIGHTNESS_SYSTEM は端末に合わせる。core/view の ScreenBrightness） */
+    val screenBrightness1Pct: Int = SCREEN_BRIGHTNESS_SYSTEM,
+    val screenBrightness2Pct: Int = SCREEN_BRIGHTNESS_2_DEFAULT_PCT,
     /** 背景地図の線を描く。OFF なら、mapItems によらず線を全部描かない（ランドマーク landmarks は別） */
     val baseMap: Boolean = true,
     /**
@@ -517,6 +520,11 @@ data class NavSettings(
         /** 止めた後も点けておく時間の分の選べる値（0 は「すぐ」）と初期値 */
         val KEEP_SCREEN_AFTER_CHOICES_MIN = listOf(0, 1, 2, 5, 10, 30)
         const val KEEP_SCREEN_AFTER_DEFAULT_MIN = 5
+
+        /** 画面の明るさ 1・2 の「端末に合わせる」と、選べる値 [%]、明るさ 2 の初期値 */
+        const val SCREEN_BRIGHTNESS_SYSTEM = 0
+        val SCREEN_BRIGHTNESS_CHOICES_PCT = listOf(SCREEN_BRIGHTNESS_SYSTEM, 1, 3, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100)
+        const val SCREEN_BRIGHTNESS_2_DEFAULT_PCT = 10
 
         /** 軌跡の線の太さ [%] の選べる値と初期値（細い・ふつう・太い・とても太い。読み込んだ軌跡と通った跡で同じ） */
         val TRACK_WIDTH_CHOICES_PCT = listOf(70, 100, 150, 200)

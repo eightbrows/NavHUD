@@ -778,6 +778,9 @@ object Tuning {
     const val NOTICE_MARGIN_H_DP = 8f
     const val NOTICE_GAP_DP = 4f
 
+    /** 数値の欄で画面の明るさを切り替えたときのひとことを出しておく時間 [ms] */
+    const val BRIGHTNESS_NOTICE_MS = 2_000L
+
     /** 上部バー: 左右の余白 [dp]、ボタンの間 [dp]、ボタンの内側の左右の余白の倍率（ほかの画面のボタンに対して） */
     const val TOP_BAR_PADDING_H_DP = 8f
     const val TOP_BAR_GAP_DP = 4f

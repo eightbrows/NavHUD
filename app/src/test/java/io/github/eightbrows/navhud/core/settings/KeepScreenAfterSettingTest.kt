@@ -42,7 +42,7 @@ class KeepScreenAfterSettingTest {
     fun placedRightUnderKeepScreenOnAndMarkedNew() {
         val other = SettingsOutline.SECTIONS.single { it.id == SettingsSectionId.OTHER }.common
         assertEquals(other.indexOf(SettingKey.KEEP_SCREEN_ON) + 1, other.indexOf(SettingKey.KEEP_SCREEN_AFTER))
-        assertEquals(setOf(SettingKey.KEEP_SCREEN_AFTER), SettingsFilter.newItems("20261223-D02"))
-        assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems("20261223-D03"))
+        assertTrue(SettingKey.KEEP_SCREEN_AFTER in SettingsFilter.newItems("20261223-D02"))
+        assertFalse(SettingKey.KEEP_SCREEN_AFTER in SettingsFilter.newItems("20261223-D03"))
     }
 }

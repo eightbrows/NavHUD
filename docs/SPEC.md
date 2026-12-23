@@ -39,6 +39,7 @@
 
 - 地図: ドラッグで PAN、ピンチで縮尺、ダブルタップで詳細、2 本指のタップで広域。
 - WP ボタン: タップで到達と未到達を切り替え、長押しでその WP へ PAN。
+- 数値の欄: タップで画面の明るさ 1 と 2 を切り替え、長押しで全点灯。
 - PAN は「現在地」か、操作のないまま設定の時間がたつと終わる。
 - 「戻る」は 2 回続けて押すと閉じる。画面は縦だけ。
 
@@ -189,6 +190,28 @@ flowchart TD
 - やめた後は、端末の画面消灯の設定で消える。
 - 待つ間に点けたままにする場面へ戻ると、待ちを取り消す。ほかの場面どうしで移っても、数え直さない。
 
+### 4.9 画面の明るさ
+
+メインの数値の欄で切り替える（LIVE・REPLAY とも）。
+
+```mermaid
+stateDiagram-v2
+    state "明るさ 1" as One
+    state "明るさ 2" as Two
+    state "全点灯" as Full
+    [*] --> One: 起動
+    One --> Two: タップ
+    Two --> One: タップ
+    One --> Full: 長押し
+    Two --> Full: 長押し
+    Full --> One: タップ（直前が 1）
+    Full --> Two: タップ（直前が 2）
+```
+
+- 明るさ 1 と 2 は設定で選ぶ。「端末に合わせる」か %。% の間は、端末の自動調整が効かない。
+- 変えるのは、このアプリの画面の明るさだけ。設定・FILE・WP設定・ダイアログでも同じ明るさにする。
+- アプリを離れると端末の明るさに戻り、戻ると前の状態を続ける。
+
 ## 5. ファイルとデータ
 
 - ファイルの形は [ファイル形式](formats.pdf) を見る。
@@ -257,5 +280,6 @@ flowchart TD
 | 方位 | HeadingSelector、TrackHeading |
 | シーク・コマ送り | ReplaySeekSpeed、SeekSteps |
 | 画面の更新と常時点灯 | PublishGate、ScreenReading、KeepScreen |
+| 画面の明るさ | ScreenBrightness |
 | 設定と設定ファイル | SettingsCodec、Presets、SettingsFiles |
 | ファイル形式 | FormatsDoc（資料の見本を実際に読む） |

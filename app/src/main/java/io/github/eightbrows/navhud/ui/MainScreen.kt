@@ -104,6 +104,11 @@ fun MainScreen(
     onSwitchFile: (String) -> Unit = {},
     /** ナビ画面の「戻る」の 1 回目のあと: 「もう一度戻ると閉じます」。null なら出さない */
     backHint: String? = null,
+    /** 画面の明るさを切り替えたときのひとこと。null なら出さない */
+    brightnessHint: String? = null,
+    /** 数値の欄のタップ・長押し: 画面の明るさを切り替える・全点灯にする */
+    onNumbersTap: () -> Unit = {},
+    onNumbersLongPress: () -> Unit = {},
 ) {
     val zone = ZoneId.systemDefault()
     // NO FIX 中は最後の値をグレーで出し続ける
@@ -177,7 +182,7 @@ fun MainScreen(
             Box(Modifier.onSizeChanged { topBarPx = it.height }) {
                 TopBar(topValues, fixBlink, onToggleDisplay, onOpenSettings, onOpenDebug, onSelectTravelMode, files, onSwitchFile, rec)
             }
-            NumbersPanel(state, zone, valueColor)
+            NumbersPanel(state, zone, valueColor, onNumbersTap, onNumbersLongPress)
         }
         // 下: WP ボタン列（いつも出す）・ナビゲーションバー
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().onSizeChanged { bottomPx = it.height }) {
@@ -222,6 +227,7 @@ fun MainScreen(
             hint?.let { it to HudColors.Caution },
             // 「もう一度戻ると閉じます」
             backHint?.let { it to HudColors.Scale },
+            brightnessHint?.let { it to HudColors.Scale },
             noticeTexts.takeIf { it.isNotEmpty() }?.let { it.joinToString("\n") to HudColors.Scale },
         )
         if (boxes.isNotEmpty() && boxW > 0) {

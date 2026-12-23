@@ -96,6 +96,15 @@
     <string name="ui_color_note">ボタン・数値の色</string>
     <string name="map_color">地図の色</string>
     <string name="map_color_note">距離環・目盛り・自機・WP・軌跡の色</string>
+    <!-- 画面の明るさの切り替え（設定の項目と、数値の欄で切り替えたときのひとこと） -->
+    <string name="brightness_1">明るさ 1</string>
+    <string name="brightness_2">明るさ 2</string>
+    <string name="brightness_full">全点灯</string>
+    <string name="brightness_device">端末に合わせる</string>
+    <string name="brightness_notice">%1$s（%2$s）</string>
+    <string name="brightness_1_note">数値の欄のタップで 1 と 2 を切り替え、長押しで全点灯。</string>
+    <string name="brightness_2_note" formatted="false">1 も 2 も、% にしている間は端末の自動調整が効きません。</string>
+    <string name="brightness_toggle">明るさを切り替える</string>
     <string name="button_opacity">ボタンの不透明度</string>
     <string name="numbers_opacity">数値の不透明度</string>
     <string name="numbers_opacity_note" formatted="false">警告の表示は常に 100%</string>
@@ -173,6 +182,7 @@
     <string name="sec_alt">高度の表示</string>
     <string name="sec_predict">予測</string>
     <string name="sec_look">見え方</string>
+    <string name="group_screen">画面の明るさ</string>
     <string name="group_color">色</string>
     <string name="group_opacity">不透明度</string>
     <string name="group_brightness">明るさ</string>

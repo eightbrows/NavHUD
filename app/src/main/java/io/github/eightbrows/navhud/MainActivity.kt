@@ -80,7 +80,9 @@ import io.github.eightbrows.navhud.ui.SettingsFilesDialog
 import io.github.eightbrows.navhud.ui.SettingsScreen
 import io.github.eightbrows.navhud.ui.TrackPickerSheet
 import io.github.eightbrows.navhud.ui.WaypointSettingsScreen
+import io.github.eightbrows.navhud.ui.WindowBrightness
 import io.github.eightbrows.navhud.ui.ZipSessionDialog
+import io.github.eightbrows.navhud.ui.brightnessNotice
 import io.github.eightbrows.navhud.ui.theme.NavHUDTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -263,6 +265,18 @@ class MainActivity : ComponentActivity() {
                     onScreen = onScreen,
                 )
 
+                // 画面の明るさ: どの画面でも同じ（core の ScreenBrightness）。切り替えたら、短い間だけひとことを出す（続けて切り替えたら最新の 1 つ）
+                val brightness by vm.brightness.collectAsState()
+                WindowBrightness(window, brightness.pct(settings))
+                var brightnessTaps by remember { mutableIntStateOf(0) }
+                var brightnessShown by remember { mutableStateOf(false) }
+                LaunchedEffect(brightnessTaps) {
+                    if (brightnessTaps == 0) return@LaunchedEffect
+                    brightnessShown = true
+                    delay(Tuning.BRIGHTNESS_NOTICE_MS)
+                    brightnessShown = false
+                }
+
                 // WP設定の画面から戻る: 「一覧・編集」から開いたなら FILE の画面（WP タブ）を開き直す。ほかは地図
                 val backFromWaypoints = {
                     screen = Screen.MAIN
@@ -321,6 +335,9 @@ class MainActivity : ComponentActivity() {
                             files = filesUi,
                             onSwitchFile = vm.settings::switchFile,
                             backHint = if (backHintAt != null) stringResource(R.string.back_again_to_exit) else null,
+                            brightnessHint = if (brightnessShown) brightnessNotice(brightness, settings) else null,
+                            onNumbersTap = { vm.toggleBrightness(); brightnessTaps++ },
+                            onNumbersLongPress = { vm.fullBrightness(); brightnessTaps++ },
                             baseMap = baseMap,
                             // 地図はステータスバーの下から画面の下端まで（WP ボタン列はナビゲーションバーの上に置く）
                             modifier = Modifier.statusBarsPadding(),

@@ -98,6 +98,15 @@
     <string name="ui_color_note">Buttons and numbers</string>
     <string name="map_color">Map color</string>
     <string name="map_color_note">Range rings, ticks, ownship, WPs and tracks</string>
+    <!-- 画面の明るさの切り替え（設定の項目と、数値の欄で切り替えたときのひとこと） -->
+    <string name="brightness_1">Brightness 1</string>
+    <string name="brightness_2">Brightness 2</string>
+    <string name="brightness_full">Full brightness</string>
+    <string name="brightness_device">Match device</string>
+    <string name="brightness_notice">%1$s (%2$s)</string>
+    <string name="brightness_1_note">Tap the numbers to switch between 1 and 2. Long-press for full brightness.</string>
+    <string name="brightness_2_note" formatted="false">For both 1 and 2, the device\'s auto-brightness has no effect while a % is set.</string>
+    <string name="brightness_toggle">Switch brightness</string>
     <string name="button_opacity">Button opacity</string>
     <string name="numbers_opacity">Numbers opacity</string>
     <string name="numbers_opacity_note" formatted="false">Warnings are always 100%</string>
@@ -175,6 +184,7 @@
     <string name="sec_alt">Altitude display</string>
     <string name="sec_predict">Prediction</string>
     <string name="sec_look">Appearance</string>
+    <string name="group_screen">Screen brightness</string>
     <string name="group_color">Color</string>
     <string name="group_opacity">Opacity</string>
     <string name="group_brightness">Brightness</string>

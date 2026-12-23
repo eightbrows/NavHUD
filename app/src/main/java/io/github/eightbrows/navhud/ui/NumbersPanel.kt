@@ -1,5 +1,6 @@
 package io.github.eightbrows.navhud.ui
 
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -15,12 +16,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.model.HeadingSrc
 import io.github.eightbrows.navhud.core.nav.NavState
@@ -39,9 +42,11 @@ import java.time.ZoneId
  * 幅が足りない画面では、全部の行の文字を同じ倍率で縮める。
  * 不透明度は設定（numbersOpacityPct）。TIME はいつも UI の色。警告の表示（締切超過の DDL、CAL / MAG の付いた HDG、
  * 負のまま出す設定の負の AGL）は常に 100%。
+ * タップで画面の明るさ 1 と 2 を切り替え（onTap）、長押しで全点灯（onLongPress）。欄の外まで動いた指はタップにしない（ボタンと同じ）。
+ * 上下の余白は受け取らない: 上部バーのボタンの押せる範囲（48dp）が、上の余白まで広がっているため
  */
 @Composable
-internal fun NumbersPanel(state: NavState, zone: ZoneId, valueColor: Color) {
+internal fun NumbersPanel(state: NavState, zone: ZoneId, valueColor: Color, onTap: () -> Unit, onLongPress: () -> Unit) {
     // 組み直しの回数（開発者モードのログ）
     SideEffect { RebuildCounts.numbers.incrementAndGet() }
     val alpha = state.settings.numbersOpacityPct / 100f
@@ -50,7 +55,16 @@ internal fun NumbersPanel(state: NavState, zone: ZoneId, valueColor: Color) {
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = Tuning.NUMBERS_PADDING_V_DP.dp),
+            .padding(vertical = Tuning.NUMBERS_PADDING_V_DP.dp)
+            .combinedClickable(
+                interactionSource = null,
+                indication = null,
+                onClickLabel = stringResource(R.string.brightness_toggle),
+                onLongClickLabel = stringResource(R.string.brightness_full),
+                onLongClick = onLongPress,
+                onClick = onTap,
+            )
+            .padding(horizontal = 10.dp),
     ) {
         val gap = Tuning.NUMBERS_CELL_GAP_DP
         // 欄ごとの要る幅 [dp]（見出し + すき間 + 値 + 小さな文字。丸めの分を少し足す）

@@ -91,6 +91,8 @@ class SettingsChangedTest {
         SettingKey.TRACK_DISTANCE to { s.activePreset.trackDistanceM != def.activePreset.trackDistanceM },
         SettingKey.KEEP_SCREEN_ON to { s.keepScreenOn != def.keepScreenOn },
         SettingKey.KEEP_SCREEN_AFTER to { s.keepScreenAfterMin != def.keepScreenAfterMin },
+        SettingKey.SCREEN_BRIGHTNESS_1 to { s.screenBrightness1Pct != def.screenBrightness1Pct },
+        SettingKey.SCREEN_BRIGHTNESS_2 to { s.screenBrightness2Pct != def.screenBrightness2Pct },
         SettingKey.APP_LANGUAGE to { lang != LanguageMode.SYSTEM },
         SettingKey.DEV_MODE to { dev },
         SettingKey.ALT_TAPE to { s.activePreset.altTape.on != def.activePreset.altTape.on },

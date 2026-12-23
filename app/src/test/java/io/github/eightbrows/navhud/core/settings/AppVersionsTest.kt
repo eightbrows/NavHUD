@@ -69,7 +69,9 @@ class AppVersionsTest {
         val d1216d04 = setOf(SettingKey.TRACK_WIDTH, SettingKey.TRAIL_WIDTH)
         // 広域を広げる速さ・広げるまでの時間、広げる段数・戻すまでの時間、
         // 巡航時の広域拡張の ON / OFF・コマ送りの 2 つ、止めた後も点けておく時間
-        val d1223 = setOf(SettingKey.KEEP_SCREEN_AFTER)
+        // 画面の明るさ 1・2
+        val d1223d05 = setOf(SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2)
+        val d1223 = setOf(SettingKey.KEEP_SCREEN_AFTER) + d1223d05
         val d1219 = setOf(SettingKey.AUTO_WIDEN, SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC) + d1223
         val d1218 = setOf(SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_BACK_SEC) + d1219
         val d1217 = setOf(SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_SEC) + d1218
@@ -93,6 +95,7 @@ class AppVersionsTest {
         assertEquals(d1218, SettingsFilter.newItems("20261217-D01"))
         assertEquals(d1219, SettingsFilter.newItems("20261218-D02"))
         assertEquals(d1223, SettingsFilter.newItems("20261219-D01"))
+        assertEquals(d1223d05, SettingsFilter.newItems("20261223-R04"))
         assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems("20270101-D01"))
         // 前からある項目（入った版なし）には付かない
         assertFalse(AppVersions.isNew(null, VersionMemory.NONE))

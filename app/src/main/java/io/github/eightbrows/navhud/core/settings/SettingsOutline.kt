@@ -41,7 +41,7 @@ enum class SettingsSectionId(val key: String) {
 }
 
 /** 欄の中の小さな見出しのまとまり（見え方の欄の共通の値を 4 つに分ける） */
-enum class SettingsGroupId { COLOR, OPACITY, BRIGHTNESS, SIZE }
+enum class SettingsGroupId { SCREEN, COLOR, OPACITY, BRIGHTNESS, SIZE }
 
 /** 小さな見出しのまとまり（見出しと項目） */
 data class SettingsGroup(val id: SettingsGroupId, val items: List<SettingKey>)
@@ -73,7 +73,7 @@ enum class SettingKey {
 
     // 画面（GS の平均・ETA の平均速度はプリセットの値。表示モードは設定画面にない）
     GS_AVERAGE, ETA_AVERAGE, ETA_FACTOR,
-    UI_COLOR, MAP_COLOR, BUTTON_OPACITY, NUMBERS_OPACITY, OWNSHIP_POSITION,
+    UI_COLOR, MAP_COLOR, BUTTON_OPACITY, NUMBERS_OPACITY, OWNSHIP_POSITION, SCREEN_BRIGHTNESS_1, SCREEN_BRIGHTNESS_2,
 
     // WP（共通の値）
     WP_BUTTONS, HUD_WP_COUNT,
@@ -276,10 +276,11 @@ object SettingsOutline {
         ),
         // 再生: シークバーのコマ送りの 2 つ（共通の値）
         SettingsSectionDef(SettingsSectionId.REPLAY, common = listOf(SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC)),
-        // K 見え方: 共通の値を 色・不透明度・明るさ・大きさと太さ の小さな見出しで分ける（軌跡の色・明るさは軌跡の欄）
+        // K 見え方: 共通の値を 画面の明るさ・色・不透明度・明るさ・大きさと太さ の小さな見出しで分ける（軌跡の色・明るさは軌跡の欄）
         SettingsSectionDef(
             SettingsSectionId.LOOK,
             commonGroups = listOf(
+                SettingsGroup(SettingsGroupId.SCREEN, listOf(SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2)),
                 SettingsGroup(SettingsGroupId.COLOR, listOf(SettingKey.UI_COLOR, SettingKey.MAP_COLOR)),
                 SettingsGroup(SettingsGroupId.OPACITY, listOf(SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY)),
                 SettingsGroup(

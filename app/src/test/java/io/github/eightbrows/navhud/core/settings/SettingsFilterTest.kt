@@ -123,8 +123,9 @@ class SettingsFilterTest {
         // 20261217-D01・20261218-D01 の 4 つ（速いときに自動縮尺の広域の上限を広域側にする）
         val d1216 = setOf(SettingKey.TRAIL_COLOR, SettingKey.TRACK_WIDTH, SettingKey.TRAIL_WIDTH, SettingKey.BACKGROUND_GPS) +
             setOf(SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC) +
-            // 巡航時の広域拡張の ON / OFF（とその囲み）・コマ送りの 2 つ・止めた後も点けておく時間
-            setOf(SettingKey.AUTO_WIDEN_GROUP, SettingKey.AUTO_WIDEN, SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC, SettingKey.KEEP_SCREEN_AFTER)
+            // 巡航時の広域拡張の ON / OFF（とその囲み）・コマ送りの 2 つ・止めた後も点けておく時間・画面の明るさ 1・2
+            setOf(SettingKey.AUTO_WIDEN_GROUP, SettingKey.AUTO_WIDEN, SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC, SettingKey.KEEP_SCREEN_AFTER) +
+            setOf(SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2)
         assertEquals(alt3 + d1216 + SettingKey.DEV_MODE, snap(state(SettingsState.NEW), new = new))
         assertEquals(alt3 + d1216 + setOf(SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS), snap(state(SettingsState.NEW), new = new, dev = true))
     }

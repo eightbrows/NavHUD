@@ -26,6 +26,7 @@ import io.github.eightbrows.navhud.core.sensor.GpsNoticeState
 import io.github.eightbrows.navhud.core.settings.LaunchVersions
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.core.view.KeepScreen
+import io.github.eightbrows.navhud.core.view.ScreenBrightness
 import io.github.eightbrows.navhud.source.AppVersion
 import io.github.eightbrows.navhud.source.BaseMapStore
 import io.github.eightbrows.navhud.source.CloseCause
@@ -96,6 +97,21 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 画面の常時点灯の決まり（core の KeepScreen。画面を作り直しても、待っている時間を数え続ける） */
     val keepScreen = KeepScreen()
+
+    private val _brightness = MutableStateFlow(ScreenBrightness())
+
+    /** 画面の明るさのどれを使っているか（core の ScreenBrightness。保存しない。画面を作り直しても続ける） */
+    val brightness: StateFlow<ScreenBrightness> = _brightness.asStateFlow()
+
+    /** 数値の欄のタップ: 明るさ 1 と 2 を切り替える（全点灯なら直前の方に戻す） */
+    fun toggleBrightness() {
+        _brightness.value = _brightness.value.tap()
+    }
+
+    /** 数値の欄の長押し: 全点灯 */
+    fun fullBrightness() {
+        _brightness.value = _brightness.value.longPress()
+    }
 
     /** 時計の tick（画面が前にある間だけ。core の TickLoop） */
     private val ticks = TickLoop(TICK_MS)

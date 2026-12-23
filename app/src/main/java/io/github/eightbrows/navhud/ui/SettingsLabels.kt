@@ -41,6 +41,7 @@ internal fun sectionTitle(id: SettingsSectionId): String = stringResource(
 @Composable
 internal fun groupTitle(id: SettingsGroupId): String = stringResource(
     when (id) {
+        SettingsGroupId.SCREEN -> R.string.group_screen
         SettingsGroupId.COLOR -> R.string.group_color
         SettingsGroupId.OPACITY -> R.string.group_opacity
         SettingsGroupId.BRIGHTNESS -> R.string.group_brightness
