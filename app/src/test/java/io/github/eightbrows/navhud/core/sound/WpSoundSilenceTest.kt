@@ -14,9 +14,8 @@ class WpSoundSilenceTest {
     fun leadFollowsTheOutput() {
         assertEquals(700, WpSoundSilence.leadMs(s, bluetooth = true, awake = false))
         assertEquals(200, WpSoundSilence.leadMs(s, bluetooth = false, awake = false))
-        // 初期値は Bluetooth 0.5 秒・スピーカー 0.1 秒
-        assertEquals(500, WpSoundSilence.leadMs(NavSettings(), bluetooth = true, awake = false))
-        assertEquals(100, WpSoundSilence.leadMs(NavSettings(), bluetooth = false, awake = false))
+        // 初期値は、どの出力先でも足さない
+        for (bt in listOf(true, false)) assertEquals(0, WpSoundSilence.leadMs(NavSettings(), bt, awake = false))
     }
 
     @Test

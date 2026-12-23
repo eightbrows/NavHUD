@@ -52,6 +52,10 @@ internal fun groupTitle(id: SettingsGroupId): String = stringResource(
     },
 )
 
+/** 小さな見出しのすぐ下の説明（あるものだけ） */
+@Composable
+internal fun groupNote(id: SettingsGroupId): String? = if (id == SettingsGroupId.SOUND_SILENCE) stringResource(R.string.group_sound_silence_note) else null
+
 /** 絞り込みの名前（ボタンと、絞り込みの枠の見出し） */
 @Composable
 internal fun filterTitle(v: SettingsView): String = when (v) {

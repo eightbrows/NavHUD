@@ -121,23 +121,26 @@ class WpSoundSettingTest {
     fun silences() {
         assertEquals(listOf(0, 100, 200, 300, 500, 700, 1_000, 1_500), WpSoundSilence.CHOICES_MS)
         fun values(s: NavSettings) = listOf(s.wpSoundLeadBluetoothMs, s.wpSoundLeadSpeakerMs, s.wpSoundTailMs)
-        assertEquals(listOf(500, 100, 500), values(def))
-        assertTrue(values(def).all { it in WpSoundSilence.CHOICES_MS })
+        assertEquals(listOf(0, 0, 0), values(def))
         for (a in WpSoundSilence.CHOICES_MS) for (b in WpSoundSilence.CHOICES_MS) for (c in WpSoundSilence.CHOICES_MS) {
             val s = def.copy(wpSoundLeadBluetoothMs = a, wpSoundLeadSpeakerMs = b, wpSoundTailMs = c)
             assertEquals(s, SettingsCodec.decode(SettingsCodec.encode(s)))
         }
         // 変えた値だけを書く
-        val saved = SettingsCodec.encode(def.copy(wpSoundLeadSpeakerMs = 0, wpSoundTailMs = 1_000)).filterKeys { it.startsWith("wpSound") }
-        assertEquals(mapOf("wpSoundLeadSpeakerMs" to "0", "wpSoundTailMs" to "1000"), saved)
-        // 20261223-D07 の保存: 音の値はそのまま、無音は初期値
+        val saved = SettingsCodec.encode(def.copy(wpSoundLeadSpeakerMs = 100, wpSoundTailMs = 1_000)).filterKeys { it.startsWith("wpSound") }
+        assertEquals(mapOf("wpSoundLeadSpeakerMs" to "100", "wpSoundTailMs" to "1000"), saved)
+        // 20261223-D08（初期値は 500・100・500）で変えた値の保存は、そのまま読む。0 に変えていた保存も 0
+        assertEquals(listOf(100, 0, 100), values(SettingsCodec.decode(mapOf("settingsFormat" to "2", "wpSoundLeadBluetoothMs" to "100", "wpSoundTailMs" to "100"))))
+        assertEquals(listOf(1_500, 700, 300), values(SettingsCodec.decode(mapOf("settingsFormat" to "2", "wpSoundLeadBluetoothMs" to "1500", "wpSoundLeadSpeakerMs" to "700", "wpSoundTailMs" to "300"))))
+        assertEquals(listOf(0, 0, 0), values(SettingsCodec.decode(mapOf("settingsFormat" to "2", "wpSoundLeadBluetoothMs" to "0", "wpSoundLeadSpeakerMs" to "0", "wpSoundTailMs" to "0"))))
+        // 無音を変えていない保存（20261223-D07・D08）: 音の値はそのまま、無音は 0
         val d07 = mapOf("settingsFormat" to "2", "wpSound" to "true", "wpSoundVolumePct" to "70", "wpSoundRow1" to "ON:5000:VOICE_5000")
         val s = SettingsCodec.decode(d07)
-        assertEquals(listOf(500, 100, 500), values(s))
+        assertEquals(listOf(0, 0, 0), values(s))
         assertTrue(s.wpSound && s.wpSoundSlots[0].on)
         assertEquals(70, s.wpSoundVolumePct)
         for (bad in listOf("50", "-100", "2000", "0.5", "x", "")) {
-            assertEquals(bad, listOf(500, 100, 500), values(SettingsCodec.decode(mapOf("wpSoundLeadBluetoothMs" to bad, "wpSoundLeadSpeakerMs" to bad, "wpSoundTailMs" to bad))))
+            assertEquals(bad, listOf(0, 0, 0), values(SettingsCodec.decode(mapOf("wpSoundLeadBluetoothMs" to bad, "wpSoundLeadSpeakerMs" to bad, "wpSoundTailMs" to bad))))
         }
     }
 

@@ -3,7 +3,7 @@ package io.github.eightbrows.navhud.core.sound
 import io.github.eightbrows.navhud.core.settings.NavSettings
 
 /**
- * WP の音の前と後ろに足す無音の長さ（設定の「無音の調整」）。Android に依存しない。
+ * WP の音の前と後ろに足す無音の長さ（設定の「音が途切れる時の調整」。初期値は 0）。Android に依存しない。
  * 頭の無音は、音の機器が起きる間に頭が切れないように、終わりの無音は、機器の遅れの分だけ終わりが切れないように足す
  */
 object WpSoundSilence {

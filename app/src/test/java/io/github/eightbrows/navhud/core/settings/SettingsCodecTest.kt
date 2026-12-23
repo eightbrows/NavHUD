@@ -47,7 +47,7 @@ class SettingsCodecTest {
             wpSoundDuck = false,
             wpSoundBackground = false,
             wpSoundLeadBluetoothMs = 1_500,
-            wpSoundLeadSpeakerMs = 0,
+            wpSoundLeadSpeakerMs = 300,
             wpSoundTailMs = 200,
             wpSoundSlots = NavSettings().wpSoundSlots.map { it.copy(on = true, distanceM = 20_000) },
             screenBrightness2Pct = 0,

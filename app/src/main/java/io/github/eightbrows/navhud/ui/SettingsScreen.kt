@@ -271,6 +271,7 @@ private class SettingsBody(private val env: SettingsEnv, private val newItems: S
                 for (k in sec.common) Item(k)
                 for (g in sec.commonGroups) {
                     MiniHeading(groupTitle(g.id))
+                    groupNote(g.id)?.let { Text(it, style = HudText.noteSmall) }
                     for (k in g.items) Item(k)
                 }
                 Fine(sec.commonFine)
