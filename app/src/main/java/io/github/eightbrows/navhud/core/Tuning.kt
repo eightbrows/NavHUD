@@ -931,10 +931,10 @@ object Tuning {
     const val REPLAY_POLL_MS = 50L
 
     /**
-     * 速い再生（×2 以上で再生中）のとき、HUD を描き直す回数の上限 [回/秒]（core の HudDrawPace）。
-     * 位置の計算（NavState）は全部の点で行い、HUD に出す回数だけを抑える
+     * 速い再生（×2 以上で再生中）のとき、画面（数値の欄・左の列・HUD）に NavState を出す回数の上限 [回/秒]（core の PublishGate）。
+     * 位置の計算（NavState）は全部の点で行い、画面に出す回数だけを抑える
      */
-    const val FAST_REPLAY_DRAWS_PER_SEC = 5
+    const val FAST_REPLAY_UPDATES_PER_SEC = 5
 
     /**
      * REPLAY の軌跡の平面の座標（core の TrackPlane）の基準点を作り直す距離 [m]。地図の基準の地点（自機・PAN の中心）が

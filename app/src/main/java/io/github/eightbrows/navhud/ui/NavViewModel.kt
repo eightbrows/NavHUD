@@ -25,6 +25,7 @@ import io.github.eightbrows.navhud.core.sensor.GpsAction
 import io.github.eightbrows.navhud.core.sensor.GpsNoticeState
 import io.github.eightbrows.navhud.core.settings.LaunchVersions
 import io.github.eightbrows.navhud.core.view.HudViewport
+import io.github.eightbrows.navhud.core.view.KeepScreen
 import io.github.eightbrows.navhud.source.AppVersion
 import io.github.eightbrows.navhud.source.BaseMapStore
 import io.github.eightbrows.navhud.source.CloseCause
@@ -92,6 +93,9 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     /** 端末の経過時間 [ms]（眠っている間も進む） */
     private fun elapsedMs(): Long = SystemClock.elapsedRealtime()
+
+    /** 画面の常時点灯の決まり（core の KeepScreen。画面を作り直しても、待っている時間を数え続ける） */
+    val keepScreen = KeepScreen()
 
     /** 時計の tick（画面が前にある間だけ。core の TickLoop） */
     private val ticks = TickLoop(TICK_MS)
@@ -396,7 +400,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     /** PAN: ドラッグの量 [px] だけ地図を動かす。操作がないまま設定の秒数たったら現在地へ戻る。 */
     fun panBy(dxPx: Float, dyPx: Float) {
-        core.publish(core.engine.panBy(dxPx, dyPx))
+        core.publishPaced(core.engine.panBy(dxPx, dyPx))
         restartPanTimer()
     }
 

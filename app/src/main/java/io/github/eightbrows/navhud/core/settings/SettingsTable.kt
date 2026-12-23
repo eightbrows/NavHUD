@@ -101,6 +101,9 @@ object SettingsTable {
     /** 20261219-D01 に入った設定（巡航時の広域拡張の ON / OFF・コマ送りに入る長押しの時間・コマ送りの秒数） */
     private const val SINCE_1219_D01 = "20261219-D01"
 
+    /** 20261223-D03 に入った設定（止めた後も点けておく時間） */
+    private const val SINCE_1223_D03 = "20261223-D03"
+
     // ---- 行を作る道具（値の形ごと）----
 
     private fun <S, E : Enum<E>> enumRow(
@@ -204,6 +207,10 @@ object SettingsTable {
             read = { k, d -> int(k, d).coerceIn(NavSettings.PAN_RETURN_SEC_RANGE) },
         ),
         boolRow("keepScreenOn", SettingKey.KEEP_SCREEN_ON, { it.keepScreenOn }, { s, v -> s.copy(keepScreenOn = v) }),
+        SettingField<NavSettings, Int>(
+            "keepScreenAfterMin", SettingKey.KEEP_SCREEN_AFTER, { it.keepScreenAfterMin }, { s, v -> s.copy(keepScreenAfterMin = v) },
+            read = { k, d -> pick(int(k, d), NavSettings.KEEP_SCREEN_AFTER_CHOICES_MIN, d) }, since = SINCE_1223_D03,
+        ),
         boolRow("baseMap", SettingKey.BASE_MAP, { it.baseMap }, { s, v -> s.copy(baseMap = v) }),
         levelRow("landmarkBrightnessLevel", SettingKey.LANDMARK_BRIGHTNESS, { it.landmarkBrightness }, { s, v -> s.copy(landmarkBrightness = v) }),
         // 線の太さ・明るさの段（1〜6）。前の mapLineWidth・mapLineBrightness は 3 段のころの値なので読まない（名前を変えてある）

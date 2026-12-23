@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -170,9 +171,7 @@ fun MainScreen(
     val sideValues = rememberEqual(SideValues.of(state))
     val wpValues = rememberEqual(WpStripValues.of(state))
     Box(modifier.fillMaxSize().background(HudColors.Background).onSizeChanged { boxW = it.width; boxPx = it.height }) {
-        HudCanvas(state, Modifier.fillMaxSize(), reserved, onViewport, onPan, onPinch, numberBands, buttonBoxes, baseMap, onDoubleTap = onDoubleTap, onTwoFingerTap = onTwoFingerTap, gestureArea = gestures.area, gestureBlocked = gestures.blocked, trackColumn = trackRect, sideButtons = sideButtons.all,
-            fastReplay = state.sourceKind == SourceKind.REPLAY && state.playing && replay.speed > 1,
-        )
+        HudCanvas(state, Modifier.fillMaxSize(), reserved, onViewport, onPan, onPinch, numberBands, buttonBoxes, baseMap, onDoubleTap = onDoubleTap, onTwoFingerTap = onTwoFingerTap, gestureArea = gestures.area, gestureBlocked = gestures.blocked, trackColumn = trackRect, sideButtons = sideButtons.all)
         // 上: 上部バーと数値（4行）
         Column(Modifier.align(Alignment.TopStart).fillMaxWidth().onSizeChanged { topPx = it.height }) {
             Box(Modifier.onSizeChanged { topBarPx = it.height }) {
@@ -230,6 +229,12 @@ fun MainScreen(
         }
     }
 }
+
+/**
+ * メイン画面を更新しているか。FILE の画面に隠れている間・画面が見えていない間は false で、部品の中の時計（記録の時間・位置の状態の点滅・
+ * 再生ボタンの点滅）も止める。NavState を止めるのは MainActivity の WithNavState
+ */
+val LocalScreenUpdating = compositionLocalOf { true }
 
 /** 値が前と（equals で）同じなら前のものを返す（部品が、中身の同じ値で組み直さないように） */
 @Composable

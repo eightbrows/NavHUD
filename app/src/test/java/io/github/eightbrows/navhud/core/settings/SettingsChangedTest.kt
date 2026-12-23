@@ -90,6 +90,7 @@ class SettingsChangedTest {
         SettingKey.MAX_GPS_BEARING_ACC to { s.activePreset.maxBearingAccDeg != def.activePreset.maxBearingAccDeg },
         SettingKey.TRACK_DISTANCE to { s.activePreset.trackDistanceM != def.activePreset.trackDistanceM },
         SettingKey.KEEP_SCREEN_ON to { s.keepScreenOn != def.keepScreenOn },
+        SettingKey.KEEP_SCREEN_AFTER to { s.keepScreenAfterMin != def.keepScreenAfterMin },
         SettingKey.APP_LANGUAGE to { lang != LanguageMode.SYSTEM },
         SettingKey.DEV_MODE to { dev },
         SettingKey.ALT_TAPE to { s.activePreset.altTape.on != def.activePreset.altTape.on },

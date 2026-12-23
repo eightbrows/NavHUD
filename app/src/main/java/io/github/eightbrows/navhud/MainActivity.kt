@@ -13,7 +13,6 @@ import android.provider.Settings
 import android.util.Log
 import android.view.View
 import android.view.ViewTreeObserver
-import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -24,6 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -51,6 +51,7 @@ import io.github.eightbrows.navhud.core.settings.SettingsLibrary
 import io.github.eightbrows.navhud.core.settings.SettingsOutline
 import io.github.eightbrows.navhud.core.view.BackExit
 import io.github.eightbrows.navhud.core.view.RebuildCounts
+import io.github.eightbrows.navhud.core.view.ScreenReading
 import io.github.eightbrows.navhud.core.view.WpOps
 import io.github.eightbrows.navhud.source.AppLanguage
 import io.github.eightbrows.navhud.source.AppPermissions
@@ -64,6 +65,8 @@ import io.github.eightbrows.navhud.ui.ConfirmDialog
 import io.github.eightbrows.navhud.ui.DebugScreen
 import io.github.eightbrows.navhud.ui.HudColors
 import io.github.eightbrows.navhud.ui.HudPalette
+import io.github.eightbrows.navhud.ui.KeepScreenOn
+import io.github.eightbrows.navhud.ui.LocalScreenUpdating
 import io.github.eightbrows.navhud.ui.LocationPermission
 import io.github.eightbrows.navhud.ui.MainScreen
 import io.github.eightbrows.navhud.ui.NavViewModel
@@ -250,13 +253,15 @@ class MainActivity : ComponentActivity() {
                     HudColors.trackBrightnessPct = trackBrightness
                     HudColors.trailColor = trailColor
                 }
-                // 画面常時点灯
-                val keepScreenOn = settings.keepScreenOn
-                DisposableEffect(keepScreenOn) {
-                    if (keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    onDispose {}
-                }
+                // FILE の画面を開いている間は、下のメイン画面を更新しない（計算・記録・位置取得は続く。閉じたらすぐ最新にする）
+                val mainReading = ScreenReading.main(onScreen, pickerOpen = picker != null)
+                // 画面常時点灯: LIVE と再生中のメイン画面だけ。ほかの場面に移ったら、設定の時間のあとでやめる
+                KeepScreenOn(
+                    vm.keepScreen, window, vm.state, settings.keepScreenOn, settings.keepScreenAfterMin,
+                    mainShown = screen == Screen.MAIN && picker == null,
+                    located = live.permission == LocationPermission.GRANTED,
+                    onScreen = onScreen,
+                )
 
                 // WP設定の画面から戻る: 「一覧・編集」から開いたなら FILE の画面（WP タブ）を開き直す。ほかは地図
                 val backFromWaypoints = {
@@ -277,7 +282,7 @@ class MainActivity : ComponentActivity() {
                 Scaffold(containerColor = HudColors.Background) { innerPadding ->
                     val modifier = Modifier.padding(innerPadding)
                     when (screen) {
-                        Screen.MAIN -> WithNavState(vm.state, onScreen) { state -> MainScreen(
+                        Screen.MAIN -> CompositionLocalProvider(LocalScreenUpdating provides mainReading) { WithNavState(vm.state, mainReading) { state -> MainScreen(
                             state = state,
                             fixBlink = vm.fixBlink,
                             replay = replay,
@@ -319,7 +324,7 @@ class MainActivity : ComponentActivity() {
                             baseMap = baseMap,
                             // 地図はステータスバーの下から画面の下端まで（WP ボタン列はナビゲーションバーの上に置く）
                             modifier = Modifier.statusBarsPadding(),
-                        ) }
+                        ) } }
                         Screen.WAYPOINTS -> WithNavState(vm.state, onScreen) { state -> WaypointSettingsScreen(
                             state = state,
                             wpUi = wpUi,
@@ -547,13 +552,14 @@ private fun clipboardText(context: Context): String? {
 /**
  * 計算した値（NavState。0.2 秒ごとに変わる）を読む所を、この部品の中だけにする。
  * 値が変わったときに組み直すのはこの部品と content だけで、外の画面（ダイアログ・FILE の画面など）は組み直さない。
- * 画面が見えていない間（active が false。裏に回した・画面を消した間）は値を読まず、組み直さない。見えたらすぐ今の値で組み直す
+ * 画面が見えていない間（active が false。裏に回した・画面を消した間と、メイン画面が FILE の画面に隠れている間）は値を読まず、組み直さない。
+ * 見えたらすぐ今の値で組み直す（core の ScreenReading）
  */
 @Composable
 private fun WithNavState(state: StateFlow<NavState>, active: Boolean, content: @Composable (NavState) -> Unit) {
     var s by remember(state) { mutableStateOf(state.value) }
     LaunchedEffect(state, active) {
-        if (active) state.collect { s = it }
+        ScreenReading.follow(state, active) { s = it }
     }
     content(s)
 }

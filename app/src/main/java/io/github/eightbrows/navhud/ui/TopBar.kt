@@ -124,8 +124,9 @@ internal fun TopBar(
         val a = values.settings.buttonOpacityPct / 100f
         // 記録の時間は 1 秒ごとに直す（記録中だけ）
         var recNow by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-        LaunchedEffect(rec.state) {
-            while (true) {
+        val updating = LocalScreenUpdating.current
+        LaunchedEffect(rec.state, updating) {
+            while (updating) {
                 val n = SystemClock.elapsedRealtime()
                 recNow = n
                 delay(rec.recording.nextChangeInMs(n) ?: break)
@@ -384,8 +385,9 @@ private fun FixStatusBadge(status: FixStatus, blink: FixBlink, textScale: Float,
     // 状態が変わった時刻は NavViewModel が状態を出すときに覚える（ここでは同じ状態なので何もしない。念のため）
     blink.update(status, SystemClock.elapsedRealtime())
     var now by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(status) {
-        while (true) {
+    val updating = LocalScreenUpdating.current
+    LaunchedEffect(status, updating) {
+        while (updating) {
             val n = SystemClock.elapsedRealtime()
             now = n
             delay(blink.nextChangeInMs(n) ?: break)

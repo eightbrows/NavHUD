@@ -343,6 +343,9 @@
     <string name="landmark_peak_low">山頂（低）</string>
     <string name="sec_other">その他</string>
     <string name="keep_screen_on">画面常時点灯</string>
+    <string name="keep_screen_after">止めた後も点けておく時間</string>
+    <string name="keep_screen_after_note">点けたままにするのは、メイン画面で LIVE か再生中のときです。ほかの場面に移ると、この時間の後は、端末の画面消灯の設定で消えます。</string>
+    <string name="keep_screen_after_now">すぐ</string>
     <!-- 開発者モード・設定を変えた回数・高度のテープの塗りの濃さ -->
     <string name="dev_mode">開発者モード</string>
     <string name="dev_mode_note">ON のとき、各項目の名前の横に今の設定ファイルで設定を変えた回数（×3 など）を出し、メイン画面の ⚙ の長押しで開発用の画面を開けます。端末の設定で、設定ファイルには入りません</string>

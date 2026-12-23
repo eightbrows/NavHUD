@@ -213,7 +213,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
         // 歩数: 使えるときだけ、軌跡の時刻に置いてエンジンに渡す（REPLAY で軌跡と一緒に流れる）
         val steps = track.steps
         core.publish(core.engine.setReplaySteps(if (steps.status == StepsStatus.OK) steps.csv?.let { StepsTimeline.align(points, it, steps.resumeElapsedNs) } else null))
-        clock.setSpeed(1)
+        setClockSpeed(1)
         // ひとこと: 「軌跡 11,172 点・7:52〜11:01（track.csv）」（zip はファイル名 / セッションの名前）。
         // 歩数があれば「・歩数 1,234 歩」を足す（counter の区間ごとの合計。counter がなければ detector の数）。使えない歩数（時刻の基準が合わない・軌跡に経過時間がない）は、そう出す
         LoadSummary.track(points, core.zone)?.let { t ->
@@ -239,9 +239,9 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
             endMs = src.endMs,
         )
         fixJob = core.scope.launch {
-            // 刻みごとにまとめて入れる（倍速でも画面の更新は刻みごとに1回）
+            // 刻みごとにまとめて計算に入れる（全部の点）。画面に出すのは、速い再生では 1 秒に 5 回まで（core の PublishGate）
             src.batches.collect { batch ->
-                if (core.kind == SourceKind.REPLAY) core.publish(core.engine.onFixes(batch, clock.nowMs()))
+                if (core.kind == SourceKind.REPLAY) core.publishPaced(core.engine.onFixes(batch, clock.nowMs()))
                 // 最後の Fix まで出したら止める（シークで戻せば再開できる）
                 if (src.finished && !_replay.value.finished) {
                     pause()
@@ -269,7 +269,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
         source = null
         fixes = emptyList()
         files.forget(store)
-        clock.setSpeed(1)
+        setClockSpeed(1)
         core.publish(core.engine.clearReplayTrack())
         _replay.value = ReplayUiState()
     }
@@ -287,8 +287,15 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
 
     private fun setSpeed(next: Int?) {
         if (next == null) return
-        clock.setSpeed(next)
+        setClockSpeed(next)
         _replay.value = _replay.value.copy(speed = next)
+        // 速い再生でまだ出していない値があれば、すぐ出す
+        core.publish(core.engine.state)
+    }
+
+    private fun setClockSpeed(speed: Int) {
+        clock.setSpeed(speed)
+        core.gate.speed = speed
     }
 
     /**

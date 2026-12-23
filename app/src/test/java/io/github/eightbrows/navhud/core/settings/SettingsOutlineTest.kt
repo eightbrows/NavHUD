@@ -152,7 +152,7 @@ class SettingsOutlineTest {
         // M その他・N 権限…は前のまま
         // 開発者モードと「回数を 0 に戻す」（ON のときだけ出す）。版の表示（ON のときだけ）
         assertEquals(
-            listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS),
+            listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.KEEP_SCREEN_AFTER, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS),
             sec(SettingsSectionId.OTHER).common,
         )
         assertEquals(listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES), sec(SettingsSectionId.INFO).plain)

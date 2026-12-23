@@ -270,7 +270,9 @@ private fun VerticalSeekBar(
 @Composable
 private fun PlayButton(text: String, onClick: () -> Unit, enabled: Boolean, alpha: Float, notice: AutoPauseNotice?, since: Long?) {
     var lit by remember { mutableStateOf(false) }
-    LaunchedEffect(notice, since) {
+    val updating = LocalScreenUpdating.current
+    LaunchedEffect(notice, since, updating) {
+        if (!updating) return@LaunchedEffect
         lit = false
         if (notice == null || since == null) return@LaunchedEffect
         while (true) {

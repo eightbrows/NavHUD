@@ -21,6 +21,7 @@ internal val SETTING_TITLES: Map<SettingKey, Int> = mapOf(
     SettingKey.OWNSHIP_POSITION to R.string.ownship_position,
     SettingKey.PAN_RETURN to R.string.pan_return,
     SettingKey.KEEP_SCREEN_ON to R.string.keep_screen_on,
+    SettingKey.KEEP_SCREEN_AFTER to R.string.keep_screen_after,
     SettingKey.BASE_MAP to R.string.base_map,
     SettingKey.LANDMARK_BRIGHTNESS to R.string.landmark_brightness,
     SettingKey.MAP_LINE_WIDTH to R.string.map_line_width,

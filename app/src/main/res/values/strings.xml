@@ -345,6 +345,9 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="landmark_peak_low">Peaks (low)</string>
     <string name="sec_other">Other</string>
     <string name="keep_screen_on">Keep screen on</string>
+    <string name="keep_screen_after">Keep on after stopping</string>
+    <string name="keep_screen_after_note">The screen is kept on only on the main screen in LIVE or during playback. This is how long it stays on after you leave that. After this time, it turns off by the device\'s screen timeout.</string>
+    <string name="keep_screen_after_now">None</string>
     <!-- 開発者モード・設定を変えた回数・高度のテープの塗りの濃さ -->
     <string name="dev_mode">Developer mode</string>
     <string name="dev_mode_note">When on, each item shows how many times it was changed in the current settings file (×3 etc.), and long-pressing ⚙ on the main screen opens the developer screen. A device setting, not stored in settings files</string>

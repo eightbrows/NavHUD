@@ -317,8 +317,10 @@ data class NavSettings(
     val ownshipPosition: OwnshipPosition = OwnshipPosition.NEAR_CENTER,
     /** PAN（ドラッグで地図を動かす）のあと、操作がないまま現在地へ戻るまで [秒] */
     val panReturnSec: Int = 30,
-    /** 画面常時点灯 */
+    /** 画面常時点灯（点けたままにするのは、LIVE と再生中のメイン画面だけ。core/view の KeepScreen） */
     val keepScreenOn: Boolean = true,
+    /** 止めた後も点けておく時間 [分]: 常時点灯にする場面から離れたあと、やめるまで（0 は「すぐ」） */
+    val keepScreenAfterMin: Int = KEEP_SCREEN_AFTER_DEFAULT_MIN,
     /** 背景地図の線を描く。OFF なら、mapItems によらず線を全部描かない（ランドマーク landmarks は別） */
     val baseMap: Boolean = true,
     /**
@@ -511,6 +513,10 @@ data class NavSettings(
         /** 裏に回ったあとも位置を取る時間の「無制限」（閉じる・REPLAY に切り替える・通知の「終了」まで続ける） */
         const val BACKGROUND_GPS_UNLIMITED = -1
         const val BACKGROUND_GPS_DEFAULT_SEC = 300
+
+        /** 止めた後も点けておく時間の分の選べる値（0 は「すぐ」）と初期値 */
+        val KEEP_SCREEN_AFTER_CHOICES_MIN = listOf(0, 1, 2, 5, 10, 30)
+        const val KEEP_SCREEN_AFTER_DEFAULT_MIN = 5
 
         /** 軌跡の線の太さ [%] の選べる値と初期値（細い・ふつう・太い・とても太い。読み込んだ軌跡と通った跡で同じ） */
         val TRACK_WIDTH_CHOICES_PCT = listOf(70, 100, 150, 200)

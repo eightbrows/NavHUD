@@ -135,7 +135,7 @@ internal fun ItemScope.SettingItem() {
         SettingKey.MAP_LINE_WIDTH, SettingKey.RING_LABEL_SIZE -> LookItems()
         SettingKey.MAX_GPS_ACC, SettingKey.NO_FIX_TIMEOUT, SettingKey.BACKGROUND_GPS, SettingKey.HEADING_METHOD, SettingKey.HOLD_ENTER, SettingKey.HOLD_EXIT,
         SettingKey.MAX_GPS_BEARING_ACC, SettingKey.TRACK_DISTANCE -> PositionItems()
-        SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS,
+        SettingKey.KEEP_SCREEN_ON, SettingKey.KEEP_SCREEN_AFTER, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS,
         SettingKey.DEV_VERSIONS -> OtherItems()
         SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES -> InfoItems()
         SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.AUTO_WIDEN_GROUP, SettingKey.PREDICT_RINGS_GROUP, SettingKey.ALT_TAPE_GROUP -> Unit
@@ -757,6 +757,16 @@ private fun ItemScope.OtherItems() {
         SettingKey.KEEP_SCREEN_ON -> Toggle(
             title(), s.keepScreenOn, default = def.keepScreenOn, changed = changed,
         ) { v -> onChange { it.copy(keepScreenOn = v) } }
+        // 止めた後も点けておく時間: すぐ / 1 / 2 / 5 / 10 / 30 分。画面常時点灯が OFF なら効かないので薄く出す
+        SettingKey.KEEP_SCREEN_AFTER -> Choice(
+            title(),
+            NavSettings.KEEP_SCREEN_AFTER_CHOICES_MIN.map { (if (it == 0) stringResource(R.string.keep_screen_after_now) else minutes(it)) to it },
+            s.keepScreenAfterMin,
+            note = stringResource(R.string.keep_screen_after_note),
+            enabled = s.keepScreenOn,
+            default = def.keepScreenAfterMin,
+            changed = changed,
+        ) { v -> onChange { it.copy(keepScreenAfterMin = v) } }
         // 選ぶと画面が作り直されて、すぐに切り替わる。「設定を初期値に戻す」では変えない（NavSettings の外）
         SettingKey.APP_LANGUAGE -> Choice(
             stringResource(R.string.app_language),

@@ -99,7 +99,7 @@ enum class SettingKey {
 
     // その他（開発者モードと、ON のときの「回数を 0 に戻す」。端末の設定で、設定ファイルには入れない）
     // 開発者モードが ON のときの版の表示（前に使っていた版・最後に起動した版。見るだけ）
-    KEEP_SCREEN_ON, APP_LANGUAGE, DEV_MODE, DEV_RESET_COUNTS, DEV_VERSIONS,
+    KEEP_SCREEN_ON, KEEP_SCREEN_AFTER, APP_LANGUAGE, DEV_MODE, DEV_RESET_COUNTS, DEV_VERSIONS,
 
     // 高度の表示の共通の値: 高度のテープの塗りの濃さ。目盛りの文字の大きさ・印の文字の大きさ
     ALT_FILL, ALT_LABEL_SIZE, ALT_MARK_SIZE,
@@ -299,7 +299,10 @@ object SettingsOutline {
         // M その他（開発者モード。「回数を 0 に戻す」は開発者モードが ON のときだけ出す）
         SettingsSectionDef(
             SettingsSectionId.OTHER,
-            common = listOf(SettingKey.KEEP_SCREEN_ON, SettingKey.APP_LANGUAGE, SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS),
+            common = listOf(
+                SettingKey.KEEP_SCREEN_ON, SettingKey.KEEP_SCREEN_AFTER, SettingKey.APP_LANGUAGE,
+                SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS,
+            ),
         ),
         // N 権限・情報・データの出典
         SettingsSectionDef(SettingsSectionId.INFO, plain = listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES)),
