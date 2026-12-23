@@ -86,8 +86,9 @@ interface RangeProbe {
  *    ただし、その WP に向けて AUTO が一度詳細にしたあと（規則 3・5）は、到達するまで広域にしない（カーブの途中で WP が正面から外れて
  *    枠の外に出ても、縮尺はそのまま。画面外の次の WP の文字で示す）。WP から離れたとき（道を外れたなど）だけ広域にする:
  *    次の WP までの距離 > 「1つ広域側の段で詳細へ切り替える距離（zoomInDistRatio × その段の R1）× Tuning.AUTO_ZOOM_OUT_DIST_RATIO」。
- * 5. 次の WP が「zoomInDistRatio × 今の段の R1（1つ目の距離環 = 段の 1/2）」以内で、1つ詳細側の段に 1 / AUTO_ZOOM_IN_FIT_RATIO 倍遠くに置いても収まり、
- *    3 を満たす: これが zoomInDelayMs 続いたら1段詳細にする。
+ * 5. 次の WP が「zoomInDistRatio × 今の段の R1（1つ目の距離環 = 段の 1/2）」以内で、3 を満たし、次のどちらかを満たす:
+ *    1つ詳細側の段に 1 / AUTO_ZOOM_IN_FIT_RATIO 倍遠くに置いても収まる／距離が「AUTO_ZOOM_IN_NEAR_RATIO × 1つ詳細側の段の R1」以下
+ *    （収まらなくてもよい。直後に枠の外でも、4 のとおり広域に戻さない）。これが zoomInDelayMs 続いたら1段詳細にする。
  * 次の WP が変わったら、到達した WP を通り過ぎるまで（waitForPass。上限なし）と、通り過ぎてから holdAfterWpMs のあいだは、
  * 1〜5 のどれも行わない（真横通過で到達・手動で到達にしたときは通り過ぎるのを待たない。シーク・PAN から戻ったときは待たない）。
  * ＋ / − を押したら AUTO は OFF になる。
@@ -304,9 +305,9 @@ class RangeSelector(
                 (probe.distanceM?.let { it <= zoomInDistRatio * wider / 2 * Tuning.AUTO_ZOOM_OUT_DIST_RATIO } ?: false)
             return if (held) set(rangeM) else set(wider)
         }
-        // 5. 次の WP が「倍率 × 今の段の R1」以内で、1つ詳細側の段に余裕をもって収まり、3 も満たす状態が続いたら1段詳細にする
+        // 5. 次の WP が「倍率 × 今の段の R1」以内で、1つ詳細側の段に余裕をもって収まるか十分に近く、3 も満たす状態が続いたら1段詳細にする
         val near = narrower != null && (probe.distanceM?.let { it <= zoomInDistRatio * rangeM / 2 } ?: true)
-        if (near && probe.fits(narrower, 1.0 / Tuning.AUTO_ZOOM_IN_FIT_RATIO) && acceptable(w, probe, narrower)) {
+        if (near && (probe.fits(narrower, 1.0 / Tuning.AUTO_ZOOM_IN_FIT_RATIO) || closeEnough(probe, narrower)) && acceptable(w, probe, narrower)) {
             val since = zoomInSince
             if (since == null || nowMs < since) {
                 zoomInSince = nowMs
@@ -329,6 +330,10 @@ class RangeSelector(
         val n = narrowerOf(w, m) ?: return true
         return !probe.fits(n)
     }
+
+    /** 段 m に余裕をもって収まらなくても詳細にしてよいほど近いか: 次の WP までの距離が「倍率 × 段 m の R1」以下 */
+    private fun closeEnough(probe: RangeProbe, m: Double): Boolean =
+        probe.distanceM?.let { it <= Tuning.AUTO_ZOOM_IN_NEAR_RATIO * m / 2 } ?: false
 
     private fun narrowerOf(w: List<Double>, m: Double): Double? = w.lastOrNull { it < m - EPS }
 

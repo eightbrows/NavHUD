@@ -1,6 +1,7 @@
 package io.github.eightbrows.navhud.core.view
 
 import io.github.eightbrows.navhud.core.EarlierScreen
+import io.github.eightbrows.navhud.core.MeasuredScreen
 import io.github.eightbrows.navhud.core.TestGeo
 import io.github.eightbrows.navhud.core.TestSettings
 import io.github.eightbrows.navhud.core.geo.EN
@@ -175,6 +176,41 @@ class HudViewportTest {
         assertEquals(500.0, autoRange(30, EN(0.0, 800.0), EN(0.0, 850.0)), 0.0)
         // 次の WP がない: 中央の段（100m / 200m / 500m / 1km のうち広域の方の 500m の段、R1 250m）
         assertEquals(500.0, autoRange(0), 0.0)
+    }
+
+    /** 今の画面（MeasuredScreen）で、自機の西 westM [m] にある WP に向けて、R1 250m から 60 秒たつまでの各秒の段 */
+    private fun westRun(d: DisplayMode, vp: HudViewport, westM: Double, vararg more: EN): List<Double> {
+        val e = NavEngine(NavSettings(displayMode = d), sourceKind = SourceKind.LIVE)
+        e.setViewport(vp)
+        e.setWaypoints((listOf(EN(-westM, 0.0)) + more).mapIndexed { i, p -> Waypoint("W$i", TestGeo.lat(p.n), TestGeo.lon(p.e)) })
+        e.onFix(Fix(timeMs = 0, lat = TestGeo.LAT0, lon = TestGeo.LON0), 0)
+        return (0..60L).map { e.onTick(it * 1_000).rangeM }
+    }
+
+    @Test
+    fun autoNarrowsNearTheWaypointOnBothDisplays() {
+        val metrics = HudMetrics().scaled(MeasuredScreen.DENSITY)
+        val screens = listOf(MeasuredScreen.LIVE, MeasuredScreen.REPLAY).map { HudViewport(MeasuredScreen.RECT, metrics, it) }
+        for (d in DisplayMode.entries) {
+            // REPLAY の画面では、西 129m の WP は R1 100m に収まらない（左の列の分）。それでも 130m 以内なので 5 秒で R1 100m にし、広域に戻さない
+            val replay = screens[1]
+            val s = NavSettings(displayMode = d)
+            assertFalse("$d", replay.fits(200.0, EN(-129.0, 0.0), null, s))
+            val r = westRun(d, replay, 129.0)
+            assertEquals("$d", List(5) { 500.0 } + List(56) { 200.0 }, r)
+            // 131m なら R1 250m のまま
+            assertEquals("$d", List(61) { 500.0 }, westRun(d, replay, 131.0))
+            // 64m: R1 50m（詳細の限度）まで。LIVE の画面でも同じ
+            for (vp in screens) {
+                val n = westRun(d, vp, 64.0)
+                assertEquals("$d", 100.0, n.last(), 0.0)
+                assertEquals("$d", n.sortedDescending(), n)
+            }
+            // 次の次の WP がすぐ近く（25m 先）でも、1段ずつで、広域に戻らない
+            val two = westRun(d, replay, 120.0, EN(-145.0, 0.0))
+            assertEquals("$d", two.sortedDescending(), two)
+            assertEquals("$d", 200.0, two.last(), 0.0)
+        }
     }
 
     /**

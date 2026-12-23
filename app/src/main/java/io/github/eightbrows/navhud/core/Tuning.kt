@@ -202,6 +202,12 @@ object Tuning {
     /** AUTO: 1段詳細にするのは、次の WP を自機から 1 / これ 倍遠くに置いても1つ詳細側の段の枠に収まるとき（詳細にした直後に広域に戻さないための余裕） */
     const val AUTO_ZOOM_IN_FIT_RATIO = 0.8
 
+    /**
+     * AUTO: 次の WP までの距離が「1つ詳細側の段の R1 × これ」以下なら、余裕をもって枠に収まらなくても 1段詳細にしてよい（R1 100m へは 130m 以下）。
+     * 自機が中央の North Up は、収まる距離が ARC より短いので
+     */
+    const val AUTO_ZOOM_IN_NEAR_RATIO = 1.3
+
     /** AUTO: 到達した WP を通り過ぎてから段を動かさない時間 [秒] の既定と範囲（通り過ぎるまでも動かさない） */
     const val AUTO_HOLD_AFTER_WP_SEC = 10
 

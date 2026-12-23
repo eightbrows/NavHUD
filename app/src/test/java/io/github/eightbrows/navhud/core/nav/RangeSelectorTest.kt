@@ -295,6 +295,54 @@ class RangeSelectorTest {
     }
 
     @Test
+    fun narrowsWhenCloseEnoughEvenIfItDoesNotFit() {
+        // 500m の段（R1 250m）には収まるが、200m の段（R1 100m）には収まらない WP: 1.3 × 100m = 130m のすぐ外なら詳細にしない
+        val out = selector(0.5)
+        for (t in 0..60L) assertEquals(500.0, out.update(keyed(130.1, 300.0), t * 1_000), 0.0)
+        // 130m なら、待機時間のあと 1段詳細にする。枠の外でも、そのあと広域に戻さない（次の 65m より外では、さらに詳細にもしない）
+        val r = selector(0.5)
+        assertEquals(500.0, r.update(keyed(130.0, 300.0), 0), 0.0)
+        assertEquals(500.0, r.update(keyed(130.0, 300.0), 4_999), 0.0)
+        assertEquals(200.0, r.update(keyed(130.0, 300.0), 5_000), 0.0)
+        for (t in 6..60L) assertEquals(200.0, r.update(keyed(130.0, 300.0), t * 1_000), 0.0)
+        // 待っている間に 130m より離れたら、待ち直す
+        val w = selector(0.5)
+        w.update(keyed(129.0, 300.0), 0)
+        w.update(keyed(131.0, 300.0), 3_000)
+        assertEquals(500.0, w.update(keyed(129.0, 300.0), 6_000), 0.0)
+        assertEquals(200.0, w.update(keyed(129.0, 300.0), 11_000), 0.0)
+        // 距離が分からなければ、近さでは詳細にしない
+        val u = selector(0.5)
+        for (t in 0..60L) assertEquals(500.0, u.update(object : RangeProbe { override fun fits(rangeM: Double, spread: Double) = 300.0 * spread <= rangeM }, t * 1_000), 0.0)
+    }
+
+    @Test
+    fun closeEnoughStopsAtTheLowerLimit() {
+        // 200m の段から、65m 以内で 100m の段（R1 50m、詳細の限度）へ。その先は、どれだけ近くても詳細にしない
+        val out = selector(0.2)
+        for (t in 0..60L) assertEquals(200.0, out.update(keyed(65.1, 150.0), t * 1_000), 0.0)
+        val r = selector(0.2)
+        r.update(keyed(65.0, 150.0), 0)
+        assertEquals(100.0, r.update(keyed(65.0, 150.0), 5_000), 0.0)
+        for (t in 6..60L) assertEquals(100.0, r.update(keyed(10.0, 90.0), t * 1_000), 0.0)
+    }
+
+    @Test
+    fun closeEnoughStillNeedsWaypointsApart() {
+        // 1つ詳細側の段（200m）で隣り合う目標を区別できない間は、近くても詳細にしない（区別できない段は使わない）
+        fun p(apart: Boolean) = object : RangeProbe {
+            override fun fits(rangeM: Double, spread: Double) = spread == 1.0
+            override fun separated(rangeM: Double) = apart || rangeM != 200.0
+            override val distanceM = 100.0
+            override val targetKey = "A"
+        }
+        val r = selector(0.5)
+        for (t in 0..60L) assertEquals(500.0, r.update(p(false), t * 1_000), 0.0)
+        r.update(p(true), 61_000)
+        assertEquals(200.0, r.update(p(true), 66_000), 0.0)
+    }
+
+    @Test
     fun wideningIsOnlyHeldForTheWaypointItNarrowedFor() {
         fun narrowedTo100(): RangeSelector = selector(0.2).also {
             it.update(keyed(80.0, 80.0), 0)
