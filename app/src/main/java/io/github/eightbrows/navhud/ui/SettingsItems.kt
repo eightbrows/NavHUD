@@ -34,6 +34,7 @@ import io.github.eightbrows.navhud.core.settings.TrackColor
 import io.github.eightbrows.navhud.core.settings.VersionMemory
 import io.github.eightbrows.navhud.core.settings.activePreset
 import io.github.eightbrows.navhud.core.settings.editPreset
+import io.github.eightbrows.navhud.core.sound.WpSound
 import io.github.eightbrows.navhud.source.PermissionStatus
 import java.util.Locale
 import kotlin.math.abs
@@ -59,6 +60,8 @@ internal class SettingsEnv(
     /** 「回数を 0 に戻す」を押した（確かめを出す） */
     val onAskResetCounts: () -> Unit,
     val onOpenAppSettings: () -> Unit,
+    /** 音の欄の試し聞き */
+    val onPreviewSound: (WpSound) -> Unit,
 ) {
     /** 自動縮尺の 詳細の下限・広域の上限 [km] */
     val autoRangeKm: Pair<Double, Double> = RangeAuto.limitsKm(s.activePreset.rangeStepsKm, s.activePreset.autoMinRangeKm, s.activePreset.autoMaxRangeKm)
@@ -130,6 +133,10 @@ internal fun ItemScope.SettingItem() {
         SettingKey.TRACK_STEP, SettingKey.TRACK_SMOOTH, SettingKey.TRACK_COLOR, SettingKey.TRACK_BRIGHTNESS, SettingKey.TRACK_WIDTH,
         SettingKey.TRAIL_COLOR, SettingKey.TRAIL_WIDTH -> TrackItems()
         SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC -> ReplayItems()
+        SettingKey.WP_SOUND, SettingKey.SOUND_VOLUME, SettingKey.SOUND_DUCK, SettingKey.SOUND_BACKGROUND,
+        SettingKey.SOUND_SLOT_1, SettingKey.SOUND_SLOT_2, SettingKey.SOUND_SLOT_3, SettingKey.SOUND_SLOT_4, SettingKey.SOUND_SLOT_5,
+        SettingKey.SOUND_SLOT_6, SettingKey.SOUND_SLOT_7, SettingKey.SOUND_SLOT_8, SettingKey.SOUND_SLOT_9,
+        SettingKey.SOUND_SLOT_10 -> SoundItems()
         SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2,
         SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY,
         SettingKey.MAP_LINE_BRIGHTNESS, SettingKey.LANDMARK_BRIGHTNESS, SettingKey.RING_BRIGHTNESS,

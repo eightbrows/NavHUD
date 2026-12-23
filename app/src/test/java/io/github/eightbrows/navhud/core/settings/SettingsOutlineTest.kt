@@ -26,7 +26,7 @@ class SettingsOutlineTest {
             listOf(
                 SettingsSectionId.FILES, SettingsSectionId.NUMBERS, SettingsSectionId.RANGE, SettingsSectionId.MAP, SettingsSectionId.LANDMARKS,
                 SettingsSectionId.WP, SettingsSectionId.REACH, SettingsSectionId.PREDICT, SettingsSectionId.ALT, SettingsSectionId.TRACK,
-                SettingsSectionId.REPLAY, SettingsSectionId.LOOK, SettingsSectionId.POSITION_HEADING, SettingsSectionId.OTHER, SettingsSectionId.INFO,
+                SettingsSectionId.REPLAY, SettingsSectionId.LOOK, SettingsSectionId.SOUND, SettingsSectionId.POSITION_HEADING, SettingsSectionId.OTHER, SettingsSectionId.INFO,
             ),
             sections.map { it.id },
         )
@@ -148,7 +148,7 @@ class SettingsOutlineTest {
                 ),
                 commonGroups,
             )
-            assertEquals(SettingsGroupId.entries.toList(), commonGroups.map { it.id })
+            assertEquals(SettingsGroupId.entries - SettingsGroupId.SOUND_SLOTS, commonGroups.map { it.id })
         }
         // M その他・N 権限…は前のまま
         // 開発者モードと「回数を 0 に戻す」（ON のときだけ出す）。版の表示（ON のときだけ）
@@ -157,9 +157,9 @@ class SettingsOutlineTest {
             sec(SettingsSectionId.OTHER).common,
         )
         assertEquals(listOf(SettingKey.PERMISSIONS, SettingKey.ABOUT, SettingKey.SOURCES), sec(SettingsSectionId.INFO).plain)
-        // 試験がある欄はない。commonGroups があるのは見え方だけ
+        // 試験がある欄はない。commonGroups があるのは見え方と音だけ
         assertEquals(emptyList<SettingsSectionId>(), sections.filter { it.experimental.isNotEmpty() }.map { it.id })
-        assertEquals(listOf(SettingsSectionId.LOOK), sections.filter { it.commonGroups.isNotEmpty() }.map { it.id })
+        assertEquals(listOf(SettingsSectionId.LOOK, SettingsSectionId.SOUND), sections.filter { it.commonGroups.isNotEmpty() }.map { it.id })
         // 共通の値の項目はどれも共通の値（プリセットの値の項目と重ならない）
         val presetSet = sections.flatMap { it.presetItems }.toSet()
         assertTrue(sections.flatMap { it.commonItems }.none { it in presetSet })
@@ -231,7 +231,7 @@ class SettingsOutlineTest {
         assertEquals(SettingsSectionId.ALT, SettingsOutline.decodeSection(" alt "))
         // 保存の名前は変えない（名前を変えた欄も前の名前）
         assertEquals(
-            listOf("files", "display", "range", "map", "landmarks", "wp", "reach", "predict", "alt", "ringsTrack", "replay", "look", "position", "other", "info"),
+            listOf("files", "display", "range", "map", "landmarks", "wp", "reach", "predict", "alt", "ringsTrack", "replay", "look", "sound", "position", "other", "info"),
             SettingsSectionId.entries.map { it.key },
         )
         // 設定の保存（NavSettings）とは別: 設定を初期値に戻しても変わらない（SettingsCodec の保存の名前に入っていない）

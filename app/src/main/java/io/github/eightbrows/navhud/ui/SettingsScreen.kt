@@ -57,6 +57,7 @@ import io.github.eightbrows.navhud.core.settings.defaultsForDisplay
 import io.github.eightbrows.navhud.core.settings.presetResetConfirm
 import io.github.eightbrows.navhud.core.settings.resetCommon
 import io.github.eightbrows.navhud.core.settings.selectTravelMode
+import io.github.eightbrows.navhud.core.sound.WpSound
 import io.github.eightbrows.navhud.source.PermissionStatus
 import kotlinx.coroutines.launch
 
@@ -98,6 +99,8 @@ fun SettingsScreen(
     onDevMode: (Boolean) -> Unit = {},
     /** 「回数を 0 に戻す」（確かめのあと） */
     onResetCounts: () -> Unit = {},
+    /** 音の欄の試し聞き */
+    onPreviewSound: (WpSound) -> Unit = {},
     files: SettingsFilesUi = SettingsFilesUi(),
     fileActions: SettingsFileActions = SettingsFileActions(),
 ) {
@@ -133,6 +136,7 @@ fun SettingsScreen(
         onDevMode = onDevMode,
         onAskResetCounts = { confirmResetCounts = true },
         onOpenAppSettings = onOpenAppSettings,
+        onPreviewSound = onPreviewSound,
     )
     // 囲みの中で出す項目（欄を選んでいるときは全部）
     val body = SettingsBody(env, newItems) { k -> view is SettingsView.Section || k in shownKeys }
@@ -319,6 +323,8 @@ private class SettingsBody(private val env: SettingsEnv, private val newItems: S
             SettingKey.ALT_TAPE_GROUP -> LineBox(stringResource(R.string.alt_tape_box), HudColors.AltTape) {
                 for (k2 in SettingsOutline.ALT_TAPE_ITEMS.filter(inner)) Dimmable(SettingsOutline.altTapeDimmed(k2, s.activePreset.altTape)) { Single(k2) }
             }
+            // 音の欄: 「WP の音」が OFF のときは、ほかの項目を薄くする
+            in SettingsOutline.SOUND_DETAIL_ITEMS -> Dimmable(SettingsOutline.soundDimmed(k, s.wpSound)) { Single(k) }
             else -> Single(k)
         }
     }

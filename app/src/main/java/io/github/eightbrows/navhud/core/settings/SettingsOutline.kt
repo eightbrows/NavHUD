@@ -34,14 +34,16 @@ enum class SettingsSectionId(val key: String) {
     REPLAY("replay"),
     /** K 見え方（色・不透明度・明るさ・大きさと太さの共通の値） */
     LOOK("look"),
+    /** 音（WP の音。共通の値） */
+    SOUND("sound"),
     /** L 測位と方位 */
     POSITION_HEADING("position"),
     OTHER("other"),
     INFO("info"),
 }
 
-/** 欄の中の小さな見出しのまとまり（見え方の欄の共通の値を 4 つに分ける） */
-enum class SettingsGroupId { SCREEN, COLOR, OPACITY, BRIGHTNESS, SIZE }
+/** 欄の中の小さな見出しのまとまり（見え方の欄の共通の値を分ける。SOUND_SLOTS は音の欄の 10 枠） */
+enum class SettingsGroupId { SCREEN, COLOR, OPACITY, BRIGHTNESS, SIZE, SOUND_SLOTS }
 
 /** 小さな見出しのまとまり（見出しと項目） */
 data class SettingsGroup(val id: SettingsGroupId, val items: List<SettingKey>)
@@ -96,6 +98,11 @@ enum class SettingKey {
 
     // 再生（共通の値）: コマ送りに入る長押しの時間・コマ送りの秒数
     SEEK_STEP_PRESS, SEEK_STEP_SEC,
+
+    // 音（共通の値）: WP の音の全体・音量・ほかの音を小さくする・画面を離れている間も・10 枠
+    WP_SOUND, SOUND_VOLUME, SOUND_DUCK, SOUND_BACKGROUND,
+    SOUND_SLOT_1, SOUND_SLOT_2, SOUND_SLOT_3, SOUND_SLOT_4, SOUND_SLOT_5,
+    SOUND_SLOT_6, SOUND_SLOT_7, SOUND_SLOT_8, SOUND_SLOT_9, SOUND_SLOT_10,
 
     // その他（開発者モードと、ON のときの「回数を 0 に戻す」。端末の設定で、設定ファイルには入れない）
     // 開発者モードが ON のときの版の表示（前に使っていた版・最後に起動した版。見るだけ）
@@ -204,6 +211,16 @@ object SettingsOutline {
     /** 巡航時の広域拡張の囲みの中で薄く出す項目か（変えることはできる）: OFF なら ON / OFF のほかを薄くする */
     fun autoWidenDimmed(k: SettingKey, on: Boolean): Boolean = k != SettingKey.AUTO_WIDEN && !on
 
+    /** 音の欄の 10 枠（この順が WpSoundSlot の枠の番号）と、全体（WP の音）が OFF のとき薄く出す項目 */
+    val SOUND_SLOT_ITEMS = listOf(
+        SettingKey.SOUND_SLOT_1, SettingKey.SOUND_SLOT_2, SettingKey.SOUND_SLOT_3, SettingKey.SOUND_SLOT_4, SettingKey.SOUND_SLOT_5,
+        SettingKey.SOUND_SLOT_6, SettingKey.SOUND_SLOT_7, SettingKey.SOUND_SLOT_8, SettingKey.SOUND_SLOT_9, SettingKey.SOUND_SLOT_10,
+    )
+    val SOUND_DETAIL_ITEMS = setOf(SettingKey.SOUND_VOLUME, SettingKey.SOUND_DUCK, SettingKey.SOUND_BACKGROUND) + SOUND_SLOT_ITEMS
+
+    /** 音の欄で薄く出す項目か（変えることも試し聞きもできる）: 「WP の音」が OFF なら、ほかを薄くする */
+    fun soundDimmed(k: SettingKey, on: Boolean): Boolean = !on && k in SOUND_DETAIL_ITEMS
+
     val BOXES = setOf(SettingKey.GPS_BOX, SettingKey.TRK_BOX, SettingKey.AUTO_WIDEN_GROUP, SettingKey.PREDICT_RINGS_GROUP, SettingKey.ALT_TAPE_GROUP)
 
     /** 囲みの中の項目（囲みでなければ空） */
@@ -289,6 +306,12 @@ object SettingsOutline {
                 ),
                 SettingsGroup(SettingsGroupId.SIZE, listOf(SettingKey.MAP_LINE_WIDTH, SettingKey.RING_LABEL_SIZE)),
             ),
+        ),
+        // 音: WP の音の 4 つと 10 枠（共通の値）
+        SettingsSectionDef(
+            SettingsSectionId.SOUND,
+            common = listOf(SettingKey.WP_SOUND, SettingKey.SOUND_VOLUME, SettingKey.SOUND_DUCK, SettingKey.SOUND_BACKGROUND),
+            commonGroups = listOf(SettingsGroup(SettingsGroupId.SOUND_SLOTS, SOUND_SLOT_ITEMS)),
         ),
         // L 測位と方位: 共通は裏に回ったあとも位置を取る時間と、細かい調整の 2 つ。プリセットは方位の出し方と 2 つの囲み
         SettingsSectionDef(

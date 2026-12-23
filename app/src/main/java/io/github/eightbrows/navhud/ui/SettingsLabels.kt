@@ -31,13 +31,14 @@ internal fun sectionTitle(id: SettingsSectionId): String = stringResource(
         SettingsSectionId.ALT -> R.string.sec_alt
         SettingsSectionId.PREDICT -> R.string.sec_predict
         SettingsSectionId.LOOK -> R.string.sec_look
+        SettingsSectionId.SOUND -> R.string.sec_sound
         SettingsSectionId.OTHER -> R.string.sec_other
         SettingsSectionId.FILES -> R.string.sec_files
         SettingsSectionId.INFO -> R.string.sec_info
     },
 )
 
-/** 見え方の欄の小さな見出し */
+/** 見え方と音の欄の小さな見出し */
 @Composable
 internal fun groupTitle(id: SettingsGroupId): String = stringResource(
     when (id) {
@@ -46,6 +47,7 @@ internal fun groupTitle(id: SettingsGroupId): String = stringResource(
         SettingsGroupId.OPACITY -> R.string.group_opacity
         SettingsGroupId.BRIGHTNESS -> R.string.group_brightness
         SettingsGroupId.SIZE -> R.string.group_size
+        SettingsGroupId.SOUND_SLOTS -> R.string.group_sound_slots
     },
 )
 

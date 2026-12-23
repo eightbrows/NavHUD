@@ -51,6 +51,7 @@ import io.github.eightbrows.navhud.core.settings.SettingsFileSource
 import io.github.eightbrows.navhud.core.settings.SettingsLibrary
 import io.github.eightbrows.navhud.core.settings.SettingsTable
 import io.github.eightbrows.navhud.core.settings.TravelMode
+import io.github.eightbrows.navhud.core.sound.WpSoundSlot
 import io.github.eightbrows.navhud.core.view.SettingsFilesLayout
 
 /**
@@ -265,6 +266,7 @@ internal fun SettingsFilesDialog(
 ) {
     var confirmDelete by remember { mutableStateOf<SettingsLibrary.Row?>(null) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        MediaVolumeKeys()
         Column(
             Modifier
                 .fillMaxSize()
@@ -354,6 +356,7 @@ internal fun SettingsExportConfirm(onSave: () -> Unit, onDismiss: () -> Unit) {
 @Composable
 internal fun SettingsDiffDialog(diff: SettingsDiffUi, onAdd: () -> Unit, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        MediaVolumeKeys()
         Column(
             Modifier
                 .fillMaxSize()
@@ -454,6 +457,7 @@ private fun fieldLabel(field: String): String {
     Regex("predictRing(\\d+)(On|Min)").matchEntire(field)?.let { m ->
         return stringResource(if (m.groupValues[2] == "On") R.string.diff_ring_on else R.string.diff_ring_min, m.groupValues[1].toInt())
     }
+    if (field.startsWith(SettingsTable.SOUND_SLOT_PREFIX)) return stringResource(R.string.diff_sound_slot, field.removePrefix(SettingsTable.SOUND_SLOT_PREFIX))
     val id = OTHER_FIELD_LABELS[field] ?: SettingsTable.BY_NAME[field]?.key?.let { SETTING_TITLES[it] } ?: return field
     return stringResource(id)
 }
@@ -464,6 +468,8 @@ private fun valueText(field: String, v: String): String = when {
     v == "true" -> "ON"
     v == "false" -> "OFF"
     field.startsWith("mapItems.") || field.startsWith("landmarkItems.") -> MapRange.fromSavedName(v)?.let { mapRangeLabel(it) } ?: v
+    field.startsWith(SettingsTable.SOUND_SLOT_PREFIX) -> WpSoundSlot.decode(v)?.let { soundSlotText(it) } ?: v
+    field == "wpSoundVolumePct" -> v.toIntOrNull()?.let { soundVolume(it) } ?: v
     field == "base" -> TravelMode.entries.firstOrNull { it.name == v }?.let { presetName(it) } ?: v
     v.endsWith(".0") && v.removeSuffix(".0").toLongOrNull() != null -> v.removeSuffix(".0")
     else -> v

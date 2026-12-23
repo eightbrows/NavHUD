@@ -11,6 +11,8 @@ import io.github.eightbrows.navhud.core.settings.DisplayMode
 import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.settings.activePreset
 import io.github.eightbrows.navhud.core.settings.baseOf
+import io.github.eightbrows.navhud.core.sound.WpSound
+import io.github.eightbrows.navhud.core.sound.WpSoundCues
 import java.time.LocalTime
 import java.time.ZoneId
 
@@ -72,8 +74,22 @@ class NavEngine(
     /** 通り過ぎるのを待っている、最後に到達した WP の番号（null なら待っていない） */
     private var waitingPassIndex: Int? = null
 
-    /** この Fix の判定で到達にした WP と理由（次の WP が変わったときの待ち方を決める） */
-    private var reachedNow: Pair<Int, ReachReason>? = null
+    /** この Fix の判定で到達にした WP と理由（到達した順。次の WP が変わったときの待ち方は最後のもので決める） */
+    private val reachedNow = mutableListOf<Pair<Int, ReachReason>>()
+
+    /** WP までの距離で鳴らす音の決まりと、まだ鳴らしていない音（takeWpSounds で取り出す） */
+    private val soundCues = WpSoundCues()
+    private var wpSounds: List<WpSound> = emptyList()
+
+    /** REPLAY で音を鳴らせる状態か（×1 で再生中。ReplayController が伝える）。LIVE ではいつも鳴らせる */
+    var replaySoundOn: Boolean = false
+        set(v) {
+            if (field != v) soundCues.rebase()
+            field = v
+        }
+
+    /** 前に取り出してから鳴らすことになった音（続けて鳴らす順。なければ空）。何点かまとめて入れたときは、最後に鳴らすことになった点の音 */
+    fun takeWpSounds(): List<WpSound> = wpSounds.also { wpSounds = emptyList() }
 
     /** 到達の理由に書く「いちばん近づいた距離」: 次の WP ごとに、隣り合う Fix を結んだ線分との最短距離を追う */
     private var closestKey: Any? = null
@@ -174,12 +190,20 @@ class NavEngine(
         rateTracker.add(fix)
         addVerticalSpeed(fix)
         val nextBefore = WaypointNav.nextIndex(waypoints)
-        reachedNow = null
+        reachedNow.clear()
         checkRadius(fix)
         checkSidePass(fix)
         checkPass(fix)
-        if (WaypointNav.nextIndex(waypoints) != nextBefore) onNextChanged(reachedNow)
+        if (WaypointNav.nextIndex(waypoints) != nextBefore) onNextChanged(reachedNow.lastOrNull())
         checkPassedReached(fix)
+        // シークで飛ばした区間の点では鳴らさない（このあと数え直す）
+        if (!seeking) {
+            val sounds = soundCues.onFix(
+                fix, prevFix, waypoints, nextBefore, WaypointNav.nextIndex(waypoints), reachedNow, settings,
+                audible = sourceKind == SourceKind.LIVE || replaySoundOn,
+            )
+            if (sounds.isNotEmpty()) wpSounds = sounds
+        }
         // LIVE の軌跡（起動してからの分。保存しない）
         if (sourceKind == SourceKind.LIVE) liveTrail.add(fix)
     }
@@ -432,7 +456,10 @@ class NavEngine(
             waypoints = waypoints.toMutableList().also { it[index] = wp.copy(reach = ReachInfo(ReachReason.MANUAL, nowMs ?: lastFix?.timeMs)) }
         }
         // 手動のときは通り過ぎるのを待たず、すぐ秒数を数え始める
-        if (WaypointNav.nextIndex(waypoints) != nextBefore) onNextChanged(null)
+        if (WaypointNav.nextIndex(waypoints) != nextBefore) {
+            onNextChanged(null)
+            soundCues.stopHolding()
+        }
         return recompute()
     }
 
@@ -564,7 +591,7 @@ class NavEngine(
 
     /** 次の WP（i）を到達にして、理由・Fix の時刻・いちばん近づいた距離を記録する。 */
     private fun markReached(i: Int, reason: ReachReason, fix: Fix) {
-        reachedNow = i to reason
+        reachedNow += i to reason
         val closest = closestTo(i, fix)
         waypoints = waypoints.toMutableList().also {
             it[i] = it[i].copy(reached = true, reach = ReachInfo(reason, fix.timeMs, closest, viaSeek = seeking))
@@ -623,6 +650,8 @@ class NavEngine(
 
     private fun clearHistory() {
         lastFix = null
+        soundCues.reset()
+        wpSounds = emptyList()
         waitingPassIndex = null
         passedDetector.reset()
         rangeSelector.stopWaitingForPass()

@@ -8,6 +8,7 @@ import io.github.eightbrows.navhud.core.nav.PredictRingStyle
 import io.github.eightbrows.navhud.core.nav.PredictRings
 import io.github.eightbrows.navhud.core.nav.RangeAuto
 import io.github.eightbrows.navhud.core.nav.WpRingMode
+import io.github.eightbrows.navhud.core.sound.WpSoundSlot
 import kotlin.math.abs
 
 /**
@@ -107,6 +108,9 @@ object SettingsTable {
     /** 20261223-D05 に入った設定（画面の明るさ 1・2） */
     private const val SINCE_1223_D05 = "20261223-D05"
 
+    /** 20261223-D06 に入った設定（WP の音） */
+    private const val SINCE_1223_D06 = "20261223-D06"
+
     // ---- 行を作る道具（値の形ごと）----
 
     private fun <S, E : Enum<E>> enumRow(
@@ -126,6 +130,20 @@ object SettingsTable {
         SettingField(
             name, key, get, set, read = { k, d -> pick(int(k, d), NavSettings.SCREEN_BRIGHTNESS_CHOICES_PCT, d) }, tags = LOOK, since = SINCE_1223_D05,
         )
+
+    /** WP の音の ON / OFF */
+    private fun soundRow(name: String, key: SettingKey, get: (NavSettings) -> Boolean, set: (NavSettings, Boolean) -> NavSettings) =
+        SettingField(name, key, get, set, read = { k, d -> bool(k, d) }, tags = WP, since = SINCE_1223_D06)
+
+    /** WP の音の枠 i（1〜）。1 つの枠を「ON:1000:MARKER_OUTER」の形で書くので、保存に残るのは変えた枠だけ */
+    private fun soundSlotRow(i: Int) = SettingField<NavSettings, WpSoundSlot>(
+        "$SOUND_SLOT_PREFIX$i", SettingsOutline.SOUND_SLOT_ITEMS[i - 1], { it.wpSoundSlots[i - 1] },
+        { s, v -> s.copy(wpSoundSlots = s.wpSoundSlots.mapIndexed { j, slot -> if (j == i - 1) v else slot }) },
+        read = { k, d -> WpSoundSlot.decode(str(k)) ?: d }, write = { it.encode() }, tags = WP, since = SINCE_1223_D06,
+    )
+
+    /** WP の音の枠の保存の名前の頭（うしろに枠の番号。違いの画面が値の書き方を決めるのにも使う） */
+    const val SOUND_SLOT_PREFIX = "wpSoundSlot"
 
     /** 地図の線・ランドマークの段（1〜6。外は初期値） */
     private fun levelRow(name: String, key: SettingKey, get: (NavSettings) -> Int, set: (NavSettings, Int) -> NavSettings) =
@@ -285,7 +303,15 @@ object SettingsTable {
             },
             tags = LOOK,
         ),
-    )
+        // 音の欄
+        soundRow("wpSound", SettingKey.WP_SOUND, { it.wpSound }, { s, v -> s.copy(wpSound = v) }),
+        SettingField<NavSettings, Int>(
+            "wpSoundVolumePct", SettingKey.SOUND_VOLUME, { it.wpSoundVolumePct }, { s, v -> s.copy(wpSoundVolumePct = v) },
+            read = { k, d -> pick(int(k, d), NavSettings.WP_SOUND_VOLUME_CHOICES_PCT, d) }, tags = WP, since = SINCE_1223_D06,
+        ),
+        soundRow("wpSoundDuck", SettingKey.SOUND_DUCK, { it.wpSoundDuck }, { s, v -> s.copy(wpSoundDuck = v) }),
+        soundRow("wpSoundBackground", SettingKey.SOUND_BACKGROUND, { it.wpSoundBackground }, { s, v -> s.copy(wpSoundBackground = v) }),
+    ) + SettingsOutline.SOUND_SLOT_ITEMS.indices.map { soundSlotRow(it + 1) }
 
     /**
      * プリセットの値（地図の項目の表・ランドマークの表のほか。並びは保存・違いの画面の順）。

@@ -6,7 +6,7 @@ import io.github.eightbrows.navhud.core.settings.SettingKey
 /**
  * 設定の値の項目の名前。設定画面の項目（SettingsItems の title()）と、設定ファイルの違いの画面・読めなかった項目の名前
  * （SettingsFilesUi。保存の名前から設定の表 SettingsTable で項目を引く）の両方がここを使う。並びは設定の表のとおり。
- * 予測の距離環の枠（1〜10 本目）は枠の番号を入れた名前なので、ここには入れない
+ * 予測の距離環の枠（1〜10 本目）と音の枠（1〜10）は枠の番号を入れた名前なので、ここには入れない
  */
 internal val SETTING_TITLES: Map<SettingKey, Int> = mapOf(
     SettingKey.MAX_GPS_ACC to R.string.max_gps_acc,
@@ -79,6 +79,10 @@ internal val SETTING_TITLES: Map<SettingKey, Int> = mapOf(
     SettingKey.ALT_TAPE_WARN_M to R.string.alt_tape_warn_m,
     SettingKey.SEEK_STEP_PRESS to R.string.seek_step_press,
     SettingKey.SEEK_STEP_SEC to R.string.seek_step_sec,
+    SettingKey.WP_SOUND to R.string.wp_sound,
+    SettingKey.SOUND_VOLUME to R.string.sound_volume,
+    SettingKey.SOUND_DUCK to R.string.sound_duck,
+    SettingKey.SOUND_BACKGROUND to R.string.sound_background,
     SettingKey.TRACK_STEP to R.string.track_step,
     SettingKey.TRACK_SMOOTH to R.string.track_smooth,
     SettingKey.RANGE_STEPS to R.string.range_steps,

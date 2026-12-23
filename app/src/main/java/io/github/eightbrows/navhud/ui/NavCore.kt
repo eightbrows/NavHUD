@@ -12,6 +12,7 @@ import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.view.PublishGate
 import io.github.eightbrows.navhud.core.view.RebuildCounts
 import io.github.eightbrows.navhud.core.view.ShownKeys
+import io.github.eightbrows.navhud.source.WpSoundPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -105,6 +106,19 @@ class NavCore(val app: Application, val scope: CoroutineScope, val engine: NavEn
 
     /** 背景地図。起動のあとに読み終わるまでは null（その間は描かない） */
     val baseMap = MutableStateFlow<BaseMap?>(null)
+
+    /** WP の音を鳴らすもの（設定画面の試し聞きも） */
+    val sounds = WpSoundPlayer(app, scope)
+
+    /** 画面が前にあるか（NavViewModel が伝える） */
+    var inFront = true
+
+    /** 位置を計算に入れたあとに呼ぶ: WP までの距離で鳴らす音があれば鳴らす。画面を離れている間は、設定が ON のときだけ */
+    fun ringWpSounds() {
+        val list = engine.takeWpSounds()
+        val s = engine.settings
+        if (list.isNotEmpty() && (inFront || s.wpSoundBackground)) sounds.play(list, s.wpSoundVolumePct, s.wpSoundDuck)
+    }
 
     /** 設定を計算に入れる（保存はしない）。描くレイヤが増えたら、その線を別のスレッドで読む（読み終わるまでは、そのレイヤだけ描かない） */
     fun applySettings(next: NavSettings) {

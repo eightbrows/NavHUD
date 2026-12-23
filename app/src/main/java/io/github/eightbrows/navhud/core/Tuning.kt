@@ -958,6 +958,16 @@ object Tuning {
     const val SEEK_KEY_STEPS = 2000L
 
     /**
+     * WP の音（source の WpSoundPlayer）の頭に足す無音 [ms]。スピーカーや Bluetooth の機器が起きる間に、音の頭が切れないようにする。
+     * 続けて鳴らす 2 つ目には足さない
+     */
+    const val WP_SOUND_LEAD_MS = 100
+    const val WP_SOUND_LEAD_BLUETOOTH_MS = 500
+
+    /** WP の音が鳴り終わってから、音の部品と音声フォーカスを放すまで [ms]（端末と Bluetooth の遅れの分、終わりが切れないように） */
+    const val WP_SOUND_TAIL_MS = 300L
+
+    /**
      * HUD の文字の形を覚えておく数（1 枚に描く文字の種類が入る数。Compose の初めは 8）。
      * 初期値の地図では 1 枚に 21〜36 種類、R1 100 km・地図の項目を全部 ON では 75 種類あるので、それが入る数
      */

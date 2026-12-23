@@ -396,7 +396,7 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="about_peak_source">Created from “List of Elevations of Major Mountains in Japan (1003 Mountains)” (Geospatial Information Authority of Japan)</string>
     <string name="about_airport_source">Created from “National Land Numerical Information (Airport Data)” (Ministry of Land, Infrastructure, Transport and Tourism) (%1$s)</string>
     <string name="sec_sources">Data sources</string>
-    <string name="sources_note">Data for the base map, landmarks and height above ground. Tap an address to open it.</string>
+    <string name="sources_note">Data for the base map, landmarks, height above ground and sounds. Tap an address to open it.</string>
     <string name="src_license_fmt">License: %1$s</string>
     <string name="src_use_fmt">Used for: %1$s</string>
     <string name="src_title_basemap">Global Map Japan</string>
@@ -660,4 +660,35 @@ The speed is multiplied by the “Progress factor” in the Numbers section</str
     <string name="rec_saved">Track saved: %1$s (points: %2$s)</string>
     <string name="rec_empty">No points, so no record file was kept</string>
     <string name="rec_failed">Could not write the record file: %1$s</string>
+
+    <!-- 音の欄（WP までの距離で鳴らす音）と、その声の出典 -->
+    <string name="sec_sound">Sound</string>
+    <string name="wp_sound">WP sounds</string>
+    <string name="wp_sound_note">Played at a straight-line distance to the next WP, once per slot for each WP. In REPLAY, only while playing at ×1.</string>
+    <string name="sound_volume">Volume</string>
+    <string name="sound_volume_device">Same as device</string>
+    <string name="sound_volume_note" formatted="false">% is relative to the device\'s media volume.</string>
+    <string name="sound_duck">Lower other audio while playing</string>
+    <string name="sound_background">Play while away from the app</string>
+    <string name="sound_background_note">Only while positioning continues.</string>
+    <string name="group_sound_slots">Distance and sound (▶ to preview)</string>
+    <string name="sound_preview">Preview</string>
+    <string name="sound_menu_default">%1$s (default)</string>
+    <string name="sound_passed">Passed</string>
+    <string name="sound_slot_value">%1$s, %2$s, %3$s</string>
+    <string name="sound_marker_outer">Outer marker</string>
+    <string name="sound_marker_middle">Middle marker</string>
+    <string name="sound_marker_inner">Inner marker</string>
+    <string name="sound_passed_chord">Chord</string>
+    <string name="diff_sound_slot">Sound slot %1$s</string>
+    <string name="src_title_voice">Kokoro-82M (voice model)</string>
+    <string name="src_org_voice">hexgrad</string>
+    <string name="src_use_voice">Voices of the WP sounds</string>
+    <string name="about_voice_source">Made with the Kokoro-82M voice model</string>
+    <string name="sound_voice_1000">One thousand</string>
+    <string name="sound_voice_500">Five hundred</string>
+    <string name="sound_voice_100">One hundred</string>
+    <string name="sound_voice_50">Fifty</string>
+    <string name="sound_voice_30">Thirty</string>
+    <string name="sound_voice_10">Ten</string>
 </resources>

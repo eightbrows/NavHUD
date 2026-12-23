@@ -11,6 +11,7 @@ import io.github.eightbrows.navhud.core.nav.PredictRing
 import io.github.eightbrows.navhud.core.nav.PredictRingStyle
 import io.github.eightbrows.navhud.core.nav.PredictRings
 import io.github.eightbrows.navhud.core.nav.WpRingMode
+import io.github.eightbrows.navhud.core.sound.WpSoundSlot
 
 enum class DisplayMode { ARC, NORTH_UP }
 
@@ -367,6 +368,16 @@ data class NavSettings(
     /** シークバーのコマ送りに入る長押しの時間 [ms] と、コマ送りの秒数（指を 8dp 動かすごと）（core/replay の SeekSteps） */
     val seekStepPressMs: Int = Tuning.SEEK_STEP_LONG_PRESS_MS,
     val seekStepSec: Int = Tuning.SEEK_STEP_SEC,
+    /** WP の音（決まりは core/sound の WpSoundCues、鳴らすのは source の WpSoundPlayer） */
+    val wpSound: Boolean = false,
+    /** WP の音の音量 [%]（端末のメディアの音量に対する割合。WP_SOUND_VOLUME_SYSTEM は端末と同じ） */
+    val wpSoundVolumePct: Int = WP_SOUND_VOLUME_SYSTEM,
+    /** 鳴る間、ほかのアプリの音を小さくしてもらう */
+    val wpSoundDuck: Boolean = true,
+    /** 画面を離れている間も、位置取得が続いていれば鳴らす */
+    val wpSoundBackground: Boolean = true,
+    /** 10 枠（距離と音。並びは枠の番号の順） */
+    val wpSoundSlots: List<WpSoundSlot> = WpSoundSlot.DEFAULTS,
     /** 距離環の数字の大きさ [%]。Tuning.RING_LABEL_SP（10sp）を 100% として 100 / 125 / 150 / 175 / 200 */
     val ringLabelScalePct: Int = Tuning.RING_LABEL_SCALE_DEFAULT_PCT,
     /**
@@ -525,6 +536,10 @@ data class NavSettings(
         const val SCREEN_BRIGHTNESS_SYSTEM = 0
         val SCREEN_BRIGHTNESS_CHOICES_PCT = listOf(SCREEN_BRIGHTNESS_SYSTEM, 1, 3, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100)
         const val SCREEN_BRIGHTNESS_2_DEFAULT_PCT = 10
+
+        /** WP の音の音量の「端末と同じ」と、選べる値 [%] */
+        const val WP_SOUND_VOLUME_SYSTEM = 0
+        val WP_SOUND_VOLUME_CHOICES_PCT = listOf(WP_SOUND_VOLUME_SYSTEM, 10, 20, 30, 40, 50, 60, 70, 80, 90)
 
         /** 軌跡の線の太さ [%] の選べる値と初期値（細い・ふつう・太い・とても太い。読み込んだ軌跡と通った跡で同じ） */
         val TRACK_WIDTH_CHOICES_PCT = listOf(70, 100, 150, 200)

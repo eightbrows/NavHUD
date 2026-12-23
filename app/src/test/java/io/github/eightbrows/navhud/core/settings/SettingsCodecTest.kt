@@ -42,6 +42,11 @@ class SettingsCodecTest {
             keepScreenOn = false,
             keepScreenAfterMin = 30,
             screenBrightness1Pct = 60,
+            wpSound = true,
+            wpSoundVolumePct = 40,
+            wpSoundDuck = false,
+            wpSoundBackground = false,
+            wpSoundSlots = NavSettings().wpSoundSlots.map { it.copy(on = !it.on, distanceM = 20_000) },
             screenBrightness2Pct = 0,
             baseMap = false,
             landmarkBrightness = 2,
@@ -69,7 +74,8 @@ class SettingsCodecTest {
             "ownshipPosition", "panReturnSec", "keepScreenOn", "keepScreenAfterMin", "screenBrightness1Pct", "screenBrightness2Pct",
             "baseMap", "landmarkBrightnessLevel", "mapLineWidthLevel",
             "mapLineBrightnessLevel", "buttonOpacityPct", "numbersOpacityPct", "trackColor", "trackBrightnessPct", "ringLabelScalePct", "ringLineBrightnessPct",
-        )
+            "wpSound", "wpSoundVolumePct", "wpSoundDuck", "wpSoundBackground",
+        ) + (1..10).map { "wpSoundSlot$it" }
         val enc = SettingsCodec.encode(s)
         for (k in common) assert(k in enc) { "書いていない: $k" }
         // カスタムの値は、元（自動車）の初期値と違う所だけ

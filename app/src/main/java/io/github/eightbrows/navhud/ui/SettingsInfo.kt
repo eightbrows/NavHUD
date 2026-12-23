@@ -79,6 +79,11 @@ internal fun ItemScope.InfoItems() {
                 stringResource(R.string.src_title_ourairports), stringResource(R.string.src_org_ourairports), OURAIRPORTS_URL,
                 stringResource(R.string.src_license_ourairports), stringResource(R.string.src_use_ourairports), null,
             )
+            // WP の音の声（音声モデルで作った WAV）
+            SourceBlock(
+                stringResource(R.string.src_title_voice), stringResource(R.string.src_org_voice), VOICE_MODEL_URL,
+                "Apache License 2.0", stringResource(R.string.src_use_voice), stringResource(R.string.about_voice_source),
+            )
         }
         else -> Unit
     }
@@ -175,6 +180,9 @@ private const val AIRPORT_SOURCE_URL = "https://nlftp.mlit.go.jp/ksj/gml/datalis
 
 /** 地上高の最高標高の出典（国土数値情報「標高・傾斜度5次メッシュ（G04-d）」のページ。2011 年度版） */
 private const val ELEVATION_SOURCE_URL = "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-G04-d.html"
+
+/** WP の音の声を作った音声モデル Kokoro-82M のページ */
+private const val VOICE_MODEL_URL = "https://huggingface.co/hexgrad/Kokoro-82M"
 
 /** 空港の略号と自衛隊・米軍の飛行場の出典（OurAirports のデータのページ。パブリックドメイン） */
 private const val OURAIRPORTS_URL = "https://ourairports.com/data/"

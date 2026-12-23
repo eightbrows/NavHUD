@@ -24,6 +24,7 @@ import io.github.eightbrows.navhud.core.sensor.BackgroundGps
 import io.github.eightbrows.navhud.core.sensor.GpsAction
 import io.github.eightbrows.navhud.core.sensor.GpsNoticeState
 import io.github.eightbrows.navhud.core.settings.LaunchVersions
+import io.github.eightbrows.navhud.core.sound.WpSound
 import io.github.eightbrows.navhud.core.view.HudViewport
 import io.github.eightbrows.navhud.core.view.KeepScreen
 import io.github.eightbrows.navhud.core.view.ScreenBrightness
@@ -83,6 +84,9 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _live = MutableStateFlow(LiveUiState())
     val live: StateFlow<LiveUiState> = _live.asStateFlow()
+
+    /** 設定の音の欄の試し聞き（全体や枠が OFF でも鳴らす。音量・ほかの音を小さくする設定は効く） */
+    fun previewSound(sound: WpSound) = core.engine.settings.let { core.sounds.play(listOf(sound), it.wpSoundVolumePct, it.wpSoundDuck) }
 
     private var panJob: Job? = null
 
@@ -156,6 +160,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
             LiveLocationBus.fixes.collect {
                 if (core.kind == SourceKind.LIVE) {
                     core.publish(core.engine.onFix(it, LiveClock.nowMs()))
+                    core.ringWpSounds()
                     rememberPosition(it)
                     // 記録中は 1 点ずつファイルに書き足す（裏で位置を取っている間も）
                     if (recording.accepts()) writeRecord(it)
@@ -207,6 +212,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun onForeground() {
         gpsKeep.onForeground()
+        core.inFront = true
         keepJob?.cancel()
         // REPLAY を再生中に裏に回って止まっていたら、再生ボタンで知らせる
         replay.onForeground(elapsedMs())
@@ -229,6 +235,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun onBackground(closing: Boolean = false) {
         ticks.stop()
+        core.inFront = false
         replay.onBackground(elapsedMs())
         if (closing) gpsKeep.stopNow() else gpsKeep.onBackground(elapsedMs(), core.engine.settings.backgroundGpsSec)
         publishNotice()

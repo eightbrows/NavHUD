@@ -18,6 +18,7 @@
 - 自動車・歩行・航空機・カスタムのプリセットで、設定をまとめて替える
 - 設定をファイルに書き出し、読み込む
 - 数値の欄のタップで、画面の明るさを切り替える
+- WP までの距離に合わせて、音や声で知らせる
 - 日本語と英語で使える
 
 航空機の航法の計器の代わりにはしないでください。
@@ -41,6 +42,7 @@ Android 8.0 以降の端末で、[Releases](../../releases) から APK をダウ
 - 空港：「国土数値情報（空港データ）」（国土交通省）（https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-C28-2021.html）をもとに作成
 - 空港の略号、自衛隊・米軍の飛行場、滑走路：OurAirports（https://ourairports.com/data/）（パブリックドメイン）
 - 地上高：国土数値情報（標高・傾斜度5次メッシュ）（国土交通省）を加工して作成
+- WP の音の声：音声モデル Kokoro-82M（https://huggingface.co/hexgrad/Kokoro-82M）で作成（[Apache License 2.0](licenses/VOICE_LICENSE.txt)）
 
 ## ライセンス
 

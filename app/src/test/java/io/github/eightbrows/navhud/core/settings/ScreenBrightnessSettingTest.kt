@@ -51,7 +51,8 @@ class ScreenBrightnessSettingTest {
         val two = listOf(SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2)
         assertEquals(two, look.commonGroups.first().items)
         assertTrue(SettingsFilter.TAG_ITEMS.getValue(SettingsTag.LOOK).containsAll(two))
-        assertEquals(two.toSet(), SettingsFilter.newItems("20261223-R04"))
+        assertTrue(SettingsFilter.newItems("20261223-R04").containsAll(two))
+        assertTrue(SettingsFilter.newItems("20261223-D05").none { it in two })
         // プリセットを替えても同じ値
         assertEquals(50, def.copy(screenBrightness2Pct = 50).selectTravelMode(TravelMode.WALK).screenBrightness2Pct)
     }

@@ -26,7 +26,10 @@ internal fun HudDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = content,
+        text = {
+            MediaVolumeKeys()
+            content()
+        },
         confirmButton = confirm ?: {},
         dismissButton = dismiss?.let { d -> { Row(content = d) } },
     )

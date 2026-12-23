@@ -4,6 +4,7 @@ import io.github.eightbrows.navhud.core.StudyTest
 import io.github.eightbrows.navhud.core.nav.MapRange
 import io.github.eightbrows.navhud.core.nav.PredictRingStyle
 import io.github.eightbrows.navhud.core.nav.WpRingMode
+import io.github.eightbrows.navhud.core.sound.WpSoundSlot
 import org.junit.Test
 import org.junit.experimental.categories.Category
 import java.io.File
@@ -31,6 +32,8 @@ class SettingsCodecDumpTest {
             OLD_PROFILE_SIZES + (HeadingMethod.entries + PredictRingStyle.entries + WpRingMode.entries + MapRange.entries + TravelMode.entries).map { it.name })
             .distinct()
         return when {
+            // WP の音の枠（20261223-D06 から）
+            WpSoundSlot.decode(def) != null -> listOf("ON:500:MARKER_MIDDLE", "OFF:20000:VOICE_10", "ON:PASSED:PASSED_CHORD", "OFF:PASSED:VOICE_100", "ON:15:VOICE_10", "nope")
             def == "true" || def == "false" -> listOf(if (def == "true") "false" else "true", "yes")
             ',' in def || key.endsWith("rangeStepsKm") -> listOf("0.5,1,2.5", "100,25,2.5,2.5", "7,abc", "", def.split(',').reversed().joinToString(","))
             def.toDoubleOrNull() != null -> {
@@ -74,7 +77,7 @@ class SettingsCodecDumpTest {
     private fun names(): Map<String, String> {
         val out = LinkedHashMap<String, String>()
         for ((k, v) in SettingsCodec.fullValues(NavSettings())) {
-            if (isNew1219(k) || isNew1223(k) || isNewBrightness(k)) continue
+            if (isNew1219(k) || isNew1223(k) || isNewBrightness(k) || isNewSound(k)) continue
             val i = k.indexOf("mapItems.")
             if (i > 0) k.substring(0, i).let { pre -> if ("${pre}profileSize" !in out) out["${pre}profileSize"] = "OFF" }
             // 20261216-D10 でなくした予測の線の 5 つ（前は予測の距離環の前。初期値は前の版の値）
@@ -99,6 +102,9 @@ class SettingsCodecDumpTest {
 
     /** 20261223-D05 に足した保存の名前か（画面の明るさ 1・2） */
     private fun isNewBrightness(k: String) = k.startsWith("screenBrightness")
+
+    /** 20261223-D06 に足した保存の名前か（WP の音） */
+    private fun isNewSound(k: String) = k.startsWith("wpSound")
 
     @Test
     fun dumpReadAndWriteBack() {
@@ -135,7 +141,7 @@ class SettingsCodecDumpTest {
         for ((pre, mode) in listOf("car." to "CAR", "walk." to "WALK", "air." to "AIR", "custom1." to "CUSTOM1")) for (v in listOf("0", "100")) {
             out.appendLine(line("${pre}autoWidenKmh=$v (1219)", mapOf("${pre}autoWidenKmh" to v, "travelMode" to mode), true))
         }
-        for (added in listOf(::isNew1223, ::isNewBrightness)) for ((k, def) in SettingsCodec.fullValues(NavSettings()).filterKeys(added)) for (v in candidates(k, def)) {
+        for (added in listOf(::isNew1223, ::isNewBrightness, ::isNewSound)) for ((k, def) in SettingsCodec.fullValues(NavSettings()).filterKeys(added)) for (v in candidates(k, def)) {
             out.appendLine(line("$k=$v", mapOf(k to v, "travelMode" to TravelMode.CAR.name), true))
         }
         val dir = File("build/settings_codec_dump").apply { mkdirs() }

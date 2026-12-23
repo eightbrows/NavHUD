@@ -90,11 +90,17 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
     /** 再生中にコマ送り（スライダーの長押し）を始めたので、指を離すまで時計だけ止めている（画面の再生ボタンは再生中のまま） */
     private var held = false
 
+    /** WP の音を鳴らすのは ×1 で再生中だけ（一時停止・コマ送り・×2 以上では鳴らさない）。時計を動かす・止める・速さを変えるたびに呼ぶ */
+    private fun updateSoundOn() {
+        core.engine.replaySoundOn = clock.playing && clock.speed == 1 && !held
+    }
+
     /** コマ送りを始めた: 再生中なら、指を離すまで時計を止める */
     fun startSteps() {
         if (!clock.playing) return
         clock.pause()
         held = true
+        updateSoundOn()
     }
 
     /** コマ送りを終えた: 再生中だったら、今の時刻から再生を続ける（最後の点にいれば、再生の終わりと同じく止める） */
@@ -103,6 +109,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
         if (source?.finished != false) pause() else {
             held = false
             clock.play()
+            updateSoundOn()
         }
     }
 
@@ -241,7 +248,10 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
         fixJob = core.scope.launch {
             // 刻みごとにまとめて計算に入れる（全部の点）。画面に出すのは、速い再生では 1 秒に 5 回まで（core の PublishGate）
             src.batches.collect { batch ->
-                if (core.kind == SourceKind.REPLAY) core.publishPaced(core.engine.onFixes(batch, clock.nowMs()))
+                if (core.kind == SourceKind.REPLAY) {
+                    core.publishPaced(core.engine.onFixes(batch, clock.nowMs()))
+                    core.ringWpSounds()
+                }
                 // 最後の Fix まで出したら止める（シークで戻せば再開できる）
                 if (src.finished && !_replay.value.finished) {
                     pause()
@@ -296,6 +306,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
     private fun setClockSpeed(speed: Int) {
         clock.setSpeed(speed)
         core.gate.speed = speed
+        updateSoundOn()
     }
 
     /**
@@ -324,6 +335,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
     private fun play() {
         clearAutoPause()
         clock.play()
+        updateSoundOn()
         core.publish(core.engine.setPlaying(true))
     }
 
@@ -331,6 +343,7 @@ class ReplayController(private val core: NavCore, private val files: OpenedFiles
     fun pause() {
         held = false
         clock.pause()
+        updateSoundOn()
         if (core.kind == SourceKind.REPLAY) core.publish(core.engine.setPlaying(false))
     }
 

@@ -17,7 +17,7 @@ class SettingsChangedTest {
     private class Ctx(val s: NavSettings, val def: NavSettings, val lang: LanguageMode, val dev: Boolean)
 
     /** 前の版の画面の印の式（項目ごと） */
-    private val REF: Map<SettingKey, Ctx.() -> Boolean> = mapOf(
+    private val REF: Map<SettingKey, Ctx.() -> Boolean> = mapOf<SettingKey, Ctx.() -> Boolean>(
         SettingKey.OWNSHIP_POSITION to { s.ownshipPosition != def.ownshipPosition },
         SettingKey.GS_AVERAGE to { s.activePreset.gsAverageSec != def.activePreset.gsAverageSec },
         SettingKey.ETA_AVERAGE to { s.activePreset.etaAverageSec != def.activePreset.etaAverageSec },
@@ -93,6 +93,10 @@ class SettingsChangedTest {
         SettingKey.KEEP_SCREEN_AFTER to { s.keepScreenAfterMin != def.keepScreenAfterMin },
         SettingKey.SCREEN_BRIGHTNESS_1 to { s.screenBrightness1Pct != def.screenBrightness1Pct },
         SettingKey.SCREEN_BRIGHTNESS_2 to { s.screenBrightness2Pct != def.screenBrightness2Pct },
+        SettingKey.WP_SOUND to { s.wpSound != def.wpSound },
+        SettingKey.SOUND_VOLUME to { s.wpSoundVolumePct != def.wpSoundVolumePct },
+        SettingKey.SOUND_DUCK to { s.wpSoundDuck != def.wpSoundDuck },
+        SettingKey.SOUND_BACKGROUND to { s.wpSoundBackground != def.wpSoundBackground },
         SettingKey.APP_LANGUAGE to { lang != LanguageMode.SYSTEM },
         SettingKey.DEV_MODE to { dev },
         SettingKey.ALT_TAPE to { s.activePreset.altTape.on != def.activePreset.altTape.on },
@@ -105,7 +109,10 @@ class SettingsChangedTest {
         SettingKey.ALT_TAPE_WARN to { s.activePreset.altTape.warn != def.activePreset.altTape.warn },
         SettingKey.HOLD_ENTER to { s.activePreset.holdEnterKmh != def.activePreset.holdEnterKmh },
         SettingKey.HOLD_EXIT to { s.activePreset.holdExitKmh != def.activePreset.holdExitKmh },
-    )
+    ) + SettingsOutline.SOUND_SLOT_ITEMS.mapIndexed { i, k ->
+        val changed: Ctx.() -> Boolean = { s.wpSoundSlots[i] != def.wpSoundSlots[i] }
+        k to changed
+    }
 
     /** data class の値を 1 つだけ変えたものを、変え方ごとに作る（変えられない型の値は飛ばす） */
     private fun <T : Any> eachChange(obj: T): List<T> {

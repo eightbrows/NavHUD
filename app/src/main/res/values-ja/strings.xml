@@ -394,7 +394,7 @@
     <string name="about_peak_source">「日本の主な山岳標高一覧（1003山）」（国土地理院）をもとに作成</string>
     <string name="about_airport_source">「国土数値情報（空港データ）」（国土交通省）（%1$s）をもとに作成</string>
     <string name="sec_sources">データの出典</string>
-    <string name="sources_note">背景地図・ランドマーク・地上高のデータ。アドレスを押すと開きます。</string>
+    <string name="sources_note">背景地図・ランドマーク・地上高・音のデータ。アドレスを押すと開きます。</string>
     <string name="src_license_fmt">ライセンス：%1$s</string>
     <string name="src_use_fmt">使用箇所：%1$s</string>
     <string name="src_title_basemap">地球地図日本</string>
@@ -658,4 +658,35 @@
     <string name="rec_saved">軌跡を保存しました: %1$s（%2$s 点）</string>
     <string name="rec_empty">点がないので、記録のファイルは残しませんでした</string>
     <string name="rec_failed">記録のファイルを書けませんでした: %1$s</string>
+
+    <!-- 音の欄（WP までの距離で鳴らす音）と、その声の出典 -->
+    <string name="sec_sound">音</string>
+    <string name="wp_sound">WP の音</string>
+    <string name="wp_sound_note">次の WP までの直線距離で鳴らす。1 つの WP で各枠 1 回だけ。REPLAY は ×1 の再生中だけ。</string>
+    <string name="sound_volume">音量</string>
+    <string name="sound_volume_device">端末と同じ</string>
+    <string name="sound_volume_note" formatted="false">% は、端末のメディアの音量に対する割合。</string>
+    <string name="sound_duck">鳴る間、ほかの音を小さくする</string>
+    <string name="sound_background">画面を離れている間も鳴らす</string>
+    <string name="sound_background_note">位置取得が続いている間だけ。</string>
+    <string name="group_sound_slots">距離と音（▶ で試し聞き）</string>
+    <string name="sound_preview">試し聞き</string>
+    <string name="sound_menu_default">%1$s（初期値）</string>
+    <string name="sound_passed">通過</string>
+    <string name="sound_slot_value">%1$s・%2$s・%3$s</string>
+    <string name="sound_marker_outer">マーカー 外側</string>
+    <string name="sound_marker_middle">マーカー 中間</string>
+    <string name="sound_marker_inner">マーカー 内側</string>
+    <string name="sound_passed_chord">和音</string>
+    <string name="diff_sound_slot">音の枠 %1$s</string>
+    <string name="src_title_voice">Kokoro-82M（音声モデル）</string>
+    <string name="src_org_voice">hexgrad</string>
+    <string name="src_use_voice">WP の音の声</string>
+    <string name="about_voice_source">音声モデル Kokoro-82M で作成</string>
+    <string name="sound_voice_1000">One thousand</string>
+    <string name="sound_voice_500">Five hundred</string>
+    <string name="sound_voice_100">One hundred</string>
+    <string name="sound_voice_50">Fifty</string>
+    <string name="sound_voice_30">Thirty</string>
+    <string name="sound_voice_10">Ten</string>
 </resources>

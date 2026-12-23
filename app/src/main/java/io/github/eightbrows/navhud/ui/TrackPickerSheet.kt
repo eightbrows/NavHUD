@@ -134,6 +134,7 @@ fun TrackPickerSheet(
         contentColor = HudColors.Scale,
         dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 4.dp).size(36.dp, 4.dp).background(HudColors.WpDisabled, RoundedCornerShape(2.dp))) },
     ) {
+        MediaVolumeKeys()
         Column(
             Modifier.fillMaxWidth().fillMaxHeight(0.96f).padding(horizontal = 16.dp).padding(bottom = 12.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(6.dp),

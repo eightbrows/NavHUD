@@ -70,7 +70,9 @@ class AppVersionsTest {
         // 広域を広げる速さ・広げるまでの時間、広げる段数・戻すまでの時間、
         // 巡航時の広域拡張の ON / OFF・コマ送りの 2 つ、止めた後も点けておく時間
         // 画面の明るさ 1・2
-        val d1223d05 = setOf(SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2)
+        // 音の欄（WP の音）
+        val d1223d06 = (SettingsOutline.SOUND_SLOT_ITEMS + SettingKey.WP_SOUND + SettingKey.SOUND_VOLUME + SettingKey.SOUND_DUCK + SettingKey.SOUND_BACKGROUND).toSet()
+        val d1223d05 = setOf(SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2) + d1223d06
         val d1223 = setOf(SettingKey.KEEP_SCREEN_AFTER) + d1223d05
         val d1219 = setOf(SettingKey.AUTO_WIDEN, SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC) + d1223
         val d1218 = setOf(SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_BACK_SEC) + d1219

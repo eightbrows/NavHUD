@@ -70,10 +70,10 @@ class SettingsFilterTest {
         val alt = secs.first { it.id == SettingsSectionId.ALT }
         assertEquals(listOf(SettingKey.ALT_FILL, SettingKey.ALT_LABEL_SIZE, SettingKey.ALT_MARK_SIZE), alt.common)
         assertEquals(none.toList(), alt.preset)
-        // #WP: 数値の表示（標高プロファイル・ETA）・縮尺（細かい調整の WP のあと）・WP・到達の判定・高度の表示（WP の標高の印）
+        // #WP: 数値の表示（標高プロファイル・ETA）・縮尺（細かい調整の WP のあと）・WP・到達の判定・高度の表示（WP の標高の印）・音（WP の音）
         val w = SettingsFilter.sections(snap(tag(SettingsTag.WP)))
         assertEquals(
-            listOf(SettingsSectionId.NUMBERS, SettingsSectionId.RANGE, SettingsSectionId.WP, SettingsSectionId.REACH, SettingsSectionId.ALT),
+            listOf(SettingsSectionId.NUMBERS, SettingsSectionId.RANGE, SettingsSectionId.WP, SettingsSectionId.REACH, SettingsSectionId.ALT, SettingsSectionId.SOUND),
             w.map { it.id },
         )
         val range = w.first { it.id == SettingsSectionId.RANGE }
@@ -125,7 +125,9 @@ class SettingsFilterTest {
             setOf(SettingKey.AUTO_WIDEN_SPEED, SettingKey.AUTO_WIDEN_STEPS, SettingKey.AUTO_WIDEN_SEC, SettingKey.AUTO_WIDEN_BACK_SEC) +
             // 巡航時の広域拡張の ON / OFF（とその囲み）・コマ送りの 2 つ・止めた後も点けておく時間・画面の明るさ 1・2
             setOf(SettingKey.AUTO_WIDEN_GROUP, SettingKey.AUTO_WIDEN, SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC, SettingKey.KEEP_SCREEN_AFTER) +
-            setOf(SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2)
+            setOf(SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2) +
+            // 音の欄
+            SettingsOutline.SECTIONS.single { it.id == SettingsSectionId.SOUND }.allItems
         assertEquals(alt3 + d1216 + SettingKey.DEV_MODE, snap(state(SettingsState.NEW), new = new))
         assertEquals(alt3 + d1216 + setOf(SettingKey.DEV_MODE, SettingKey.DEV_RESET_COUNTS, SettingKey.DEV_VERSIONS), snap(state(SettingsState.NEW), new = new, dev = true))
     }
@@ -185,7 +187,7 @@ class SettingsFilterTest {
         assertEquals(SettingsView.Section(SettingsSectionId.NUMBERS), SettingsFilter.decode(" @experimental "))
         // 全部の選び方が行って戻る
         val all = SettingsSectionId.entries.map { SettingsView.Section(it) } + SettingsFilter.TAG_BUTTONS + SettingsFilter.STATE_BUTTONS
-        assertEquals(15 + 4 + 2, all.size)
+        assertEquals(16 + 4 + 2, all.size)
         for (v in all) assertEquals(v, SettingsFilter.decode(SettingsFilter.encode(v)))
         assertEquals(all.size, all.map { SettingsFilter.encode(it) }.toSet().size)
         assertEquals("#look", SettingsFilter.encode(tag(SettingsTag.LOOK)))

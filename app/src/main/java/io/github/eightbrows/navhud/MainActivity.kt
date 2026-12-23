@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -115,6 +116,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // アプリを開いている間は、端末の音量ボタンでメディアの音量が変わる（WP の音の音量）
+        volumeControlStream = AudioManager.STREAM_MUSIC
         // 保存と設定ファイルは、画面のスレッドでない所で読む。読み終わるまで最初の絵を出さない（端末の起動の絵のまま）
         val startup = AppStartup.begin(application)
         if (startup.isCompleted) {
@@ -384,6 +387,7 @@ class MainActivity : ComponentActivity() {
                             devMode = developerMode,
                             onDevMode = vm.settings::setDeveloperMode,
                             onResetCounts = vm.settings::resetCounts,
+                            onPreviewSound = vm::previewSound,
                             files = filesUi,
                             fileActions = SettingsFileActions(
                                 onRename = vm.settings::renameActive,

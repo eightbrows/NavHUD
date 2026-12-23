@@ -376,7 +376,7 @@ internal fun Toggle(
 }
 
 @Composable
-private fun SettingsSwitch(on: Boolean, enabled: Boolean, changed: Boolean = false, onChange: (Boolean) -> Unit) {
+internal fun SettingsSwitch(on: Boolean, enabled: Boolean, changed: Boolean = false, onChange: (Boolean) -> Unit) {
     Switch(checked = on, onCheckedChange = onChange, enabled = enabled, colors = hudSwitchColors(changed, outline = LocalCommonValue.current))
 }
 
