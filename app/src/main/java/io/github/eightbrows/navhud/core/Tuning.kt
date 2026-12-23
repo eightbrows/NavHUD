@@ -334,7 +334,7 @@ object Tuning {
     const val HUD_TICK_MAJOR_DP = 16f
     /** 目盛りから方位の文字まで */
     const val HUD_LABEL_GAP_DP = 12f
-    /** 矢印と AUTO の判定の枠（HudSceneBuilder.avoidFrame）の縁から、画面外の矢印・WP の印を置く所まで */
+    /** 矢印の枠と AUTO の判定の枠（HudSceneBuilder の targetFrame・autoFrame）の縁から、画面外の矢印・WP の印を置く所まで */
     const val HUD_EDGE_INSET_DP = 22f
     /** 矢印から、その文字まで（自機側） */
     const val HUD_ARROW_TEXT_GAP_DP = 34f

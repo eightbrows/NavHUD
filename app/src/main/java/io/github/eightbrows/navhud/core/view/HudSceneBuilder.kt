@@ -28,7 +28,7 @@ object HudSceneBuilder {
     /**
      * @param rect 描画の枠（地図の Canvas 全体）。距離環・方位線・トラック・WP の線と印はこの枠に描く
      * @param reserved 地図の上に重ねた表示（上: 上部バー・数値、右: 操作列、下: WP ボタン列、左: 再生の操作列）[px]。
-     *   回避枠・矢印と AUTO の枠（TargetFrame）はここから作る
+     *   回避枠・画面外の矢印の枠（TargetFrame）・AUTO の判定の枠（autoFrame）はここから作る
      * @param numberBands 数値の表示の上下の範囲 [px]（左右は画面いっぱい）。WP の名前・矢印の文字はここに重ねない
      * @param buttonBoxes ボタン類（上部バー・操作列・WP ボタン列・再生の操作列）の矩形 [px]。WP の名前・矢印の文字はここに重ねない
      */
@@ -70,7 +70,7 @@ object HudSceneBuilder {
         RebuildCounts.scene.incrementAndGet()
         val avoid = avoidFrame(rect, reserved)
         // 高度の表示が ON: 画面の右端にはテープがある。画面外の矢印と文字の枠だけをそれに合わせる
-        // （AUTO の判定の枠 targetFrame は reserved のまま。高度の表示は AUTO 縮尺を変えない）。操作列は ON でも右端
+        // （AUTO の判定の枠 autoFrame は画面の端まで。高度の表示は AUTO 縮尺を変えない）。操作列は ON でも右端
         val tapeOn = AltTapeBuilder.isOn(state)
         val arrowFrame = tapeAware(arrowFrame(rect, reserved, m), tapeOn, m)
         val s = state.settings
@@ -406,7 +406,13 @@ object HudSceneBuilder {
     )
 
     /**
-     * 画面外の矢印と AUTO の判定の枠（TargetFrame）: 上は数値の下端、左・下は描画の枠の左端・下端、
+     * AUTO 縮尺の判定の枠: 上は数値の下端、左右・下は描画の枠（画面）の端。左の列と右の操作列の裏も使う
+     * （WP の印は、ボタンの列の裏でも透けて見える）。画面外の矢印と文字の枠（targetFrame）とは別。
+     */
+    fun autoFrame(rect: HudRect, reserved: HudInsets): HudRect = HudRect(rect.left, rect.top + reserved.top, rect.right, rect.bottom)
+
+    /**
+     * 画面外の矢印を出すかどうかの枠（TargetFrame）: 上は数値の下端、左は左の列の右（ないときは描画の枠の左端）、下は描画の枠の下端、
      * 右は操作列のある高さの範囲（reserved.rightSpan）だけ操作列の左端（それより上・下は描画の枠の右端）。
      */
     fun targetFrame(rect: HudRect, reserved: HudInsets): TargetFrame {
@@ -422,7 +428,7 @@ object HudSceneBuilder {
 
     /**
      * 画面外の矢印を置く枠: targetFrame の下端だけを WP ボタン列の上端（下に重ねた表示の上端）にして、edgeInset だけ内側。
-     * 矢印と文字を WP ボタン列・再生の操作列の下に置かない。AUTO の判定の枠は targetFrame のまま。
+     * 矢印と文字を WP ボタン列・再生の操作列の下に置かない。
      */
     fun arrowFrame(rect: HudRect, reserved: HudInsets, m: HudMetrics): TargetFrame = textFrame(rect, reserved).inset(m.edgeInset)
 

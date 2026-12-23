@@ -101,7 +101,7 @@ fun HudCanvas(
     val density = LocalDensity.current.density
     val metrics = remember(density) { HudMetrics().scaled(density) }
     var size by remember { mutableStateOf(IntSize.Zero) }
-    // 描画の枠と重ねた表示の大きさを AUTO 縮尺の判定に渡す（矢印と AUTO の枠に次の WP が収まる最小の段）
+    // 描画の枠と重ねた表示の大きさを AUTO 縮尺の判定に渡す（判定の枠に次の WP が収まる最小の段）
     LaunchedEffect(size, metrics, reserved) {
         if (size != IntSize.Zero) {
             onViewport(HudViewport(HudRect(0f, 0f, size.width.toFloat(), size.height.toFloat()), metrics, reserved))

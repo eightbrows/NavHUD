@@ -136,7 +136,7 @@ fun MainScreen(
     val sideBottom = sideSpan.endInclusive
     // 左の列（軌跡の操作）: ナビゲーションバー（tappableElement）と切り欠き（displayCutout）の左の大きい方から
     // さらに内側（「戻る」ジェスチャーの範囲は使わない。ジェスチャーの端末でも 3 ボタンの端末と同じく左端から 8dp。core の MainLayout.trackColumnLeft）。
-    // 幅は右の操作列と同じ。REPLAY では地図は左の列の右から（矢印の文字・AUTO の判定の枠の左端）
+    // 幅は右の操作列と同じ。REPLAY では地図は左の列の右から（矢印の文字の枠の左端。AUTO の判定は画面の左端まで）
     val dir = LocalLayoutDirection.current
     val trackLeftPx = MainLayout.trackColumnLeft(
         WindowInsets.tappableElement.getLeft(density, dir).toFloat(),
@@ -152,7 +152,7 @@ fun MainScreen(
     val sideButtons = MainLayout.sideButtons(
         sideRect, with(density) { SideButtonSize.toPx() }, with(density) { SideButtonGap.toPx() }, with(density) { SidePaddingV.toPx() }, state.pan != null,
     )
-    // PAN 中は「現在地」の分だけ左に伸びた矩形（画面外の矢印・AUTO の判定の切り欠き、知らせの幅）
+    // PAN 中は「現在地」の分だけ左に伸びた矩形（画面外の矢印の枠の切り欠き、知らせの幅）
     val sideBounds = sideButtons.bounds(sideRect, (sidePx - with(density) { SideButtonSize.toPx() }) / 2)
     // 地図は描画の枠（この画面の全体）に描く。回避枠 = 上（上部バー・数値）と下（WP ボタン列から下）を除き、
     // 右は操作列のある高さの範囲だけ欠いた部分。左は REPLAY のとき左の列の右から（LIVE の ⇄ は数値のすぐ下の 1 つだけなので欠かない）

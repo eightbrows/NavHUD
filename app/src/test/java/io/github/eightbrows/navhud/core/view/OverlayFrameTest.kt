@@ -1,11 +1,14 @@
 package io.github.eightbrows.navhud.core.view
 
 import io.github.eightbrows.navhud.core.EarlierScreen
+import io.github.eightbrows.navhud.core.MeasuredScreen
 import io.github.eightbrows.navhud.core.TestGeo
+import io.github.eightbrows.navhud.core.geo.EN
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.nav.NavState
 import io.github.eightbrows.navhud.core.nav.PanView
 import io.github.eightbrows.navhud.core.settings.DisplayMode
+import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.stateAt
 import io.github.eightbrows.navhud.core.wpAt
 import org.junit.Assert.assertEquals
@@ -16,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 地図に表示を重ねたときの枠: 矢印と AUTO の枠（TargetFrame）、矢印を出す条件、数値の表示・ボタン類に重なる WP の名前。
+ * 地図に表示を重ねたときの枠: 矢印と文字の枠（TargetFrame）、矢印を出す条件、数値の表示・ボタン類に重なる WP の名前。
  * 寸法はエミュレータで測った値（LIVE）: 描画の枠 720×1239 px、上 211 px（上部バー 68 px・数値 143 px）、
  * 右の操作列 102 px（回避枠の縦中央 y 470..776）、下 204 px（WP 列 68 px・プロファイル・ナビゲーションバー）。描画の寸法は密度 1。
  */
@@ -53,6 +56,26 @@ class OverlayFrameTest {
         assertTrue(f.contains(P(650f, 1100f)))
         // 数値の下は枠の外
         assertFalse(f.contains(P(300f, 150f)))
+    }
+
+    @Test
+    fun arrowAndTextFramesStillAvoidTheButtonColumns() {
+        // 今の画面の REPLAY: 左の列の右端 136、右の操作列の左端 600（y 744..1104）
+        val r = MeasuredScreen.RECT
+        val m2 = HudMetrics().scaled(MeasuredScreen.DENSITY)
+        val notch = HudRect(600f, 744f, 720f, 1104f)
+        assertEquals(TargetFrame(HudRect(136f, 252f, 720f, 1232f), notch), HudSceneBuilder.targetFrame(r, MeasuredScreen.REPLAY))
+        assertEquals(TargetFrame(HudRect(136f, 252f, 720f, 1104f), notch), HudSceneBuilder.textFrame(r, MeasuredScreen.REPLAY))
+        assertEquals(HudRect(180f, 296f, 676f, 1060f), HudSceneBuilder.arrowFrame(r, MeasuredScreen.REPLAY, m2).outer)
+        // 西 140m・東 140m の WP（R1 100m。North Up で x 119・601）は、自動縮尺では「入る」が、左の列の裏・右の操作列の裏なので矢印も出す
+        val s = NavSettings(displayMode = DisplayMode.NORTH_UP)
+        val vp = HudViewport(r, m2, MeasuredScreen.REPLAY)
+        // 右の操作列は自機（y 678）より下なので、東は少し南へ
+        for ((e, n) in listOf(-140.0 to 0.0, 143.0 to -60.0)) {
+            assertTrue(vp.fits(200.0, EN(e, n), 0.0, s))
+            val st = stateAt(listOf(Waypoint("A", TestGeo.lat(n), TestGeo.lon(e))), 0, DisplayMode.NORTH_UP, rangeM = 200.0)
+            assertEquals(1, HudSceneBuilder.build(st, r, m2, MeasuredScreen.REPLAY, listOf(MeasuredScreen.NUMBER_BAND)).arrows.size)
+        }
     }
 
     @Test
