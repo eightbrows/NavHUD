@@ -136,7 +136,7 @@ internal fun ItemScope.SettingItem() {
         SettingKey.WP_SOUND, SettingKey.SOUND_VOLUME, SettingKey.SOUND_DUCK, SettingKey.SOUND_BACKGROUND,
         SettingKey.SOUND_SLOT_1, SettingKey.SOUND_SLOT_2, SettingKey.SOUND_SLOT_3, SettingKey.SOUND_SLOT_4, SettingKey.SOUND_SLOT_5,
         SettingKey.SOUND_SLOT_6, SettingKey.SOUND_SLOT_7, SettingKey.SOUND_SLOT_8, SettingKey.SOUND_SLOT_9,
-        SettingKey.SOUND_SLOT_10 -> SoundItems()
+        SettingKey.SOUND_SLOT_10, SettingKey.SOUND_LEAD_BLUETOOTH, SettingKey.SOUND_LEAD_SPEAKER, SettingKey.SOUND_TAIL -> SoundItems()
         SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2,
         SettingKey.UI_COLOR, SettingKey.MAP_COLOR, SettingKey.BUTTON_OPACITY, SettingKey.NUMBERS_OPACITY,
         SettingKey.MAP_LINE_BRIGHTNESS, SettingKey.LANDMARK_BRIGHTNESS, SettingKey.RING_BRIGHTNESS,

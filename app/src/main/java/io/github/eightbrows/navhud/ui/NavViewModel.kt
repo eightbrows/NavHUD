@@ -86,7 +86,7 @@ class NavViewModel(app: Application) : AndroidViewModel(app) {
     val live: StateFlow<LiveUiState> = _live.asStateFlow()
 
     /** 設定の音の欄の試し聞き（全体や枠が OFF でも鳴らす。音量・ほかの音を小さくする設定は効く） */
-    fun previewSound(sound: WpSound) = core.engine.settings.let { core.sounds.play(listOf(sound), it.wpSoundVolumePct, it.wpSoundDuck) }
+    fun previewSound(sound: WpSound) = core.sounds.play(listOf(sound), core.engine.settings)
 
     private var panJob: Job? = null
 

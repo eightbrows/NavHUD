@@ -236,6 +236,8 @@ flowchart TD
 - REPLAY では、×1 で再生しているときだけ。シークや速い再生のあとは、そのときの距離から数え直す。
 - 画面を離れている間も、位置取得が続いていれば鳴らす。設定で止められる。
 - 端末のメディアの音量で鳴らし、端末の音量の設定は変えない。通話中は鳴らさない。
+- 頭と終わりが切れないように、音の前と後ろに無音を足す。長さは設定で変える。頭は、実際に音が出る先が Bluetooth かどうかで分ける（有線・USB はスピーカーと同じ）。続けて鳴らす音の間には足さない。
+- 終わりの無音を流している間に次の音が来たら、頭の無音なしですぐ鳴らす。
 
 ## 5. ファイルとデータ
 
@@ -305,6 +307,6 @@ flowchart TD
 | シーク・コマ送り | ReplaySeekSpeed、SeekSteps |
 | 画面の更新と常時点灯 | PublishGate、ScreenReading、KeepScreen |
 | 画面の明るさ | ScreenBrightness |
-| WP の音 | WpSoundCues、WavPcm、WpSoundSetting |
+| WP の音 | WpSoundCues、WavPcm、WpSoundSilence、SoundOutput、WpSoundSetting |
 | 設定と設定ファイル | SettingsCodec、Presets、SettingsFiles |
 | ファイル形式 | FormatsDoc（資料の見本を実際に読む） |

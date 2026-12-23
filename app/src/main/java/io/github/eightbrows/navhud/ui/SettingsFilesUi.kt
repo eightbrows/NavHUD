@@ -49,6 +49,7 @@ import io.github.eightbrows.navhud.core.settings.SettingsCodec
 import io.github.eightbrows.navhud.core.settings.SettingsFileNames
 import io.github.eightbrows.navhud.core.settings.SettingsFileSource
 import io.github.eightbrows.navhud.core.settings.SettingsLibrary
+import io.github.eightbrows.navhud.core.settings.SettingsOutline
 import io.github.eightbrows.navhud.core.settings.SettingsTable
 import io.github.eightbrows.navhud.core.settings.TravelMode
 import io.github.eightbrows.navhud.core.sound.WpSoundSlot
@@ -470,6 +471,7 @@ private fun valueText(field: String, v: String): String = when {
     field.startsWith("mapItems.") || field.startsWith("landmarkItems.") -> MapRange.fromSavedName(v)?.let { mapRangeLabel(it) } ?: v
     field.startsWith(SettingsTable.SOUND_SLOT_PREFIX) -> WpSoundSlot.decode(v)?.let { soundSlotText(it) } ?: v
     field == "wpSoundVolumePct" -> v.toIntOrNull()?.let { soundVolume(it) } ?: v
+    SettingsTable.BY_NAME[field]?.key in SettingsOutline.SOUND_SILENCE_ITEMS -> v.toIntOrNull()?.let { soundSilence(it) } ?: v
     field == "base" -> TravelMode.entries.firstOrNull { it.name == v }?.let { presetName(it) } ?: v
     v.endsWith(".0") && v.removeSuffix(".0").toLongOrNull() != null -> v.removeSuffix(".0")
     else -> v

@@ -670,6 +670,13 @@
     <string name="sound_background">画面を離れている間も鳴らす</string>
     <string name="sound_background_note">位置取得が続いている間だけ。</string>
     <string name="group_sound_slots">距離と音（▶ で試し聞き）</string>
+    <string name="group_sound_silence">無音の調整</string>
+    <string name="sound_lead_bluetooth">頭の無音（Bluetooth）</string>
+    <string name="sound_lead_speaker">頭の無音（スピーカー）</string>
+    <string name="sound_tail">終わりの無音</string>
+    <string name="sound_lead_note">頭が切れる時は長くする。長くするほど、鳴るのが遅れる。</string>
+    <string name="sound_lead_speaker_note">有線のイヤホン・USB も。</string>
+    <string name="sound_tail_note">終わりが切れる時は長くする。</string>
     <string name="sound_preview">試し聞き</string>
     <string name="sound_menu_default">%1$s（初期値）</string>
     <string name="sound_passed">通過</string>

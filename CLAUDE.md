@@ -22,7 +22,7 @@
 - `Tuning.kt` 調整値（設定画面で変えられないしきい値・時間・寸法）
 - `geo` 距離・方位・角度の差、緯度・経度と東m・北m の変換
 - `model` データ型（Fix、Waypoint、到達の理由）
-- `sound` WP の音: WpSoundCues（鳴らす決まり。相手の WP・枠を越えたか・通り過ぎるまで待つ・待ちが終わらない場面の終わらせ方。NavEngine が 1 点ごとに呼び、鳴らす音は takeWpSounds で取り出す）、WpSounds（音 13 個・枠・枠の保存の形・距離の選択肢）、WavPcm（WAV を読む・無音を足してつなぐ）
+- `sound` WP の音: WpSoundCues（鳴らす決まり。相手の WP・枠を越えたか・通り過ぎるまで待つ・待ちが終わらない場面の終わらせ方。NavEngine が 1 点ごとに呼び、鳴らす音は takeWpSounds で取り出す）、WpSounds（音 13 個・枠・枠の保存の形・距離の選択肢）、WavPcm（WAV を読む・無音を足してつなぐ）、WpSoundSilence（頭と終わりの無音の長さの選び方）
 - `sensor` 端末の位置から Fix を作る。LIVE で画面を離れた後も位置を取り続ける時間の決まり（BackgroundGps。無制限も）、位置のサービスの通知の決まり（GpsNotice。上段は位置取得、下段は記録の状態）
 - `record` 軌跡の記録の決まり（TrackRecording: 状態の移り方・一時停止の間は数えない時間・止めて保存するとき・ボタンの一覧と時間の文字・ファイルの名前）
 - `replay` 再生の時間の進め方（LIVE / REPLAY の時計、Fix の送出、シーク、倍速）と、時計の tick を画面が前にある間だけ動かす決まり（TickLoop）、再生中に裏に回って止まったことを再生ボタンで知らせる決まり（AutoPauseNotice）、再生位置のスライダーを動かしている間の値（SeekDrag。いちばん新しい位置だけを持ち、離したときにシークする）、スライダーの長押しからのコマ送り（SeekSteps。長押しの時間と 8dp ごとの秒数は設定の「再生」の欄（初期値 0.8 秒・5 秒）・始めと終わりで止まる・シークは 80 ms に 1 回までにまとめ、最後のコマは必ずシークする。長押しかふつうのドラッグかは、指の動きの時刻で SeekPress が決める）
@@ -53,7 +53,7 @@
 
 ### source（端末の機能とつなぐ所）
 - 位置: LiveGpsSource・NavLocationService（GPS とサービス。前にあるときに始め、裏に回ったら設定の時間だけ続ける。通知の文と「終了」のボタンも）、ReplayPositionSource（再生の送出。終わりまでシークしたら時計を止める）、MslAltitude（海抜高度）
-- 音: WpSoundPlayer（WP の音を鳴らす。鳴るたびに AudioTrack と音声フォーカスを作り、終わったら放す。音の WAV は res/raw）
+- 音: WpSoundPlayer（WP の音を鳴らす。鳴るたびに AudioTrack と音声フォーカスを作り、終わりの無音まで流し終わったら放す。鳴らすたびに、出力先・無音・鳴った長さをログ（NavHUD-sound）に出す。音の WAV は res/raw）、SoundOutput（音が出る先が Bluetooth かの見分け）
 - ファイル: TrackRecordFile（軌跡の記録のファイルを Documents/NavHUD に書く）、DocumentMemory（前回・最近・許可。軌跡と WP で共通）、TrackDocumentStore・WaypointDocumentStore（それぞれの読み書き）、FileAccess（許可・表示名・開けるか）、PickerFiles（フォルダ・サムネイル・お気に入りのコピー）、BaseMapStore・MaxElevStore（assets）
 - 保存と端末: SettingsStore（設定の保存）、SettingsFileStore（設定ファイルの置き場所）、PrefsKeyValueStore、AppLanguage（表示言語）、AppPermissions、AppVersion（版の名前を読む）
 
@@ -66,7 +66,7 @@
   - NavCore（係が共有するもの: NavEngine・NavState・知らせ・背景地図。NavState の出し方は、すぐ出す publish・再生の刻みの publishPaced・時計の publishTick）、OpenedFiles（前回・最近のファイルと許可を返す決まり）
   - ReplayController（軌跡の読み込みと再生）、WaypointController（WP の読み書きと編集）、SettingsController（設定と設定ファイル）、PickerController・PickerFavorites（軌跡と WP を選ぶ画面とお気に入り）
 - メイン画面: MainScreen（重ね方。部品の中の時計は、更新を止めている間（LocalScreenUpdating が false）は動かさない。上部バー・右の操作列・WP ボタン列には NavState を丸ごと渡さず、core の MainParts の値だけを渡す。値が変わらなければ組み直さない）、TopBar（3 番目に軌跡の記録のボタン。印は描く）、NumbersPanel（数値の欄。タップと長押しで画面の明るさを切り替える。上下の余白は、上部バーのボタンの押せる範囲を残すために受け取らない）、TrackColumn（左の列と再生のバー。自動で止まったときの再生ボタンの点滅も。スライダーを動かしている間は、スライダーだけを描き直す。長押しからはコマ送りで、棒とつまみを水色にし、再生中なら指を離すまで時計だけ止める（ReplayController の startSteps・endSteps））、SideColumn（右の操作列。縮尺のボタンの右上の ▲ も）、WpStrip（次の WP のボタンは濃いマゼンタで不透明に塗り、枠はマゼンタ、文字は白の太字。文字の大きさは Tuning.WP_STRIP_TEXT_SP）、MainNotices（知らせと案内）、HudCanvas（HUD の部品。指の操作も。HUD に使う値が変わらなければ描き直さない。HUD は描き終わった絵の層（Offscreen）に持ち、ほかの部品が描き直されても線や文字を描き直さない）、HudDraw（HUD に描く中身。線の描き方と背景地図・軌跡の道筋の作り置きは HudDrawCache。REPLAY の軌跡は平面の道筋を平行移動と回転で描く。WP の印は ◇。次の WP の ◇ はほかの 1.4 倍の大きさ）、HudPainter（描く先の決まり。アプリは Compose の Canvas、テストは描いたものを書き出す HudDrawRecorder）
-- 設定画面: SettingsScreen（目次・絞り込み・欄の枠）、SettingsItems（欄ごとの項目）、SettingsParts（選ぶボタン・±・ON/OFF・表・囲み）、SettingsSound（音の欄・枠の行・試し聞き。音量ボタンをダイアログの窓にも伝える MediaVolumeKeys も）、SettingsPresets（上の固定の部分（題・プリセットの一覧・閉じる／プリセットと共通の状態の札。「変えた所」の札の長押しで初期値に戻す）と確かめ）、SettingsInfo（権限・情報・データの出典）、SettingsLabels（欄と値の文字）、SettingTitles（設定の値の項目の名前。設定画面と設定ファイルの違いの画面の両方が使う）、SettingsFilesUi（設定ファイル）、PresetLabels
+- 設定画面: SettingsScreen（目次・絞り込み・欄の枠）、SettingsItems（欄ごとの項目）、SettingsParts（選ぶボタン・±・ON/OFF・表・囲み）、SettingsSound（音の欄・枠の行・試し聞き・無音の調整。音量ボタンをダイアログの窓にも伝える MediaVolumeKeys も）、SettingsPresets（上の固定の部分（題・プリセットの一覧・閉じる／プリセットと共通の状態の札。「変えた所」の札の長押しで初期値に戻す）と確かめ）、SettingsInfo（権限・情報・データの出典）、SettingsLabels（欄と値の文字）、SettingTitles（設定の値の項目の名前。設定画面と設定ファイルの違いの画面の両方が使う）、SettingsFilesUi（設定ファイル）、PresetLabels
 - 軌跡と WP を選ぶ画面（FILE）: TrackPickerSheet（上から 見出しの行（「読み込む」「閉じる」）・プレビュー・中央のブロック（選んでいる軌跡と WP・☆）・タブと一覧）、PickerUi（画面の状態と行の型）、ZipSessionDialog
 - WP設定: WaypointSettingsScreen（FILE の WP タブのいちばん下から開く）
 - 開発用: DebugScreen（開発者モードのときだけ、⚙ の長押しで開く）
@@ -124,7 +124,7 @@
 - 20261216-D11 に、開発者の実機の保存の値を初期値にした（共通の値と自動車・歩行・航空機。カスタムと端末ごとの値は入れない）。予測の距離環はどのプリセットも初期値 ON、高度の表示は自動車と航空機が ON（予測の線は 20261216-D10 になくした。前の保存・設定ファイルの値は読み飛ばす）。
 - 20261217-D01 に初期値を見直した: 予測の距離環の 10 本はどのプリセットも 1・2・3・5・10・15・20・30・40・60 分で、5・10 分だけ ON（文字 120%・画面に 1 本残す ON）。WP の環はどのプリセットも中点中心。巡航時の広域拡張（速いときに AUTO の広域の上限を広域側にする。20261219-D01 からの名前）は、速さが 自動車 60・歩行 15・航空機 150 km/h で、どのプリセットも 1 段・広げるまで 20 秒（1 段ごと。20261218-D02 から 1 段ずつ）・戻すまで 10 秒（段数と戻すまでの時間は 20261218-D01 から。保存の名前は autoWidenKmh・autoWidenSteps・autoWidenSec・autoWidenBackSec）。ON / OFF は 20261219-D01 から（保存の名前は autoWiden。どのプリセットも ON。それがない前の保存で速さが 0（OFF）なら、機能を OFF・速さを初期値に読む）。戻す速さの 8 割と、NO FIX でも広域側のままにする 60 秒は Tuning。
 - 予測の距離環の並びの印（保存・設定ファイルの predictRingOrder=2。20261217-D01 から書く）がない前の保存・設定ファイルは、20261216-D11 までの初期値と枠の並びで 10 本を組み立ててから、ON の分だけを新しい初期値の 10 本に移して読む（20261218-D01 から。新しい 10 本にない分は、いちばん大きい OFF の枠と入れ替える。描く分は前と同じ）。カスタムは元のプリセットの前の並び。端末の保存は読んだときに新しい並びで書き直す。印のある保存（20261217-D01 が 10 本の分をそのまま並べて書き直したものも）はそのまま読む
-- WP の音（20261223-D06）は共通の値で、初期値は OFF。保存の名前は wpSound・wpSoundVolumePct（0 は端末と同じ）・wpSoundDuck・wpSoundBackground・wpSoundRow1〜10（「ON:1000:VOICE_1000」の形。通過は PASSED。変えた枠だけ保存。20261223-D07 から）。10 枠の初期値は 5 km から通過までの読み上げと和音で、どれも OFF（全体と枠の両方を ON にすると鳴る）。20261223-D06 の枠の名前 wpSoundSlot1〜10 は、並びの初期値が違うので読まずに消す（ほかの音の値はそのまま読む）。枠の初期値の並びを変えるときは、番号で覚えた保存がずれるので、保存の名前も変える。音の WAV（res/raw の snd_*.wav）は加工しない。画面を離れている間に鳴らすのは、画面が前にあるときに始めた位置のサービスが動いている間だけ（Android 17 の裏での音の決まり）。
+- WP の音（20261223-D06）は共通の値で、初期値は OFF。保存の名前は wpSound・wpSoundVolumePct（0 は端末と同じ）・wpSoundDuck・wpSoundBackground・wpSoundRow1〜10（「ON:1000:VOICE_1000」の形。通過は PASSED。変えた枠だけ保存。20261223-D07 から）。10 枠の初期値は 5 km から通過までの読み上げと和音で、どれも OFF（全体と枠の両方を ON にすると鳴る）。20261223-D06 の枠の名前 wpSoundSlot1〜10 は、並びの初期値が違うので読まずに消す（ほかの音の値はそのまま読む）。枠の初期値の並びを変えるときは、番号で覚えた保存がずれるので、保存の名前も変える。無音の長さ [ms] は wpSoundLeadBluetoothMs・wpSoundLeadSpeakerMs・wpSoundTailMs（20261223-D08 から。Tuning の値は初期値としてだけ使う）。音の部品を放すのは、時計ではなく流した所を見て決める（Bluetooth は流し始めが遅れるので）。音の WAV（res/raw の snd_*.wav）は加工しない。画面を離れている間に鳴らすのは、画面が前にあるときに始めた位置のサービスが動いている間だけ（Android 17 の裏での音の決まり）。
 - 歩数（GpsLogger の steps.csv）は、zip から読み込んで知らせに合計を出し、REPLAY で流すだけで、今は向き・到達の判定などの計算には使っていない（LIVE の歩数のセンサーはまだ作っていない）。
 - 設定は、初期値から変えた所だけを保存する（SettingsCodec の形 2。`settingsFormat=2`）。初期値を変えると、変えていない端末はその値に付いていく。
 - 設定ファイル: 端末の保存の設定が「自端末の設定」で、ほかの設定ファイル（10 個まで）はアプリの領域の files/settings_files に JSON で置く。自端末の設定はどの操作でも書き換えない（自端末の設定を使っているときの設定画面の変更だけ。識別名・コメントは値ではないので変えられる）。書き出しの JSON に入るのは変えた所・設定を変えた回数・設定ファイル名・識別名・コメント・アプリの版・端末の機種・Android の版だけ（位置や記録は入れない。docs/formats.html）。形式は 2（識別名 shortName が要る）。まだ公開前なので形式 1 の読み込みはしない（アプリの領域に残っている形式 1 だけ書き直す）。

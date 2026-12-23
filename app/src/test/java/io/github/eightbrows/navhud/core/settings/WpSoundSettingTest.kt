@@ -1,6 +1,7 @@
 package io.github.eightbrows.navhud.core.settings
 
 import io.github.eightbrows.navhud.core.sound.WpSound
+import io.github.eightbrows.navhud.core.sound.WpSoundSilence
 import io.github.eightbrows.navhud.core.sound.WpSoundSlot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -115,11 +116,37 @@ class WpSoundSettingTest {
         assertEquals(emptyList<SettingsCodec.ImportIssue>(), SettingsCodec.importIssues(saved))
     }
 
+    /** 無音の調整: 初期値・選べる値・保存と読み戻し・ない保存と読めない値は初期値 */
+    @Test
+    fun silences() {
+        assertEquals(listOf(0, 100, 200, 300, 500, 700, 1_000, 1_500), WpSoundSilence.CHOICES_MS)
+        fun values(s: NavSettings) = listOf(s.wpSoundLeadBluetoothMs, s.wpSoundLeadSpeakerMs, s.wpSoundTailMs)
+        assertEquals(listOf(500, 100, 500), values(def))
+        assertTrue(values(def).all { it in WpSoundSilence.CHOICES_MS })
+        for (a in WpSoundSilence.CHOICES_MS) for (b in WpSoundSilence.CHOICES_MS) for (c in WpSoundSilence.CHOICES_MS) {
+            val s = def.copy(wpSoundLeadBluetoothMs = a, wpSoundLeadSpeakerMs = b, wpSoundTailMs = c)
+            assertEquals(s, SettingsCodec.decode(SettingsCodec.encode(s)))
+        }
+        // 変えた値だけを書く
+        val saved = SettingsCodec.encode(def.copy(wpSoundLeadSpeakerMs = 0, wpSoundTailMs = 1_000)).filterKeys { it.startsWith("wpSound") }
+        assertEquals(mapOf("wpSoundLeadSpeakerMs" to "0", "wpSoundTailMs" to "1000"), saved)
+        // 20261223-D07 の保存: 音の値はそのまま、無音は初期値
+        val d07 = mapOf("settingsFormat" to "2", "wpSound" to "true", "wpSoundVolumePct" to "70", "wpSoundRow1" to "ON:5000:VOICE_5000")
+        val s = SettingsCodec.decode(d07)
+        assertEquals(listOf(500, 100, 500), values(s))
+        assertTrue(s.wpSound && s.wpSoundSlots[0].on)
+        assertEquals(70, s.wpSoundVolumePct)
+        for (bad in listOf("50", "-100", "2000", "0.5", "x", "")) {
+            assertEquals(bad, listOf(500, 100, 500), values(SettingsCodec.decode(mapOf("wpSoundLeadBluetoothMs" to bad, "wpSoundLeadSpeakerMs" to bad, "wpSoundTailMs" to bad))))
+        }
+    }
+
     @Test
     fun sectionAndDimming() {
         val sec = SettingsOutline.SECTIONS.single { it.id == SettingsSectionId.SOUND }
         val top = listOf(SettingKey.WP_SOUND, SettingKey.SOUND_VOLUME, SettingKey.SOUND_DUCK, SettingKey.SOUND_BACKGROUND)
-        assertEquals(top + SettingsOutline.SOUND_SLOT_ITEMS, sec.allItems)
+        assertEquals(top + SettingsOutline.SOUND_SLOT_ITEMS + SettingsOutline.SOUND_SILENCE_ITEMS, sec.allItems)
+        assertEquals(listOf(SettingsGroupId.SOUND_SLOTS, SettingsGroupId.SOUND_SILENCE), sec.commonGroups.map { it.id })
         assertEquals(10, SettingsOutline.SOUND_SLOT_ITEMS.size)
         assertEquals(sec.allItems.toSet() - SettingKey.WP_SOUND, SettingKey.entries.filter { SettingsOutline.soundDimmed(it, false) }.toSet())
         assertTrue(SettingKey.entries.none { SettingsOutline.soundDimmed(it, true) })

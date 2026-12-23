@@ -48,6 +48,7 @@ internal fun groupTitle(id: SettingsGroupId): String = stringResource(
         SettingsGroupId.BRIGHTNESS -> R.string.group_brightness
         SettingsGroupId.SIZE -> R.string.group_size
         SettingsGroupId.SOUND_SLOTS -> R.string.group_sound_slots
+        SettingsGroupId.SOUND_SILENCE -> R.string.group_sound_silence
     },
 )
 
@@ -124,7 +125,7 @@ internal fun mps(v: Double) = (if (v % 1.0 == 0.0) v.toInt().toString() else v.t
 @Composable
 internal fun seconds(sec: Int) = stringResource(R.string.value_seconds, sec.toString())
 
-/** ミリ秒の値を秒で（コマ送りに入る長押しの時間。800 → 「0.8 秒」） */
+/** ミリ秒の値を秒で（コマ送りに入る長押しの時間・音の無音の長さ。800 → 「0.8 秒」） */
 @Composable
 internal fun secondsOf(ms: Int) = stringResource(R.string.value_seconds, "%.1f".format(Locale.US, ms / 1000f))
 

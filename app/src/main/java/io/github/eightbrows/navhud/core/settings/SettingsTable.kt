@@ -8,6 +8,7 @@ import io.github.eightbrows.navhud.core.nav.PredictRingStyle
 import io.github.eightbrows.navhud.core.nav.PredictRings
 import io.github.eightbrows.navhud.core.nav.RangeAuto
 import io.github.eightbrows.navhud.core.nav.WpRingMode
+import io.github.eightbrows.navhud.core.sound.WpSoundSilence
 import io.github.eightbrows.navhud.core.sound.WpSoundSlot
 import kotlin.math.abs
 
@@ -111,6 +112,9 @@ object SettingsTable {
     /** 20261223-D06 に入った設定（WP の音） */
     private const val SINCE_1223_D06 = "20261223-D06"
 
+    /** 20261223-D08 に入った設定（WP の音の無音の調整） */
+    private const val SINCE_1223_D08 = "20261223-D08"
+
     // ---- 行を作る道具（値の形ごと）----
 
     private fun <S, E : Enum<E>> enumRow(
@@ -141,6 +145,10 @@ object SettingsTable {
         { s, v -> s.copy(wpSoundSlots = s.wpSoundSlots.mapIndexed { j, slot -> if (j == i - 1) v else slot }) },
         read = { k, d -> WpSoundSlot.decode(str(k)) ?: d }, write = { it.encode() }, tags = WP, since = SINCE_1223_D06,
     )
+
+    /** WP の音の無音の長さ [ms]（選べる値のほかは初期値） */
+    private fun soundSilenceRow(name: String, key: SettingKey, get: (NavSettings) -> Int, set: (NavSettings, Int) -> NavSettings) =
+        SettingField(name, key, get, set, read = { k, d -> pick(int(k, d), WpSoundSilence.CHOICES_MS, d) }, tags = WP, since = SINCE_1223_D08)
 
     /** WP の音の枠の保存の名前の頭（うしろに枠の番号。違いの画面が値の書き方を決めるのにも使う）。前の名前は SettingsCodec.OLD_SOUND_SLOT_KEYS */
     const val SOUND_SLOT_PREFIX = "wpSoundRow"
@@ -311,7 +319,11 @@ object SettingsTable {
         ),
         soundRow("wpSoundDuck", SettingKey.SOUND_DUCK, { it.wpSoundDuck }, { s, v -> s.copy(wpSoundDuck = v) }),
         soundRow("wpSoundBackground", SettingKey.SOUND_BACKGROUND, { it.wpSoundBackground }, { s, v -> s.copy(wpSoundBackground = v) }),
-    ) + SettingsOutline.SOUND_SLOT_ITEMS.indices.map { soundSlotRow(it + 1) }
+    ) + SettingsOutline.SOUND_SLOT_ITEMS.indices.map { soundSlotRow(it + 1) } + listOf(
+        soundSilenceRow("wpSoundLeadBluetoothMs", SettingKey.SOUND_LEAD_BLUETOOTH, { it.wpSoundLeadBluetoothMs }, { s, v -> s.copy(wpSoundLeadBluetoothMs = v) }),
+        soundSilenceRow("wpSoundLeadSpeakerMs", SettingKey.SOUND_LEAD_SPEAKER, { it.wpSoundLeadSpeakerMs }, { s, v -> s.copy(wpSoundLeadSpeakerMs = v) }),
+        soundSilenceRow("wpSoundTailMs", SettingKey.SOUND_TAIL, { it.wpSoundTailMs }, { s, v -> s.copy(wpSoundTailMs = v) }),
+    )
 
     /**
      * プリセットの値（地図の項目の表・ランドマークの表のほか。並びは保存・違いの画面の順）。

@@ -378,6 +378,10 @@ data class NavSettings(
     val wpSoundBackground: Boolean = true,
     /** 10 枠（距離と音。並びは枠の番号の順） */
     val wpSoundSlots: List<WpSoundSlot> = WpSoundSlot.DEFAULTS,
+    /** 音の前と後ろに足す無音 [ms]（選べる値と使い方は WpSoundSilence）: 頭（Bluetooth・スピーカー）と終わり */
+    val wpSoundLeadBluetoothMs: Int = Tuning.WP_SOUND_LEAD_BLUETOOTH_MS,
+    val wpSoundLeadSpeakerMs: Int = Tuning.WP_SOUND_LEAD_MS,
+    val wpSoundTailMs: Int = Tuning.WP_SOUND_TAIL_MS,
     /** 距離環の数字の大きさ [%]。Tuning.RING_LABEL_SP（10sp）を 100% として 100 / 125 / 150 / 175 / 200 */
     val ringLabelScalePct: Int = Tuning.RING_LABEL_SCALE_DEFAULT_PCT,
     /**

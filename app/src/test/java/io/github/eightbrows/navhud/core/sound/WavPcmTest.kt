@@ -34,11 +34,11 @@ class WavPcmTest {
     fun joinAddsSilenceOnlyAtTheHead() {
         val a = WavPcm(1_000, 1, byteArrayOf(1, 2, 3, 4))
         val b = WavPcm(1_000, 1, byteArrayOf(5, 6))
-        val j = WavPcm.join(3, listOf(a, b))
+        val j = WavPcm.join(3, listOf(a, b), 0)
         assertArrayEquals(byteArrayOf(0, 0, 0, 0, 0, 0, 1, 2, 3, 4, 5, 6), j.data)
         assertEquals(6, j.frames)
         assertEquals(6L, j.durationMs)
-        assertThrows(IllegalArgumentException::class.java) { WavPcm.join(0, listOf(a, WavPcm(2_000, 1, byteArrayOf(1, 2)))) }
+        assertThrows(IllegalArgumentException::class.java) { WavPcm.join(0, listOf(a, WavPcm(2_000, 1, byteArrayOf(1, 2))), 0) }
     }
 
     @Test

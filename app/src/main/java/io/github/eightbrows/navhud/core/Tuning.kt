@@ -958,14 +958,16 @@ object Tuning {
     const val SEEK_KEY_STEPS = 2000L
 
     /**
-     * WP の音（source の WpSoundPlayer）の頭に足す無音 [ms]。スピーカーや Bluetooth の機器が起きる間に、音の頭が切れないようにする。
-     * 続けて鳴らす 2 つ目には足さない
+     * WP の音の頭と終わりに足す無音 [ms] の、設定の初期値（使う長さは設定の「無音の調整」。core/sound の WpSoundSilence）。
+     * 頭はスピーカー（有線・USB も）と Bluetooth で分け、終わりはどちらも同じ
      */
     const val WP_SOUND_LEAD_MS = 100
     const val WP_SOUND_LEAD_BLUETOOTH_MS = 500
+    const val WP_SOUND_TAIL_MS = 500
 
-    /** WP の音が鳴り終わってから、音の部品と音声フォーカスを放すまで [ms]（端末と Bluetooth の遅れの分、終わりが切れないように） */
-    const val WP_SOUND_TAIL_MS = 300L
+    /** WP の音（source の WpSoundPlayer）を流した所を見る間隔と、流れが進まないときに待つのをやめるまでの、音の長さより余分の時間 [ms] */
+    const val WP_SOUND_POLL_MS = 20L
+    const val WP_SOUND_END_LIMIT_MS = 5_000L
 
     /**
      * HUD の文字の形を覚えておく数（1 枚に描く文字の種類が入る数。Compose の初めは 8）。

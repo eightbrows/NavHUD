@@ -117,7 +117,7 @@ class NavCore(val app: Application, val scope: CoroutineScope, val engine: NavEn
     fun ringWpSounds() {
         val list = engine.takeWpSounds()
         val s = engine.settings
-        if (list.isNotEmpty() && (inFront || s.wpSoundBackground)) sounds.play(list, s.wpSoundVolumePct, s.wpSoundDuck)
+        if (list.isNotEmpty() && (inFront || s.wpSoundBackground)) sounds.play(list, s)
     }
 
     /** 設定を計算に入れる（保存はしない）。描くレイヤが増えたら、その線を別のスレッドで読む（読み終わるまでは、そのレイヤだけ描かない） */

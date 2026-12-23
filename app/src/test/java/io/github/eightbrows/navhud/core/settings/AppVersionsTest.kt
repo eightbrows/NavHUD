@@ -70,8 +70,9 @@ class AppVersionsTest {
         // 広域を広げる速さ・広げるまでの時間、広げる段数・戻すまでの時間、
         // 巡航時の広域拡張の ON / OFF・コマ送りの 2 つ、止めた後も点けておく時間
         // 画面の明るさ 1・2
-        // 音の欄（WP の音）
-        val d1223d06 = (SettingsOutline.SOUND_SLOT_ITEMS + SettingKey.WP_SOUND + SettingKey.SOUND_VOLUME + SettingKey.SOUND_DUCK + SettingKey.SOUND_BACKGROUND).toSet()
+        // 音の欄（WP の音）と、無音の調整
+        val d1223d08 = SettingsOutline.SOUND_SILENCE_ITEMS.toSet()
+        val d1223d06 = (SettingsOutline.SOUND_SLOT_ITEMS + SettingKey.WP_SOUND + SettingKey.SOUND_VOLUME + SettingKey.SOUND_DUCK + SettingKey.SOUND_BACKGROUND).toSet() + d1223d08
         val d1223d05 = setOf(SettingKey.SCREEN_BRIGHTNESS_1, SettingKey.SCREEN_BRIGHTNESS_2) + d1223d06
         val d1223 = setOf(SettingKey.KEEP_SCREEN_AFTER) + d1223d05
         val d1219 = setOf(SettingKey.AUTO_WIDEN, SettingKey.SEEK_STEP_PRESS, SettingKey.SEEK_STEP_SEC) + d1223
@@ -98,6 +99,7 @@ class AppVersionsTest {
         assertEquals(d1219, SettingsFilter.newItems("20261218-D02"))
         assertEquals(d1223, SettingsFilter.newItems("20261219-D01"))
         assertEquals(d1223d05, SettingsFilter.newItems("20261223-R04"))
+        assertEquals(d1223d08, SettingsFilter.newItems("20261223-D07"))
         assertEquals(emptySet<SettingKey>(), SettingsFilter.newItems("20270101-D01"))
         // 前からある項目（入った版なし）には付かない
         assertFalse(AppVersions.isNew(null, VersionMemory.NONE))

@@ -2,18 +2,18 @@ package io.github.eightbrows.navhud.source
 
 import android.content.Context
 import android.media.AudioAttributes
-import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
-import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import io.github.eightbrows.navhud.R
 import io.github.eightbrows.navhud.core.Tuning
 import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.sound.WavPcm
 import io.github.eightbrows.navhud.core.sound.WpSound
+import io.github.eightbrows.navhud.core.sound.WpSoundSilence
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,24 +21,30 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * WP の音を鳴らす。端末のメディアの音量で鳴らし、端末の音量の設定は変えない。
- * ファイルを読む・鳴らすのは画面と計算のスレッドの外。鳴らすたびに音の部品（AudioTrack・音声フォーカス）を作り、鳴り終わったら放す。
- * 鳴っている間に次を鳴らすと、前の音を止める。通話中は鳴らさない
+ * ファイルを読む・鳴らすのは画面と計算のスレッドの外。鳴らすたびに音の部品（AudioTrack・音声フォーカス）を作り、終わりの無音まで流し終わったら放す。
+ * 鳴っている間に次を鳴らすと、前の音を止める。終わりの無音を流している間なら、次の音は頭の無音なしですぐ鳴らす。通話中は鳴らさない
  */
 class WpSoundPlayer(private val context: Context, private val scope: CoroutineScope) {
 
     private var job: Job? = null
 
-    /** sounds を順に続けて鳴らす。duck なら、鳴る間だけほかのアプリの音を小さくしてもらう。画面のスレッドから呼ぶ */
-    fun play(sounds: List<WpSound>, volumePct: Int, duck: Boolean) {
+    /** 音は鳴り終わり、終わりの無音を流している間か */
+    @Volatile
+    private var inTail = false
+
+    /** sounds を順に続けて鳴らす。音量・無音の長さ・ほかのアプリの音を小さくしてもらうかは s の値。画面のスレッドから呼ぶ */
+    fun play(sounds: List<WpSound>, s: NavSettings) {
         if (sounds.isEmpty()) return
         val before = job
+        val awake = inTail
         job = scope.launch(Dispatchers.IO) {
             before?.cancelAndJoin()
             try {
-                ring(sounds, volumePct, duck)
+                ring(sounds, s, awake)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -48,13 +54,15 @@ class WpSoundPlayer(private val context: Context, private val scope: CoroutineSc
         }
     }
 
-    private suspend fun ring(sounds: List<WpSound>, volumePct: Int, duck: Boolean) {
+    private suspend fun ring(sounds: List<WpSound>, s: NavSettings, awake: Boolean) {
         val am = context.getSystemService(AudioManager::class.java)
         if (am.mode == AudioManager.MODE_IN_CALL || am.mode == AudioManager.MODE_IN_COMMUNICATION) return
         val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
-        val lead = if (onBluetooth(am, attrs)) Tuning.WP_SOUND_LEAD_BLUETOOTH_MS else Tuning.WP_SOUND_LEAD_MS
-        val pcm = WavPcm.join(lead, sounds.map { s -> WavPcm.parse(context.resources.openRawResource(fileOf(s)).use { it.readBytes() }) })
-        val focus = if (duck) {
+        val bluetooth = withContext(Dispatchers.Main) { SoundOutput.onBluetooth(context, attrs) }
+        val lead = WpSoundSilence.leadMs(s, bluetooth, awake)
+        val pcm = WavPcm.join(lead, sounds.map { w -> WavPcm.parse(context.resources.openRawResource(fileOf(w)).use { it.readBytes() }) }, s.wpSoundTailMs)
+        val soundEnd = pcm.frames - pcm.framesOf(s.wpSoundTailMs)
+        val focus = if (s.wpSoundDuck) {
             AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build()
         } else null
         var track: AudioTrack? = null
@@ -71,20 +79,23 @@ class WpSoundPlayer(private val context: Context, private val scope: CoroutineSc
                 .setBufferSizeInBytes(pcm.data.size)
                 .build()
             track.write(pcm.data, 0, pcm.data.size)
-            if (volumePct != NavSettings.WP_SOUND_VOLUME_SYSTEM) track.setVolume(volumePct / 100f)
+            if (s.wpSoundVolumePct != NavSettings.WP_SOUND_VOLUME_SYSTEM) track.setVolume(s.wpSoundVolumePct / 100f)
             track.play()
-            delay(pcm.durationMs + Tuning.WP_SOUND_TAIL_MS)
+            // 流し終わったかは、時計ではなく流した所で見る（Bluetooth の機器が起きるまで、流し始めが遅れるので）
+            val start = SystemClock.elapsedRealtime()
+            val limit = pcm.durationMs + Tuning.WP_SOUND_END_LIMIT_MS
+            while (true) {
+                val at = track.playbackHeadPosition
+                if (at >= pcm.frames || SystemClock.elapsedRealtime() - start > limit) break
+                inTail = at >= soundEnd
+                delay(Tuning.WP_SOUND_POLL_MS)
+            }
+            Log.d(LOG, "bluetooth=$bluetooth lead=$lead tail=${s.wpSoundTailMs} data=${pcm.durationMs} played=${SystemClock.elapsedRealtime() - start} ms")
         } finally {
+            inTail = false
             track?.release()
             focus?.let(am::abandonAudioFocusRequest)
         }
-    }
-
-    /** メディアの音が Bluetooth に出るか（Android 12 以前は、つながっている出力に Bluetooth があるか） */
-    private fun onBluetooth(am: AudioManager, attrs: AudioAttributes): Boolean {
-        val devices = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) am.getAudioDevicesForAttributes(attrs)
-        else am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).toList()
-        return devices.any { it.type in BLUETOOTH }
     }
 
     private fun fileOf(s: WpSound): Int = when (s) {
@@ -105,16 +116,5 @@ class WpSoundPlayer(private val context: Context, private val scope: CoroutineSc
 
     private companion object {
         const val LOG = "NavHUD-sound"
-
-        /** Bluetooth の出力の種類（A2DP・BLE のヘッドセットとスピーカー・配信、補聴器）。通話用の SCO はメディアの音が出ないので入れない */
-        val BLUETOOTH: Set<Int> = buildSet {
-            add(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) add(AudioDeviceInfo.TYPE_HEARING_AID)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                add(AudioDeviceInfo.TYPE_BLE_HEADSET)
-                add(AudioDeviceInfo.TYPE_BLE_SPEAKER)
-            }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(AudioDeviceInfo.TYPE_BLE_BROADCAST)
-        }
     }
 }

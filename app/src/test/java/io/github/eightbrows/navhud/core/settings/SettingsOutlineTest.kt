@@ -148,7 +148,7 @@ class SettingsOutlineTest {
                 ),
                 commonGroups,
             )
-            assertEquals(SettingsGroupId.entries - SettingsGroupId.SOUND_SLOTS, commonGroups.map { it.id })
+            assertEquals(SettingsGroupId.entries - setOf(SettingsGroupId.SOUND_SLOTS, SettingsGroupId.SOUND_SILENCE), commonGroups.map { it.id })
         }
         // M その他・N 権限…は前のまま
         // 開発者モードと「回数を 0 に戻す」（ON のときだけ出す）。版の表示（ON のときだけ）

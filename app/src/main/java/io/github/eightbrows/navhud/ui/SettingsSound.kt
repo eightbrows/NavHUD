@@ -37,9 +37,10 @@ import io.github.eightbrows.navhud.core.settings.NavSettings
 import io.github.eightbrows.navhud.core.settings.SettingKey
 import io.github.eightbrows.navhud.core.settings.SettingsOutline
 import io.github.eightbrows.navhud.core.sound.WpSound
+import io.github.eightbrows.navhud.core.sound.WpSoundSilence
 import io.github.eightbrows.navhud.core.sound.WpSoundSlot
 
-/** 音: WP までの距離で鳴らす音の全体・音量・鳴らし方と、10 枠 */
+/** 音: WP までの距離で鳴らす音の全体・音量・鳴らし方と、10 枠・無音の調整 */
 @Composable
 internal fun ItemScope.SoundItems() {
     when (key) {
@@ -60,9 +61,27 @@ internal fun ItemScope.SoundItems() {
                 onChange { it.copy(wpSoundSlots = it.wpSoundSlots.mapIndexed { k, slot -> if (k == i) next else slot }) }
             }
         }
+        SettingKey.SOUND_LEAD_BLUETOOTH -> SilenceChoice(s.wpSoundLeadBluetoothMs, def.wpSoundLeadBluetoothMs, stringResource(R.string.sound_lead_note)) { n, v ->
+            n.copy(wpSoundLeadBluetoothMs = v)
+        }
+        SettingKey.SOUND_LEAD_SPEAKER -> SilenceChoice(s.wpSoundLeadSpeakerMs, def.wpSoundLeadSpeakerMs, stringResource(R.string.sound_lead_speaker_note)) { n, v ->
+            n.copy(wpSoundLeadSpeakerMs = v)
+        }
+        SettingKey.SOUND_TAIL -> SilenceChoice(s.wpSoundTailMs, def.wpSoundTailMs, stringResource(R.string.sound_tail_note)) { n, v -> n.copy(wpSoundTailMs = v) }
         else -> Unit
     }
 }
+
+/** 無音の長さ 1 つ（秒で選ぶ） */
+@Composable
+private fun ItemScope.SilenceChoice(now: Int, default: Int, note: String, set: (NavSettings, Int) -> NavSettings) =
+    Choice(title(), WpSoundSilence.CHOICES_MS.map { soundSilence(it) to it }, now, note = note, default = default, changed = changed) { v ->
+        onChange { set(it, v) }
+    }
+
+/** 無音の長さの文字（「0 秒」「0.5 秒」） */
+@Composable
+internal fun soundSilence(ms: Int): String = if (ms == 0) seconds(0) else secondsOf(ms)
 
 @Composable
 internal fun soundVolume(pct: Int): String = if (pct == NavSettings.WP_SOUND_VOLUME_SYSTEM) stringResource(R.string.sound_volume_device) else pct(pct)

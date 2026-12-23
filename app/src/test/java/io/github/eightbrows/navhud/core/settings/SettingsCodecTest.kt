@@ -46,6 +46,9 @@ class SettingsCodecTest {
             wpSoundVolumePct = 40,
             wpSoundDuck = false,
             wpSoundBackground = false,
+            wpSoundLeadBluetoothMs = 1_500,
+            wpSoundLeadSpeakerMs = 0,
+            wpSoundTailMs = 200,
             wpSoundSlots = NavSettings().wpSoundSlots.map { it.copy(on = true, distanceM = 20_000) },
             screenBrightness2Pct = 0,
             baseMap = false,
@@ -74,7 +77,7 @@ class SettingsCodecTest {
             "ownshipPosition", "panReturnSec", "keepScreenOn", "keepScreenAfterMin", "screenBrightness1Pct", "screenBrightness2Pct",
             "baseMap", "landmarkBrightnessLevel", "mapLineWidthLevel",
             "mapLineBrightnessLevel", "buttonOpacityPct", "numbersOpacityPct", "trackColor", "trackBrightnessPct", "ringLabelScalePct", "ringLineBrightnessPct",
-            "wpSound", "wpSoundVolumePct", "wpSoundDuck", "wpSoundBackground",
+            "wpSound", "wpSoundVolumePct", "wpSoundDuck", "wpSoundBackground", "wpSoundLeadBluetoothMs", "wpSoundLeadSpeakerMs", "wpSoundTailMs",
         ) + (1..10).map { "wpSoundRow$it" }
         val enc = SettingsCodec.encode(s)
         for (k in common) assert(k in enc) { "書いていない: $k" }
