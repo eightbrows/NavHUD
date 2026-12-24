@@ -9,9 +9,10 @@ import io.github.eightbrows.navhud.core.model.Fix
  */
 /**
  * シークの結果。last はシーク先の Fix、passed は前方へのシークで飛ばした Fix（時刻順）。
- * before は last の前の Tuning.VS_PRIME_MS（τ の 10 倍）の Fix（時刻順。last は含まない）。シークのすぐあとから V/S を出すために使う
+ * before は last の前の Tuning.VS_PRIME_MS（τ の 10 倍）の Fix（時刻順。last は含まない）。シークのすぐあとから V/S を出すために使う。
+ * back は後方へのシークのとき、最初の Fix から last まで（時刻順。last を含む。写しではない）。前方へ Fix を飛ばしたときは空
  */
-data class SeekResult(val last: Fix?, val passed: List<Fix>, val before: List<Fix> = emptyList())
+data class SeekResult(val last: Fix?, val passed: List<Fix>, val before: List<Fix> = emptyList(), val back: List<Fix> = emptyList())
 
 class ReplayPlayer(private val track: List<Fix>) {
 
@@ -36,7 +37,8 @@ class ReplayPlayer(private val track: List<Fix>) {
     /**
      * シーク: 時刻 trackMs 以前の Fix は出したことにする。
      * @return last = trackMs 以前の最後の Fix（すぐ画面に出すため。先頭より前なら null で、最初から出し直す）、
-     *   passed = 前方へのシークで飛ばした Fix（まだ出していなかった、trackMs 以前の Fix。後方へのシークなら空）
+     *   passed = 前方へのシークで飛ばした Fix（まだ出していなかった、trackMs 以前の Fix。後方へのシークなら空）、
+     *   back = passed が空のとき、最初の Fix から last まで
      */
     fun seek(trackMs: Long): SeekResult {
         // trackMs より後の最初の Fix の位置（二分探索）
@@ -52,7 +54,7 @@ class ReplayPlayer(private val track: List<Fix>) {
         val from = last.timeMs - BEFORE_SPAN_MS
         var b = lo - 1
         while (b > 0 && track[b - 1].timeMs >= from) b--
-        return SeekResult(last, passed, track.subList(b, lo - 1))
+        return SeekResult(last, passed, track.subList(b, lo - 1), if (passed.isEmpty()) track.subList(0, lo) else emptyList())
     }
 
     /** 最後の Fix の時刻。トラックが空なら null。 */

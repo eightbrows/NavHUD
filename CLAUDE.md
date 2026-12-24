@@ -5,7 +5,7 @@
 
 ## ビルド・テスト
 - 単体テスト: `./gradlew test`（Windows では `gradlew.bat test`）
-- 調べ用のテスト（20261213-D01）: `./gradlew testDebugUnitTest -Pstudy`。記録全体を細かく見る・調べの道具（tools/）のために書き出す・時間を測るテストで、JUnit の印 `@Category(StudyTest::class)`（app/src/test の core/StudyTest.kt）を付ける。ふだんの `test` では動かず、`-Pstudy` を付けると調べ用だけが動く（分け方は app/build.gradle.kts の testOptions）。今は PredictSampleTest・BaseMapSampleTest・HudDrawSampleTest・SettingsCodecDumpTest・AutoWidenSampleTest・AutoRangeNearSampleTest・WpSoundSampleTest（どれも全部。HudDrawSampleTest は、計算に画面の大きさを渡さない・REPLAY の大きさを渡す・LIVE の大きさを渡すの 3 通り）と ReachDecouplingSampleTest の細かい形（WP 90 点ごと。ふだんは 270 点ごと）
+- 調べ用のテスト（20261213-D01）: `./gradlew testDebugUnitTest -Pstudy`。記録全体を細かく見る・調べの道具（tools/）のために書き出す・時間を測るテストで、JUnit の印 `@Category(StudyTest::class)`（app/src/test の core/StudyTest.kt）を付ける。ふだんの `test` では動かず、`-Pstudy` を付けると調べ用だけが動く（分け方は app/build.gradle.kts の testOptions）。今は PredictSampleTest・BaseMapSampleTest・HudDrawSampleTest・SettingsCodecDumpTest・AutoWidenSampleTest・AutoRangeNearSampleTest・WpSoundSampleTest・SeekBackSampleTest（どれも全部。HudDrawSampleTest は、計算に画面の大きさを渡さない・REPLAY の大きさを渡す・LIVE の大きさを渡すの 3 通り）と ReachDecouplingSampleTest の細かい形（WP 90 点ごと。ふだんは 270 点ごと）
 - **リリース（R の版）の前は、ふだんのテストと調べ用のテストの両方を動かして、全部通ることを確かめる**
 - テストでよく使う準備の関数（fixAt・fixSec・wpAt・stateAt など）は core/TestFixtures.kt、基準点と記録の読み込みは core/TestData.kt、背景地図の線を作る・ファイルを書く部品は core/io/BaseMapFixtures.kt（どれも app/src/test）。新しいテストではこれを使う
 - テストで使う画面の大きさは core/TestData.kt の MeasuredScreen（NavHUD_Shots のメイン画面で測った HUD の描く範囲。20261216-D09 に測り直した）。AUTO の枠・矢印などの決まりを手で計算した値で確かめるテスト（HudViewportTest・OverlayFrameTest・OmegaCurveAutoRangeTest）は、前に測った画面 EarlierScreen のまま
@@ -38,7 +38,7 @@
   - 設定ファイル: SettingsFiles（JSON と、名前・識別名・コメントの決まり）、SettingsFileDir（設定ファイルを置くフォルダの読み書き。書くのは渡された所で、アプリでは画面のスレッドの外）、SettingsLibrary（設定ファイルの一覧と切り替え。読んだ一覧を覚えておき、書いた分だけ直す）
   - 設定画面: SettingsOutline（欄と項目の並び）、SettingsFilter（絞り込みと NEW。「初期値から変えたか」の決まりもここだけ。項目の印も絞り込みも changedItems を使う）
 - `nav` ナビ計算
-  - 中心: NavEngine（Fix と tick から NavState を作る）、NavState（画面が見る計算済みの値）
+  - 中心: NavEngine（Fix と tick から NavState を作る。REPLAY で後ろへシークしたときに到達を戻すのもここ: 自動で到達した WP に、どの軌跡の再生か・判定を始めた時刻を覚えておき（model の ReplayReach）、戻した先までの点を到達の判定だけにかけ直す）、NavState（画面が見る計算済みの値）
   - 地図: MapItems（地図とランドマークの項目と縮尺）
   - 方位と動き: HeadingSelector・TrackHeading（方位。位置から求める向き）、RateTracker（GS・ETA の平均）、VerticalSpeed（V/S）、Trail（軌跡）、StepsTimeline（歩数）、FixStatus・NoFix（位置の状態）、LastPosition
   - WP と到達: WaypointNav、PassDetector・SidePassDetector（到達の判定）、WaypointTimes（逆順・時刻の一括調整）、EtaMinutes、TemporaryWaypoints（開発用）

@@ -66,7 +66,12 @@ class ReplaySeekSpeedTest {
         assertEquals(t0 + 200_000, p.seek(t0 + 999_999).last!!.timeMs)
         assertTrue(p.finished)
         // 戻せる（後方へは飛ばした Fix なし）
-        assertTrue(p.seek(t0 + 10_000).passed.isEmpty())
+        val back = p.seek(t0 + 10_000)
+        assertTrue(back.passed.isEmpty())
+        // 最初の Fix からシーク先まで
+        assertEquals(track.take(11), back.back)
+        // 前方へ飛ばしたときは空
+        assertTrue(p.seek(t0 + 20_000).back.isEmpty())
         assertFalse(p.finished)
         assertEquals(t0 + 200_000, p.endMs)
     }
@@ -105,7 +110,7 @@ class ReplaySeekSpeedTest {
     }
 
     @Test
-    fun seekResetsHistoryButKeepsReachedUnlessBackToStart() {
+    fun seekResetsHistoryButKeepsReachedUnlessGoingBack() {
         val e = NavEngine(NavSettings(), sourceKind = SourceKind.REPLAY)
         e.setWaypoints(wps)
         e.onFixes(track.take(61), track[60].timeMs)
@@ -162,11 +167,11 @@ class ReplaySeekSpeedTest {
         assertEquals(2, s.nextWpIndex)
         // 記録はリセット（シーク先の前の記録を入れていないので V/S なし）
         assertNull(s.verticalSpeedMpm)
-        // 後方へ（100 秒）: 到達状態は残す
+        // 後方へ（100 秒 = 1000 m）: そこまでに到達した A は残し、そのあとの B は未到達に戻す
         val back = player.seek(t0 + 100_000)
         assertTrue(back.passed.isEmpty())
-        e.seekReset(toStart = false, passed = back.passed)
-        assertEquals(listOf(true, true, false), e.onFix(back.last!!, back.last.timeMs).waypoints.map { it.reached })
+        e.seekReset(toStart = false, passed = back.passed, back = back.back)
+        assertEquals(listOf(true, false, false), e.onFix(back.last!!, back.last.timeMs).waypoints.map { it.reached })
     }
 
     @Test

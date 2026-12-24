@@ -65,9 +65,21 @@ enum class ReachReason {
  * 到達した理由と、そのときの様子。
  * @param timeMs 到達した Fix の時刻（REPLAY ではログの時刻）。手動では、そのときの時刻（分からなければ null）
  * @param closestM その WP にいちばん近づいた距離 [m]。手動では null
- * @param viaSeek 前方へのシークで飛ばした区間の判定で到達した
+ * @param viaSeek シークで飛ばした区間の判定で到達した
+ * @param replay REPLAY で自動で到達したときだけ（LIVE・手動では null）
  */
-data class ReachInfo(val reason: ReachReason, val timeMs: Long?, val closestM: Double? = null, val viaSeek: Boolean = false)
+data class ReachInfo(
+    val reason: ReachReason, val timeMs: Long?, val closestM: Double? = null, val viaSeek: Boolean = false,
+    val replay: ReplayReach? = null,
+)
+
+/**
+ * REPLAY で自動で到達した WP を、後方へのシークで未到達に戻すための覚え。
+ * @param track どの軌跡の再生か（読み込むたびに変わる番号。NavEngine が付ける）。時刻だけでは、ほかの軌跡での到達と見分けられない
+ * @param fromMs その WP が次の WP になって、判定を始めた Fix の時刻
+ * @param fromCheck その Fix で始めた判定（0 半径・1 真横通過・2 通過判定。前の WP に同じ Fix で到達したときは途中から）
+ */
+data class ReplayReach(val track: Int, val fromMs: Long, val fromCheck: Int)
 
 /**
  * 実際に使われている方位ソース。GPS = GPS の方位（保持中は Heading.held）、TRACK = 位置から求める向き（画面の付記 TRK）。

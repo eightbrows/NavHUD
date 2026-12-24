@@ -32,11 +32,8 @@ object RangeAuto {
  * AUTO 縮尺の判定と、PAN の始点・ドラッグ量の換算に使う。
  */
 interface MapViewport {
-    /**
-     * 縮尺 rangeM のとき、自機から見て target（東 m・北 m）にある点が表示枠に余白付きで収まるか。
-     * spread: 自機から見た位置をこの倍率だけ遠くにして判定する（詳細にするときの余裕。1 / Tuning.AUTO_ZOOM_IN_FIT_RATIO）
-     */
-    fun fits(rangeM: Double, target: EN, headingDeg: Double?, settings: NavSettings, spread: Double = 1.0): Boolean
+    /** 縮尺 rangeM のとき、自機から見て target（東 m・北 m）にある点が表示枠に余白付きで収まるか。 */
+    fun fits(rangeM: Double, target: EN, headingDeg: Double?, settings: NavSettings): Boolean
 
     /**
      * 縮尺 rangeM のとき、points（自機から見た東 m・北 m。ルートの順）のうち描画の枠の中に見えている隣り合う2つが、
@@ -62,8 +59,8 @@ interface MapViewport {
 
 /** AUTO の判定に使う、段ごとの問い。NavEngine が次の WP と画面（MapViewport）から作る。 */
 interface RangeProbe {
-    /** 段 rangeM で、次の WP が枠に収まるか。spread: 自機から見た位置をこの倍率だけ遠くにして判定する */
-    fun fits(rangeM: Double, spread: Double = 1.0): Boolean
+    /** 段 rangeM で、次の WP が枠に収まるか */
+    fun fits(rangeM: Double): Boolean
 
     /** 段 rangeM で、描画の枠の中に見えている隣り合う目標どうしが、画面上で最小の間隔以上離れているか */
     fun separated(rangeM: Double): Boolean = true
@@ -87,7 +84,7 @@ interface RangeProbe {
  *    枠の外に出ても、縮尺はそのまま。画面外の次の WP の文字で示す）。WP から離れたとき（道を外れたなど）だけ広域にする:
  *    次の WP までの距離 > 「1つ広域側の段で詳細へ切り替える距離（zoomInDistRatio × その段の R1）× Tuning.AUTO_ZOOM_OUT_DIST_RATIO」。
  * 5. 次の WP が「zoomInDistRatio × 今の段の R1（1つ目の距離環 = 段の 1/2）」以内で、3 を満たし、次のどちらかを満たす:
- *    1つ詳細側の段に収まる（1 / AUTO_ZOOM_IN_FIT_RATIO 倍遠くに置いて見る。1.0 は余裕なし）／距離が「AUTO_ZOOM_IN_NEAR_RATIO × 1つ詳細側の段の R1」以下
+ *    1つ詳細側の段に収まる／距離が「AUTO_ZOOM_IN_NEAR_RATIO × 1つ詳細側の段の R1」以下
  *    （収まらなくてもよい。直後に枠の外でも、4 のとおり広域に戻さない）。これが zoomInDelayMs 続いたら1段詳細にする。
  * 次の WP が変わったら、到達した WP を通り過ぎるまで（waitForPass。上限なし）と、通り過ぎてから holdAfterWpMs のあいだは、
  * 1〜5 のどれも行わない（真横通過で到達・手動で到達にしたときは通り過ぎるのを待たない。シーク・PAN から戻ったときは待たない）。
@@ -307,7 +304,7 @@ class RangeSelector(
         }
         // 5. 次の WP が「倍率 × 今の段の R1」以内で、1つ詳細側の段に収まるか十分に近く、3 も満たす状態が続いたら1段詳細にする
         val near = narrower != null && (probe.distanceM?.let { it <= zoomInDistRatio * rangeM / 2 } ?: true)
-        if (near && (probe.fits(narrower, 1.0 / Tuning.AUTO_ZOOM_IN_FIT_RATIO) || closeEnough(probe, narrower)) && acceptable(w, probe, narrower)) {
+        if (near && (probe.fits(narrower) || closeEnough(probe, narrower)) && acceptable(w, probe, narrower)) {
             val since = zoomInSince
             if (since == null || nowMs < since) {
                 zoomInSince = nowMs

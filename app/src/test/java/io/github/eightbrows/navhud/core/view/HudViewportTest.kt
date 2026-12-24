@@ -120,14 +120,6 @@ class HudViewportTest {
     }
 
     @Test
-    fun spreadPutsTheTargetFarther() {
-        // 前方 1.9km は 1km の段で上へ 684 px（収まる範囲は 745.8 px）。1.25 倍遠く（855 px）にすると収まらない
-        assertTrue(viewport.fits(1_000.0, EN(0.0, 1_900.0), 0.0, arc))
-        assertFalse(viewport.fits(1_000.0, EN(0.0, 1_900.0), 0.0, arc, spread = 1.25))
-        assertTrue(viewport.fits(2_000.0, EN(0.0, 1_900.0), 0.0, arc, spread = 1.25))
-    }
-
-    @Test
     fun separationOfVisibleNeighbours() {
         // 最小の間隔は 40dp = 68 px。前方 300m と 400m（100m 離れた2つ）
         val pair = listOf(EN(0.0, 300.0), EN(0.0, 400.0))

@@ -200,12 +200,6 @@ object Tuning {
     const val AUTO_WP_MIN_SEP_DP = 40f
 
     /**
-     * AUTO: 1段詳細にするのは、次の WP を自機から 1 / これ 倍遠くに置いても1つ詳細側の段の枠に収まるとき。1.0 は余裕を見ない
-     * （詳細にした直後に枠の外へ出ても、その WP から離れるまで広域に戻さないので、縮尺は揺れない）
-     */
-    const val AUTO_ZOOM_IN_FIT_RATIO = 1.0
-
-    /**
      * AUTO: 次の WP までの距離が「1つ詳細側の段の R1 × これ」以下なら、枠に収まらなくても 1段詳細にしてよい（R1 100m へは 130m 以下）。
      * 自機が中央の North Up は、収まる距離が ARC より短いので
      */
@@ -368,8 +362,6 @@ object Tuning {
     const val HUD_LABEL_CHAR_WIDTH_DP = 7f
     /** 上の2つ（1行の高さ・1文字の幅）を測った文字の大きさ [sp] */
     const val HUD_TEXT_METRICS_SP = 11f
-    /** AUTO 縮尺: 縁の余白（HUD_EDGE_INSET_DP）から、さらにこれだけ内側に収める。0 は縁の余白だけ */
-    const val HUD_FIT_MARGIN_DP = 0f
     /** 自機の記号の大きさの目安（半幅・半高） */
     const val HUD_OWN_SHIP_CLEAR_DP = 16f
     /** WP の印の中心から、いちばん近い行（名前）の中心まで（WP の文字の大きさに合わせる） */

@@ -6,6 +6,7 @@ import io.github.eightbrows.navhud.core.io.TerrainLookup
 import io.github.eightbrows.navhud.core.model.Fix
 import io.github.eightbrows.navhud.core.model.ReachInfo
 import io.github.eightbrows.navhud.core.model.ReachReason
+import io.github.eightbrows.navhud.core.model.ReplayReach
 import io.github.eightbrows.navhud.core.model.Waypoint
 import io.github.eightbrows.navhud.core.settings.DisplayMode
 import io.github.eightbrows.navhud.core.settings.NavSettings
@@ -96,8 +97,18 @@ class NavEngine(
     private var closestM = Double.POSITIVE_INFINITY
     private var prevFix: Fix? = null
 
-    /** 前方へのシークで飛ばした区間の Fix を判定にかけている間 */
+    /** シークで飛ばした区間の Fix を判定にかけている間（後方へのシークで判定をやり直している間も） */
     private var seeking = false
+
+    /** 読み込んだ軌跡の番号（読み込むたびに変える。ReplayReach.track） */
+    private var trackNo = 0
+
+    /** REPLAY で今の次の WP の判定を始めた所。後方へのシークで、ここから判定をやり直す。まだ判定していなければ null */
+    private class Judging(val key: Any, val fromMs: Long, val fromCheck: Int)
+    private var judging: Judging? = null
+
+    /** 次に入れる Fix で始める判定。後方へのシークのすぐあと、シーク先の Fix では次の WP の判定がまだ（途中からしか）始まっていないときに変える */
+    private var firstCheck = CHECK_RADIUS
 
     private var lastFix: Fix? = null
     /** 最後に Fix を受け取った時刻（onFix / onFixes の nowMs）。LIVE の NO FIX の判定に使う */
@@ -190,10 +201,8 @@ class NavEngine(
         rateTracker.add(fix)
         addVerticalSpeed(fix)
         val nextBefore = WaypointNav.nextIndex(waypoints)
-        reachedNow.clear()
-        checkRadius(fix)
-        checkSidePass(fix)
-        checkPass(fix)
+        judge(fix, firstCheck)
+        firstCheck = CHECK_RADIUS
         if (WaypointNav.nextIndex(waypoints) != nextBefore) onNextChanged(reachedNow.lastOrNull())
         checkPassedReached(fix)
         // シークで飛ばした区間の点では鳴らさない（このあと数え直す）
@@ -206,6 +215,14 @@ class NavEngine(
         }
         // LIVE の軌跡（起動してからの分。保存しない）
         if (sourceKind == SourceKind.LIVE) liveTrail.add(fix)
+    }
+
+    /** 到達の判定。from: この Fix で始める判定（ReplayReach.fromCheck。ふだんは 0 で全部） */
+    private fun judge(fix: Fix, from: Int) {
+        reachedNow.clear()
+        if (from <= CHECK_RADIUS) checkRadius(fix)
+        if (from <= CHECK_SIDE) checkSidePass(fix)
+        if (from <= CHECK_PASS) checkPass(fix)
     }
 
     /** 画面の GS の平均に点を入れる（時刻が戻ったら捨てる。いちばん長い選べる秒数より古い点は捨てる） */
@@ -490,9 +507,16 @@ class NavEngine(
      * 間引き直すので、間引く前の点も持つ）
      */
     fun setReplayTrack(points: List<TrackPoint>): NavState {
+        newTrack()
         replayRaw = points
         replayTrack = replayTrackOf(points)
         return recompute()
+    }
+
+    /** 軌跡を読み込んだ・外した: ここまでの到達は、このあとの後方へのシークで未到達に戻さない */
+    private fun newTrack() {
+        trackNo++
+        judging = null
     }
 
     /**
@@ -518,6 +542,7 @@ class NavEngine(
      * LIVE のときは LIVE の位置はそのまま。WP リストと到達の状態は変えない。
      */
     fun clearReplayTrack(): NavState {
+        newTrack()
         replayTrack = emptyList()
         replayRaw = emptyList()
         replaySteps = null
@@ -542,9 +567,11 @@ class NavEngine(
      * リプレイのシーク: RATE の履歴・通過判定の記録・GPS 方位の保持・PAN をリセットする。このあと呼び出し側がシーク先の Fix を入れる。
      * - 前方へのシーク: 飛ばした区間の Fix（passed）を先に通常どおりの到達判定（WP ごとの半径・到達半径・真横通過・通過判定）にかけ、
      *   トラックが通った WP を到達にする。
-     * - 後方へのシーク: WP の到達状態は残す。トラックの先頭まで戻したとき（toStart）だけ、すべて未到達に戻す。
+     * - 後方へのシーク: 最初の Fix からシーク先の Fix まで（back。SeekResult.back）を渡すと、シーク先より後にこの軌跡の再生で
+     *   自動で到達した WP を未到達に戻す（rewind）。手動・LIVE・前に読み込んだ軌跡での到達は残す。
+     *   トラックの先頭まで戻したとき（toStart）は、すべて未到達に戻す。
      */
-    fun seekReset(toStart: Boolean, passed: List<Fix> = emptyList()): NavState {
+    fun seekReset(toStart: Boolean, passed: List<Fix> = emptyList(), back: List<Fix> = emptyList()): NavState {
         seeking = true
         passed.forEach(::ingest)
         seeking = false
@@ -554,8 +581,46 @@ class NavEngine(
         wpChanged = false
         rangeSelector.decideNow()
         nowMs = null
-        if (toStart) waypoints = waypoints.map { it.copy(reached = false, reach = null) }
+        if (toStart) {
+            waypoints = waypoints.map { it.copy(reached = false, reach = null) }
+            judging = null
+        } else if (back.isNotEmpty()) {
+            rewind(back)
+        }
         return recompute()
+    }
+
+    /**
+     * 後方へのシークの到達の扱い（track は最初の Fix からシーク先の Fix まで）。シーク先より後の到達を未到達に戻し、
+     * 次の WP になってからシーク先の 1 つ前までの Fix を、到達の判定だけにかけ直す。いちばん近づいた距離などが続けて再生したときと
+     * 同じになるので、通り過ぎてから到達と判定されるまでの間に戻しても、同じ所で到達になる。シーク先の Fix は、このあと呼び出し側が入れる
+     */
+    private fun rewind(track: List<Fix>) {
+        val last = track.last()
+        val old = waypoints
+        waypoints = old.map { wp ->
+            val r = wp.reach
+            if (wp.reached && r?.replay?.track == trackNo && (r.timeMs ?: 0L) > last.timeMs) wp.copy(reached = false, reach = null) else wp
+        }
+        val i = WaypointNav.nextIndex(waypoints)
+        val key = i?.let(::keyOf)
+        val undone = i?.takeIf { old[it].reached }?.let { old[it].reach?.replay }
+        val from = (if (undone != null) Judging(key!!, undone.fromMs, undone.fromCheck) else judging)?.takeIf { it.key == key }
+        judging = from?.takeIf { it.fromMs <= last.timeMs }
+        if (from == null) return
+        firstCheck = if (from.fromMs > last.timeMs) CHECK_NONE else if (from.fromMs == last.timeMs) from.fromCheck else CHECK_RADIUS
+        if (from.fromMs > last.timeMs) return
+        val first = track.binarySearchBy(from.fromMs) { it.timeMs }.let { if (it < 0) -it - 1 else it }
+        seeking = true
+        prevFix = track.getOrNull(first - 1)
+        for (k in first until track.size - 1) {
+            judge(track[k], if (k == first) from.fromCheck else CHECK_RADIUS)
+            prevFix = track[k]
+        }
+        // いちばん近づいた距離には、シーク先の Fix までの線分も入れる（シーク先の Fix は、前の Fix がないものとして入るので）
+        if (firstCheck == CHECK_RADIUS) WaypointNav.nextIndex(waypoints)?.let { closestTo(it, last) }
+        seeking = false
+        prevFix = null
     }
 
     /** 位置・時刻に関する状態を捨てる（新しいトラックを読んだときなど）。WP と設定は残す。 */
@@ -567,7 +632,9 @@ class NavEngine(
 
     /** WP ごとの半径・到着半径（1・2）: 次の WP がその半径に入ったら到達にする。 */
     private fun checkRadius(fix: Fix) {
-        val i = WaypointNav.nextIndex(waypoints) ?: return
+        val i = WaypointNav.nextIndex(waypoints)
+        startJudging(i, fix, CHECK_RADIUS)
+        if (i == null) return
         val wp = waypoints[i]
         closestTo(i, fix)
         if (Geo.distanceM(fix.lat, fix.lon, wp.lat, wp.lon) <= (wp.radiusM ?: settings.activePreset.reachRadiusM)) {
@@ -575,10 +642,20 @@ class NavEngine(
         }
     }
 
+    /** 次の WP を見分けるキー（番号と座標） */
+    private fun keyOf(i: Int): Any = waypoints[i].let { Triple(i, it.lat, it.lon) }
+
+    /** 次の WP（i）の判定を始めた所を覚える（REPLAY だけ。同じ WP なら始めのまま） */
+    private fun startJudging(i: Int?, fix: Fix, check: Int) {
+        if (sourceKind != SourceKind.REPLAY) return
+        val key = i?.let(::keyOf)
+        if (key != judging?.key) judging = key?.let { Judging(it, fix.timeMs, check) }
+    }
+
     /** 次の WP（i）にいちばん近づいた距離 [m]。この Fix の分も入れて返す。次の WP が変わったら数え直す。 */
     private fun closestTo(i: Int, fix: Fix): Double {
         val wp = waypoints[i]
-        val key = Triple(i, wp.lat, wp.lon)
+        val key = keyOf(i)
         if (key != closestKey) {
             closestKey = key
             closestM = Double.POSITIVE_INFINITY
@@ -593,31 +670,34 @@ class NavEngine(
     private fun markReached(i: Int, reason: ReachReason, fix: Fix) {
         reachedNow += i to reason
         val closest = closestTo(i, fix)
+        val replay = if (sourceKind == SourceKind.REPLAY) judging?.let { ReplayReach(trackNo, it.fromMs, it.fromCheck) } else null
         waypoints = waypoints.toMutableList().also {
-            it[i] = it[i].copy(reached = true, reach = ReachInfo(reason, fix.timeMs, closest, viaSeek = seeking))
+            it[i] = it[i].copy(reached = true, reach = ReachInfo(reason, fix.timeMs, closest, viaSeek = seeking, replay = replay))
         }
     }
 
     /** 真横通過。走行中に次の WP が真横か後ろになり、いちばん近づいた距離から離れたら到達にする。 */
     private fun checkSidePass(fix: Fix) {
         val i = WaypointNav.nextIndex(waypoints)
+        startJudging(i, fix, CHECK_SIDE)
         if (i == null) {
             sidePassDetector.reset()
             return
         }
         val wp = waypoints[i]
-        if (sidePassDetector.update(fix, wp, Triple(i, wp.lat, wp.lon), settings)) markReached(i, ReachReason.SIDE, fix)
+        if (sidePassDetector.update(fix, wp, keyOf(i), settings)) markReached(i, ReachReason.SIDE, fix)
     }
 
     /** 通過判定（予備。方位が取れない場面用）。次の WP に最接近したあと離れていったら到達にする。 */
     private fun checkPass(fix: Fix) {
         val i = WaypointNav.nextIndex(waypoints)
+        startJudging(i, fix, CHECK_PASS)
         if (!settings.activePreset.passDetection || i == null) {
             passDetector.reset()
             return
         }
         val wp = waypoints[i]
-        if (passDetector.update(fix, wp, Triple(i, wp.lat, wp.lon), settings)) markReached(i, ReachReason.PASS, fix)
+        if (passDetector.update(fix, wp, keyOf(i), settings)) markReached(i, ReachReason.PASS, fix)
     }
 
     /**
@@ -649,6 +729,7 @@ class NavEngine(
     }
 
     private fun clearHistory() {
+        firstCheck = CHECK_RADIUS
         lastFix = null
         soundCues.reset()
         wpSounds = emptyList()
@@ -813,7 +894,7 @@ class NavEngine(
         if (vp == null) {
             val dist = Geo.distanceM(fix.lat, fix.lon, wp.lat, wp.lon)
             return object : RangeProbe {
-                override fun fits(rangeM: Double, spread: Double) = dist * spread <= rangeM * Tuning.RANGE_DISTANCE_FIT_RATIO
+                override fun fits(rangeM: Double) = dist <= rangeM * Tuning.RANGE_DISTANCE_FIT_RATIO
                 override val distanceM = dist
                 override val targetKey = Triple(next, wp.lat, wp.lon)
             }
@@ -825,7 +906,7 @@ class NavEngine(
             .map { Geo.toEN(fix.lat, fix.lon, it.lat, it.lon) }
         val s = settings
         return object : RangeProbe {
-            override fun fits(rangeM: Double, spread: Double) = vp.fits(rangeM, target, headingDeg, s, spread)
+            override fun fits(rangeM: Double) = vp.fits(rangeM, target, headingDeg, s)
             override fun separated(rangeM: Double) = vp.separated(rangeM, points, headingDeg, s)
             override val distanceM = Geo.distanceM(fix.lat, fix.lon, wp.lat, wp.lon)
             override val targetKey = Triple(next, wp.lat, wp.lon)
@@ -834,4 +915,12 @@ class NavEngine(
 
     private fun countdown(now: Long?, target: LocalTime?): Long? =
         if (now != null && target != null) WaypointNav.countdownSec(now, target, zoneOf()) else null
+
+    private companion object {
+        /** 到達の判定の順（ReplayReach.fromCheck） */
+        const val CHECK_RADIUS = 0
+        const val CHECK_SIDE = 1
+        const val CHECK_PASS = 2
+        const val CHECK_NONE = 3
+    }
 }

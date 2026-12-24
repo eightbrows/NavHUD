@@ -122,7 +122,7 @@ class AutoRangeNearSampleTest {
                     if (st.rangeM != last) {
                         val by = when {
                             wp == null || dist == null || st.rangeM > last -> "-"
-                            vp.fits(st.rangeM, Geo.toEN(f.lat, f.lon, wps[wp].lat, wps[wp].lon), heading, s, 1.0 / Tuning.AUTO_ZOOM_IN_FIT_RATIO) -> "fit"
+                            vp.fits(st.rangeM, Geo.toEN(f.lat, f.lon, wps[wp].lat, wps[wp].lon), heading, s) -> "fit"
                             dist <= Tuning.AUTO_ZOOM_IN_NEAR_RATIO * st.rangeM / 2 -> "near"
                             else -> "other"
                         }

@@ -10,7 +10,7 @@ import org.junit.Test
 
 /**
  * AUTO 縮尺の規則。画面の代わりに、距離で答える RangeProbe を使う:
- * 次の WP が distM 先にあり、段 r で「distM × spread ≤ r」なら収まる。sepMaxM 以下の段でだけ WP を区別できる。
+ * 次の WP が distM 先にあり、段 r で「distM ≤ r」なら収まる。sepMaxM 以下の段でだけ WP を区別できる。
  * 段は 50m〜5km、AUTO の詳細の限度・広域の限度は前の既定（100m〜1km の段 = R1 50m〜500m）。
  */
 class RangeSelectorTest {
@@ -19,7 +19,7 @@ class RangeSelectorTest {
     private val stepsM = listOf(500.0, 1_000.0, 2_000.0, 5_000.0, 10_000.0)
 
     private fun probe(distM: Double, sepMaxM: Double = Double.MAX_VALUE) = object : RangeProbe {
-        override fun fits(rangeM: Double, spread: Double) = distM * spread <= rangeM
+        override fun fits(rangeM: Double) = distM <= rangeM
         override fun separated(rangeM: Double) = rangeM <= sepMaxM
         override val distanceM = distM
     }
@@ -207,7 +207,7 @@ class RangeSelectorTest {
         // 画面は ARC の前方のように「段の 2 倍」まで収まるものとする（500m の段に収まるのは 1000m 以内）
         // 倍率 1.3（既定）: 650m 以内で詳細へ切り替え始め、2 秒続いたら詳細にする。倍率 1.0: 今の1つ目の円（500m）に入ってから
         fun wide(d: Double) = object : RangeProbe {
-            override fun fits(rangeM: Double, spread: Double) = d * spread <= rangeM * 2
+            override fun fits(rangeM: Double) = d <= rangeM * 2
             override val distanceM = d
         }
         fun firstNarrowAt(ratio: Double): Long {
@@ -266,9 +266,9 @@ class RangeSelectorTest {
         assertEquals(100.0, r.update(probe(20.0), 0), 0.0)
     }
 
-    /** 次の WP（key）が distM 先にあり、段 r で「needM × spread ≤ r」なら枠に収まる（横に外れた WP は needM が大きい）。 */
+    /** 次の WP（key）が distM 先にあり、段 r で「needM ≤ r」なら枠に収まる（横に外れた WP は needM が大きい）。 */
     private fun keyed(distM: Double, needM: Double, key: Any? = "A") = object : RangeProbe {
-        override fun fits(rangeM: Double, spread: Double) = needM * spread <= rangeM
+        override fun fits(rangeM: Double) = needM <= rangeM
         override val distanceM = distM
         override val targetKey = key
     }
@@ -326,7 +326,7 @@ class RangeSelectorTest {
         assertEquals(200.0, w.update(keyed(129.0, 300.0), 4_000), 0.0)
         // 距離が分からなければ、近さでは詳細にしない
         val u = selector(0.5)
-        for (t in 0..60L) assertEquals(500.0, u.update(object : RangeProbe { override fun fits(rangeM: Double, spread: Double) = 300.0 * spread <= rangeM }, t * 1_000), 0.0)
+        for (t in 0..60L) assertEquals(500.0, u.update(object : RangeProbe { override fun fits(rangeM: Double) = 300.0 <= rangeM }, t * 1_000), 0.0)
     }
 
     @Test
@@ -344,7 +344,7 @@ class RangeSelectorTest {
     fun closeEnoughStillNeedsWaypointsApart() {
         // 1つ詳細側の段（200m）で隣り合う目標を区別できない間は、近くても詳細にしない（区別できない段は使わない）
         fun p(apart: Boolean) = object : RangeProbe {
-            override fun fits(rangeM: Double, spread: Double) = spread == 1.0
+            override fun fits(rangeM: Double) = true
             override fun separated(rangeM: Double) = apart || rangeM != 200.0
             override val distanceM = 100.0
             override val targetKey = "A"

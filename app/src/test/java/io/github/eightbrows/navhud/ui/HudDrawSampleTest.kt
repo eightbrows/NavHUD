@@ -50,8 +50,11 @@ class HudDrawSampleTest {
     /** HudScene の文字の形のうち、版で書き方だけが変わる所をそろえる（予測の距離環の文字そのもの） */
     private fun sceneText(s: HudScene) = s.toString().replace(Regex(", text=[^,)]*"), "")
 
-    /** NavState の文字（設定は入力なので除く。設定の読み書きは SettingsCodecDumpTest で比べる） */
-    private fun stateText(s: NavState) = s.toString().replace(s.settings.toString(), "settings")
+    /**
+     * NavState の文字（設定は入力なので除く。設定の読み書きは SettingsCodecDumpTest で比べる。
+     * 到達の理由の中の、後方へのシークのための覚え（ReachInfo.replay）も除く。画面に出ず、それがない前の版と比べるため）
+     */
+    private fun stateText(s: NavState) = s.toString().replace(s.settings.toString(), "settings").replace(Regex(", replay=(null|ReplayReach\\([^)]*\\))"), "")
 
     private class Lang(val name: String, val ring: String, val keep: String)
 

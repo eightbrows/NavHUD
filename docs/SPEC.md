@@ -174,7 +174,11 @@ flowchart TD
 - スライダーは、指を離した位置へシークする。
 - 長押しするとコマ送りになり、上下に動かした分だけ決まった秒数ずつ進む・戻る。
 - 前へのシークは、飛ばした区間で通った WP も到達にする。
-- 後ろへのシークは到達を残す。先頭まで戻すと、すべて未到達に戻す。
+- 後ろへのシークは、戻した先より後に、今の軌跡の再生で自動で到達した WP を未到達に戻す。
+  - WP ボタンで到達にした WP、LIVE や前に読み込んだ軌跡で到達した WP は、到達のまま。
+  - WP を通り過ぎて到達と判定される前へ戻しても、続けて再生したときと同じ所で到達になる。
+  - 未到達に戻した WP は、次に近づいたときの音・自動縮尺・到達の判定も初めてと同じ。
+- 先頭まで戻すと、すべて未到達に戻す。
 - 終わりまで進むと止まる。結果は再生の速さで変わらない。
 - 速い再生（×2 以上）では、画面の更新の回数を抑える。計算は記録の全部の点で行い、止めたときは最後の値を出す。
 
@@ -307,7 +311,7 @@ flowchart TD
 | 位置取得・通知・記録 | BackgroundGps、GpsNotice、TrackRecording |
 | 測位の状態 | NoFix、FixStatus |
 | 方位 | HeadingSelector、TrackHeading |
-| シーク・コマ送り | ReplaySeekSpeed、SeekSteps |
+| シーク・コマ送り | ReplaySeekSpeed、SeekBack、SeekSteps |
 | 画面の更新と常時点灯 | PublishGate、ScreenReading、KeepScreen |
 | 画面の明るさ | ScreenBrightness |
 | WP の音 | WpSoundCues、WavPcm、WpSoundSilence、SoundOutput、WpSoundSetting |
